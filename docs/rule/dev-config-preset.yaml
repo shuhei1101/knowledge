@@ -48,38 +48,50 @@ items:
       | まとめのプリセット | 下の階層のプリセットの組 | テーマ（カード・見出しの組） |
   - id: reference-01
     group: 参照の書き方
-    name: 3 つの書き方
+    name: 値の指定の記載方法
     body: |-
-      プリセットを指定する箇所は、どの階層でも次の 3 つのどれかで記載する。
-      プリセットの定義の中で下の階層を指定する箇所も、同じ書き方にする。
+      プリセットを指定する箇所（値の指定）は、どの階層でも判別子 `type` を持つ次のどれかで記載する。
+      プリセットの定義の中で下の階層を指定する箇所（`base`）も、同じ書き方にする。
 
-      | 書き方 | 意味 |
-      | --- | --- |
-      | `{preset: ID}` | プリセットをそのまま適用する |
-      | `{preset: ID, options: [...]}` | プリセットを適用し、そのプリセットが選ばせる所だけを選択肢かカスタムで変える |
-      | `{custom: {値}}` | プリセットを使用せず、値を直接指定する。値のキーは、そのプリセットの種類の値のキーと同じにする |
+      | `type` | 書き方 | 意味 |
+      | --- | --- | --- |
+      | `preset` | `{type: preset, preset: {id: ID}}` | プリセットをそのまま適用する。`options: [...]` を添えると、そのプリセットが選ばせる所だけを選択肢かカスタムで変える |
+      | `template` | `{type: template, template: {id: ID}, args: {...}}` | 引数（`params`）を持つテンプレートに、引数を入れて適用する |
+      | `custom` | `{type: custom, custom: {値}}` | プリセットを使用せず、値を直接指定する。値のキーは、そのプリセットの種類の値のキーと同じにする |
+      | `placeholder` | `{type: placeholder}` | 値を決めず、使用するときに決める。テンプレートの中だけで使用する |
+
+      テンプレートに引数を全て入れて名前を付けたものは、プリセットになる。
 
       ```yaml
       # プリセットをそのまま適用する
-      card: {preset: compact}
+      card: {type: preset, preset: {id: compact}}
       ---
       # プリセットが選ばせる所を、選択肢から選ぶ
       theme:
-        preset: standard
+        type: preset
+        preset: {id: standard}
         options:
           - option: {id: card-size}
             choice: {id: large}
       ---
       # 選ばせる所に、選択肢に無い値を直接指定する（その所がカスタムを許可するとき）
       theme:
-        preset: standard
+        type: preset
+        preset: {id: standard}
         options:
           - option: {id: card-size}
             custom:
-              value: {custom: {padding: 20, font_size: 18}}
+              value: {type: custom, custom: {padding: 20, font_size: 18}}
+      ---
+      # テンプレートに引数を入れる
+      card:
+        type: template
+        template: {id: bordered-card}
+        args: {border_color: "#ff8cc6"}
       ---
       # プリセットを使用せず、値を直接指定する
       card:
+        type: custom
         custom: {padding: 12, font_size: 14}
       ```
   - id: option-01
@@ -103,7 +115,7 @@ items:
       | `{種類}[].options[].choices[].id` | string | ✓ | 識別子。この所の中で一意 | `large` |
       | `{種類}[].options[].choices[].name` | string | ✓ | 表示する名前 | `大きい` |
       | `{種類}[].options[].choices[].description` | string | ✓ | 選ぶときの手がかり | `文字の多いカード` |
-      | `{種類}[].options[].choices[].value` | any | - | 選んだときに変える場所に入れる値。型はその場所の型と同じ。下の階層を指す場所は参照の書き方で記載する。省略はプリセットの値のまま | `{preset: roomy}` |
+      | `{種類}[].options[].choices[].value` | any | - | 選んだときに変える場所に入れる値。型はその場所の型と同じ。下の階層を指す場所は参照の書き方で記載する。省略はプリセットの値のまま | `{type: preset, preset: {id: roomy}}` |
       | `{種類}[].options[].default.id` | ref | ✓ | 選ばなかったときの選択肢。`choices[].id` を指す | `normal` |
       | `{種類}[].options[].custom.allowed` | bool | - | `true` は選択肢に無い値を `custom.value` で直接指定できる。省略はカスタムを許可しない | `true` |
 
@@ -112,15 +124,15 @@ items:
       id: standard
       name: 標準
       description: 一覧と詳細を見せる画面
-      card: {preset: compact}
-      heading: {preset: plain}
+      card: {type: preset, preset: {id: compact}}
+      heading: {type: preset, preset: {id: plain}}
       options:
         - id: card-size
           name: カードの大きさ
           key: card
           choices:
-            - {id: normal, name: 普通, description: 短い項目のカード, value: {preset: compact}}
-            - {id: large, name: 大きい, description: 文字の多いカード, value: {preset: roomy}}
+            - {id: normal, name: 普通, description: 短い項目のカード, value: {type: preset, preset: {id: compact}}}
+            - {id: large, name: 大きい, description: 文字の多いカード, value: {type: preset, preset: {id: roomy}}}
           default: {id: normal}
           custom: {allowed: true}
       ```
@@ -135,7 +147,7 @@ items:
       | `options` | object[] | - | 既定から変える所。1 つの所に 1 件まで | - |
       | `options[].option.id` | ref | ✓ | そのプリセットの `options[].id` | `card-size` |
       | `options[].choice.id` | ref | - | 選んだ選択肢。`custom` とどちらか 1 つ | `large` |
-      | `options[].custom.value` | any | - | 直接指定する値。その所が `custom.allowed: true` のときだけ記載できる。型は `choices[].value` と同じ | `{custom: {padding: 20, font_size: 18}}` |
+      | `options[].custom.value` | any | - | 直接指定する値。その所が `custom.allowed: true` のときだけ記載できる。型は `choices[].value` と同じ | `{type: custom, custom: {padding: 20, font_size: 18}}` |
   - id: default-01
     group: 既定と上書き
     name: 既定と調べる順
