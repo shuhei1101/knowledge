@@ -65,7 +65,7 @@
 | 作成者ごとの案の数 | {作成者ごとの案の数} |
 <!-- /table -->
 
-**単位の種類**: single / per_script
+**単位の種類**: single / per_script / per_section
 
 <!-- table: {"kind": "plain"} -->
 | 項目 | 値 |
