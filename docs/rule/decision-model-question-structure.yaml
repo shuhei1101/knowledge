@@ -1,0 +1,84 @@
+id: decision-model-question-structure
+kind: rule
+name: 意思決定モデルへの質問の組み立て方
+description: 型つきの質問を平らに並べて質問ごとの回答と確率を返却する意思決定モデルに、タグで管理した多数の候補から選ばせるときの、絞り込み・対象の選択・オプションの選択の 3 つの工程と、タグ・質問 ID・上限の持ち方を定め、意思決定モデルへの要求を設計するときに参照する。
+aliases:
+  - 意思決定モデル
+  - decision model
+  - System One のモデル
+  - 意思決定モデルへの質問
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-11-30'
+sources:
+  - id: PA
+    title: 'Pydantic AI: Decision models'
+    url: https://pydantic.dev/docs/ai/models/decision/
+  - id: TX
+    title: 'Telnyx: Decision models'
+    url: https://developers.telnyx.com/docs/inference/decision-models
+items:
+  - id: overview
+    name: 概要
+    body: 型つきの質問（choice・yesno・score）を平らに並べ、質問 ID ごとに回答と確率を返却する意思決定モデルに、タグで管理した多数の候補から選ばせるときの要求の組み立て方。
+  - id: stage-01
+    group: 工程
+    name: 3 つの工程
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 工程 | 選ぶもの | 質問 | 次の工程の入力 |
+      | --- | --- | --- | --- |
+      | 絞り込み | 候補のタグの軸の値 | 軸の値ごとに、この対象で使用するかの yesno | 残した値のタグを持つ候補 |
+      | 対象の選択 | 候補から 1 つ | 位置ごとの choice。候補は `criteria` に並べる | 選んだ対象 |
+      | オプションの選択 | 選んだ対象ごとの項目の値 | 対象 × 項目ごとの choice。選択肢は名前つきのプリセット | アプリが値に置き換える |
+
+      <!-- /table -->
+
+      - 絞り込みは、候補の数がアプリの設定の上限を超えるときだけ行い、上限以下になるまで次の軸で繰り返す
+      - 上限はモデルの選択肢の上限より小さい値をアプリの設定に持ち、モデルの上限に合わせない
+      - 独立した対象（立ち絵・背景など）は対象ごとに別々に要求し、並行して進める
+  - id: filter-01
+    group: 工程
+    name: 絞り込みで残す値
+    body: |-
+      - 肯定確率が 0.5 以上の値を残す
+      - どれも 0.5 未満なら、最も高い値を残す
+      - 次の軸は、残した値の候補の中だけで質問する
+      - 軸が尽きても上限を超えるときは、肯定確率の高い値から上限に収まるまで残す
+      - 1 つの軸の値は 1 回の要求の質問の上限以下にし、軸ごとに 1 回で要求する
+  - id: tag-01
+    group: タグの付け方
+    name: 軸と値
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 決まり | 内容 |
+      | --- | --- |
+      | 軸 | 対象の種類ごとに、絞り込む軸を順つきで持つ。軸と値の一覧は ID（英語）・名前・説明を持ち、説明を絞り込みの質問の文に入れる |
+      | タグの名前 | `{軸の ID}:{値の ID}` |
+      | 付け方 | 1 つの候補に、軸ごとに値を 1 つ付ける。該当しない候補は `other`。登録・修正のときに検査する |
+      | 軸にしないもの | 用途（強調・場面転換など）の、分類と重ならないタグは検索用のタグに残す |
+
+      <!-- /table -->
+  - id: question-01
+    group: 質問と回答
+    name: 質問 ID と値
+    body: |-
+      - 質問 ID は `{対象}.{項目}` のパスにし、入れ子のオブジェクトは呼ぶ側で質問 ID から組み立てる
+      - 数値（秒数・音量・位置）は選ばせず、名前つきの選択肢から選ばせ、アプリが値に置き換える
+      - 指示文（`instructions`）には候補と本文を入れず、本文は `state`、候補は `criteria` に入れる
+tags:
+  - name: scope:dev
+  - name: topic:llm
+    main: true
+  - name: topic:ai
+  - name: topic:タグ
+  - name: topic:上限
+  - name: topic:回答
+  - name: topic:構造
+  - name: topic:プリセット
+  - name: action:絞り込み
+  - name: action:選択
+  - name: action:設計
