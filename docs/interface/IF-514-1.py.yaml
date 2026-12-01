@@ -67,11 +67,13 @@ constraints:
   - item: 指す作品の実在
     constraint: ネットミームの `work` が、`works/*.yaml` のどの作品の `id` にも一致しなければ `work` の違反 1 件にする。`work` を持たないネットミームには適用しない
   - item: 内容の分類のタグ
-    constraint: ネットミームの `tags[].name` のうち、内容の分類のタグ（`topic:セリフ`・`topic:タイトル`・`topic:キャラクター`・`topic:用語`・`topic:題材`・`topic:口癖`・`topic:呼び名`）がちょうど 1 つでなければ `tags` の違反 1 件にする。`rule` に内容の分類のタグの一覧と、持っていた内容の分類のタグを並べる
+    constraint: ネットミームの `tags[].name` のうち、内容の分類のタグ（`form:セリフ`・`form:タイトル`・`form:キャラクター`・`form:用語`・`form:題材`・`form:口癖`・`form:呼び名`）がちょうど 1 つでなければ `tags` の違反 1 件にする。`rule` に内容の分類のタグの一覧と、持っていた内容の分類のタグを並べる
   - item: 作品のタグの一致
     constraint: '`work` が実在する作品を指すネットミームで、作品の `tags[].name` のうちネットミームの `tags[].name` に無いタグがあれば、`tags` の違反 1 件にする。`rule` に無いタグを全て並べる'
   - item: 読み込めない作品
     constraint: '`works/` の中の YAML として読み込めないファイルは飛ばす（そのファイルの違反は、そのファイルを検査するときに出る）'
+  - item: 軸のタグ
+    constraint: 工程（`use:`）・演出の要素（`element:`）・使用できるキャラクター（`character:`）・場面（`scene:`）・主題（`topic:`）のタグは、持つかどうかも値も検査しない。値の語彙は aituber のプロンプトテンプレートの決まりが原本
 flows:
   - name: 正常系
     summary: 違反の無いネットミームに空の配列を返却する
@@ -79,9 +81,9 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`works/kusuriya.yaml`（`tags: [{name: topic:薬屋}]`）を持つ一時フォルダ'
+        description: '`works/kusuriya.yaml`（`tags: [{name: work:薬屋}]`）を持つ一時フォルダ'
       - name: 標準入力
-        description: '`work: kusuriya`、タグ `topic:薬屋`・`topic:セリフ`・`topic:危険` を持つネットミーム'
+        description: '`work: kusuriya`、タグ `work:薬屋`・`form:セリフ`・`topic:危険`・`use:セリフ`・`scene:tsukkomi`・`character:kotonoha-akane` を持つネットミーム'
     flow: |-
       <!-- map -->
 
@@ -110,7 +112,7 @@ flows:
       - name: 配信元
         description: '`works/kusuriya.yaml` を持つ一時フォルダ'
       - name: 標準入力
-        description: '`work: missing-work` とタグ `topic:セリフ` を持つネットミーム'
+        description: '`work: missing-work` とタグ `form:セリフ` を持つネットミーム'
     flow: |-
       <!-- map -->
 
@@ -136,9 +138,9 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`works/kusuriya.yaml`（`tags: [{name: topic:薬屋}]`）を持つ一時フォルダ'
+        description: '`works/kusuriya.yaml`（`tags: [{name: work:薬屋}]`）を持つ一時フォルダ'
       - name: 標準入力
-        description: '`work: kusuriya`、タグ `topic:セリフ`・`topic:タイトル` だけを持つネットミーム'
+        description: '`work: kusuriya`、タグ `form:セリフ`・`form:タイトル` だけを持つネットミーム'
         notes: 違反は 2 件
     flow: |-
       <!-- map -->
@@ -158,7 +160,7 @@ flows:
     expected:
       - 終了コードが 0
       - 標準出力の配列が 2 件で、どちらも `path` が `tags`
-      - 1 件の `rule` に `topic:セリフ` と `topic:タイトル`、もう 1 件の `rule` に `topic:薬屋` がある
+      - 1 件の `rule` に `form:セリフ` と `form:タイトル`、もう 1 件の `rule` に `work:薬屋` がある
     test: test_normal_when_tag_vocabulary_violated
   - name: 正常系（YAML として読み込めない）
     summary: '読み込めない入力を `path: $` の違反 1 件で返却する'
