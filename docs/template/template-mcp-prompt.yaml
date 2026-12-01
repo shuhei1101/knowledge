@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../../schemas/template.schema.yaml
+id: template-mcp-prompt
+kind: template
+name: 'テンプレート: MCP のプロンプトファイル'
+description: MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description を 1 つの YAML に記載する書式を定め、MCP のサーバーの説明文を作る・修正するときに参照する。
+tags:
+  - name: scope:テンプレート
+  - name: topic:mcp
+    main: true
+  - name: topic:プロンプト
+  - name: topic:ツール
+  - name: topic:引数
+  - name: topic:テンプレート
+  - name: tool:yaml
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description を、`kind: mcp` のプロンプトファイル 1 つに記載する書式。
+      配置先は `content/prompts/mcp/{サーバー名}.yaml` で、`id` は `mcp/{サーバー名}` にする（サーバー名は『MCP サーバーの定義』の `server`）。
+      1 行目のモードラインで knowledge の `schemas/prompt.schema.yaml` を指し、リポジトリごとにスキーマを作らない。
+      プロンプトファイル全体の決まりは規約 [プロンプトファイル](id:prompt-file) に従う。
+  - id: section-list-01
+    name: セクション一覧
+    body: |-
+      | セクション | サブセクション | 必須or条件 |
+      | --- | --- | --- |
+      | `メタデータ` | - | 必須 |
+      | `instructions` | - | 必須 |
+      | `tools` | `{ツールの名前}` / `{ツールの名前}.args` | 必須（`args` は引数を持つツールの場合のみ） |
+  - id: metadata-01
+    name: "`メタデータ`"
+    body: |-
+      ### 記述例
+
+      ```yaml
+      # yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/{タグ}/schemas/prompt.schema.yaml
+      id: mcp/task-board
+      name: task-board の MCP
+      description: task-board の MCP の instructions と、ツール・引数の description
+      kind: mcp
+      lang: ja
+      ```
+
+      ### 補足
+
+      - `kind` は `mcp` にし、`parts`・`output`・`vars`・`examples` を記載しない
+      - 本文は Jinja2 で描画せずにそのまま登録するため、変数を記載しない
+      - `name` は `{サーバー名} の MCP` にする
+  - id: instructions-01
+    name: "`instructions`"
+    body: |-
+      ### 記述例
+
+      ```yaml
+      instructions:
+        texts:
+          - lang: ja
+            text: |-
+              task-board は、タスクの一覧の検索と、タスクの作成・完了を受け持つ。
+              タスクを探すときは search_tasks、作るときは create_task を呼ぶ。完了にする前に search_tasks で ID を取得する。
+              タスク以外のファイルの調査には、この MCP は要らない。
+      ```
+
+      ### 補足
+
+      - 記載する内容は規約 [注入文の書き分けと書き方](id:claude-context-placement) の MCP の instructions の行に従う
+      - 本文は Markdown で記載する（ブロックスカラーの `|-`）
+  - id: tools-01
+    name: "`tools`"
+    body: |-
+      ### 記述例
+
+      ```yaml
+      tools:
+        search_tasks:
+          texts:
+            - lang: ja
+              text: |-
+                条件に該当するタスクを、ID・タイトル・状態つきで返却する。
+                タスクを探すとき・完了にするタスクの ID を取得するときに使用する。
+          args:
+            query:
+              texts:
+                - lang: ja
+                  text: タイトルに含む単語。省くと全てのタスクを返却する
+            status:
+              texts:
+                - lang: ja
+                  text: 絞り込む状態（todo / done）
+        create_task:
+          texts:
+            - lang: ja
+              text: |-
+                タスクを 1 件作り、作ったタスクの ID を返却する。
+          args:
+            title:
+              texts:
+                - lang: ja
+                  text: タスクのタイトル
+      ```
+
+      ### 補足
+
+      - キーはツールの登録名にし、サーバーが登録する全てのツールを記載する
+      - ツールの `texts` に記載する内容は規約 [注入文の書き分けと書き方](id:claude-context-placement) のツールの description の行に従う
+      - `args` のキーは引数の名前にし、ツールが受け取る全ての引数を記載する
+      - 引数を持たないツールは `args` を記載しない
+      - 引数の本文は 1 文にし、省いたときの動きがあれば添える
+      - コードはこの YAML を参照してツールと引数の description を登録し、docstring・`Field(description=...)` に本文を記載しない

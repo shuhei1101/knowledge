@@ -1,0 +1,77 @@
+docs:
+  - page: schemas/prompt.schema.yaml
+    new: false
+    change: 'MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description を 1 枚に持つ種類（kind: mcp）と、instructions・tools・tools.{ツール}.args のキーを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: schemas/files.yaml
+    new: false
+    change: prompt.schema.yaml の行の概要文を、MCP ごとの 1 枚を含む内容に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: docs/rule/prompt-file.yaml
+    new: false
+    change: '配置（MCP は kind: mcp の 1 枚を prompts/mcp/{サーバー名}.yaml、id mcp/{サーバー名}）・1 枚の構造のテンプレートへの参照・トップレベルのキー表（kind の mcp・parts の条件・instructions・tools）・検査（コードのツール・引数と YAML のキーの一致）を追記・修正する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: schemas/design/mcp_server.schema.yaml
+    new: false
+    change: x-rules と server の x-used-by のプロンプトファイルの id（mcp/{server}/instructions・mcp/{server}/tools/{ツール}）を、MCP ごとの 1 枚（mcp/{server}）に修正し、引数の description の持ち場所を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: docs/template/template-mcp-server.yaml
+    new: false
+    change: mcp_server.schema.yaml から build_templates.py で生成し直し、決まりのプロンプトファイルの id を MCP ごとの 1 枚に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: docs/template/markdown/mcp-server.md
+    new: false
+    change: 生成し直して差分が出ないことを確認する（Markdown はプロンプトファイルの id を持たない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: docs/rule/claude-mcp.yaml
+    new: false
+    change: 'ツール定義の項目表の description と引数の説明を、MCP ごとの YAML（kind: mcp）を登録のときに参照する記載に修正する（Field(description=...) に本文を書かない）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: docs/rule/claude-context-placement.yaml
+    new: false
+    change: 変更不要。配置するファイルは規約『プロンプトファイル』を参照する記載のため、そちらの修正で足りる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: docs/rule/python-llm-prompt-loader.yaml
+    new: false
+    change: ローダーの戻り値の PromptFile のキーに instructions / tools を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: docs/template/template-mcp-prompt.yaml
+    new: true
+    change: 'MCP のサーバー 1 つの instructions・ツール・引数の description を kind: mcp の 1 枚に記載する書式と、instructions・ツール 2 つ・引数を持つ記述例のテンプレートを新規作成する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+  - page: rules.yaml
+    new: false
+    change: '**/prompts/mcp/*.yaml を編集する前にテンプレート『MCP のプロンプトファイル』を案内するエントリを追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T00:18:49.298661+00:00'
+scope_out:
+  - item: 10 のリポジトリの content/prompts/mcp/ とコード（Field(description=...)・docstring）の移行
+    reason: 各リポジトリの変更で、この PR は knowledge の雛形・スキーマ・規約だけを変える。起票はこの PR の反映作業『移行の Issue の起票』で行うため、この行からは起票しない
+    plan: none
+  - item: テンプレート『インターフェース定義』の MCP ツールの引数の説明の扱い（設計書と YAML の二重管理）
+    reason: 要望は説明文を YAML とコードの間で 1 か所にすることで、インターフェース定義の引数の記載を消すかは含まない（レビューでスコープ外のままと確定）。ai-monitor#3185 が MCP ツールのインターフェース定義をやめる方向を扱う
+    plan: '#612'
+  - item: プロンプトのスキーマの kind の instructions・tool の削除
+    reason: '10 のリポジトリが今の instructions・tool のプロンプトファイルを持ち、削除するとモードラインのタグを上げた時点で検査に通らなくなる（破壊的変更）。各リポジトリの kind: mcp への移行が終わってから削除する'
+    plan: '#611'
