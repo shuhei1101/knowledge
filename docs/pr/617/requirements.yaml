@@ -1,0 +1,53 @@
+docs:
+  - page: project-index.yaml
+    new: false
+    change: 'PR ドキュメントの Markdown を配信する files_pr の行（docs/pr/files.yml を records: files で配信）と、タスク一覧（docs/pr/*/tasks.yaml）を配信する pr_tasks の行を追加し、direct_commit.kinds に files_pr を追加して、instructions の「docs/pr/ は配信しない」を書き換える。docs_folder の行の exclude は残す'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:36:33.514635+00:00'
+  - page: docs/pr/files.yml
+    new: true
+    change: docs/pr/ の PR ごとのフォルダの Markdown を 1 ファイル 1 行で持つ管理用の YAML を新規作成する（行の書式は ai-monitor の docs/pr/files.yml と同じ）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:36:33.514635+00:00'
+  - page: files.yaml
+    new: false
+    change: 直下の project-index.yaml の行の概要文が配信する範囲の説明とずれていないかを確認する。概要文は文書の種類ごとの行を受け持つという記述でずれておらず、修正しない
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:36:33.514635+00:00'
+  - page: scripts/lint/.yamllint.yaml
+    new: false
+    change: AI Monitor のツールが docs/pr/files.yml の末尾へ字下げしない行を追加するため、docs/pr/files.yml を indentation の検査から除外する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T12:36:41.007055+00:00'
+scope_out:
+  - item: docs/pr/ の Markdown と tasks.yaml 以外のファイル（テスト結果のログ・反映作業のスクリプト・画像・requirements.yaml などの YAML）の配信
+    reason: 要望は作業 PR の本文の PR ドキュメント・進捗のリンクを開けるようにすることで、手本の ai-monitor の files_pr もこれらを exclude で外している
+    plan: none
+  - item: ai-monitor 側の PR ドキュメントの行を docs/pr/files.yml へ追加する処理（pr_files_index）の変更
+    reason: 処理は docs/pr/files.yml があるプロジェクトでそのまま動き、配信元の設定の paths に docs/pr/files.yml を持つ行の exclude を読むため、knowledge 側の変更だけで足りる
+    plan: none
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-3.yaml
+    impact: run_only
+    detail: 画面のサイドバー・リンクから PR ドキュメントの目次・要件・計画書・タスク一覧を開けるようになる。既存の文書の開き方は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-4.yaml
+    impact: run_only
+    detail: 検索の対象に PR ドキュメントが加わる。既存の文書の検索・取得の結果が変わらないことを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 全ての文書の検査の対象に PR ドキュメントの管理用の YAML とタスク一覧が加わり、違反なしで通ることを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-137-1.yaml
+    impact: run_only
+    detail: '公開する文書は visibility: public のものだけで、PR ドキュメントが GitHub Pages へ出ないことを確かめる'
+    depends_on: []
