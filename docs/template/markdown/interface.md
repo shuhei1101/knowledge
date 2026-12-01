@@ -21,7 +21,7 @@
 <!-- table: {"kind": "plain"} -->
 | 項目 | 値 |
 | --- | --- |
-| 種類 | endpoint / operation / trigger / screen |
+| 種類 | endpoint / mcp_tool / operation / trigger / screen |
 | 値 | {値} |
 | 呼び出し API | {呼び出し API} |
 <!-- /table -->

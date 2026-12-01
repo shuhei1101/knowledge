@@ -1,12 +1,9 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: インターフェース定義
-description: 1 操作（API エンドポイント / 公開関数などの呼び出し / 画面操作 / 周期・イベント起動の処理）の入出力・制約・正常系と異常系のフロー。
+description: 1 操作（API エンドポイント / MCP ツール / 画面操作 / 周期・イベント起動の処理）の入出力・制約・正常系と異常系のフロー。
 x-rules:
   - 1 ファイル = 1 操作 = 結合テストの 1 ファイルにする。
   - 外部依存は Mock 前提で記載する。
-  - MCP ツール 1 つずつのインターフェース定義は作らない。
-  - MCP ツールが呼ぶ処理を `endpoint` か `operation` で記載し、『MCP サーバーの定義』の `tools[].interface` から指す。
-  - MCP ツールと引数の description は、`kind` が `mcp` のプロンプトファイルに記載する。
 x-kind: interface
 x-folder: docs/interface
 x-id-prefix: IF
@@ -62,7 +59,7 @@ properties:
     title: エントリーポイント
     description: 操作のエントリーポイント。冒頭のメタ情報の行に出す。
     x-used-by:
-      - 実装で、操作のエントリーポイント（エンドポイント・関数・画面操作・周期の処理）を作る。
+      - 実装で、操作のエントリーポイント（エンドポイント・MCP ツール・画面操作・周期の処理）を作る。
       - 生成で、冒頭のメタ情報の行にする。
     x-rules:
       - エントリーポイントが `trigger` の GitHub Actions の workflow は、`value` に workflow のファイルの `on` のイベントと、起動を絞る条件（`branches`・`paths`・`types`・`schedule` の `cron` 等）を記載する。
@@ -75,11 +72,12 @@ properties:
       kind:
         type: string
         title: 種類
-        description: '`endpoint`（HTTP を返却する。値はメソッド + パス）/ `operation`（呼び出す識別子 + 境界の種別）/ `trigger`（起動契機 + 周期）/ `screen`（画面の実装ファイル）。'
+        description: '`endpoint`（HTTP を返却する。値はメソッド + パス）/ `mcp_tool`（MCP ツール名）/ `operation`（呼び出す識別子 + 境界の種別）/ `trigger`（起動契機 + 周期）/ `screen`（画面の実装ファイル）。'
         x-used-by:
-          - 実装で、エントリーポイントの種類（HTTP・関数・画面・周期・イベント）を決める。
+          - 実装で、エントリーポイントの種類（HTTP・MCP・画面・周期・イベント）を決める。
         enum:
         - endpoint
+        - mcp_tool
         - operation
         - trigger
         - screen
@@ -88,10 +86,10 @@ properties:
         title: 値
         description: 操作を指す値。
         x-used-by:
-          - 実装で、メソッドとパス・識別子にする。
+          - 実装で、メソッドとパス・ツール名・識別子にする。
         examples:
           - POST /auth/signin
-          - '`create_task`（サービス層の公開関数）'
+          - add_labels
           - heartbeat 周期（`heartbeat_interval_sec` ごと）
       api:
         type: string
@@ -141,7 +139,7 @@ properties:
     title: 識別子
     description: 操作の識別子（OpenAPI の operationId に該当する）。
     x-used-by:
-      - 実装で、ハンドラの関数の名前にする。
+      - 実装で、ハンドラ・ツールの関数の名前にする。
   permissions:
     type: string
     title: 必要な権限
@@ -161,13 +159,13 @@ properties:
     title: 読み取りだけ
     description: 外へ書き込まず、読み取るだけの操作か。
     x-used-by:
-      - 実装で、この操作を呼ぶ MCP ツールの `annotations` の `readOnlyHint` にする。
+      - 実装で、MCP ツールの `annotations` の `readOnlyHint` にする。
   destructive:
     type: boolean
     title: 破壊的
     description: 既存のデータを削除・上書きする操作か。
     x-used-by:
-      - 実装で、この操作を呼ぶ MCP ツールの `annotations` の `destructiveHint` にする。
+      - 実装で、MCP ツールの `annotations` の `destructiveHint` にする。
   side_effects:
     $ref: common.schema.yaml#/$defs/markdown
     title: 副作用
@@ -242,7 +240,7 @@ properties:
         location:
           type: string
           title: 配置場所
-          description: HTTP のパラメータの配置場所。関数の引数・workflow の入力は `argument`。
+          description: HTTP のパラメータの配置場所。MCP ツール・関数の引数は `argument`。
           x-used-by:
             - 実装で、値を取り出す場所（パス・クエリ・ヘッダ・本文・引数）にする。
           enum:
