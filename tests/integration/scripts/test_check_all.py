@@ -197,7 +197,7 @@ def test_normal_when_violations(run_script: RunScript, repo_factory: RepoFactory
                 "styles:\n"
                 "  - type: parody\n"
                 "tags:\n"
-                "  - name: topic:セリフ\n"
+                "  - name: form:セリフ\n"
                 "state: active\n"
             ),
         }

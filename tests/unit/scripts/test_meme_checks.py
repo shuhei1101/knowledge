@@ -12,8 +12,8 @@ if TYPE_CHECKING:
 
     import pytest
 
-# タグ topic:薬屋 を持つ作品
-_WORK_KUSURIYA = "id: kusuriya\ntitle: 薬屋のひとりごと\ntype: anime\ntags:\n  - name: topic:薬屋\n"
+# タグ work:薬屋 を持つ作品
+_WORK_KUSURIYA = "id: kusuriya\ntitle: 薬屋のひとりごと\ntype: anime\ntags:\n  - name: work:薬屋\n"
 
 
 def test_main(
@@ -26,7 +26,7 @@ def test_main(
     # 準備
     (tmp_path / "works").mkdir()
     monkeypatch.chdir(tmp_path)
-    stdin_factory("id: fx\nterm: FX\ntags:\n  - name: topic:用語\n")
+    stdin_factory("id: fx\nterm: FX\ntags:\n  - name: form:用語\n")
     # 実行
     code = meme_checks.main([])
     # 検証
@@ -67,8 +67,10 @@ def test_check_meme(tmp_path: Path) -> None:
         "term: これ、毒です\n"
         "work: kusuriya\n"
         "tags:\n"
-        "  - name: topic:薬屋\n"
-        "  - name: topic:セリフ\n"
+        "  - name: work:薬屋\n"
+        "  - name: form:セリフ\n"
+        "  - name: use:セリフ\n"
+        "  - name: scene:tsukkomi\n"
     )
     # 実行
     result = check_meme(text, tmp_path)
@@ -80,7 +82,7 @@ def test_check_meme_when_work_not_found(tmp_path: Path) -> None:
     """指す作品が無い（正常系）。"""
     # 準備
     (tmp_path / "works").mkdir()
-    text = "id: a\nterm: あ\nwork: missing-work\ntags:\n  - name: topic:セリフ\n"
+    text = "id: a\nterm: あ\nwork: missing-work\ntags:\n  - name: form:セリフ\n"
     # 実行
     result = check_meme(text, tmp_path)
     # 検証
@@ -100,25 +102,25 @@ def test_check_meme_when_tags_violate(tmp_path: Path) -> None:
         "term: 薬屋のひとりごと\n"
         "work: kusuriya\n"
         "tags:\n"
-        "  - name: topic:セリフ\n"
-        "  - name: topic:タイトル\n"
+        "  - name: form:セリフ\n"
+        "  - name: form:タイトル\n"
     )
     # 実行
     result = check_meme(text, tmp_path)
     # 検証
     assert len(result) == 2
     assert result[0]["path"] == "tags"
-    assert "topic:セリフ" in result[0]["rule"]
-    assert "topic:タイトル" in result[0]["rule"]
+    assert "form:セリフ" in result[0]["rule"]
+    assert "form:タイトル" in result[0]["rule"]
     assert result[1]["path"] == "tags"
-    assert "topic:薬屋" in result[1]["rule"]
+    assert "work:薬屋" in result[1]["rule"]
 
 
 def test_check_meme_when_no_content_tag(tmp_path: Path) -> None:
     """内容の分類のタグが無い（正常系）。"""
     # 準備
     (tmp_path / "works").mkdir()
-    text = "id: dokagui\nterm: ドカ食い\ntags:\n  - name: topic:食事\n"
+    text = "id: dokagui\nterm: ドカ食い\ntags:\n  - name: topic:セリフ\n  - name: topic:食事\n"
     # 実行
     result = check_meme(text, tmp_path)
     # 検証
@@ -145,7 +147,7 @@ def test_load_works(tmp_path: Path) -> None:
     # 実行
     result = load_works(tmp_path)
     # 検証
-    assert result == {"kusuriya": ("topic:薬屋",)}
+    assert result == {"kusuriya": ("work:薬屋",)}
 
 
 def test_load_works_when_missing_dir(tmp_path: Path) -> None:

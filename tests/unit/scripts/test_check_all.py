@@ -1460,7 +1460,7 @@ def test_list_targets_when_memes(tmp_path: Path) -> None:
 def test_check_target_when_meme_checks(repo_factory: RepoFactory) -> None:
     """ネットミームの検査の違反を加える（正常系）。"""
     # 準備
-    text = "id: a\nterm: あ\nwork: missing-work\ntags:\n  - name: topic:セリフ\n"
+    text = "id: a\nterm: あ\nwork: missing-work\ntags:\n  - name: form:セリフ\n"
     root = repo_factory(
         {
             "memes/schemas/meme.schema.yaml": "title: ネットミーム\n",

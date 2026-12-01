@@ -1,0 +1,11 @@
+$ run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o ...) && ... gh run view "$run_id" --log
+# 単体テスト作成の Red（実装の前）。run 46614601415。fail 6 件は全て meme_checks.py の CONTENT_TAGS が topic: のままであることによる
+# 実装の前から pass した変更したテスト: test_load_works・test_load_works_when_missing_dir（load_works はタグの名前を接頭辞に依らず集める。memes/scripts/meme_checks.py の load_works・_tag_names、#514 の commit で入った）、test_check_meme_when_broken・test_main_when_unexpected_error（タグに依らない）
+FAILED tests/unit/scripts/test_check_all.py::test_check_target_when_meme_checks - AssertionError: assert 2 == 1
+FAILED tests/unit/scripts/test_meme_checks.py::test_main - AssertionError: assert [{'path': 'ta...グを 1 つだけ付ける'}] == []
+FAILED tests/unit/scripts/test_meme_checks.py::test_check_meme - AssertionError: assert [{'path': 'ta...グを 1 つだけ付ける'}] == []
+FAILED tests/unit/scripts/test_meme_checks.py::test_check_meme_when_work_not_found - AssertionError: assert 2 == 1
+FAILED tests/unit/scripts/test_meme_checks.py::test_check_meme_when_tags_violate - AssertionError: assert 'form:セリフ' in '4 行目: 内容の分類のタグ（topic:セリフ・topic:タイトル・topic:キャラクター・topic:用語・topic:題材・topic:口癖・topic:呼び名）をちょうど 1 つ持つ必要があります。持っているのは なし'
+FAILED tests/unit/scripts/test_meme_checks.py::test_check_meme_when_no_content_tag - assert 0 == 1
+======================== 6 failed, 320 passed in 2.07s =========================
+============================== 49 passed in 0.05s ==============================

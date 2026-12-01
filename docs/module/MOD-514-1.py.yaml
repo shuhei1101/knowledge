@@ -8,7 +8,7 @@ constants:
     container: memes/scripts/meme_checks.py
     usecase: ネットミームの検査
     summary: ネットミームがちょうど 1 つ持つ内容の分類のタグの並び
-    value: ("topic:セリフ", "topic:タイトル", "topic:キャラクター", "topic:用語", "topic:題材", "topic:口癖", "topic:呼び名")
+    value: ("form:セリフ", "form:タイトル", "form:キャラクター", "form:用語", "form:題材", "form:口癖", "form:呼び名")
   - name: WORKS_DIR
     title: 作品のフォルダ
     container: memes/scripts/meme_checks.py
@@ -44,7 +44,7 @@ functions:
       - name: test_main
         case: 正常
         summary: 違反の無いネットミーム
-        condition: 標準入力に `work` を持たず、タグ `topic:用語` を持つネットミーム。作業ディレクトリは空の `works/` を持つ一時フォルダ
+        condition: 標準入力に `work` を持たず、タグ `form:用語` を持つネットミーム。作業ディレクトリは空の `works/` を持つ一時フォルダ
         mock: なし
         expected: '`0` を返却し、標準出力が `[]`'
       - name: test_main_when_unexpected_error
@@ -93,25 +93,25 @@ functions:
       - name: test_check_meme
         case: 正常
         summary: 違反の無いネットミーム
-        condition: '`works/kusuriya.yaml`（タグ `topic:薬屋`）と、`work: kusuriya`・タグ `topic:薬屋`・`topic:セリフ` のネットミーム'
+        condition: '`works/kusuriya.yaml`（タグ `work:薬屋`）と、`work: kusuriya`・タグ `work:薬屋`・`form:セリフ`・`use:セリフ`・`scene:tsukkomi` のネットミーム'
         mock: なし（一時ディレクトリ）
         expected: 空
       - name: test_check_meme_when_work_not_found
         case: 正常
         summary: 指す作品が無い
-        condition: '`works/` が空で、`work: missing-work`・タグ `topic:セリフ` のネットミーム'
+        condition: '`works/` が空で、`work: missing-work`・タグ `form:セリフ` のネットミーム'
         mock: なし（一時ディレクトリ）
         expected: 1 件で、`path` が `work`、`rule` に `missing-work` とキーの行
       - name: test_check_meme_when_tags_violate
         case: 正常
         summary: 内容の分類のタグが 2 つで、作品のタグが無い
-        condition: '`works/kusuriya.yaml`（タグ `topic:薬屋`）と、`work: kusuriya`・タグ `topic:セリフ`・`topic:タイトル` のネットミーム'
+        condition: '`works/kusuriya.yaml`（タグ `work:薬屋`）と、`work: kusuriya`・タグ `form:セリフ`・`form:タイトル` のネットミーム'
         mock: なし（一時ディレクトリ）
-        expected: 2 件で、どちらも `path` が `tags`。1 件目の `rule` に `topic:セリフ` と `topic:タイトル`、2 件目の `rule` に `topic:薬屋`
+        expected: 2 件で、どちらも `path` が `tags`。1 件目の `rule` に `form:セリフ` と `form:タイトル`、2 件目の `rule` に `work:薬屋`
       - name: test_check_meme_when_no_content_tag
         case: 正常
         summary: 内容の分類のタグが無い
-        condition: '`work` を持たず、タグ `topic:食事` だけのネットミーム'
+        condition: '`work` を持たず、タグ `topic:セリフ`・`topic:食事` だけのネットミーム'
         mock: なし（一時ディレクトリ）
         expected: 1 件で、`path` が `tags`
       - name: test_check_meme_when_broken
@@ -152,9 +152,9 @@ functions:
       - name: test_load_works
         case: 正常
         summary: 作品の ID とタグを集める
-        condition: '`works/kusuriya.yaml`（タグ `topic:薬屋`）と、読み込めない YAML の `works/broken.yaml`'
+        condition: '`works/kusuriya.yaml`（タグ `work:薬屋`）と、読み込めない YAML の `works/broken.yaml`'
         mock: なし（一時ディレクトリ）
-        expected: '`{"kusuriya": ("topic:薬屋",)}`'
+        expected: '`{"kusuriya": ("work:薬屋",)}`'
       - name: test_load_works_when_missing_dir
         case: 正常
         summary: 作品のフォルダが無い

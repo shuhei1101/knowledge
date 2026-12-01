@@ -29,13 +29,13 @@ from ruamel.yaml.error import MarkedYAMLError, YAMLError
 
 # ネットミームがちょうど 1 つ持つ内容の分類のタグ
 CONTENT_TAGS = (
-    "topic:セリフ",
-    "topic:タイトル",
-    "topic:キャラクター",
-    "topic:用語",
-    "topic:題材",
-    "topic:口癖",
-    "topic:呼び名",
+    "form:セリフ",
+    "form:タイトル",
+    "form:キャラクター",
+    "form:用語",
+    "form:題材",
+    "form:口癖",
+    "form:呼び名",
 )
 
 # 配信元の直下からの作品のフォルダ
