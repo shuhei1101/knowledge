@@ -1,0 +1,1 @@
+# MCP の instructions・ツールと引数の description を MCP ごとに 1 つの YAML に持つ雛形と規約を追加する
