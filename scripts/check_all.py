@@ -49,7 +49,6 @@ from referencing.jsonschema import DRAFT202012
 from ruamel.yaml.error import YAMLError
 
 from _common import (
-    CONFIG,
     ConfigError,
     DocumentError,
     as_mapping,
