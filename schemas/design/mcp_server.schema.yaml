@@ -2,7 +2,7 @@ $schema: https://json-schema.org/draft/2020-12/schema
 title: MCP サーバーの定義
 description: |-
   MCP サーバー 1 つの、接続の仕方・提供するツール・エージェントごとの使用の仕方を記載する設計書。
-  ツールの引数・戻り値・副作用は『インターフェース定義』に、instructions・ツールの description・引数の description の本文はプロンプトファイルに記載する。
+  ツールが呼ぶ処理の入出力・副作用は『インターフェース定義』に、instructions・ツールの description・引数の description の本文はプロンプトファイルに記載する。
 x-rules:
   - 1 ファイル = 1 MCP サーバーにする。
   - instructions・ツールと引数の description は、`kind` が `mcp` のプロンプトファイル（id は `mcp/{server}`）に記載し、この設計書には記載しない。
@@ -173,16 +173,16 @@ properties:
           description: ツールの名前。
           x-used-by:
             - 実装で、ツールの登録名にする。
-            - 検査で、プロンプトファイルとインターフェース定義の名前と一致するかを確認する。
+            - 検査で、プロンプトファイルの `tools` のキーと一致するかを確認する。
           pattern: ^[a-z][a-z0-9_]*$
           examples:
           - search
         interface:
           $ref: common.schema.yaml#/$defs/ref
           title: インターフェース定義
-          description: ツールの引数・戻り値・副作用を記載した『インターフェース定義』への参照。
+          description: ツールが呼ぶ処理（API のエンドポイント・公開関数など）の入出力・副作用を記載した『インターフェース定義』への参照。
           x-used-by:
-            - 実装で、ツールの引数・戻り値・副作用にする。
+            - 実装で、ツールが呼ぶ処理と、戻り値・副作用にする。
             - 実装で、インターフェース定義の `read_only`・`destructive` からツールの `annotations` の `readOnlyHint`・`destructiveHint` を導く。
           examples:
           - IF-21#
