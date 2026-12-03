@@ -112,7 +112,7 @@ pytest と pytest-xdist で、ファイルの単位でプロセスに分けて�
 <!-- row-detail: 3 -->
 
 ```bash
-(rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+(systemd-run --user --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 timeout 1800 sh -c 'rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'; r=$?; [ $r -eq 124 ] && echo "全件実行の時間の上限（1800 秒）で止めた" >&2; [ $r -eq 137 ] && echo "メモリの上限（8GB）で止めた" >&2; exit $r)
 ```
 
 <!-- /row-detail -->
@@ -124,7 +124,7 @@ pytest と pytest-xdist で、ファイルの単位でプロセスに分けて�
 **コマンド**
 
 ```bash
-(rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+(systemd-run --user --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 timeout 1800 sh -c 'rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'; r=$?; [ $r -eq 124 ] && echo "全件実行の時間の上限（1800 秒）で止めた" >&2; [ $r -eq 137 ] && echo "メモリの上限（8GB）で止めた" >&2; exit $r)
 ```
 
 **実行場所**: local
@@ -156,4 +156,14 @@ pytest と pytest-xdist で、ファイルの単位でプロセスに分けて�
 | 1 並列あたりのメモリ | 0.5 |
 | 固定のメモリ | 2.5 |
 | 並列数の上限 | 4 |
+<!-- /table -->
+
+**実行の上限**
+
+<!-- table: {"kind": "plain"} -->
+| 項目 | 値 |
+| --- | --- |
+| メモリの上限 | 8 |
+| 1 件ごとの時間の上限 | 120 |
+| 全件実行の時間の上限 | 1800 |
 <!-- /table -->
