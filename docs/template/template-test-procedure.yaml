@@ -182,16 +182,19 @@ items:
           ```
       - id: TL-4
         name: 結合テスト（バック）
-        description: pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。
+        description: 'pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。上限は systemd のサービスとして掛け、止まった理由を systemd が `Finished with result: oom-kill` / `timeout` で、1 件ごとの時間の上限を pytest-timeout が `Timeout` で出す。'
+        prerequisites:
+        - pytest-timeout を dev の依存に入れる
+        - user の systemd が動き、cgroup v2 の memory controller が委譲されている（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）
         run_all: |-
           ```bash
-          (systemd-run --user --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 timeout 1800 sh -c 'rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'; r=$?; [ $r -eq 124 ] && echo "全件実行の時間の上限（1800 秒）で止めた" >&2; [ $r -eq 137 ] && echo "メモリの上限（8GB）で止めた" >&2; exit $r)
+          systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
           ```
         run_one:
           label: ファイル
           command: |-
             ```bash
-            (systemd-run --user --scope --quiet -p MemoryMax=8G -p MemorySwapMax=0 timeout 1800 sh -c 'rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'; r=$?; [ $r -eq 124 ] && echo "全件実行の時間の上限（1800 秒）で止めた" >&2; [ $r -eq 137 ] && echo "メモリの上限（8GB）で止めた" >&2; exit $r)
+            systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
             ```
         location: local
         excluded_paths:
