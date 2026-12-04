@@ -1,0 +1,58 @@
+# 実測: 記述例 TL-4 の上限の掛け方（systemd のサービス）で止まった理由がログに出るか
+# 環境: systemd 255 (255.4-1ubuntu8.18) / WSL2 / user@.service の cgroup.controllers: cpu memory pids
+# テスト: test_mem.py は bytearray(2 * 1024**3) を確保する。test_slow.py は 30 秒待つ
+
+## 1. メモリの上限（MemoryMax=1G、-n 2）
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=1G -p MemorySwapMax=0 -p RuntimeMaxSec=60 sh -c 'pytest test_mem.py -n 2 -p no:cacheprovider --basetemp=/tmp/limits624/bt -q'
+Running as unit: run-u114900.service; invocation ID: cecc33d35ec94a10a740ecd682f1799a
+bringing up nodes...
+bringing up nodes...
+
+.Finished with result: oom-kill
+Main processes terminated with: code=killed/status=TERM
+Service runtime: 1.083s
+CPU time consumed: 1.123s
+Memory peak: 1.0G
+Memory swap peak: 0B
+exit=1
+
+## 2. 全件実行の時間の上限（RuntimeMaxSec=5）
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=1G -p MemorySwapMax=0 -p RuntimeMaxSec=5 sh -c 'pytest test_slow.py -p no:cacheprovider --basetemp=/tmp/limits624/bt -q'
+Running as unit: run-u114901.service; invocation ID: 5e64286f815b4228a686391be3b44b91
+Finished with result: timeout
+Main processes terminated with: code=killed/status=TERM
+Service runtime: 5.182s
+CPU time consumed: 138ms
+Memory peak: 25.1M
+Memory swap peak: 0B
+exit=1
+
+## 3. 1 件ごとの時間の上限（--timeout 3）
+$ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=1G -p MemorySwapMax=0 -p RuntimeMaxSec=60 sh -c 'pytest test_slow.py --timeout 3 -p no:cacheprovider --basetemp=/tmp/limits624/bt -q'
+Running as unit: run-u114902.service; invocation ID: 30e2f03219a54c4bbea6035ac2294447
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________________________ test_slow ___________________________________
+
+>       time.sleep(30)
+E       Failed: Timeout (>3.0s) from pytest-timeout.
+
+test_slow.py:3: Failed
+=========================== short test summary info ============================
+FAILED test_slow.py::test_slow - Failed: Timeout (>3.0s) from pytest-timeout.
+1 failed in 3.01s
+Finished with result: exit-code
+Main processes terminated with: code=exited/status=1
+Service runtime: 3.166s
+CPU time consumed: 151ms
+Memory peak: 544.0K
+Memory swap peak: 0B
+exit=1
+
+## 参考: 修正前の記述例（scope + timeout + 終了コード 137 の判定）
+$ (systemd-run --user --scope --quiet -p MemoryMax=1G -p MemorySwapMax=0 timeout 60 sh -c 'pytest test_mem.py -n 2 -p no:cacheprovider --basetemp=/tmp/limits624/bt -q'; r=$?; echo "exit=$r"; [ $r -eq 124 ] && echo 時間; [ $r -eq 137 ] && echo メモリ)
+bringing up nodes...
+bringing up nodes...
+
+.Terminated
+exit=143

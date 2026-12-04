@@ -95,27 +95,18 @@ uv run pytest {外部疎通テストファイルパス} --run-external
 
 ## 結合テスト（バック）
 
-<!-- table: {"kind": "plain"} -->
-| 項目 | 値 |
-| --- | --- |
-| ID | TL-4 |
-| 説明 | pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1… |
-| 全件実行 | ```bash… |
-<!-- /table -->
+**ID**: TL-4
 
-<!-- row-detail: 2 -->
+**説明**: pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。上限は systemd のサービスとして掛け、止まった理由を systemd が `Finished with result: oom-kill` / `timeout` で、1 件ごとの時間の上限を pytest-timeout が `Timeout` で出す。
 
-pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。
+- pytest-timeout を dev の依存に入れる
+- user の systemd が動き、cgroup v2 の memory controller が委譲されている（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）
 
-<!-- /row-detail -->
-
-<!-- row-detail: 3 -->
+**全件実行**
 
 ```bash
-(rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
 ```
-
-<!-- /row-detail -->
 
 **個別実行**
 
@@ -124,7 +115,7 @@ pytest と pytest-xdist で、ファイルの単位でプロセスに分けて�
 **コマンド**
 
 ```bash
-(rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
 ```
 
 **実行場所**: local
@@ -156,4 +147,14 @@ pytest と pytest-xdist で、ファイルの単位でプロセスに分けて�
 | 1 並列あたりのメモリ | 0.5 |
 | 固定のメモリ | 2.5 |
 | 並列数の上限 | 4 |
+<!-- /table -->
+
+**実行の上限**
+
+<!-- table: {"kind": "plain"} -->
+| 項目 | 値 |
+| --- | --- |
+| メモリの上限 | 8 |
+| 1 件ごとの時間の上限 | 120 |
+| 1 回の実行の時間の上限 | 1800 |
 <!-- /table -->

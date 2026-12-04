@@ -68,6 +68,10 @@ items:
       | layers[].parallelism.memory_per_process_gb | 1 並列あたりのメモリ | number | - | - | - | 1 並列が使用するメモリ（GB）。全件実行の最大の実測を並列数で割った値。 | 実行で、メモリから求めた並列数の分母にする。 | - |
       | layers[].parallelism.fixed_memory_gb | 固定のメモリ | number | - | - | minimum: `0` | 並列数に比例しないメモリ（GB）。Storybook・ビルド・テストの準備処理の分。 | 実行で、メモリから求めた並列数を求めるときに空きのメモリから引く。 | - |
       | layers[].parallelism.max | 並列数の上限 | integer | - | - | minimum: `1` | 層で使用する並列数の上限。 | 実行で、メモリ・CPU から求めた数と比べて並列数を決める。 | - |
+      | layers[].limits | 実行の上限 | object | - | - | - | 手元で実行する全件実行（`run_all`）と個別実行（`run_one`）に掛けるメモリと時間の上限。 | 実行で、テストを実行するプロセスが端末のメモリと時間を使い切る前に止める上限にする。<br>レビューで、`run_all`・`run_one` のコマンドが同じ値の上限を掛けているかを照合する。 | `{memory_gb: 8, run_timeout_sec: 1800, test_timeout_sec: 120}` |
+      | layers[].limits.memory_gb | メモリの上限 | number | 必須 | - | - | テストを実行するプロセスに外から掛けるメモリの上限（GB）。超えたらプロセスを止める。 | 実行で、テストを実行するプロセスのメモリの上限にする。 | - |
+      | layers[].limits.test_timeout_sec | 1 件ごとの時間の上限 | integer | 必須 | - | minimum: `1` | テスト 1 件の時間の上限（秒）。 | 実行で、テスト 1 件を止める時間の上限にする。 | - |
+      | layers[].limits.run_timeout_sec | 1 回の実行の時間の上限 | integer | 必須 | - | minimum: `1` | 全件実行（`run_all`）と個別実行（`run_one`）の 1 回の実行の時間の上限（秒）。 | 実行で、全件実行と個別実行を止める時間の上限にする。 | - |
       | layers[].external_cost | 外部への依存と費用 | string | - | - | - | テストが呼ぶ外部のサービスと、発生する費用。 | 実行で、実行の前に外部への依存と費用の確認が要るかを判断する。 | - |
       | layers[].results | 結果の配置場所 | string | - | - | - | 実行した結果のログを配置する場所。 | 実行で、実行した後に結果のログを探す場所にする。 | - |
       | layers[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
@@ -94,8 +98,8 @@ items:
       | layers[].id | 並びの順に `TL-{番号}` を振る。<br>新規に追加する要素には、既にある番号の最大の次を振る。<br>並べ替えても変えない。 | - | - |
       | layers[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | layers[].prerequisites | 料金・副作用のある種別は必ず記載する。 | - | - |
-      | layers[].run_all | 他の設計書を指すときは説明文の中にリンクを記載せず、参照は `refs`（`ref` の配列）に持つ。<br>`parallelism` を持つ層は、並列数をプレースホルダ `{並列数}` で記載する（pytest-xdist は `-n {並列数} --dist loadfile`、vitest は `--maxWorkers={並列数}`）。<br>プールを複数持つ実行は、`{並列数}` をプールの数で割った値を指定する。<br>直列のマーカーで分けて 2 回実行するときは、選ばれたテストが無いときの終了（pytest の終了コード 5）を成功として扱う。 | - | - |
-      | layers[].run_one.command | 他の設計書を指すときは説明文の中にリンクを記載せず、参照は `refs`（`ref` の配列）に持つ。<br>結合テストの層は、実行する結合テストのファイルかフォルダを空白で区切って並べるプレースホルダ `{結合テストのパス}` で記載する。<br>`parallelism` を持つ層は、`run_all` と同じく `{並列数}` で記載する。 | - | - |
+      | layers[].run_all | 他の設計書を指すときは説明文の中にリンクを記載せず、参照は `refs`（`ref` の配列）に持つ。<br>`parallelism` を持つ層は、並列数をプレースホルダ `{並列数}` で記載する（pytest-xdist は `-n {並列数} --dist loadfile`、vitest は `--maxWorkers={並列数}`）。<br>プールを複数持つ実行は、`{並列数}` をプールの数で割った値を指定する。<br>直列のマーカーで分けて 2 回実行するときは、選ばれたテストが無いときの終了（pytest の終了コード 5）を成功として扱う。<br>`limits` を持つ層は、`limits` の値の上限を掛けて実行するコマンドで記載する。 | - | - |
+      | layers[].run_one.command | 他の設計書を指すときは説明文の中にリンクを記載せず、参照は `refs`（`ref` の配列）に持つ。<br>結合テストの層は、実行する結合テストのファイルかフォルダを空白で区切って並べるプレースホルダ `{結合テストのパス}` で記載する。<br>`parallelism` を持つ層は、`run_all` と同じく `{並列数}` で記載する。<br>`limits` を持つ層は、`run_all` と同じく `limits` の値の上限を掛けて実行するコマンドで記載する。 | - | - |
       | layers[].location | 判定フローチャート『テストの実行場所』で決める。<br>決めるまでは記載しない。 | - | - |
       | layers[].run_runner | `run_all`・`run_one` は手元で回すコマンドのまま残し、ランナーで回せないときに使用する。<br>workflow は手動の起動（`workflow_dispatch`）だけで起動し、push・PR を契機にしない。<br>起動した実行を API で参照できるまで待ってから、終わるまで待つ。<br>決めた回数で実行を参照できなければ、失敗で終える。<br>失敗したときもログを取得してから失敗で終える。<br>`parallelism` を持つ層は、workflow の入力に `{並列数}` を指定するコマンドで記載する。<br>結合テストの層は、workflow の入力に `{結合テストのパス}` を指定するコマンドで記載し、入力を省いたときは全件を回す。 | - | - |
       | layers[].carry_over | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
@@ -107,6 +111,8 @@ items:
       | layers[].test_selector | 道具が選べないテスト（ソースを import しないテスト等）があるときは、その範囲を説明に記載する。 | - | - |
       | layers[].parallelism | 値は実測から記載し、実測するまでは判定フローチャート『結合テストの並列数』の初期値を使用する。 | - | - |
       | layers[].parallelism.enabled | 共有の資源（固定のポート・固定のパスのファイル・1 つのデータベース・同じ名前の tmux のセッション）を取り合うテストは、直列のマーカーを付けて `true` のまま残す。 | - | - |
+      | layers[].limits | `lint` 以外の層は記載する。<br>`run_all`・`run_one` に掛け、`run_runner` には掛けない。<br>上限を掛ける手段（ツール）は層の `run_all`・`run_one` のコマンドが持ち、プロジェクトの言語と実行環境に合わせて選ぶ。<br>上限で止まったテストは fail として扱い、止まった理由（メモリ・時間のどちらか）を実行のログに出すコマンドで記載する。<br>値は全件実行の実測の最大に余裕を追加した値を記載する。 | - | - |
+      | layers[].limits.memory_gb | `parallelism` を持つ層は、`fixed_memory_gb` + `memory_per_process_gb` × `max` 以上にする。 | - | - |
       | layers[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
       | refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
       | refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
@@ -176,16 +182,19 @@ items:
           ```
       - id: TL-4
         name: 結合テスト（バック）
-        description: pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。
+        description: 'pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。上限は systemd のサービスとして掛け、止まった理由を systemd が `Finished with result: oom-kill` / `timeout` で、1 件ごとの時間の上限を pytest-timeout が `Timeout` で出す。'
+        prerequisites:
+        - pytest-timeout を dev の依存に入れる
+        - user の systemd が動き、cgroup v2 の memory controller が委譲されている（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）
         run_all: |-
           ```bash
-          (rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+          systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
           ```
         run_one:
           label: ファイル
           command: |-
             ```bash
-            (rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+            systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
             ```
         location: local
         excluded_paths:
@@ -209,4 +218,8 @@ items:
           memory_per_process_gb: 0.5
           fixed_memory_gb: 2.5
           max: 4
+        limits:
+          memory_gb: 8
+          test_timeout_sec: 120
+          run_timeout_sec: 1800
       ````

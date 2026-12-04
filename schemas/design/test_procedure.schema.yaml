@@ -143,6 +143,7 @@ properties:
             - '`parallelism` を持つ層は、並列数をプレースホルダ `{並列数}` で記載する（pytest-xdist は `-n {並列数} --dist loadfile`、vitest は `--maxWorkers={並列数}`）。'
             - プールを複数持つ実行は、`{並列数}` をプールの数で割った値を指定する。
             - 直列のマーカーで分けて 2 回実行するときは、選ばれたテストが無いときの終了（pytest の終了コード 5）を成功として扱う。
+            - '`limits` を持つ層は、`limits` の値の上限を掛けて実行するコマンドで記載する。'
         run_one:
           type: object
           title: 個別実行
@@ -171,6 +172,7 @@ properties:
                 - 他の設計書を指すときは説明文の中にリンクを記載せず、参照は `refs`（`ref` の配列）に持つ。
                 - 結合テストの層は、実行する結合テストのファイルかフォルダを空白で区切って並べるプレースホルダ `{結合テストのパス}` で記載する。
                 - '`parallelism` を持つ層は、`run_all` と同じく `{並列数}` で記載する。'
+                - '`limits` を持つ層は、`run_all` と同じく `limits` の値の上限を掛けて実行するコマンドで記載する。'
         location:
           type: string
           title: 実行場所
@@ -380,6 +382,52 @@ properties:
               memory_per_process_gb: 0.5
               fixed_memory_gb: 2.5
               max: 4
+        limits:
+          type: object
+          title: 実行の上限
+          description: 手元で実行する全件実行（`run_all`）と個別実行（`run_one`）に掛けるメモリと時間の上限。
+          x-used-by:
+            - 実行で、テストを実行するプロセスが端末のメモリと時間を使い切る前に止める上限にする。
+            - レビューで、`run_all`・`run_one` のコマンドが同じ値の上限を掛けているかを照合する。
+          x-rules:
+            - '`lint` 以外の層は記載する。'
+            - '`run_all`・`run_one` に掛け、`run_runner` には掛けない。'
+            - 上限を掛ける手段（ツール）は層の `run_all`・`run_one` のコマンドが持ち、プロジェクトの言語と実行環境に合わせて選ぶ。
+            - 上限で止まったテストは fail として扱い、止まった理由（メモリ・時間のどちらか）を実行のログに出すコマンドで記載する。
+            - 値は全件実行の実測の最大に余裕を追加した値を記載する。
+          additionalProperties: false
+          required:
+          - memory_gb
+          - test_timeout_sec
+          - run_timeout_sec
+          properties:
+            memory_gb:
+              type: number
+              title: メモリの上限
+              description: テストを実行するプロセスに外から掛けるメモリの上限（GB）。超えたらプロセスを止める。
+              exclusiveMinimum: 0
+              x-used-by:
+                - 実行で、テストを実行するプロセスのメモリの上限にする。
+              x-rules:
+                - '`parallelism` を持つ層は、`fixed_memory_gb` + `memory_per_process_gb` × `max` 以上にする。'
+            test_timeout_sec:
+              type: integer
+              title: 1 件ごとの時間の上限
+              description: テスト 1 件の時間の上限（秒）。
+              minimum: 1
+              x-used-by:
+                - 実行で、テスト 1 件を止める時間の上限にする。
+            run_timeout_sec:
+              type: integer
+              title: 1 回の実行の時間の上限
+              description: 全件実行（`run_all`）と個別実行（`run_one`）の 1 回の実行の時間の上限（秒）。
+              minimum: 1
+              x-used-by:
+                - 実行で、全件実行と個別実行を止める時間の上限にする。
+          examples:
+            - memory_gb: 8
+              test_timeout_sec: 120
+              run_timeout_sec: 1800
         external_cost:
           type: string
           title: 外部への依存と費用
@@ -485,16 +533,19 @@ examples:
       ```
   - id: TL-4
     name: 結合テスト（バック）
-    description: pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。
+    description: 'pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。上限は systemd のサービスとして掛け、止まった理由を systemd が `Finished with result: oom-kill` / `timeout` で、1 件ごとの時間の上限を pytest-timeout が `Timeout` で出す。'
+    prerequisites:
+    - pytest-timeout を dev の依存に入れる
+    - user の systemd が動き、cgroup v2 の memory controller が委譲されている（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）
     run_all: |-
       ```bash
-      (rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+      systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest tests/integration/ -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest tests/integration/ -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        (rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+        systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryMax=8G -p MemorySwapMax=0 -p RuntimeMaxSec=1800 sh -c 'rc=0; uv run pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; uv run pytest {結合テストのパス} -m serial_integration --timeout 120; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc'
         ```
     location: local
     excluded_paths:
@@ -518,3 +569,7 @@ examples:
       memory_per_process_gb: 0.5
       fixed_memory_gb: 2.5
       max: 4
+    limits:
+      memory_gb: 8
+      test_timeout_sec: 120
+      run_timeout_sec: 1800
