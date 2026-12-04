@@ -156,5 +156,5 @@ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryM
 | --- | --- |
 | メモリの上限 | 8 |
 | 1 件ごとの時間の上限 | 120 |
-| 全件実行の時間の上限 | 1800 |
+| 1 回の実行の時間の上限 | 1800 |
 <!-- /table -->
