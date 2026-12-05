@@ -1011,7 +1011,7 @@ properties:
           title: 長い値の扱い
           description: 長さが変わる値（記録から取得する値・利用者が入力する値）を表示する要素の、値が表示幅に収まらないときの扱いと、表示する値の最大の長さ。
           x-used-by:
-            - 実装で、値が収まらないときの折り返し・省略・横スクロールにする。
+            - 実装で、値が収まらないときの折り返し・省略・折りたたみ・横スクロールにする。
             - テストで、最大の長さの値を入れた場面にする。
             - レビューで、最大の長さの値を入れた画面のスクリーンショットと照合する。
           x-rules:
@@ -1032,19 +1032,53 @@ properties:
             then:
               properties:
                 max_length: false
+          - if:
+              properties:
+                type:
+                  const: collapse
+              required:
+              - type
+            then:
+              required:
+              - lines
+          - if:
+              properties:
+                type:
+                  enum:
+                  - wrap
+                  - scroll
+              required:
+              - type
+            then:
+              properties:
+                lines: false
           properties:
             type:
               type: string
               title: 扱い
-              description: 値が収まらないときに、折り返す（`wrap`）・省略する（`truncate`）・横にスクロールする（`scroll`）のどれにするか。
+              description: 値が収まらないときに、折り返す（`wrap`）・省略する（`truncate`）・決めた行数で折りたたみ「続きを表示」で全文を開く（`collapse`）・横にスクロールする（`scroll`）のどれにするか。
               x-used-by:
-                - 実装で、値の側の折り返し・省略・横スクロールの指定にする。
+                - 実装で、値の側の折り返し・省略・折りたたみ・横スクロールの指定にする。
               x-rules:
                 - '`truncate` にする要素は、省略した値の全文を出す方法を `description` に記載する。'
+                - '`collapse` にする要素は、値が `lines` の行数に収まるときは「続きを表示」を出さない。'
               enum:
               - wrap
               - truncate
+              - collapse
               - scroll
+            lines:
+              type: integer
+              minimum: 1
+              title: 表示する行数
+              description: '`truncate` で省略する・`collapse` で折りたたむまでに表示する行数。'
+              x-used-by:
+                - 実装で、省略・折りたたみの前に表示する行数にする。
+                - テストで、行数を超える値を入れた場面で、省略・折りたたみの表示を確認する。
+              x-rules:
+                - '`collapse` の要素には必ず記載する。'
+                - '`truncate` の要素で省くと 1 行にする。'
+                - '`wrap`・`scroll` の要素には記載しない。'
             max_length:
               type: integer
               title: 表示する最大の長さ
@@ -1060,7 +1094,7 @@ properties:
               title: 長さの上限が無い値
               description: 表示する値の長さに上限が無い（AI や他の人が記載した文字を、長さを制限せずに表示する）なら `true`。
               x-used-by:
-                - 実装で、どれだけ長い値でも崩れない折り返し・省略・横スクロールにする。
+                - 実装で、どれだけ長い値でも崩れない折り返し・省略・折りたたみ・横スクロールにする。
                 - テストで、`x-rules` の文字数の値を入れた場面にする。
                 - レビューで、長さを制限していない値の要素に `overflow` の記載が漏れていないかを確認する。
               x-rules:
@@ -2090,6 +2124,7 @@ examples:
     visible_when: 説明があるとき
     overflow:
       type: truncate
+      lines: 3
       unbounded: true
     source: プロジェクト詳細取得.project.description
   - name: タスク名入力欄
