@@ -1,0 +1,15 @@
+$ uv run --with jsonschema --with pyyaml python {overflow の条件つきの必須と禁止を確かめるスクリプト}
+# import yaml, jsonschema
+# s=yaml.safe_load(open('schemas/design/screen.schema.yaml',encoding='utf-8'))
+# ov=s['properties']['elements']['items']['properties']['overflow']
+# cases=[({'type':'collapse','lines':3,'unbounded':True},True),({'type':'collapse','unbounded':True},False),({'type':'truncate','max_length':20},True),({'type':'truncate','lines':2,'max_length':20},True),({'type':'wrap','lines':2},False),({'type':'scroll','lines':1},False),({'type':'collapse','lines':0},False)]
+# for v,exp in cases:
+#     ok=jsonschema.Draft202012Validator(ov).is_valid(v)
+#     print(('OK ' if ok==exp else 'NG ')+f"{v} -> {'合格' if ok else '違反'}（期待: {'合格' if exp else '違反'}）")
+OK {'type': 'collapse', 'lines': 3, 'unbounded': True} -> 合格（期待: 合格）
+OK {'type': 'collapse', 'unbounded': True} -> 違反（期待: 違反）
+OK {'type': 'truncate', 'max_length': 20} -> 合格（期待: 合格）
+OK {'type': 'truncate', 'lines': 2, 'max_length': 20} -> 合格（期待: 合格）
+OK {'type': 'wrap', 'lines': 2} -> 違反（期待: 違反）
+OK {'type': 'scroll', 'lines': 1} -> 違反（期待: 違反）
+OK {'type': 'collapse', 'lines': 0} -> 違反（期待: 違反）
