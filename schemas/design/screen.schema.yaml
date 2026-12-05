@@ -1106,15 +1106,40 @@ properties:
           title: 件数の上限
           description: 複数の値を並べる要素（タグ・一覧・チップ 等）の、表示する件数の上限と、上限を超えたときの扱い。
           x-used-by:
-            - 実装で、表示する件数の上限と、超えた分の折り返し・件数でのまとめ・読み込みの分割にする。
+            - 実装で、表示する件数の上限と、超えた分の折り返し・件数でのまとめ・読み込みの分割・並びの折りたたみにする。
             - テストで、上限の件数と上限を超える件数の値を入れた場面にする。
             - レビューで、上限を超える件数の値を入れた画面のスクリーンショットと照合する。
           x-rules:
             - 並べる値の件数が変わる要素に記載し、件数が固定の要素には記載しない。
           additionalProperties: false
           required:
-          - max_count
           - type
+          allOf:
+          - if:
+              properties:
+                type:
+                  enum:
+                  - wrap
+                  - summarize
+                  - paginate
+              required:
+              - type
+            then:
+              required:
+              - max_count
+              properties:
+                lines: false
+          - if:
+              properties:
+                type:
+                  const: collapse
+              required:
+              - type
+            then:
+              required:
+              - lines
+              properties:
+                max_count: false
           properties:
             max_count:
               type: integer
@@ -1127,15 +1152,28 @@ properties:
             type:
               type: string
               title: 上限を超えたときの扱い
-              description: 上限を超えたときに、折り返して全て出す（`wrap`）・超えた分を件数でまとめる（`summarize`、「+3」と出す）・読み込みを分ける（`paginate`、ページネーション・続きの読み込み）のどれにするか。
+              description: 上限を超えたときに、折り返して全て出す（`wrap`）・超えた分を件数でまとめる（`summarize`、「+3」と出す）・読み込みを分ける（`paginate`、ページネーション・続きの読み込み）・折り返した並びを決めた行数で折りたたみ「続きを表示」で全てを開く（`collapse`）のどれにするか。
               x-used-by:
                 - 実装で、上限を超えた分の出し方にする。
               x-rules:
                 - '`summarize` にする要素は、まとめた値の全てを出す方法を `description` に記載する。'
+                - '`collapse` にする要素は、並びが `lines` の行数に収まるときは「続きを表示」を出さない。'
               enum:
               - wrap
               - summarize
               - paginate
+              - collapse
+            lines:
+              type: integer
+              minimum: 1
+              title: 表示する行数
+              description: '`collapse` で、折り返した並びを折りたたむまでに表示する行数。'
+              x-used-by:
+                - 実装で、並びを折りたたむ前に表示する行数にする。
+                - テストで、行数を超える件数の値を入れた場面にする。
+              x-rules:
+                - '`collapse` の要素には必ず記載し、`max_count` を記載しない。'
+                - '`wrap`・`summarize`・`paginate` の要素には記載せず、`max_count` を必ず記載する。'
         display_format:
           type: string
           title: 表示形式
