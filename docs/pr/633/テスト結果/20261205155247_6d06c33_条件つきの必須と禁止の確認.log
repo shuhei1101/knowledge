@@ -1,0 +1,26 @@
+$ uv run --with jsonschema --with pyyaml python {overflow と count_limit の条件つきの必須と禁止を確かめるスクリプト}
+# import yaml, jsonschema
+# s=yaml.safe_load(open('schemas/design/screen.schema.yaml',encoding='utf-8'))
+# ov=s['properties']['elements']['items']['properties']['overflow']
+# cases=[({'type':'collapse','lines':3,'unbounded':True},True),({'type':'collapse','unbounded':True},False),({'type':'truncate','max_length':20},True),({'type':'truncate','lines':2,'max_length':20},True),({'type':'wrap','lines':2},False),({'type':'scroll','lines':1},False),({'type':'collapse','lines':0},False)]
+# for v,exp in cases:
+#     ok=jsonschema.Draft202012Validator(ov).is_valid(v)
+#     print(('OK ' if ok==exp else 'NG ')+f"{v} -> {'合格' if ok else '違反'}（期待: {'合格' if exp else '違反'}）")
+# cl=s['properties']['elements']['items']['properties']['count_limit']
+# cases=[({'type':'collapse','lines':2},True),({'type':'collapse'},False),({'type':'collapse','lines':2,'max_count':5},False),({'type':'summarize','max_count':5},True),({'type':'summarize'},False),({'type':'wrap','max_count':5,'lines':2},False)]
+# for v,exp in cases:
+#     ok=jsonschema.Draft202012Validator(cl).is_valid(v)
+#     print(('OK ' if ok==exp else 'NG ')+f"count_limit {v} -> {'合格' if ok else '違反'}（期待: {'合格' if exp else '違反'}）")
+OK {'type': 'collapse', 'lines': 3, 'unbounded': True} -> 合格（期待: 合格）
+OK {'type': 'collapse', 'unbounded': True} -> 違反（期待: 違反）
+OK {'type': 'truncate', 'max_length': 20} -> 合格（期待: 合格）
+OK {'type': 'truncate', 'lines': 2, 'max_length': 20} -> 合格（期待: 合格）
+OK {'type': 'wrap', 'lines': 2} -> 違反（期待: 違反）
+OK {'type': 'scroll', 'lines': 1} -> 違反（期待: 違反）
+OK {'type': 'collapse', 'lines': 0} -> 違反（期待: 違反）
+OK count_limit {'type': 'collapse', 'lines': 2} -> 合格（期待: 合格）
+OK count_limit {'type': 'collapse'} -> 違反（期待: 違反）
+OK count_limit {'type': 'collapse', 'lines': 2, 'max_count': 5} -> 違反（期待: 違反）
+OK count_limit {'type': 'summarize', 'max_count': 5} -> 合格（期待: 合格）
+OK count_limit {'type': 'summarize'} -> 違反（期待: 違反）
+OK count_limit {'type': 'wrap', 'max_count': 5, 'lines': 2} -> 違反（期待: 違反）

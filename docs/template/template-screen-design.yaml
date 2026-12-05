@@ -85,13 +85,15 @@ items:
       | elements[].pattern | 形式 | string | - | - | - | 正規表現。 | 実装で、入力の形式の検証にする。 | - |
       | elements[].charset | 文字種の扱い | string | - | - | - | 受け付ける文字と、制限せず変換するか。 | 実装で、受け付ける文字の検証と変換にする。 | - |
       | elements[].width | 表示幅 | string | - | - | - | 要素の表示幅（CSS の長さか、全体に対する割合）。 | 実装で、要素の表示幅にする。 | - |
-      | elements[].overflow | 長い値の扱い | object | - | - | - | 長さが変わる値（記録から取得する値・利用者が入力する値）を表示する要素の、値が表示幅に収まらないときの扱いと、表示する値の最大の長さ。 | 実装で、値が収まらないときの折り返し・省略・横スクロールにする。<br>テストで、最大の長さの値を入れた場面にする。<br>レビューで、最大の長さの値を入れた画面のスクリーンショットと照合する。 | - |
-      | elements[].overflow.type | 扱い | string | 必須 | `wrap` / `truncate` / `scroll` | - | 値が収まらないときに、折り返す（`wrap`）・省略する（`truncate`）・横にスクロールする（`scroll`）のどれにするか。 | 実装で、値の側の折り返し・省略・横スクロールの指定にする。 | - |
+      | elements[].overflow | 長い値の扱い | object | - | - | - | 長さが変わる値（記録から取得する値・利用者が入力する値）を表示する要素の、値が表示幅に収まらないときの扱いと、表示する値の最大の長さ。 | 実装で、値が収まらないときの折り返し・省略・折りたたみ・横スクロールにする。<br>テストで、最大の長さの値を入れた場面にする。<br>レビューで、最大の長さの値を入れた画面のスクリーンショットと照合する。 | - |
+      | elements[].overflow.type | 扱い | string | 必須 | `wrap` / `truncate` / `collapse` / `scroll` | - | 値が収まらないときに、折り返す（`wrap`）・省略する（`truncate`）・決めた行数で折りたたみ「続きを表示」で全文を開く（`collapse`）・横にスクロールする（`scroll`）のどれにするか。 | 実装で、値の側の折り返し・省略・折りたたみ・横スクロールの指定にする。 | - |
+      | elements[].overflow.lines | 表示する行数 | integer | - | - | minimum: `1` | `truncate` で省略する・`collapse` で折りたたむまでに表示する行数。 | 実装で、省略・折りたたみの前に表示する行数にする。<br>テストで、行数を超える値を入れた場面で、省略・折りたたみの表示を確認する。 | - |
       | elements[].overflow.max_length | 表示する最大の長さ | integer | - | - | - | 表示する値の最大の文字数。 | テストで、最大の長さの値を入れた場面の値の文字数にする。<br>レビューで、スクリーンショットの値が最大の長さかを確認する。 | - |
-      | elements[].overflow.unbounded | 長さの上限が無い値 | boolean | - | - | - | 表示する値の長さに上限が無い（AI や他の人が記載した文字を、長さを制限せずに表示する）なら `true`。 | 実装で、どれだけ長い値でも崩れない折り返し・省略・横スクロールにする。<br>テストで、`x-rules` の文字数の値を入れた場面にする。<br>レビューで、長さを制限していない値の要素に `overflow` の記載が漏れていないかを確認する。 | - |
-      | elements[].count_limit | 件数の上限 | object | - | - | - | 複数の値を並べる要素（タグ・一覧・チップ 等）の、表示する件数の上限と、上限を超えたときの扱い。 | 実装で、表示する件数の上限と、超えた分の折り返し・件数でのまとめ・読み込みの分割にする。<br>テストで、上限の件数と上限を超える件数の値を入れた場面にする。<br>レビューで、上限を超える件数の値を入れた画面のスクリーンショットと照合する。 | - |
-      | elements[].count_limit.max_count | 表示する最大の件数 | integer | 必須 | - | minimum: `1` | `summarize`・`paginate` では一度に表示する値の最大の件数、`wrap` では折り返さずに 1 行に並べる値の最大の件数。 | 実装で、件数でまとめる・読み込みを分ける・折り返す境目の件数にする。<br>テストで、上限の件数と、上限を超える件数（`wrap` では折り返す件数）の値を入れた場面の件数にする。 | - |
-      | elements[].count_limit.type | 上限を超えたときの扱い | string | 必須 | `wrap` / `summarize` / `paginate` | - | 上限を超えたときに、折り返して全て出す（`wrap`）・超えた分を件数でまとめる（`summarize`、「+3」と出す）・読み込みを分ける（`paginate`、ページネーション・続きの読み込み）のどれにするか。 | 実装で、上限を超えた分の出し方にする。 | - |
+      | elements[].overflow.unbounded | 長さの上限が無い値 | boolean | - | - | - | 表示する値の長さに上限が無い（AI や他の人が記載した文字を、長さを制限せずに表示する）なら `true`。 | 実装で、どれだけ長い値でも崩れない折り返し・省略・折りたたみ・横スクロールにする。<br>テストで、`x-rules` の文字数の値を入れた場面にする。<br>レビューで、長さを制限していない値の要素に `overflow` の記載が漏れていないかを確認する。 | - |
+      | elements[].count_limit | 件数の上限 | object | - | - | - | 複数の値を並べる要素（タグ・一覧・チップ 等）の、表示する件数の上限と、上限を超えたときの扱い。 | 実装で、表示する件数の上限と、超えた分の折り返し・件数でのまとめ・読み込みの分割・並びの折りたたみにする。<br>テストで、上限の件数と上限を超える件数の値を入れた場面にする。<br>レビューで、上限を超える件数の値を入れた画面のスクリーンショットと照合する。 | - |
+      | elements[].count_limit.max_count | 表示する最大の件数 | integer | - | - | minimum: `1` | `summarize`・`paginate` では一度に表示する値の最大の件数、`wrap` では折り返さずに 1 行に並べる値の最大の件数。 | 実装で、件数でまとめる・読み込みを分ける・折り返す境目の件数にする。<br>テストで、上限の件数と、上限を超える件数（`wrap` では折り返す件数）の値を入れた場面の件数にする。 | - |
+      | elements[].count_limit.type | 上限を超えたときの扱い | string | 必須 | `wrap` / `summarize` / `paginate` / `collapse` | - | 上限を超えたときに、折り返して全て出す（`wrap`）・超えた分を件数でまとめる（`summarize`、「+3」と出す）・読み込みを分ける（`paginate`、ページネーション・続きの読み込み）・折り返した並びを決めた行数で折りたたみ「続きを表示」で全てを開く（`collapse`）のどれにするか。 | 実装で、上限を超えた分の出し方にする。 | - |
+      | elements[].count_limit.lines | 表示する行数 | integer | - | - | minimum: `1` | `collapse` で、折り返した並びを折りたたむまでに表示する行数。 | 実装で、並びを折りたたむ前に表示する行数にする。<br>テストで、行数を超える件数の値を入れた場面にする。 | - |
       | elements[].display_format | 表示形式 | string | - | - | - | 日付・時刻・数値の表示の形式と、表示の例。 | 実装で、日付・時刻・数値の書式にする。 | - |
       | elements[].align | 文字揃え | string | - | `left` / `center` / `right` | - | 文字揃え（左 `left`・中央 `center`・右 `right`）。 | 実装で、文字揃えにする。 | - |
       | elements[].tab_order | タブ順 | integer | - | - | - | Tab キーで移る順番。 | 実装で、キー操作の順にする。 | - |
@@ -242,11 +244,13 @@ items:
       | elements[].pattern | `kind` が `input`・`textarea` の要素だけに記載する。 | - | - |
       | elements[].charset | `kind` が `input`・`textarea` の要素だけに記載する。 | - | - |
       | elements[].overflow | 長さが変わる値を表示する要素に記載し、固定の文言だけの要素には記載しない。<br>入力を持たない値を表示する要素（`io` が `output` で `source` を持つ要素）には必ず記載する。<br>固定の領域に配置する要素（`fixed_area` が `true`）で、`source` を持つか `io` が `input`・`input_output` の要素には必ず記載する。<br>`type` は、規約『レイアウト』の `pitfall-text-code-05`（長さが変わる値を折り返すか省略するかの既定）に従って選ぶ。 | - | - |
-      | elements[].overflow.type | `truncate` にする要素は、省略した値の全文を出す方法を `description` に記載する。 | - | - |
+      | elements[].overflow.type | `truncate` にする要素は、省略した値の全文を出す方法を `description` に記載する。<br>`collapse` にする要素は、値が `lines` の行数に収まるときは「続きを表示」を出さない。 | - | - |
+      | elements[].overflow.lines | `collapse` の要素には必ず記載する。<br>`truncate` の要素で省くと 1 行にする。<br>`wrap`・`scroll` の要素には記載しない。 | - | - |
       | elements[].overflow.max_length | 入力の最大長（`max_length`）を持たず、`unbounded` が `true` でない要素には記載する。<br>入力を受ける要素で、入力の最大長（`max_length`）と同じ値なら省く。 | - | - |
       | elements[].overflow.unbounded | `true` の要素は、表示する最大の長さ（`max_length`）を記載しない。<br>テストで入れる値の文字数は、同じ画面設計の要素の表示する最大の長さ（`overflow.max_length`、無ければ `max_length`）のうち最大の値の 3 倍にする。<br>同じ画面設計に最大の長さを持つ要素が無いときは、テストで入れる値の文字数を `description` に記載する。 | - | - |
       | elements[].count_limit | 並べる値の件数が変わる要素に記載し、件数が固定の要素には記載しない。 | - | - |
-      | elements[].count_limit.type | `summarize` にする要素は、まとめた値の全てを出す方法を `description` に記載する。 | - | - |
+      | elements[].count_limit.type | `summarize` にする要素は、まとめた値の全てを出す方法を `description` に記載する。<br>`collapse` にする要素は、並びが `lines` の行数に収まるときは「続きを表示」を出さない。 | - | - |
+      | elements[].count_limit.lines | `collapse` の要素には必ず記載し、`max_count` を記載しない。<br>`wrap`・`summarize`・`paginate` の要素には記載せず、`max_count` を必ず記載する。 | - | - |
       | elements[].align | `kind` が `table_column` の要素には必ず記載する。 | - | - |
       | elements[].initial_state | `enabled`: 操作できる。<br>`disabled`: 表示するが操作できない。<br>`readonly`: 値を出し、選択・コピーはできるが変えられない。 | - | - |
       | elements[].pending_state | 書き込みを始める要素と、応答を待つ間に操作を止める要素に記載する。<br>`kind` が `label`・`heading`・`image`・`tooltip`・`progress`・`separator`・`shortcut` の要素には記載しない。 | - | - |
@@ -366,6 +370,7 @@ items:
         visible_when: 説明があるとき
         overflow:
           type: truncate
+          lines: 3
           unbounded: true
         source: プロジェクト詳細取得.project.description
       - name: タスク名入力欄
