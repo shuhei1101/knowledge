@@ -26,7 +26,7 @@ import traceback
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from build_templates import (
     DATA_KEYWORDS,
@@ -47,6 +47,7 @@ from _common import DocumentError, as_list, as_mapping, load_document
 
 if TYPE_CHECKING:
     from referencing._core import Resolver
+    from referencing.jsonschema import Schema
 
 # Markdown のテンプレートのフォルダ（リポジトリの直下からのパス）
 MARKDOWN_DIR = PurePosixPath("docs/template/markdown")
@@ -219,7 +220,7 @@ def _read_meta(root: Path, template_id: str, schema_path: PurePosixPath) -> Temp
     )
 
 
-def _inline_refs(node: object, resolver: Resolver[Any], ancestors: frozenset[int]) -> object:
+def _inline_refs(node: object, resolver: Resolver[Schema], ancestors: frozenset[int]) -> object:
     """スキーマの全ての $ref を展開した写しを返す。再帰する $ref の先は中身を展開しない。"""
     items = as_list(node)
     if items is not None:
@@ -246,7 +247,7 @@ def build_placeholder(name: str, schemas: SchemaSet) -> dict[str, object]:
 
 
 def _placeholder_object(
-    schema: Mapping[str, object], resolver: Resolver[Any], ancestors: frozenset[int]
+    schema: Mapping[str, object], resolver: Resolver[Schema], ancestors: frozenset[int]
 ) -> dict[str, object]:
     """オブジェクトのスキーマの properties を並びの順にたどり、キーごとのプレースホルダを入れる。"""
     result: dict[str, object] = {}
@@ -267,7 +268,7 @@ def _placeholder_object(
 def _placeholder_value(
     key: str,
     schema: Mapping[str, object],
-    resolver: Resolver[Any],
+    resolver: Resolver[Schema],
     ancestors: frozenset[int],
 ) -> object | None:
     """キー 1 つのプレースホルダを決める。要素が再帰する $ref の配列は None。"""
@@ -294,7 +295,7 @@ def _placeholder_value(
 def _placeholder_array(
     label: str,
     schema: Mapping[str, object],
-    resolver: Resolver[Any],
+    resolver: Resolver[Schema],
     ancestors: frozenset[int],
 ) -> list[object] | None:
     """配列のキーのプレースホルダとして、要素を 1 件だけ持つ配列を作る。"""
@@ -340,7 +341,7 @@ def render_markdown(
         version="",
     )
     context = RenderContext(links={}, issue_url=None, path=str(path))
-    markdown = schema_to_markdown(document, cast("Mapping[str, Any]", schema), context)
+    markdown = schema_to_markdown(document, schema, context)
     # dev-docs-table の行を削除し、続いた空行を 1 行にまとめる
     lines: list[str] = []
     for line in markdown.splitlines():

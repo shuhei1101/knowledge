@@ -27,7 +27,7 @@ import sys
 import traceback
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from _workflow import check_workflows
 from build_templates import (
@@ -43,14 +43,15 @@ from build_templates import (
 )
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
-from referencing import Registry, Resource
+from referencing import Registry
 from referencing.exceptions import Unresolvable
-from referencing.jsonschema import DRAFT202012
+from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry, SchemaResource
 from ruamel.yaml.error import YAMLError
 
 from _common import (
     ConfigError,
     DocumentError,
+    DocumentRow,
     as_mapping,
     format_path,
     key_line,
@@ -60,7 +61,6 @@ from _common import (
     load_document,
     load_safe,
     read_texts,
-    strings,
 )
 from _lint import (
     DEFAULT_LINT_DIR,
@@ -119,6 +119,9 @@ _NPX = "npx"
 _SCHEMAS_GLOB = "schemas/*.schema.yaml"
 
 # 文書の違反の検査の rule の先頭の「{行} 行目: 」
+# safe で読み込んだ YAML の値（examples の要素）。jsonschema の検査の対象の型に合わせる
+type JsonValue = str | int | float | bool | Mapping[str, JsonValue] | Sequence[JsonValue] | None
+
 _RULE_LINE = re.compile(r"^(\d+) 行目: (.*)$", re.DOTALL)
 
 # 検査の CLI が引けないときに標準エラーへ出す理由
@@ -279,7 +282,7 @@ def _print_lints(findings: Sequence[LintFinding]) -> int:
     return warnings
 
 
-def list_targets(root: Path, rows: Sequence[Mapping[str, Any]]) -> list[Target]:
+def list_targets(root: Path, rows: Sequence[DocumentRow]) -> list[Target]:
     """documents[] の行の paths・exclude に当たるファイルを、当てる検査と並べて返す。"""
     # 同じファイルは最初に当たった行で 1 件にする
     targets: dict[PurePosixPath, Target] = {}
@@ -288,7 +291,7 @@ def list_targets(root: Path, rows: Sequence[Mapping[str, Any]]) -> list[Target]:
         # 無効な行と、スキーマを持たない行は検査しない
         if row.get("enabled") is False or not isinstance(schema, str) or not schema:
             continue
-        checks = CHECKS_ID in strings(row.get("validators"))
+        checks = CHECKS_ID in row.get("validators", [])
         for relative in list_row_files(root, row):
             targets.setdefault(relative, Target(path=relative, schema=schema, checks=checks))
     return sorted(targets.values(), key=lambda target: target.path)
@@ -300,13 +303,11 @@ def build_validators(
     """行の schema と同じフォルダのスキーマを互いの $ref で引けるようにした、パス → 検査器を作る。"""
     # フォルダごとに別の登録にし、schemas/ の knowledge-common.schema.yaml#/$defs/... と、
     # schemas/design/ の common.schema.yaml#/$defs/... の $ref を取り違えずに解く
-    registries: dict[PurePosixPath, Registry[Any]] = {}
+    registries: dict[PurePosixPath, SchemaRegistry] = {}
     validators: dict[str, Draft202012Validator | str] = {}
     for schema_path in schema_paths:
         try:
-            schema = cast(
-                "Mapping[str, Any]", load_safe((root / schema_path).read_text(encoding="utf-8"))
-            )
+            schema = cast("Schema", load_safe((root / schema_path).read_text(encoding="utf-8")))
             Draft202012Validator.check_schema(schema)
         except (OSError, UnicodeDecodeError, YAMLError) as error:
             validators[schema_path] = f"読めません: {error}"
@@ -321,9 +322,9 @@ def build_validators(
     return validators
 
 
-def _folder_registry(folder: Path) -> Registry[Any]:
+def _folder_registry(folder: Path) -> SchemaRegistry:
     """フォルダの *.schema.yaml を、ファイル名を URI にして登録した Registry を返す。"""
-    resources: list[tuple[str, Resource[Any]]] = []
+    resources: list[tuple[str, SchemaResource]] = []
     for path in sorted(folder.glob("*.schema.yaml")):
         try:
             contents = as_mapping(load_safe(path.read_text(encoding="utf-8")))
@@ -331,10 +332,8 @@ def _folder_registry(folder: Path) -> Registry[Any]:
             # 読めないスキーマは、それを使う行の検査器を作るときに理由を返す
             continue
         if contents is not None:
-            resources.append(
-                (path.name, cast("Resource[Any]", DRAFT202012.create_resource(contents)))
-            )
-    return Registry[Any]().with_resources(resources)
+            resources.append((path.name, DRAFT202012.create_resource(contents)))
+    return Registry[Schema]().with_resources(resources)
 
 
 def _split_line(rule: str) -> tuple[int, str]:
@@ -437,14 +436,14 @@ def load_meta_validator(root: Path) -> Draft202012Validator:
     """schemas/meta.schema.yaml を読み、スキーマの検査器を作る。"""
     try:
         schema = load_safe((root / META_SCHEMA_PATH).read_text(encoding="utf-8"))
-        Draft202012Validator.check_schema(cast("Mapping[str, Any]", schema))
+        Draft202012Validator.check_schema(cast("Schema", schema))
     except (OSError, UnicodeDecodeError, YAMLError) as error:
         message = f"{META_SCHEMA_PATH} を使えません: {error}"
         raise MetaSchemaError(message) from error
     except SchemaError as error:
         message = f"{META_SCHEMA_PATH} を使えません: {error.message}"
         raise MetaSchemaError(message) from error
-    return Draft202012Validator(cast("Mapping[str, Any]", schema))
+    return Draft202012Validator(cast("Schema", schema))
 
 
 def check_document_schemas(
@@ -502,9 +501,8 @@ def check_design_schemas(root: Path, meta: Draft202012Validator) -> list[tuple[s
     docs, results = _read_schemas(root, DESIGN_SCHEMAS_DIR)
 
     # schemas/*.schema.yaml とは別に、ファイル名を URI にして登録する（同じ名前の common.schema.yaml を取り違えない）
-    registry = Registry[Any]().with_resources(
-        (name, cast("Resource[Any]", DRAFT202012.create_resource(doc)))
-        for name, doc in docs.items()
+    registry = Registry[Schema]().with_resources(
+        (name, DRAFT202012.create_resource(doc)) for name, doc in docs.items()
     )
     for name, doc in docs.items():
         relative = str(DESIGN_SCHEMAS_DIR / name)
@@ -551,7 +549,7 @@ def _json_pointer(parts: Sequence[PathPart]) -> str:
 
 
 def _check_schema_refs(
-    name: str, doc: CommentedMap, registry: Registry[Any]
+    name: str, doc: CommentedMap, registry: SchemaRegistry
 ) -> Iterator[tuple[int, str, str]]:
     """スキーマ 1 件の $ref の解決と examples の検査の誤りを（行、項目のパス、内容）で返す。"""
     resolver = registry.resolver(base_uri=name)
@@ -577,7 +575,7 @@ def _check_schema_refs(
         )
         for index, example in enumerate(cast("list[object]", examples)):
             try:
-                found = validator.iter_errors(cast("Any", example))  # pyright: ignore[reportUnknownMemberType]
+                found = validator.iter_errors(cast("JsonValue", example))  # pyright: ignore[reportUnknownMemberType]
                 errors = cast("list[ValidationError]", list(found))
             except Unresolvable:
                 # 解決できない $ref は $ref の検査が出す
@@ -600,7 +598,7 @@ def _inside_if(parts: Sequence[PathPart]) -> bool:
 
 
 def _check_used_by(
-    name: str, doc: CommentedMap, registry: Registry[Any]
+    name: str, doc: CommentedMap, registry: SchemaRegistry
 ) -> Iterator[tuple[int, str, str]]:
     """スキーマ 1 件の properties の下のキーのうち、使用先（x-used-by）が無いものを（行、項目のパス、内容）で返す。"""
     resolver = registry.resolver(base_uri=name)

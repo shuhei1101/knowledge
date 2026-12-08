@@ -27,13 +27,14 @@ import sys
 import traceback
 import unicodedata
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from _common import (
     ConfigError,
     DocumentError,
+    DocumentRow,
     Violation,
     fenced_positions,
     format_path,
@@ -204,9 +205,7 @@ def normalize_name(value: str) -> str:
     return unicodedata.normalize("NFKC", value).strip().casefold()
 
 
-def build_name_index(
-    root: Path, rows: Sequence[Mapping[str, Any]]
-) -> dict[str, list[tuple[str, str]]]:
+def build_name_index(root: Path, rows: Sequence[DocumentRow]) -> dict[str, list[tuple[str, str]]]:
     """alias_type を持つ行の文書（records の行は要素）から、正規化した名前 → （ID、name か aliases）の索引を作る。"""
     # ファイルごとに、行の records（要素を並べたキー）を控える
     records: dict[Path, str | None] = {}
@@ -215,7 +214,7 @@ def build_name_index(
             continue
         key = row.get("records")
         for file in list_row_files(root, row):
-            records.setdefault(root / file, key if isinstance(key, str) else None)
+            records.setdefault(root / file, key)
     names: dict[str, list[tuple[str, str]]] = {}
     for path, text in read_texts(sorted(records)).items():
         # 読めないファイル・文書は飛ばす（その文書の誤りはその文書の検査で出る）

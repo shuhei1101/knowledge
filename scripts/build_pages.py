@@ -25,7 +25,7 @@ import tempfile
 import traceback
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml.error import YAMLError
 
@@ -35,6 +35,7 @@ from _common import (
     MDMARK_REF,
     ConfigError,
     DocumentError,
+    DocumentRow,
     as_list,
     as_mapping,
     fenced_positions,
@@ -206,7 +207,7 @@ def _items(value: object) -> tuple[tuple[str, str, int], ...]:
 
 def list_sources(
     root: Path,
-    rows: Sequence[Mapping[str, Any]],
+    rows: Sequence[DocumentRow],
     converters: Mapping[str, tuple[str, ...]],
 ) -> list[Source]:
     """converter を持つ documents[] の行の文書を読み、参照の書き換えに使う値と並べて返す。"""
@@ -214,7 +215,7 @@ def list_sources(
     for row in rows:
         converter = row.get("converter")
         # records の行と、変換のコマンドを引けない行は対象にしない
-        if "records" in row or not isinstance(converter, str) or converter not in converters:
+        if "records" in row or converter is None or converter not in converters:
             continue
         for path in list_row_files(root, row):
             # 同じパスは最初に当たった行で 1 件にする

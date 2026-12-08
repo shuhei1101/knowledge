@@ -21,11 +21,11 @@ import sys
 import traceback
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
-from referencing import Registry, Resource
+from referencing import Registry
 from referencing.exceptions import Unresolvable
-from referencing.jsonschema import DRAFT202012
+from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
@@ -141,7 +141,7 @@ class SchemaSet:
     # ファイル名 → スキーマ（ファイル名の順）
     docs: dict[str, Mapping[str, object]]
     # ファイル名を URI にして全てのスキーマを登録したもの
-    registry: Registry[Any]
+    registry: SchemaRegistry
 
 
 class BuildError(Exception):
@@ -226,9 +226,8 @@ def load_schemas(root: Path, *, check_refs: bool = True) -> SchemaSet:
             raise BuildError(relative, "スキーマを読めません: 最上位がマッピングではありません")
         docs[path.name] = schema
 
-    registry = Registry[Any]().with_resources(
-        (name, cast("Resource[Any]", DRAFT202012.create_resource(doc)))
-        for name, doc in docs.items()
+    registry = Registry[Schema]().with_resources(
+        (name, DRAFT202012.create_resource(doc)) for name, doc in docs.items()
     )
     if check_refs:
         for name, doc in docs.items():
@@ -319,8 +318,8 @@ def _strings(value: object) -> list[str]:
 
 
 def resolve_ref(
-    schema: Mapping[str, object], resolver: Resolver[Any]
-) -> tuple[Mapping[str, object], Resolver[Any], frozenset[int]]:
+    schema: Mapping[str, object], resolver: Resolver[Schema]
+) -> tuple[Mapping[str, object], Resolver[Schema], frozenset[int]]:
     """$ref を辿った先に、キーの側の値を重ねたスキーマと、その先の解決器と、辿った先の id() の集合を返す。"""
     ref = schema.get("$ref")
     if not isinstance(ref, str):
@@ -336,7 +335,7 @@ def resolve_ref(
 
 def _iter_keys(
     schema: Mapping[str, object],
-    resolver: Resolver[Any],
+    resolver: Resolver[Schema],
     prefix: str = "",
     ancestors: frozenset[int] = frozenset(),
 ) -> Iterator[KeyRow]:

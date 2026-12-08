@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any, Protocol, TypedDict, cast
+from typing import TYPE_CHECKING, Protocol, TypedDict, cast
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
@@ -16,7 +16,7 @@ from ruamel.yaml.error import YAMLError
 from ruamel.yaml.scalarstring import FoldedScalarString, LiteralScalarString
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Callable, Iterator, Sequence
     from pathlib import Path
 
 # スクリプトの起動から終わりまでの上限（秒）。dev-docs の 1 回の制限時間に収める
@@ -46,6 +46,42 @@ class Violation(TypedDict):
     # 違反の内容。先頭に文書の行を「{行} 行目: 」で置く
     rule: str
     fix: str
+
+
+class DocumentRow(TypedDict, total=False):
+    """project-index.yaml の documents[] の 1 行のうち、スクリプトが参照するキー。"""
+
+    id: str
+    # 種類のスキーマのパス、または行に記載したスキーマ
+    schema: str | Mapping[str, object]
+    # 行が指すファイルの glob
+    paths: list[str]
+    # paths から除くファイル名の glob
+    exclude: list[str]
+    # False なら行が指すファイルを列挙しない
+    enabled: bool
+    # 1 ファイルの中の配列を文書にするときの配列のキー
+    records: str
+    # 用語・エイリアスを持つ行の種類
+    alias_type: str
+    # 行の文書を Markdown にする変換の ID
+    converter: str
+    # 行の文書に適用する検査の ID
+    validators: list[str]
+
+
+# DocumentRow のキーごとの値の型の確認。list[str] のキーは要素まで確認する
+_ROW_CHECKS: dict[str, Callable[[object], bool]] = {
+    "id": lambda value: isinstance(value, str),
+    "schema": lambda value: isinstance(value, str) or as_mapping(value) is not None,
+    "paths": lambda value: _is_strings(value),
+    "exclude": lambda value: _is_strings(value),
+    "enabled": lambda value: isinstance(value, bool),
+    "records": lambda value: isinstance(value, str),
+    "alias_type": lambda value: isinstance(value, str),
+    "converter": lambda value: isinstance(value, str),
+    "validators": lambda value: _is_strings(value),
+}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -229,7 +265,7 @@ def line_of(doc: CommentedMap, parts: Sequence[PathPart]) -> int:
     return line
 
 
-def load_config(root: Path) -> list[Mapping[str, Any]]:
+def load_config(root: Path) -> list[DocumentRow]:
     """project-index.yaml の documents[] の行を読む。"""
     path = root / CONFIG
     if not path.is_file():
@@ -245,7 +281,24 @@ def load_config(root: Path) -> list[Mapping[str, Any]]:
     if not all(row is not None for row in rows):
         message = f"{CONFIG} に documents の配列がありません"
         raise ConfigError(message)
-    return [row for row in rows if row is not None]
+    return [_document_row(index, row) for index, row in enumerate(rows) if row is not None]
+
+
+def _is_strings(value: object) -> bool:
+    """配列で、要素が全て文字列か。"""
+    elements = as_list(value)
+    return elements is not None and all(isinstance(element, str) for element in elements)
+
+
+def _document_row(index: int, row: Mapping[str, object]) -> DocumentRow:
+    """documents[] の 1 行の DocumentRow のキーの値の型を確認して、行の型で返す。"""
+    for key, check in _ROW_CHECKS.items():
+        # キーが無い行は確認しない（全てのキーが任意）
+        if key in row and not check(row[key]):
+            message = f"{CONFIG} の documents[{index}] の {key} の型が違います"
+            raise ConfigError(message)
+    # 型を確認したので、スクリプトが参照しないキーを含めたまま行の型として扱う
+    return cast("DocumentRow", row)
 
 
 def strings(value: object) -> list[str]:
@@ -256,13 +309,13 @@ def strings(value: object) -> list[str]:
     return [element for element in elements if isinstance(element, str)]
 
 
-def list_row_files(root: Path, row: Mapping[str, Any]) -> list[PurePosixPath]:
+def list_row_files(root: Path, row: DocumentRow) -> list[PurePosixPath]:
     """documents[] の 1 行の paths・exclude に当たるファイルを、リポジトリの直下からのパスで返す。"""
     if row.get("enabled") is False:
         return []
-    exclude = strings(row.get("exclude"))
+    exclude = row.get("exclude", [])
     files: set[PurePosixPath] = set()
-    for pattern in strings(row.get("paths")):
+    for pattern in row.get("paths", []):
         for file in root.glob(pattern):
             # ファイル名が exclude のどれかに当たるものを除く（dev-docs と同じ判定）
             if not file.is_file() or any(
