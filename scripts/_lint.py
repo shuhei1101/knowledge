@@ -15,7 +15,14 @@ from typing import TYPE_CHECKING, Literal, cast
 from yamllint import linter  # pyright: ignore[reportMissingTypeStubs]
 from yamllint.config import YamlLintConfig  # pyright: ignore[reportMissingTypeStubs]
 
-from _common import MDMARK_REF, DocumentError, format_path, iter_strings, load_document
+from _common import (
+    MDMARK_REF,
+    DocumentError,
+    code_blocks,
+    format_path,
+    iter_strings,
+    load_document,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -172,17 +179,10 @@ def extract_map_mermaid(text: str) -> str | None:
     if end < 0:
         return None
     lines = text[start + len(MAP_START) : end].splitlines()
-    try:
-        opening = next(index for index, line in enumerate(lines) if line.strip() == "```mermaid")
-    except StopIteration:
-        return None
-    body: list[str] = []
-    for line in lines[opening + 1 :]:
-        # 閉じのフェンスで mermaid のブロックが終わる
-        if line.strip() == "```":
-            return "\n".join(body)
-        body.append(line)
-    # 閉じのフェンスが無い
+    # 情報文字列が mermaid で閉じを持つ最初のコードブロックの、開きと閉じの間の行
+    for block in code_blocks(lines):
+        if block.info == "mermaid" and block.end is not None:
+            return "\n".join(lines[block.start + 1 : block.end])
     return None
 
 

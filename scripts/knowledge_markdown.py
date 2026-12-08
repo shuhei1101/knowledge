@@ -28,30 +28,12 @@ from _common import (
     DocumentError,
     as_list,
     as_mapping,
+    fenced_positions,
     list_row_files,
     load_config,
     load_document,
     load_safe,
 )
-
-# dev-docs の画面がメタデータとして出すキー。aliases は検索の別名、inject_when は alias-inject の照合条件で、
-# 本文の読み手に役立たない
-HIDDEN_KEYS = frozenset(
-    {
-        "id",
-        "kind",
-        "tags",
-        "status",
-        "visibility",
-        "rev",
-        "last_reviewed",
-        "aliases",
-        "inject_when",
-    }
-)
-
-# 出す場所が決まっていて、種類に固有のキーの節にしないキー
-LAYOUT_KEYS = frozenset({"name", "description", "items", "related", "sources"})
 
 # entries を NG・OK の表にする文書の kind
 WORD_LIST_KIND = "word-list"
@@ -65,8 +47,8 @@ WORD_LIST_ROW = "word-list"
 # 埋め込みのマーカー。/・# を含む dev-docs のパスの書き方には当たらない
 EMBED_MARKER = re.compile(r"<!--\s*embed:\s*(?P<id>[^\s/#]+)\s*-->")
 
-# コードブロックの開きと閉じ
-FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})")
+# 全ての種類が $ref で持つ共通のメタデータのスキーマの、配信元の直下からのパス
+COMMON_SCHEMA = "schemas/knowledge-common.schema.yaml"
 
 # 文書の ID から対応表の entries への対応
 type WordLists = Mapping[str, Sequence[Mapping[str, Any]]]
@@ -116,7 +98,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _EXIT_FAILED
         try:
             schema = load_schema(Path.cwd(), cast("Mapping[str, Any]", doc).get("kind"))
-        except FileNotFoundError as error:
+            metadata_keys = load_metadata_keys(Path.cwd())
+        except (FileNotFoundError, ValueError) as error:
             print(error, file=sys.stderr)
             return _EXIT_FAILED
         # マーカーのある文書だけ対応表を読む
@@ -125,7 +108,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ConfigError as error:
             print(error.message, file=sys.stderr)
             return _EXIT_FAILED
-        sys.stdout.write(convert(doc, schema, word_lists))
+        sys.stdout.write(convert(doc, schema, word_lists, metadata_keys))
     except Exception:  # noqa: BLE001 - 想定していない例外は traceback を出して終了コードで返す
         traceback.print_exc()
         return _EXIT_FAILED
@@ -144,6 +127,23 @@ def load_schema(root: Path, kind: object) -> Mapping[str, Any]:
         raise FileNotFoundError(message)
     schema = as_mapping(load_safe(path.read_text(encoding="utf-8")))
     return schema if schema is not None else {}
+
+
+def load_metadata_keys(root: Path) -> frozenset[str]:
+    """共通のメタデータのスキーマの $defs.metadata.properties のキーを、種類に固有の節にしないキーとして読む。"""
+    path = root / COMMON_SCHEMA
+    if not path.is_file():
+        message = f"{COMMON_SCHEMA} がありません"
+        raise FileNotFoundError(message)
+    schema = as_mapping(load_safe(path.read_text(encoding="utf-8")))
+    # $defs → metadata → properties の順にたどり、どこかがマッピングでなければ読めない
+    defs = as_mapping(schema.get("$defs")) if schema is not None else None
+    metadata = as_mapping(defs.get("metadata")) if defs is not None else None
+    properties = as_mapping(metadata.get("properties")) if metadata is not None else None
+    if properties is None:
+        message = f"{COMMON_SCHEMA} に $defs.metadata.properties がありません"
+        raise ValueError(message)
+    return frozenset(properties)
 
 
 def resolve_definition(
@@ -230,7 +230,12 @@ def _mappings(value: object) -> list[Mapping[str, Any]]:
     ]
 
 
-def convert(doc: Mapping[str, Any], schema: Mapping[str, Any], word_lists: WordLists) -> str:
+def convert(
+    doc: Mapping[str, Any],
+    schema: Mapping[str, Any],
+    word_lists: WordLists,
+    metadata_keys: frozenset[str],
+) -> str:
     """文書を「タイトル・概要・項目・種類に固有のキー・関連・出典」の並びの Markdown にする。"""
     blocks = [f"# {doc.get('name', '')}"]
     description = doc.get("description")
@@ -246,7 +251,7 @@ def convert(doc: Mapping[str, Any], schema: Mapping[str, Any], word_lists: WordL
 
     # 共通のメタデータ以外のキーは、文書の並びで種類に固有の節にする
     for key, value in doc.items():
-        if key in HIDDEN_KEYS or key in LAYOUT_KEYS:
+        if key in metadata_keys:
             continue
         # キーの定義はスキーマ自身を起点に解決する。対応表の行は照合の値を出さずに NG・OK の表にする
         definition = resolve_definition(schema, schema, str(key))
@@ -423,21 +428,10 @@ def render_word_list(entries: Sequence[Mapping[str, Any]]) -> str:
 
 def _outside_fences(body: str) -> Iterator[tuple[int, str]]:
     """本文の行のうちコードブロックの外の行を、行の位置と行の組で返す。"""
-    fence: str | None = None
-    for index, line in enumerate(body.split("\n")):
-        opened = FENCE.match(line)
-        if fence is None and opened:
-            # コードブロックの開き
-            fence = opened.group("mark")
-        elif fence is not None:
-            # 開きと同じ文字で、開き以上の長さの行で閉じる
-            if (
-                opened
-                and opened.group("mark")[0] == fence[0]
-                and len(opened.group("mark")) >= len(fence)
-            ):
-                fence = None
-        else:
+    lines = body.split("\n")
+    fenced = fenced_positions(lines)
+    for index, line in enumerate(lines):
+        if index not in fenced:
             yield index, line
 
 

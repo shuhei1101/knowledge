@@ -37,6 +37,7 @@ from _common import (
     DocumentError,
     as_list,
     as_mapping,
+    fenced_positions,
     list_row_files,
     load_config,
     load_document,
@@ -67,9 +68,6 @@ _GROUP_SEPARATOR = " > "
 
 # ATX の見出しの行（mdmark が見出しにする行と同じ）
 _ATX_HEADING = re.compile(r"^(#{1,6})(?:\s+(.*?))?\s*$")
-
-# コードブロックの囲み
-_FENCE = re.compile(r"^\s*(```|~~~)")
 
 # 見出しの ID から除く文字（文字・数字・_・-・空白のほか）
 _SLUG_REMOVE = re.compile(r"[^\w\- ]")
@@ -279,17 +277,10 @@ def item_anchors(markdown: str, items: Sequence[tuple[str, str, int]]) -> dict[s
     # コードブロックの外の見出しを、（深さ、文字、ID）で上から並べる
     headings: list[tuple[int, str, str]] = []
     counts: dict[str, int] = {}
-    fence: str | None = None
-    for line in markdown.splitlines():
-        opened = _FENCE.match(line)
-        if opened is not None:
-            # 開いた囲みと同じ記号で閉じる
-            if fence is None:
-                fence = opened.group(1)
-            elif opened.group(1) == fence:
-                fence = None
-            continue
-        matched = _ATX_HEADING.match(line) if fence is None else None
+    lines = markdown.splitlines()
+    fenced = fenced_positions(lines)
+    for position, line in enumerate(lines):
+        matched = _ATX_HEADING.match(line) if position not in fenced else None
         if matched is None:
             continue
         text = matched.group(2) or ""

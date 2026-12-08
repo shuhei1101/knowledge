@@ -34,32 +34,8 @@ BUILTIN_TOOLS: dict[str, str] = {
     "NotebookEdit": "new_source",
 }
 
-# MCP サーバーを見分ける単語 → 対象のツール名の集合
-MCP_TOOLS: dict[str, frozenset[str]] = {
-    "project-index": frozenset({"write_docs"}),
-    "dev-docs": frozenset({"write_docs"}),
-    "ai-monitor": frozenset(
-        {
-            "comment",
-            "reply_comment",
-            "reply_review_thread",
-            "create_review_comment",
-            "create_file_comment",
-            "create_issue",
-            "create_draft_pr",
-            "update_body",
-            "update_title",
-            "add_notice_row",
-            "notify",
-            "create_defect_issue",
-            "create_monitor_rule_issue",
-            "create_plugin_rule_issue",
-        }
-    ),
-    "mindstella": frozenset(
-        {"add", "batch", "update", "reply", "new_thread", "edit_option", "update_thread"}
-    ),
-}
+# MCP のツール名の最初の単語（最初の _ の前）がこれに該当するツールは、読み取りのツールとして照合しない
+READ_VERBS = frozenset({"search", "get", "list", "read", "describe", "trace", "query", "retrieve"})
 
 # 照合しない MCP の引数のキー（識別子を持つキー）。これに加えて _id で終わるキーも除く
 EXCLUDED_KEYS = frozenset(
@@ -250,15 +226,15 @@ def _split_mcp(tool_name: str) -> tuple[str, str] | None:
 
 
 def is_target(tool_name: str) -> bool:
-    """ツール名が組み込みの書き込むツールか、対象の MCP ツールかを返す。"""
+    """ツール名が組み込みの書き込むツールか、ツール名が読み取りの動詞で始まらない MCP ツールかを返す。"""
     if tool_name in BUILTIN_TOOLS:
         return True
     parts = _split_mcp(tool_name)
     if parts is None:
         return False
-    server, name = parts
-    # サーバーの部分に見分ける単語を含み、そのサーバーの対象のツールであるか
-    return any(word in server and name in names for word, names in MCP_TOOLS.items())
+    _, name = parts
+    # ツール名の最初の _ の前の単語が読み取りの動詞でなければ、書き込むツールとして照合する
+    return name.split("_", 1)[0] not in READ_VERBS
 
 
 def is_word_list_write(tool_name: str, tool_input: Mapping[str, object]) -> bool:
