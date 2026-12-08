@@ -209,6 +209,36 @@ def test_load_config_when_no_documents(tmp_path: Path) -> None:
         load_config(tmp_path)
 
 
+def test_load_config_when_wrong_type(tmp_path: Path) -> None:
+    """行のキーの型が違う（異常系）。"""
+    # 準備
+    (tmp_path / "project-index.yaml").write_text(
+        "name: knowledge\ndocuments:\n  - id: rule\n    paths: docs/*.yaml\n",
+        encoding="utf-8",
+    )
+    # 実行・検証
+    with pytest.raises(ConfigError, match=r"documents\[0\] の paths の型が違います"):
+        load_config(tmp_path)
+
+
+def test_load_config_when_wrong_item_type(tmp_path: Path) -> None:
+    """配列の要素の型が違う（異常系）。"""
+    # 準備
+    (tmp_path / "project-index.yaml").write_text(
+        "name: knowledge\n"
+        "documents:\n"
+        "  - id: rule\n"
+        "    paths:\n"
+        "      - docs/*.yaml\n"
+        "    validators:\n"
+        "      - 1\n",
+        encoding="utf-8",
+    )
+    # 実行・検証
+    with pytest.raises(ConfigError, match=r"documents\[0\] の validators の型が違います"):
+        load_config(tmp_path)
+
+
 def test_list_row_files(tmp_path: Path) -> None:
     """行のパターンで引く（正常系）。"""
     # 準備
