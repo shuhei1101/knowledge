@@ -527,6 +527,7 @@ def test_check_references_when_in_code_block() -> None:
     # 検証
     assert len(result) == 1
     assert "gone" in result[0]["rule"]
+    assert result[0]["rule"].startswith("8 行目: ")
 
 
 def test_check_references_when_in_tilde_block() -> None:
@@ -549,7 +550,6 @@ def test_check_references_when_in_tilde_block() -> None:
     result = check_references(doc, {})
     # 検証
     assert result == []
-    assert result[0]["rule"].startswith("8 行目: ")
 
 
 def test_check_word_list() -> None:
