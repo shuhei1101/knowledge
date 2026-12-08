@@ -3,7 +3,7 @@
 # dependencies = [
 #     "jsonschema>=4.26.0",
 #     "ruamel.yaml==0.19.1",
-#     "dev-docs @ git+https://github.com/shuhei1101/dev-docs@c07f4e519568f0e93c248aa623adc1ba3e45e8d7",
+#     "dev-docs @ git+https://github.com/shuhei1101/dev-docs@7c9bdabfd190a712425525654871ebb0e1e7aeb4",
 # ]
 # ///
 """schemas/design/ の設計書の種類のスキーマから、docs/template/markdown/ の雛形と記載例の Markdown を書き出す。
