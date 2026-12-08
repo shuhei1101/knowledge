@@ -21,7 +21,7 @@ import sys
 import traceback
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 from _common import (
     ConfigError,
@@ -51,7 +51,7 @@ EMBED_MARKER = re.compile(r"<!--\s*embed:\s*(?P<id>[^\s/#]+)\s*-->")
 COMMON_SCHEMA = "schemas/knowledge-common.schema.yaml"
 
 # 文書の ID から対応表の entries への対応
-type WordLists = Mapping[str, Sequence[Mapping[str, Any]]]
+type WordLists = Mapping[str, Sequence[Mapping[str, object]]]
 
 # 見出しの最も深い数
 _MAX_HEADING = 6
@@ -97,7 +97,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{error.line} 行目: YAML として読めません: {error.message}", file=sys.stderr)
             return _EXIT_FAILED
         try:
-            schema = load_schema(Path.cwd(), cast("Mapping[str, Any]", doc).get("kind"))
+            schema = load_schema(Path.cwd(), cast("Mapping[str, object]", doc).get("kind"))
             metadata_keys = load_metadata_keys(Path.cwd())
         except (FileNotFoundError, ValueError) as error:
             print(error, file=sys.stderr)
@@ -115,7 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def load_schema(root: Path, kind: object) -> Mapping[str, Any]:
+def load_schema(root: Path, kind: object) -> Mapping[str, object]:
     """文書の kind に当たる schemas/{kind}.schema.yaml を読む。"""
     if not isinstance(kind, str) or not kind:
         message = "文書に kind がありません"
@@ -147,8 +147,8 @@ def load_metadata_keys(root: Path) -> frozenset[str]:
 
 
 def resolve_definition(
-    schema: Mapping[str, Any], definition: Mapping[str, Any] | None, key: str | None
-) -> Mapping[str, Any] | None:
+    schema: Mapping[str, object], definition: Mapping[str, object] | None, key: str | None
+) -> Mapping[str, object] | None:
     """親の定義から、キーか配列の要素の定義を、スキーマの中の $ref を解決して返す。"""
     if definition is None:
         return None
@@ -163,7 +163,9 @@ def resolve_definition(
     return _resolve_ref(schema, child)
 
 
-def _resolve_ref(schema: Mapping[str, Any], definition: Mapping[str, Any]) -> Mapping[str, Any]:
+def _resolve_ref(
+    schema: Mapping[str, object], definition: Mapping[str, object]
+) -> Mapping[str, object]:
     """定義の $ref を参照先に置き換え、$ref 以外の兄弟のキーを上に重ねる。"""
     resolved = dict(definition)
     seen: set[str] = set()
@@ -181,9 +183,9 @@ def _resolve_ref(schema: Mapping[str, Any], definition: Mapping[str, Any]) -> Ma
     return resolved
 
 
-def _follow_pointer(schema: Mapping[str, Any], ref: str) -> Mapping[str, Any] | None:
+def _follow_pointer(schema: Mapping[str, object], ref: str) -> Mapping[str, object] | None:
     """#/ で始まる参照のパスを、スキーマの中のマッピングまでたどる。"""
-    node: Mapping[str, Any] | None = schema
+    node: Mapping[str, object] | None = schema
     for part in ref.removeprefix(_LOCAL_REF).split("/"):
         if node is None:
             return None
@@ -192,13 +194,13 @@ def _follow_pointer(schema: Mapping[str, Any], ref: str) -> Mapping[str, Any] | 
     return node
 
 
-def _title(definition: Mapping[str, Any] | None, key: str) -> str:
+def _title(definition: Mapping[str, object] | None, key: str) -> str:
     """定義の title を返す。無ければキー。"""
     title = definition.get("title") if definition is not None else None
     return title if isinstance(title, str) and title else key
 
 
-def _related_line(row: Mapping[str, Any]) -> str:
+def _related_line(row: Mapping[str, object]) -> str:
     """related の 1 行を箇条書きの 1 行にする。"""
     to = row.get("to", "")
     line = f"- [{to}](id:{to})"
@@ -209,7 +211,7 @@ def _related_line(row: Mapping[str, Any]) -> str:
     return line
 
 
-def _source_line(row: Mapping[str, Any]) -> str:
+def _source_line(row: Mapping[str, object]) -> str:
     """sources の 1 行を箇条書きの 1 行にする（id・url・note が無い行はその部分を省く）。"""
     title = row.get("title", "")
     text = f"[{title}]({row['url']})" if row.get("url") else str(title)
@@ -220,19 +222,21 @@ def _source_line(row: Mapping[str, Any]) -> str:
     return f"- {text}"
 
 
-def _mappings(value: object) -> list[Mapping[str, Any]]:
+def _mappings(value: object) -> list[Mapping[str, object]]:
     """配列のうちマッピングの要素を返す。配列でなければ空。"""
     elements = as_list(value)
     if elements is None:
         return []
     return [
-        cast("Mapping[str, Any]", element) for element in elements if isinstance(element, Mapping)
+        cast("Mapping[str, object]", element)
+        for element in elements
+        if isinstance(element, Mapping)
     ]
 
 
 def convert(
-    doc: Mapping[str, Any],
-    schema: Mapping[str, Any],
+    doc: Mapping[str, object],
+    schema: Mapping[str, object],
     word_lists: WordLists,
     metadata_keys: frozenset[str],
 ) -> str:
@@ -245,8 +249,9 @@ def convert(
     # overview の本文は見出しを付けずに置き、残りの項目を見出しつきで並べる
     items = _mappings(doc.get("items"))
     overview = next((item for item in items if item.get("id") == _OVERVIEW_ID), None)
-    if overview is not None and isinstance(overview.get("body"), str) and overview["body"]:
-        blocks.append(expand_embeds(overview["body"], word_lists))
+    overview_body = overview.get("body") if overview is not None else None
+    if isinstance(overview_body, str) and overview_body:
+        blocks.append(expand_embeds(overview_body, word_lists))
     blocks.extend(render_items([item for item in items if item is not overview], word_lists))
 
     # 共通のメタデータ以外のキーは、文書の並びで種類に固有の節にする
@@ -273,7 +278,7 @@ def _heading(depth: int, text: object) -> str:
     return f"{'#' * min(depth, _MAX_HEADING)} {text}"
 
 
-def render_items(items: Sequence[Mapping[str, Any]], word_lists: WordLists) -> list[str]:
+def render_items(items: Sequence[Mapping[str, object]], word_lists: WordLists) -> list[str]:
     """項目を group の階層と name を見出しにしたブロックの並びにする。"""
     blocks: list[str] = []
     # 直前の項目の group の段の並び
@@ -312,7 +317,7 @@ def _scalar(value: object) -> str:
 
 
 def _cell_text(
-    value: object, definition: Mapping[str, Any] | None, schema: Mapping[str, Any]
+    value: object, definition: Mapping[str, object] | None, schema: Mapping[str, object]
 ) -> str:
     """セルの値を、配列は要素、オブジェクトは {title}: {値} を <br> でつないだ文字列にする。"""
     elements = as_list(value)
@@ -329,7 +334,9 @@ def _cell_text(
     return _scalar(value)
 
 
-def _cell(value: object, definition: Mapping[str, Any] | None, schema: Mapping[str, Any]) -> str:
+def _cell(
+    value: object, definition: Mapping[str, object] | None, schema: Mapping[str, object]
+) -> str:
     """表のセルの文字列にする。| と改行は表を壊すので置き換える。"""
     if value is None:
         return _EMPTY_CELL
@@ -338,9 +345,9 @@ def _cell(value: object, definition: Mapping[str, Any] | None, schema: Mapping[s
 
 
 def _table(
-    rows: Sequence[Mapping[str, Any]],
-    definition: Mapping[str, Any] | None,
-    schema: Mapping[str, Any],
+    rows: Sequence[Mapping[str, object]],
+    definition: Mapping[str, object] | None,
+    schema: Mapping[str, object],
 ) -> str:
     """オブジェクトの配列を、列名を要素の定義の title にした mdmark のマーカーで囲んだ表にする。"""
     item_definition = resolve_definition(schema, definition, None)
@@ -365,7 +372,7 @@ def _table(
 
 
 def _list_lines(
-    value: object, definition: Mapping[str, Any] | None, schema: Mapping[str, Any], depth: int
+    value: object, definition: Mapping[str, object] | None, schema: Mapping[str, object], depth: int
 ) -> list[str]:
     """配列・オブジェクトを、深さごとに字下げした箇条書きの行にする。"""
     indent = _INDENT * depth
@@ -395,7 +402,7 @@ def _list_lines(
 
 
 def render_value(
-    value: object, definition: Mapping[str, Any] | None, schema: Mapping[str, Any]
+    value: object, definition: Mapping[str, object] | None, schema: Mapping[str, object]
 ) -> str:
     """種類に固有のキーの値を、型とスキーマの定義に合う Markdown のブロックにする。"""
     # 文字列: そのままの段落
@@ -414,7 +421,7 @@ def render_value(
     return str(value)
 
 
-def render_word_list(entries: Sequence[Mapping[str, Any]]) -> str:
+def render_word_list(entries: Sequence[Mapping[str, object]]) -> str:
     """対応表の entries を、slop-check の通知と同じ書式の NG・OK の表にする。"""
     lines = ["| NG | OK |", "| --- | --- |"]
     for entry in entries:
@@ -441,7 +448,7 @@ def _embed_id(line: str) -> str | None:
     return matched.group("id") if matched else None
 
 
-def has_embed(doc: Mapping[str, Any]) -> bool:
+def has_embed(doc: Mapping[str, object]) -> bool:
     """項目の本文のどれかが、コードブロックの外に埋め込みのマーカーの行を持つかを返す。"""
     for item in _mappings(doc.get("items")):
         body = item.get("body")
@@ -452,12 +459,12 @@ def has_embed(doc: Mapping[str, Any]) -> bool:
     return False
 
 
-def load_word_lists(root: Path) -> dict[str, list[Mapping[str, Any]]]:
+def load_word_lists(root: Path) -> dict[str, list[Mapping[str, object]]]:
     """project-index.yaml の word-list の行の対応表を読み、文書の ID から entries への対応にする。"""
     row = next((row for row in load_config(root) if row.get("id") == WORD_LIST_ROW), None)
     if row is None:
         return {}
-    word_lists: dict[str, list[Mapping[str, Any]]] = {}
+    word_lists: dict[str, list[Mapping[str, object]]] = {}
     for relative in list_row_files(root, row):
         try:
             doc = load_document((root / relative).read_text(encoding="utf-8"))
@@ -465,9 +472,10 @@ def load_word_lists(root: Path) -> dict[str, list[Mapping[str, Any]]]:
             message = f"{relative} の {error.line} 行目が読めません: {error.message}"
             raise ConfigError(message) from error
         # 対応表の種類の文書だけを ID で引けるようにする
-        mapping = cast("Mapping[str, Any]", doc)
-        if mapping.get("kind") == WORD_LIST_KIND and isinstance(mapping.get("id"), str):
-            word_lists[mapping["id"]] = _mappings(mapping.get(_WORD_LIST_ENTRIES))
+        mapping = cast("Mapping[str, object]", doc)
+        doc_id = mapping.get("id")
+        if mapping.get("kind") == WORD_LIST_KIND and isinstance(doc_id, str):
+            word_lists[doc_id] = _mappings(mapping.get(_WORD_LIST_ENTRIES))
     return word_lists
 
 

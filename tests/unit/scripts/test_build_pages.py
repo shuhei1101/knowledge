@@ -4,7 +4,7 @@ import json
 import sys
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -21,6 +21,9 @@ from build_pages import (
     run_mdmark,
     write_bundle_config,
 )
+
+if TYPE_CHECKING:
+    from _common import DocumentRow
 
 # 公開の文書を変換の行で引く project-index.yaml
 _CONFIG_YAML = (
@@ -222,7 +225,7 @@ def test_list_sources(repo_writer: RepoWriter) -> None:
             "scripts/files.yaml": "files: []\n",
         }
     )
-    rows = [
+    rows: list[DocumentRow] = [
         {
             "id": "guide",
             "paths": ["docs/guide/*.yaml"],
@@ -262,7 +265,9 @@ def test_list_sources_when_broken(repo_writer: RepoWriter) -> None:
     """読めない文書（異常系）。"""
     # 準備
     root = repo_writer({"docs/guide/guide-a.yaml": "id: guide-a\nitems: [\n"})
-    rows = [{"id": "guide", "paths": ["docs/guide/*.yaml"], "converter": "knowledge-markdown"}]
+    rows: list[DocumentRow] = [
+        {"id": "guide", "paths": ["docs/guide/*.yaml"], "converter": "knowledge-markdown"}
+    ]
     converters = {"knowledge-markdown": ("uv", "run", "scripts/knowledge_markdown.py")}
     # 実行・検証
     with pytest.raises(BuildError, match=r"docs/guide/guide-a\.yaml"):

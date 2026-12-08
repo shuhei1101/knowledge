@@ -25,6 +25,8 @@ from _common import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from _common import DocumentRow
+
 
 def test_load_document() -> None:
     """マッピングの文書を読む（正常系）。"""
@@ -209,6 +211,36 @@ def test_load_config_when_no_documents(tmp_path: Path) -> None:
         load_config(tmp_path)
 
 
+def test_load_config_when_wrong_type(tmp_path: Path) -> None:
+    """行のキーの型が違う（異常系）。"""
+    # 準備
+    (tmp_path / "project-index.yaml").write_text(
+        "name: knowledge\ndocuments:\n  - id: rule\n    paths: docs/*.yaml\n",
+        encoding="utf-8",
+    )
+    # 実行・検証
+    with pytest.raises(ConfigError, match=r"documents\[0\] の paths の型が違います"):
+        load_config(tmp_path)
+
+
+def test_load_config_when_wrong_item_type(tmp_path: Path) -> None:
+    """配列の要素の型が違う（異常系）。"""
+    # 準備
+    (tmp_path / "project-index.yaml").write_text(
+        "name: knowledge\n"
+        "documents:\n"
+        "  - id: rule\n"
+        "    paths:\n"
+        "      - docs/*.yaml\n"
+        "    validators:\n"
+        "      - 1\n",
+        encoding="utf-8",
+    )
+    # 実行・検証
+    with pytest.raises(ConfigError, match=r"documents\[0\] の validators の型が違います"):
+        load_config(tmp_path)
+
+
 def test_list_row_files(tmp_path: Path) -> None:
     """行のパターンで引く（正常系）。"""
     # 準備
@@ -216,7 +248,7 @@ def test_list_row_files(tmp_path: Path) -> None:
     (tmp_path / "docs" / "rule" / "b.yaml").write_text("id: b\n", encoding="utf-8")
     (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
     (tmp_path / "docs" / "rule" / "index.yaml").write_text("items: []\n", encoding="utf-8")
-    row = {"id": "rule", "paths": ["docs/rule/*.yaml"], "exclude": ["index.yaml"]}
+    row: DocumentRow = {"id": "rule", "paths": ["docs/rule/*.yaml"], "exclude": ["index.yaml"]}
     # 実行
     result = list_row_files(tmp_path, row)
     # 検証
@@ -228,7 +260,7 @@ def test_list_row_files_when_disabled(tmp_path: Path) -> None:
     # 準備
     (tmp_path / "docs" / "guide").mkdir(parents=True)
     (tmp_path / "docs" / "guide" / "g.yaml").write_text("id: g\n", encoding="utf-8")
-    row = {"id": "guide", "paths": ["docs/guide/*.yaml"], "enabled": False}
+    row: DocumentRow = {"id": "guide", "paths": ["docs/guide/*.yaml"], "enabled": False}
     # 実行
     result = list_row_files(tmp_path, row)
     # 検証
