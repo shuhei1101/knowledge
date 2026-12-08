@@ -1,0 +1,43 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 全ての文書の検査が rules.yaml に yamllint を適用し、修正する規約にスキーマと検査を適用する。シナリオの記述は変わらないが、追加するエントリと規約の修正が検査を壊しうる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-1.yaml
+    impact: none
+    detail: 利用者が knowledge を導入して規約を参照する流れは変わらない（案内される規約が増えるだけ）
+    depends_on: []
+docs:
+  - page: rules.yaml
+    new: false
+    change: 未登録の規約のうち案内すると仕分けたもののエントリを追加し、言語の規約にモジュール構成の設計書の paths と write_docs の tools・args を追加する
+    status: todo
+  - page: docs/rule/dev-coding-general.yaml
+    new: false
+    change: 関数の中に既定値のリテラルを直書きせず、型か設定の定義に持たせる項目を追加する
+    status: todo
+  - page: docs/rule/dev-resource-values.yaml
+    new: false
+    change: 既定値の直書きの禁止の項目（dev-coding-general）へのリンクを追加する
+    status: todo
+  - page: docs/rule/python-core-style.yaml
+    new: false
+    change: ruff の ANN401 と basedpyright の reportExplicitAny で Any を検知する設定と、ベースライン・per-file-ignores で段階的に有効にする方法を追加する
+    status: todo
+  - page: docs/rule/python-packaging-pyproject.yaml
+    new: false
+    change: 標準テンプレートの [tool.pyright] に reportExplicitAny を追加する
+    status: todo
+  - page: docs/rule/python-core-type-hint.yaml
+    new: false
+    change: 「Any は最終手段」から python-core-style の lint の設定へのリンクを追加する
+    status: todo
+scope_out:
+  - item: aituber など各プロジェクトの pyproject.toml で ANN401・reportExplicitAny を有効にし、既存の Any を減らす
+    reason: 'knowledge の規約の変更だけが要望で、各プロジェクトのコードと設定の修正はそのリポジトリの作業になる。各プロジェクトの規約違反の点検は #635 が扱う'
+    plan: '#635'
+  - item: TypeScript の Any（no-explicit-any）を lint で止める決まり
+    reason: 要望は Python の Any の検知だけで、TypeScript の lint の設定は含まない
+    plan: none
