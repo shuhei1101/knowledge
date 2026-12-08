@@ -118,10 +118,10 @@ _NPX = "npx"
 # 互いに $ref で引き合うスキーマの置き場所と名前
 _SCHEMAS_GLOB = "schemas/*.schema.yaml"
 
-# 文書の違反の検査の rule の先頭の「{行} 行目: 」
 # safe で読み込んだ YAML の値（examples の要素）。jsonschema の検査の対象の型に合わせる
 type JsonValue = str | int | float | bool | Mapping[str, JsonValue] | Sequence[JsonValue] | None
 
+# 文書の違反の検査の rule の先頭の「{行} 行目: 」
 _RULE_LINE = re.compile(r"^(\d+) 行目: (.*)$", re.DOTALL)
 
 # 検査の CLI が引けないときに標準エラーへ出す理由
