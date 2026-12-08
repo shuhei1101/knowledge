@@ -1,0 +1,82 @@
+id: LIB-72-3
+visibility: internal
+title: basedpyright
+kind: CLI
+lead: pyright を基にした Python の型検査器。明示の `Any` を検知するルールと、既存の違反を記録して新規の違反だけで失敗させるベースラインを持つ。
+purl: pkg:pypi/basedpyright
+upstream: detachhead/basedpyright
+supplier: DetachHead
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - docs/test-procedure/TP-72-1.yaml
+version:
+  current: 1.40.2
+  latest: 1.40.2
+  checked_on: '2026-12-08'
+  source: '`docs/test-procedure/TP-72-1.yaml` の lint の層のコマンドの `--with`'
+  pinning: 完全一致（`basedpyright==1.40.2`）
+license: MIT（商用利用可）
+official_url: https://github.com/detachhead/basedpyright
+docs_url: https://docs.basedpyright.com/
+install: |-
+  ```bash
+  uv run --no-project --python 3.14 --with basedpyright==1.40.2 basedpyright
+  ```
+
+  依存の `nodejs-wheel-binaries` が Node を同梱するため、システムに Node は要らない。
+catalogs:
+  - name: コマンド
+    version: 1.40.2
+    entries:
+      - name: basedpyright
+        kind: コマンド
+        purpose: 直下の `pyrightconfig.json` の設定で型検査を実行する
+        description: 違反が無ければ終了コード 0、違反があれば 1、設定の誤りか lock の違反は 3 を返却する。
+        params:
+          - name: --writebaseline
+            type: フラグ
+            required: false
+            description: 今の違反を `.basedpyright/baseline.json` に書き込む
+          - name: --baselinemode
+            type: '`auto` / `lock` / `discard`'
+            required: false
+            default: '`auto`（CI の環境変数があれば `lock`）'
+            description: '`lock` は、ベースラインに入った違反が減っていてベースラインを更新していないときも終了コード 3 で失敗する'
+            notes: experimental
+  - name: 設定
+    version: 1.40.2
+    entries:
+      - name: typeCheckingMode
+        kind: 設定のキー
+        purpose: '`strict` で厳格な検査の規則をまとめて有効にする'
+        description: '`strict` にしただけでは `reportExplicitAny` は有効にならない。'
+      - name: reportExplicitAny
+        kind: 設定のキー
+        purpose: 明示の `Any`（型引数・`cast` の型・TypedDict のフィールドの中を含む）を検知する
+        description: '`"error"` を明示して有効にする。'
+      - name: executionEnvironments
+        kind: 設定のキー
+        purpose: フォルダごとに Python のバージョン・import のパス・ルールの重さを上書きする
+      - name: '# pyright: ignore[reportExplicitAny] {理由}'
+        kind: コメント
+        purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する
+limitations:
+  - item: ベースラインの照合
+    content: ファイル・ルール・列で照合するため、ファイルを改名・移動するとベースラインに入れた違反が新規として出る
+  - item: 抑止の理由
+    content: 抑止のコメントの理由の本文の有無は検査しない
+selection:
+  candidates: basedpyright・mypy（`disallow_any_explicit` + mypy-baseline）・pyrefly（`explicit-any` + 試験段階のベースライン）。pyright は明示の `Any` を検知するルールが無い。
+  decision: 今の pyright の `pyrightconfig.json` をそのまま読み込み、明示の `Any` の検知とベースラインを本体が持つ。外部ライブラリ『basedpyright』（rule-inject の LIB-122-7）の比較と同じ結論。
+  consequences: pyright は置き換えて併用しない。
+verification:
+  state: 済
+  date: '2026-12-08'
+  detail: '1.40.2 で、今の `pyrightconfig.json` に `reportExplicitAny: "error"` を加えて `scripts`・`tests`・`plugins/slop-check/hooks/post-tool-use` を検査し、出た違反が `reportExplicitAny` だけ（pyright 1.1.414 で出ない違反が増えない）ことを確認した'
+tags:
+  - name: tool:basedpyright
+    main: true
+  - name: tool:pyright
+  - name: scope:python
+  - name: topic:型検査

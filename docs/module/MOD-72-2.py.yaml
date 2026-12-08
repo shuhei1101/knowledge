@@ -67,6 +67,41 @@ data_models:
       - name: info
         type: str
         description: 情報文字列の最初の単語（`mermaid` など）。無ければ空文字
+  - name: DocumentRow
+    title: documents の行
+    container: scripts/_common.py
+    usecase: 共通
+    role: DTO
+    summary: '`project-index.yaml` の `documents[]` の 1 行のうち、スクリプトが参照するキー'
+    description: '`TypedDict`（`total=False`）。`load_config` が値の型を確認してから返却する。スクリプトが参照しないキー（`title`・`metadata`・`body_file`・`after_write` など）は持たない。'
+    properties:
+      - name: id
+        type: str
+        description: 行の ID
+      - name: schema
+        type: str | Mapping[str, object]
+        description: 種類のスキーマのパス、または行に記載したスキーマ
+      - name: paths
+        type: list[str]
+        description: 行が指すファイルの glob
+      - name: exclude
+        type: list[str]
+        description: '`paths` から除くファイル名の glob'
+      - name: enabled
+        type: bool
+        description: '`False` なら行が指すファイルを列挙しない'
+      - name: records
+        type: str
+        description: 1 ファイルの中の配列を文書にするときの配列のキー
+      - name: alias_type
+        type: str
+        description: 用語・エイリアスを持つ行の種類
+      - name: converter
+        type: str
+        description: 行の文書を Markdown にする変換の ID
+      - name: validators
+        type: list[str]
+        description: 行の文書に適用する検査の ID
 constants:
   - name: LIMIT_SEC
     title: 処理時間の上限
@@ -443,14 +478,15 @@ functions:
         required: true
         description: '`project-index.yaml` を持つフォルダ'
     returns:
-      type: list[Mapping[str, Any]]
+      type: list[DocumentRow]
       description: '`documents[]` の行'
     process: |-
       1. `{root}/project-index.yaml` が無い場合、`project-index.yaml がありません` の読み込めない project-index.yaml を送出する
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、`project-index.yaml の {行} 行目が読めません: {理由}` の読み込めない project-index.yaml を送出する
       3. `documents` がマッピングの配列でない場合、`project-index.yaml に documents の配列がありません` の読み込めない project-index.yaml を送出する
-      4. `documents` を返却する
+      4. 各行の `DocumentRow` のキーの値が型と違う場合、`project-index.yaml の documents[{添字}] の {キー} の型が違います` の読み込めない project-index.yaml を送出する
+      5. `documents` を `list[DocumentRow]` で返却する
     exceptions:
       - name: ConfigError
         condition: '`project-index.yaml` が無い'
@@ -461,6 +497,9 @@ functions:
       - name: ConfigError
         condition: '`documents` がマッピングの配列でない'
         message: project-index.yaml に documents の配列がありません
+      - name: ConfigError
+        condition: '`documents[]` の行のキーの値が `DocumentRow` の型と違う'
+        message: project-index.yaml の documents[{添字}] の {キー} の型が違います
     unit_tests:
       - name: test_load_config
         case: 正常
@@ -489,6 +528,13 @@ functions:
         mock: なし（一時ディレクトリ）
         expected: '`ConfigError`'
         exception: '`documents` がマッピングの配列でない'
+      - name: test_load_config_when_wrong_type
+        case: 異常
+        summary: 行のキーの型が違う
+        condition: '`paths: docs/*.yaml`（文字列）の行を持つ `project-index.yaml`'
+        mock: なし（一時ディレクトリ）
+        expected: '`ConfigError` で、メッセージに `documents[0] の paths`'
+        exception: '`documents[]` の行のキーの値が `DocumentRow` の型と違う'
     callees:
       - MOD-72-2#functions[load_document]
   - name: list_row_files
@@ -508,7 +554,7 @@ functions:
         description: glob の起点
       - name: row
         title: documents の行
-        type: Mapping[str, Any]
+        type: DocumentRow
         required: true
         description: '`load_config` が返却した行 1 つ'
     returns:
@@ -675,5 +721,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `CodeBlock`・`code_blocks`・`fenced_positions`・`FENCE` | コードブロック・囲み・fence・fenced | `knowledge_checks.py` の `FENCE`・`_fenced_lines`、`knowledge_markdown.py` の `FENCE`・`_outside_fences`、`build_pages.py` の `_FENCE`、`_lint.py` の `extract_map_mermaid`、`build_templates.py` の `_fence_length` | 既存を広げる（共通の配置先へ移す）。囲みの規則は同じ知識で、4 か所が別々に持ち食い違っている。`_fence_length` は記述例を囲むマーカーの長さを求める別の役割のため移さない |
+    | `DocumentRow` | TypedDict・documents の行・row | `_common.py` の `Violation`（違反の型。別の役割） | 新規作成する。`documents[]` の行の型は無い |
 
     <!-- /table -->
