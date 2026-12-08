@@ -10,6 +10,7 @@ from _common import (
     CodeBlock,
     ConfigError,
     DocumentError,
+    _line_col,  # pyright: ignore[reportPrivateUsage]
     code_blocks,
     fenced_positions,
     format_path,
@@ -36,7 +37,7 @@ def test_load_document() -> None:
     doc = load_document(text)
     # 検証
     assert isinstance(doc, CommentedMap)
-    assert doc.lc.key("items") == (1, 0)
+    assert _line_col(doc).key("items") == (1, 0)
 
 
 def test_load_document_when_broken() -> None:

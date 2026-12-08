@@ -3,7 +3,7 @@
 import functools
 import json
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import build_markdown_templates
 import pytest
@@ -19,12 +19,17 @@ from build_markdown_templates import (
 )
 from build_templates import BuildError, load_schemas
 from jsonschema import Draft202012Validator
-from ruamel.yaml import YAML
+
+from _common import load_safe
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from conftest import RepoFactory
+    from jsonschema.exceptions import ValidationError
+    from referencing.jsonschema import Schema
+
+    from check_all import JsonValue
 
 # リポジトリの直下
 _REPO = Path(__file__).resolve().parents[3]
@@ -451,7 +456,7 @@ def test_render_files_index() -> None:
     assert result.startswith(
         "# yaml-language-server: $schema=../../../schemas/knowledge-files.schema.yaml\n"
     )
-    data = YAML(typ="safe").load(result)
+    data = load_safe(result)
     assert data == {
         "files": [
             {
@@ -468,10 +473,13 @@ def test_render_files_index() -> None:
             },
         ]
     }
-    files_schema = YAML(typ="safe").load(
-        (_REPO / "schemas/knowledge-files.schema.yaml").read_text(encoding="utf-8")
+    files_schema = cast(
+        "Schema",
+        load_safe((_REPO / "schemas/knowledge-files.schema.yaml").read_text(encoding="utf-8")),
     )
-    assert list(Draft202012Validator(files_schema).iter_errors(data)) == []
+    # jsonschema は iter_errors の引数に型を付けていない
+    errors = Draft202012Validator(files_schema).iter_errors(cast("JsonValue", data))  # pyright: ignore[reportUnknownMemberType]
+    assert list(cast("Iterable[ValidationError]", errors)) == []
 
 
 def test_list_differences(tmp_path: Path) -> None:

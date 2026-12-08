@@ -336,7 +336,9 @@ def test_check_steps_when_flow_label_unknown() -> None:
 def test_parse_flowchart() -> None:
     """IF-137-2 の全体の流れを読み取る（正常系）。"""
     # 準備
-    mermaid = extract_map_mermaid(str(load_document(_interface_text())["overall_flow"]))
+    # ruamel.yaml の CommentedMap は値に型を付けていない
+    overall_flow = cast("object", load_document(_interface_text())["overall_flow"])
+    mermaid = extract_map_mermaid(str(overall_flow))
     # 実行
     result = parse_flowchart(str(mermaid))
     # 検証

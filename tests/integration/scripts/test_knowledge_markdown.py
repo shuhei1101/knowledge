@@ -4,12 +4,15 @@ import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
-from _common import load_safe
+from _common import as_list, as_mapping, load_safe
 
-# conftest の fixture の型。子プロセスの結果は conftest の Completed
-type RunScript = Callable[..., Any]
+if TYPE_CHECKING:
+    from conftest import Completed
+
+# conftest の fixture の型
+type RunScript = Callable[..., Completed]
 
 # スキーマを読む配信元。リポジトリの直下の schemas/ を使う
 _ROOT = Path(__file__).resolve().parents[3]
@@ -58,11 +61,11 @@ def _split_word_list_table(stdout: str) -> tuple[list[str], str]:
     return table.split("\n"), before + rest
 
 
-def _word_list_rows(entries: list[dict[str, Any]]) -> list[str]:
+def _word_list_rows(entries: list[dict[str, object]]) -> list[str]:
     """対応表の行の ng・ok・note から、NG・OK の表の行を作る。セルの | は \\| にする。"""
     rows: list[str] = []
     for entry in entries:
-        ok = "・".join(str(word) for word in entry.get("ok", []))
+        ok = "・".join(str(word) for word in as_list(entry.get("ok")) or [])
         # note がある行: OK の列の末尾に括弧書きで付ける
         if entry.get("note"):
             ok += f"（{entry['note']}）"
@@ -72,14 +75,15 @@ def _word_list_rows(entries: list[dict[str, Any]]) -> list[str]:
     return rows
 
 
-def _leaked_match_values(entries: list[dict[str, Any]], stdin: str, outside: str) -> list[str]:
+def _leaked_match_values(entries: list[dict[str, object]], stdin: str, outside: str) -> list[str]:
     """照合の値（pattern・allow・examples）のうち、入力の文書に無く表の外に出た値を返却する。"""
     values: list[str] = []
     for entry in entries:
-        examples = entry.get("examples", {})
+        examples = as_mapping(entry.get("examples")) or {}
         values += [str(entry["pattern"])] if "pattern" in entry else []
-        values += [str(value) for value in entry.get("allow", [])]
-        values += [str(value) for value in examples.get("hit", []) + examples.get("pass", [])]
+        values += [str(value) for value in as_list(entry.get("allow")) or []]
+        values += [str(value) for value in as_list(examples.get("hit")) or []]
+        values += [str(value) for value in as_list(examples.get("pass")) or []]
     # 入力の本文に含まれる値は、変換が追加した値でなくても表の外に出るため除く
     return [value for value in values if value not in stdin and value in outside]
 
@@ -257,8 +261,8 @@ def test_error_when_invalid_yaml(run_script: RunScript) -> None:
 def test_normal_when_embed_marker(run_script: RunScript) -> None:
     """項目の本文の埋め込みのマーカーを、ID の対応表の NG・OK の表に置き換える（正常系）。"""
     # 準備
-    word_list = cast("dict[str, Any]", load_safe(_WORD_LIST.read_text(encoding="utf-8")))
-    entries = cast("list[dict[str, Any]]", word_list["entries"])
+    word_list = cast("dict[str, object]", load_safe(_WORD_LIST.read_text(encoding="utf-8")))
+    entries = cast("list[dict[str, object]]", word_list["entries"])
     stdin = _embed_rule(_BODY_EMBED)
     # 実行
     result = run_script("knowledge_markdown", _ROOT, stdin)
@@ -303,7 +307,11 @@ def test_normal_when_common_key_added(run_script: RunScript, tmp_path: Path) -> 
     # 準備: リポジトリの schemas/ を写し、共通のメタデータに owner を追加する
     shutil.copytree(_ROOT / "schemas", tmp_path / "schemas")
     common_path = tmp_path / "schemas" / "knowledge-common.schema.yaml"
-    common = cast("dict[str, Any]", load_safe(common_path.read_text(encoding="utf-8")))
+    # $defs・metadata・properties の 3 段のマッピングの下に、プロパティのスキーマが並ぶ
+    common = cast(
+        "dict[str, dict[str, dict[str, dict[str, object]]]]",
+        load_safe(common_path.read_text(encoding="utf-8")),
+    )
     common["$defs"]["metadata"]["properties"]["owner"] = {"type": "string", "title": "所有者"}
     # JSON は YAML として読めるため、そのまま書き出す
     common_path.write_text(json.dumps(common, ensure_ascii=False), encoding="utf-8")
