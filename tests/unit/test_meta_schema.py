@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any, get_args
 
 import pytest
-from dev_docs.features.convert.types import DiagramKind, Shape
+from dev_docs.features.convert.types import DiagramKind, Shape  # pyright: ignore[reportMissingTypeStubs]
 from ruamel.yaml import YAML
 
 # リポジトリの直下の schemas/meta.schema.yaml

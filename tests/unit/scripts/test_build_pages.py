@@ -367,18 +367,7 @@ def test_item_anchors() -> None:
 def test_item_anchors_when_longer_fence() -> None:
     """長い囲みの中の見出しの行は対応づけない（正常系）。"""
     # 準備
-    markdown = (
-        "# 文書\n"
-        "\n"
-        "````markdown\n"
-        "```\n"
-        "## 手順\n"
-        "````\n"
-        "\n"
-        "## 手順\n"
-        "\n"
-        "## 確認\n"
-    )
+    markdown = "# 文書\n\n````markdown\n```\n## 手順\n````\n\n## 手順\n\n## 確認\n"
     items = [("step", "手順", 2), ("check", "確認", 2)]
     # 実行
     result = item_anchors(markdown, items)

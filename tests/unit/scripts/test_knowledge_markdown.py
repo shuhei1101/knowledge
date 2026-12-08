@@ -100,9 +100,7 @@ def _write_repo(root: Path, word_list: str = _WORD_LIST) -> None:
     """スキーマ・project-index.yaml・対応表を持つ配信元を作る。"""
     (root / "schemas").mkdir()
     (root / "schemas" / "rule.schema.yaml").write_text(_RULE_SCHEMA, encoding="utf-8")
-    (root / "schemas" / "knowledge-common.schema.yaml").write_text(
-        _COMMON_SCHEMA, encoding="utf-8"
-    )
+    (root / "schemas" / "knowledge-common.schema.yaml").write_text(_COMMON_SCHEMA, encoding="utf-8")
     (root / "project-index.yaml").write_text(_CONFIG, encoding="utf-8")
     (root / "docs" / "word-list").mkdir(parents=True)
     (root / "docs" / "word-list" / "x.yaml").write_text(word_list, encoding="utf-8")
