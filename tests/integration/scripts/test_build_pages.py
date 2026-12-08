@@ -4,10 +4,13 @@ import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
-# conftest の fixture の型。子プロセスの結果は conftest の Completed
-type RunScript = Callable[..., Any]
+if TYPE_CHECKING:
+    from conftest import Completed
+
+# conftest の fixture の型
+type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
 
 # 本物の変換のスクリプトを呼ぶ変換のコマンド。一時フォルダから、リポジトリのスクリプトを絶対パスで呼ぶ

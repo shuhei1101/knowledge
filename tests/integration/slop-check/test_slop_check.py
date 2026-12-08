@@ -3,10 +3,13 @@
 import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
-# conftest の fixture の型。子プロセスの結果は conftest の Completed
-type RunHook = Callable[..., Any]
+if TYPE_CHECKING:
+    from conftest import Completed
+
+# conftest の fixture の型
+type RunHook = Callable[..., Completed]
 type PluginFactory = Callable[[Sequence[Mapping[str, object]]], Path]
 
 # 対応表の行

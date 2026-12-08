@@ -4,7 +4,7 @@ import json
 import sys
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, TypedDict
 
 import pytest
 
@@ -65,6 +65,20 @@ def _document(doc_id: str, visibility: str) -> str:
 type RepoWriter = Callable[[dict[str, str]], Path]
 
 
+class _BundleBuild(TypedDict):
+    """mdmark の build の設定の build。"""
+
+    include: list[str]
+    entry: str
+    out: str
+
+
+class _BundleConfig(TypedDict):
+    """mdmark の build の設定。"""
+
+    build: _BundleBuild
+
+
 @pytest.fixture
 def repo_writer(tmp_path: Path) -> RepoWriter:
     """渡したファイルを持つリポジトリの直下を作る関数を返す。"""
@@ -82,12 +96,12 @@ def repo_writer(tmp_path: Path) -> RepoWriter:
 
 
 @pytest.fixture
-def fake_mdmark(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+def fake_mdmark(monkeypatch: pytest.MonkeyPatch) -> list[_BundleConfig]:
     """mdmark の build の呼び出しを、設定の build.out に HTML を書くものに差し替え、読んだ設定の記録を返す。"""
-    configs: list[dict[str, Any]] = []
+    configs: list[_BundleConfig] = []
 
     def _run(config: Path) -> str:
-        loaded: dict[str, Any] = json.loads(config.read_text(encoding="utf-8"))
+        loaded: _BundleConfig = json.loads(config.read_text(encoding="utf-8"))
         configs.append(loaded)
         (config.parent / loaded["build"]["out"]).write_text("<html></html>", encoding="utf-8")
         return "書き出した: index.html（文書 2 件）"
@@ -99,7 +113,7 @@ def fake_mdmark(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 def test_main(
     monkeypatch: pytest.MonkeyPatch,
     repo_writer: RepoWriter,
-    fake_mdmark: list[dict[str, Any]],
+    fake_mdmark: list[_BundleConfig],
 ) -> None:
     """公開の文書だけをまとめる（正常系）。"""
     # 準備
@@ -131,7 +145,7 @@ def test_main_when_build_fails(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     repo_writer: RepoWriter,
-    fake_mdmark: list[dict[str, Any]],
+    fake_mdmark: list[_BundleConfig],
 ) -> None:
     """作れない成果物（正常系）。"""
     # 準備

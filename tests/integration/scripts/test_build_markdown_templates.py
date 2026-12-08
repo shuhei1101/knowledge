@@ -3,12 +3,15 @@
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, cast
 
 from _common import load_safe
 
-# conftest の fixture の型。子プロセスの結果は conftest の Completed
-type RunScript = Callable[..., Any]
+if TYPE_CHECKING:
+    from conftest import Completed
+
+# conftest の fixture の型
+type RunScript = Callable[..., Completed]
 
 # 入口のスクリプトの配置先
 _SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
@@ -228,7 +231,7 @@ def test_normal(run_script: RunScript, tmp_path: Path) -> None:
     assert "<!-- table:" in er
     assert "<!-- table:" in er_example
     index = cast(
-        "dict[str, list[dict[str, Any]]]",
+        "dict[str, list[dict[str, object]]]",
         load_safe((root / _OUT / "files.yaml").read_text(encoding="utf-8")),
     )
     assert [row["path"] for row in index["files"]] == [

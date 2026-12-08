@@ -1,15 +1,17 @@
 """設計書のテンプレートの生成（scripts/build_templates.py）の結合テスト。"""
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 from _common import load_safe
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-# conftest の fixture の型。子プロセスの結果は conftest の Completed
-type RunScript = Callable[..., Any]
+    from conftest import Completed
+
+# conftest の fixture の型
+type RunScript = Callable[..., Completed]
 
 # $ref の解決先を持つ共通のスキーマ
 _COMMON = (

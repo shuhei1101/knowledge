@@ -415,7 +415,7 @@ def test_convert_when_extra_keys() -> None:
 def test_convert_when_no_title_in_schema() -> None:
     """title の無いキー（正常系）。"""
     # 準備
-    doc = {
+    doc: dict[str, object] = {
         "id": "a",
         "kind": "rule",
         "name": "名前",

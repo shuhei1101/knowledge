@@ -408,7 +408,8 @@ def test_build_validators(repo_factory: RepoFactory) -> None:
     validator = result["schemas/rule.schema.yaml"]
     assert not isinstance(validator, str)
     assert [
-        e.message for e in validator.iter_errors({"id": "a", "kind": "rule", "name": "名前"})
+        e.message
+        for e in validator.iter_errors({"id": "a", "kind": "rule", "name": "名前"})  # pyright: ignore[reportUnknownMemberType]
     ] == ["'description' is a required property"]
 
 
@@ -1175,7 +1176,8 @@ def test_load_meta_validator() -> None:
     validator = check_all.load_meta_validator(_REPO)
     # 検証
     paths = sorted(
-        ".".join(map(str, error.absolute_path)) for error in validator.iter_errors(invalid)
+        ".".join(map(str, error.absolute_path))
+        for error in validator.iter_errors(invalid)  # pyright: ignore[reportUnknownMemberType]
     )
     assert paths == [
         "$defs.b.type",
@@ -1183,7 +1185,7 @@ def test_load_meta_validator() -> None:
         "properties.a.x-rules",
         "x-rules",
     ]
-    assert list(validator.iter_errors(valid)) == []
+    assert list(validator.iter_errors(valid)) == []  # pyright: ignore[reportUnknownMemberType]
 
 
 def test_load_meta_validator_when_missing(tmp_path: Path) -> None:
@@ -1367,7 +1369,7 @@ def test_build_validators_when_design_schema(repo_factory: RepoFactory) -> None:
     # 検証
     validator = result["schemas/design/scenario.schema.yaml"]
     assert not isinstance(validator, str)
-    assert [e.message for e in validator.iter_errors({"id": "bad", "title": "シナリオ"})] == [
+    assert [e.message for e in validator.iter_errors({"id": "bad", "title": "シナリオ"})] == [  # pyright: ignore[reportUnknownMemberType]
         "'bad' does not match '^SC-\\\\d+-\\\\d+$'"
     ]
 

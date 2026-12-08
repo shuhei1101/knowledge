@@ -401,7 +401,8 @@ def test_load_yamllint_config(tmp_path: Path) -> None:
     # 実行
     config = load_yamllint_config(tmp_path)
     # 検証
-    enabled = {rule.ID for rule in config.enabled_rules(None)}
+    # yamllint は enabled_rules の引数に型を付けていない
+    enabled = {rule.ID for rule in config.enabled_rules(None)}  # pyright: ignore[reportUnknownMemberType]
     assert "comments" in enabled
     assert "document-start" not in enabled
     assert "line-length" not in enabled
@@ -414,7 +415,8 @@ def test_load_yamllint_config_when_schemas(tmp_path: Path) -> None:
     # 実行
     config = load_yamllint_config(tmp_path, YAMLLINT_SCHEMAS_CONFIG)
     # 検証
-    enabled = {rule.ID for rule in config.enabled_rules(None)}
+    # yamllint は enabled_rules の引数に型を付けていない
+    enabled = {rule.ID for rule in config.enabled_rules(None)}  # pyright: ignore[reportUnknownMemberType]
     assert {"brackets", "braces"} <= enabled
     assert "indentation" not in enabled
     assert "comments" not in enabled

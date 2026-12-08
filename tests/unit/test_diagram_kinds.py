@@ -4,7 +4,7 @@ import json
 import re
 from importlib.resources import files
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from ruamel.yaml import YAML
@@ -19,13 +19,13 @@ _COMMON_SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "design" / "c
 _DEFAULT_PATTERN = re.compile(r"記載しなければ `([^`]+)`")
 
 
-def _schema_key(path: tuple[str, ...]) -> dict[str, Any]:
+def _schema_key(path: tuple[str, ...]) -> dict[str, object]:
     """common.schema.yaml の path の位置のキーの定義を返却する。"""
     text = _COMMON_SCHEMA.read_text(encoding="utf-8")
     # ruamel.yaml の load は戻り値に型を付けていないので、取得したマッピングの型にする
-    node = cast("dict[str, Any]", YAML(typ="safe").load(text))  # pyright: ignore[reportUnknownMemberType]
+    node = cast("dict[str, object]", YAML(typ="safe").load(text))  # pyright: ignore[reportUnknownMemberType]
     for part in path:
-        node = cast("dict[str, Any]", node[part])
+        node = cast("dict[str, object]", node[part])
     return node
 
 
@@ -37,20 +37,20 @@ def _schema_vocabulary(path: tuple[str, ...]) -> tuple[frozenset[str], str]:
     return frozenset(cast("list[str]", key["enum"])), match.group(1)
 
 
-def _dev_docs_kinds() -> dict[str, Any]:
+def _dev_docs_kinds() -> dict[str, object]:
     """dev-docs のパッケージの diagram_kinds.json を返却する。"""
     text = (
         files("dev_docs.features.convert")
         .joinpath("diagram_kinds.json")
         .read_text(encoding="utf-8")
     )
-    return cast("dict[str, Any]", json.loads(text))
+    return cast("dict[str, object]", json.loads(text))
 
 
 def _dev_docs_node_kinds() -> tuple[frozenset[str], str]:
     """dev-docs のノードの種類の集合と既定の種類を返却する。"""
     kinds = _dev_docs_kinds()
-    return frozenset(cast("dict[str, Any]", kinds["node_kinds"])), cast(
+    return frozenset(cast("dict[str, object]", kinds["node_kinds"])), cast(
         "str", kinds["default_node_kind"]
     )
 
@@ -60,7 +60,8 @@ def _dev_docs_lines() -> tuple[frozenset[str], str]:
     kinds = _dev_docs_kinds()
     default = cast("str", kinds["default_line"])
     # map.lines は既定の線を除く線の種類を持つので、既定の線を加える
-    lines = frozenset(cast("dict[str, Any]", kinds["map"]["lines"])) | {default}
+    map_kinds = cast("dict[str, object]", kinds["map"])
+    lines = frozenset(cast("dict[str, object]", map_kinds["lines"])) | {default}
     return lines, default
 
 
