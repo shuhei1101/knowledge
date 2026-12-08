@@ -497,7 +497,7 @@ functions:
       description: 最初の map の範囲の最初の ```mermaid のブロックの中身（囲む行を除く）。map の範囲か mermaid のブロックが無ければ `None`
     process: |-
       1. `MAP_START` の後ろから `<!-- /map -->` までを範囲にし、無ければ `None` を返却する
-      2. 範囲の中の ```mermaid の行から次の ``` の行までの間の行をつないで返却し、無ければ `None` を返却する
+      2. 範囲の行のコードブロックを列挙し（MOD-72-2 の `code_blocks`）、情報文字列が `mermaid` で閉じを持つ最初のブロックの、開きと閉じの間の行をつないで返却する。無ければ `None` を返却する
     unit_tests:
       - name: test_extract_map_mermaid
         case: 正常
@@ -511,11 +511,19 @@ functions:
         condition: map の範囲の外にだけ mermaid のブロックを持つ Markdown
         mock: なし
         expected: '`None`'
+      - name: test_extract_map_mermaid_when_tilde_fence
+        case: 正常
+        summary: チルダの囲みと字下げした閉じ
+        condition: map の範囲に `~~~mermaid`・`flowchart TD`・`  A --> B`・`  ~~~` の 4 行を持つ Markdown
+        mock: なし
+        expected: '`flowchart TD` と `  A --> B` の 2 行'
     refs:
       - to: IF-72-3
         item: "constraints[workflow の突き合わせ]"
         type: requires
         when: "`extract_map_mermaid` を修正するときに、IF-72-3 の「workflow の突き合わせ」の決まりと突き合わせる。"
+    callees:
+      - MOD-72-2#functions[code_blocks]
   - name: _write_sources
     title: 一時の .md の書き出し
     kind: 関数

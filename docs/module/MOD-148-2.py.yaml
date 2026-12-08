@@ -51,25 +51,6 @@ constants:
         description: ファイル全体を読み込めないときだけ使用する
       - key: NotebookEdit
         value: new_source
-  - name: MCP_TOOLS
-    title: 対象の MCP ツール
-    container: plugins/slop-check/hooks/post-tool-use/slop_check.py
-    usecase: 書き込んだ中身の照合
-    summary: MCP サーバーを見分ける単語 → 対象のツール名の集合
-    entries:
-      - key: project-index
-        value: frozenset({"write_docs"})
-      - key: dev-docs
-        value: frozenset({"write_docs"})
-      - key: ai-monitor
-        value: frozenset({"comment", "reply_comment", "reply_review_thread", "create_review_comment", "create_file_comment", "create_issue", "create_draft_pr", "update_body", "update_title", "add_notice_row", "notify", "create_defect_issue", "create_monitor_rule_issue", "create_plugin_rule_issue"})
-      - key: mindstella
-        value: frozenset({"add", "batch", "update", "reply", "new_thread", "edit_option", "update_thread"})
-    refs:
-      - to: IF-148-1
-        item: "constraints[対象のツール]"
-        type: requires
-        when: "`MCP_TOOLS` を修正するときに、IF-148-1 の「対象のツール」の決まりと突き合わせる。"
   - name: EXCLUDED_KEYS
     title: 照合しない MCP の引数のキー
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
@@ -148,6 +129,17 @@ constants:
         item: constraints[対応表の場所の設定]
         type: requires
         when: '`WORD_LIST_ENV` を修正するときに、IF-148-1 の「対応表の場所の設定」の決まりと突き合わせる。'
+  - name: READ_VERBS
+    title: 読み取りの動詞
+    container: plugins/slop-check/hooks/post-tool-use/slop_check.py
+    usecase: 書き込んだ中身の照合
+    summary: MCP のツール名の最初の単語（最初の `_` の前）がこれに該当するツールを、照合の対象から除く
+    value: frozenset({"search", "get", "list", "read", "describe", "trace", "query", "retrieve"})
+    refs:
+      - to: IF-148-1
+        item: constraints[対象のツール]
+        type: requires
+        when: '`READ_VERBS` を修正するときに、IF-148-1 の「対象のツール」の決まりと突き合わせる。'
 functions:
   - name: main
     title: 書き込んだ中身の照合のエントリーポイント
@@ -239,7 +231,7 @@ functions:
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
     scope: public
-    summary: ツール名が組み込みの書き込むツールか、対象の MCP ツールかを返却する
+    summary: ツール名が組み込みの書き込むツールか、ツール名が読み取りの動詞で始まらない MCP ツールかを返却する
     args:
       - name: tool_name
         title: ツール名
@@ -251,7 +243,7 @@ functions:
       description: 対象なら `True`
     process: |-
       1. `BUILTIN_TOOLS` にあれば `True`
-      2. `mcp__` で始まる場合、最後の `__` で区切り、前をサーバーの部分、後ろをツール名にする。`MCP_TOOLS` のキーがサーバーの部分に含まれ、そのキーの集合にツール名があれば `True`
+      2. `mcp__` で始まる場合、最後の `__` で区切り、前をサーバーの部分、後ろをツール名にする。ツール名の最初の `_` の前の単語が `READ_VERBS` に無ければ `True`
       3. それ以外は `False`
     unit_tests:
       - name: test_is_target
@@ -263,9 +255,15 @@ functions:
       - name: test_is_target_when_not_target
         case: 正常
         summary: 対象外のツール
-        condition: '`Read`・`mcp__plugin_project-index_project-index__search_docs`・`mcp__plugin_dev-docs_dev-docs__search_docs`・`mcp__other__comment`'
+        condition: '`Read`・`mcp__plugin_project-index_project-index__search_docs`・`mcp__plugin_dev-docs_dev-docs__search_docs`・`mcp__plugin_ai-monitor_ai-monitor-tools__get_issue_or_pr`・`mcp__plugin_observability-tools_observability-tools__query_metrics`'
         mock: なし
         expected: 全て `False`
+      - name: test_is_target_when_not_read_verb
+        case: 正常
+        summary: 読み取りの動詞で始まらない MCP ツール
+        condition: '`mcp__plugin_ai-monitor_ai-monitor-tools__update_notice_row`・`mcp__other__comment`'
+        mock: なし
+        expected: 全て `True`
   - name: is_word_list_write
     title: 対応表への書き込みの判定
     kind: 関数
@@ -710,3 +708,11 @@ functions:
         when: '`default_word_list` を修正するときに、IF-148-1 の「対応表のコピー」の決まりと突き合わせる。'
 notes:
   依存: Python の標準ライブラリだけ（`argparse`・`json`・`os`・`re`・`sys`・`traceback`・`dataclasses`・`pathlib`）。PEP 723 のメタデータは持たない。端末の `python3`（2026-11-03 に WSL2 で測った値は 3.12.3）を下限にし、3.13 以降の構文・API を使用しない
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `READ_VERBS` | 読み取り・read・search・動詞・verb | `MCP_TOOLS`（削除する定数）、knowledge の `scripts/` と slop-check のフックにツール名の動詞で読み取りを見分けるもの無し | 既存を置き換える。`MCP_TOOLS` はツール名を列挙して追加したツールを取りこぼすため、除く動詞の集合に置き換える |
+
+    <!-- /table -->

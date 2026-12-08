@@ -3,24 +3,6 @@ visibility: internal
 title: "検査と変換のスクリプト / scripts / knowledge_markdown.py"
 lead: project-index の converters の `knowledge-markdown`。標準入力の文書 1 件を、項目の `group` の階層を見出しにした mdmark の記法の Markdown にして標準出力へ返却する（IF-72-2）。
 constants:
-  - name: HIDDEN_KEYS
-    title: 本文に出さないキー
-    container: scripts/knowledge_markdown.py
-    usecase: 文書の Markdown への変換
-    summary: dev-docs の画面がメタデータとして出すキー
-    value: frozenset({"id", "kind", "tags", "status", "visibility", "rev", "last_reviewed", "aliases", "inject_when"})
-    refs:
-      - to: IF-72-2
-        item: "constraints[出さないキー]"
-        type: requires
-        when: "`HIDDEN_KEYS` を修正するときに、IF-72-2 の「出さないキー」の決まりと突き合わせる。"
-    reason: '`aliases` は project-index の検索の別名、`inject_when` は alias-inject の照合条件で、本文の読者に役立たない'
-  - name: LAYOUT_KEYS
-    title: 構成が固定のキー
-    container: scripts/knowledge_markdown.py
-    usecase: 文書の Markdown への変換
-    summary: 出す場所が固定で、種類に固有のキーのセクションにしないキー
-    value: frozenset({"name", "description", "items", "related", "sources"})
   - name: WORD_LIST_KIND
     title: 対応表の種類
     container: scripts/knowledge_markdown.py
@@ -44,12 +26,17 @@ constants:
         item: "constraints[埋め込みのマーカー]"
         type: requires
         when: "`EMBED_MARKER` を修正するときに、IF-72-2 の「埋め込みのマーカー」の決まりと突き合わせる。"
-  - name: FENCE
-    title: コードブロックの囲み
+  - name: COMMON_SCHEMA
+    title: 共通のメタデータのスキーマ
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
-    summary: 行の先頭に適用し、コードブロックの開きと閉じ（3 つ以上の `` ` `` か `~`）を見分ける
-    value: 're.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})")'
+    summary: 全ての種類が `$ref` で持つ共通のメタデータのスキーマの、配信元の直下からのパス
+    value: '"schemas/knowledge-common.schema.yaml"'
+    refs:
+      - to: IF-72-2
+        item: constraints[出さないキー]
+        type: requires
+        when: '`COMMON_SCHEMA` を修正するときに、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
 functions:
   - name: main
     title: 文書の Markdown への変換のエントリーポイント
@@ -68,13 +55,13 @@ functions:
         description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` だけ）
     returns:
       type: int
-      description: 終了コード。`0` = 変換できた、`1` = 読み込めない文書・`kind` のスキーマが無い・想定していない例外
+      description: 終了コード。`0` = 変換できた、`1` = 読み込めない文書・`kind` のスキーマが無い・共通のメタデータのスキーマが読み込めない・想定していない例外
     process: |-
       1. argparse で引数を読み込み、標準入出力を UTF-8 にする
       2. 標準入力を文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、標準エラーへ `{行} 行目: YAML として読めません: {理由}` を出し `1` を返却する
-      3. `kind` のスキーマを読み込む（スキーマの読み込み）
-         - `FileNotFoundError` の場合、標準エラーへ例外のメッセージを出し、標準出力へ何も出さず `1` を返却する
+      3. `kind` のスキーマと、共通のメタデータのキーを読み込む（スキーマの読み込み・共通のメタデータのキーの読み込み）
+         - `FileNotFoundError`・`ValueError` の場合、標準エラーへ例外のメッセージを出し、標準出力へ何も出さず `1` を返却する
       4. 項目の本文に埋め込みのマーカーがあれば（埋め込みの有無）、作業ディレクトリから対応表を読み込む（対応表の読み込み）。無ければ空の対応表にする
          - `ConfigError` の場合、標準エラーへ例外のメッセージを出し、標準出力へ何も出さず `1` を返却する
       5. Markdown にして（文書の変換）標準出力へ出し、`0` を返却する
@@ -116,8 +103,15 @@ functions:
         condition: マーカーを持たない rule の文書。作業ディレクトリに `project-index.yaml` が無い
         mock: なし（一時ディレクトリ）
         expected: '`0` を返却する'
+      - name: test_main_when_common_schema_missing
+        case: 正常
+        summary: 共通のメタデータのスキーマが無い
+        condition: 標準入力に rule の文書。作業ディレクトリは `schemas/rule.schema.yaml` だけを持つ一時フォルダ
+        mock: なし（一時ディレクトリ）
+        expected: '`1` を返却し、標準出力が空で、標準エラーに `schemas/knowledge-common.schema.yaml` が出る'
     callees:
       - MOD-72-2#functions[load_document]
+      - MOD-72-5#functions[load_metadata_keys]
     refs:
       - to: IF-72-2
         type: requires
@@ -200,6 +194,11 @@ functions:
         type: Mapping[str, Sequence[Mapping[str, Any]]]
         required: true
         description: 文書の ID から対応表の `entries` への対応。マーカーの無い文書は空
+      - name: metadata_keys
+        title: 共通のメタデータのキー
+        type: frozenset[str]
+        required: true
+        description: 種類に固有のキーのセクションにしないキー（共通のメタデータのキーの読み込みの戻り値）
     returns:
       type: str
       description: 末尾に改行 1 つを持つ Markdown
@@ -207,7 +206,7 @@ functions:
       1. `# {name}` と、`description` の段落を配置する
       2. `id` が `overview` の項目があれば、その本文の埋め込みのマーカーを展開して（埋め込みの展開）、見出しを付けずに配置する
       3. 残りの項目を見出しつきで並べる（項目の見出しの組み立て）
-      4. `HIDDEN_KEYS`・`LAYOUT_KEYS` に無いキーを文書の並びで `## {スキーマの title（無ければキー）}` のセクションにする。キーの定義はスキーマ自身を起点に定義の解決で求め、値の組み立ての引数に指定する
+      4. 共通のメタデータのキー（`metadata_keys`）に無いキーを文書の並びで `## {スキーマの title（無ければキー）}` のセクションにする。キーの定義はスキーマ自身を起点に定義の解決で求め、値の組み立ての引数に指定する
          - `kind` が `WORD_LIST_KIND` の文書の `entries` の場合、対応表の組み立てを使用する
       5. `related` があれば `## 関連` に、各行を `- [{to}](id:{to})（{type}）: {when}` で並べる
       6. `sources` があれば `## 出典` に、各行を `- {id}: [{title}]({url})（{note}）` で並べる（`id`・`url`・`note` が無い行はその部分を省く）
@@ -222,7 +221,7 @@ functions:
       - name: test_convert_when_hidden_metadata
         case: 正常
         summary: 本文に出さないキー
-        condition: '`aliases`（文字列の配列）と `inject_when`（`or` の束）を持つ rule の文書'
+        condition: '`aliases`（文字列の配列）と `inject_when`（`or` の束）を持つ rule の文書と、両方を含む `metadata_keys`'
         mock: なし
         expected: '`aliases`・`inject_when` の値と、それらのセクションの見出しが出ない'
       - name: test_convert_when_body_has_markers
@@ -255,6 +254,12 @@ functions:
         condition: '`overview` の本文に `<!-- embed: x -->` の行と、`x` の対応表 1 行'
         mock: なし
         expected: '`description` の直後に `| NG | OK |` の表があり、マーカーは残らない'
+      - name: test_convert_when_common_key_added
+        case: 正常
+        summary: 共通のメタデータに追加したキー
+        condition: '`owner: a` を持つ rule の文書と、`owner` を含む `metadata_keys`'
+        mock: なし
+        expected: '`owner` の値とセクションの見出しが出ない'
   - name: render_items
     title: 項目の見出しの組み立て
     kind: 関数
@@ -444,7 +449,7 @@ functions:
       type: bool
       description: マーカーの行があれば `True`
     process: |-
-      1. 項目の本文ごとに、コードブロック以外の行（本文の行の走査）に `EMBED_MARKER` が該当するかを調べ、1 つでも該当すれば `True` を返却する
+      1. 項目の本文ごとに、コードブロックの行の位置（MOD-72-2 の `fenced_positions`）以外の行に `EMBED_MARKER` が該当するかを調べ、1 つでも該当すれば `True` を返却する
     unit_tests:
       - name: test_has_embed
         case: 正常
@@ -458,6 +463,8 @@ functions:
         condition: '```` ``` ```` で囲んだ中にだけマーカーを持つ項目と、`<!-- embed: docs/a.yaml#entries -->` の行を持つ項目'
         mock: なし
         expected: '`False`'
+    callees:
+      - MOD-72-2#functions[fenced_positions]
   - name: load_word_lists
     title: 対応表の読み込み
     kind: 関数
@@ -539,7 +546,7 @@ functions:
       type: str
       description: マーカーの行を置き換えた本文。他の行は書き換えない
     process: |-
-      1. 本文を行ごとに確認して、`FENCE` でコードブロックの中かを追う（開きと同じ文字で、開き以上の長さの行で閉じる）
+      1. 本文を行に区切り、コードブロックの行の位置（MOD-72-2 の `fenced_positions`）を求める
       2. コードブロックの外で、前後の空白を除いた行が `EMBED_MARKER` に `fullmatch` する場合、その行を置き換える
          - ID が対応表にある場合、対応表の組み立てで作った表にする
          - ID が対応表に無い場合、`> [!WARNING]` と `> 埋め込めません: {ID} の対応表がありません` の 2 行にする
@@ -568,8 +575,15 @@ functions:
         condition: '`<!-- embed: missing -->` の行と空の対応表'
         mock: なし
         expected: '`> [!WARNING]` と `missing` の対応表が無いことの 2 行になる'
+      - name: test_expand_embeds_when_longer_fence
+        case: 正常
+        summary: 長い囲みの中は残す
+        condition: '`` ```` `` の囲みの中で、`` ``` `` の行の後にあるマーカーの行'
+        mock: なし
+        expected: 本文が変わらない
     callees:
       - MOD-72-5#functions[render_word_list]
+      - MOD-72-2#functions[fenced_positions]
     refs:
       - to: IF-72-2
         item: "constraints[埋め込みのマーカー]"
@@ -645,7 +659,72 @@ functions:
         condition: '`properties` に無いキーと、`definition=None`'
         mock: なし
         expected: どちらも `None`
+  - name: load_metadata_keys
+    title: 共通のメタデータのキーの読み込み
+    kind: 関数
+    container: scripts/knowledge_markdown.py
+    usecase: 文書の Markdown への変換
+    role: 読み込み
+    scope: public
+    summary: '`COMMON_SCHEMA` の `$defs.metadata.properties` のキーを、種類に固有のキーのセクションにしないキーとして読み込む'
+    args:
+      - name: root
+        title: 配信元の直下
+        type: Path
+        required: true
+        description: '`schemas/` を持つリポジトリの直下'
+    returns:
+      type: frozenset[str]
+      description: 共通のメタデータのキー
+    process: |-
+      1. `{root}/{COMMON_SCHEMA}` がファイルでない場合、スキーマが無い例外を送出する
+      2. 行の情報なしで読み込む（行の情報なしの読み込み）
+      3. `$defs.metadata.properties` がマッピングでない場合、`ValueError` を送出する
+      4. `properties` のキーを `frozenset` にして返却する
+    exceptions:
+      - name: FileNotFoundError
+        condition: '`schemas/knowledge-common.schema.yaml` が無い'
+        message: schemas/knowledge-common.schema.yaml がありません
+      - name: ValueError
+        condition: '`$defs.metadata.properties` がマッピングでない'
+        message: schemas/knowledge-common.schema.yaml に $defs.metadata.properties がありません
+    unit_tests:
+      - name: test_load_metadata_keys
+        case: 正常
+        summary: 共通のキーを読み込む
+        condition: '`$defs.metadata.properties` に `id`・`name`・`owner` を持つ `schemas/knowledge-common.schema.yaml` の一時フォルダ'
+        mock: なし（一時ディレクトリ）
+        expected: '`frozenset({"id", "name", "owner"})`'
+      - name: test_load_metadata_keys_when_missing
+        case: 異常
+        summary: スキーマが無い
+        condition: 空の一時フォルダ
+        mock: なし（一時ディレクトリ）
+        expected: '`FileNotFoundError` で、メッセージに `schemas/knowledge-common.schema.yaml`'
+        exception: '`schemas/knowledge-common.schema.yaml` が無い'
+      - name: test_load_metadata_keys_when_no_properties
+        case: 異常
+        summary: properties が無い
+        condition: '`$defs` だけを持つ `schemas/knowledge-common.schema.yaml`'
+        mock: なし（一時ディレクトリ）
+        expected: '`ValueError`'
+        exception: '`$defs.metadata.properties` がマッピングでない'
+    callees:
+      - MOD-72-2#functions[load_safe]
+    refs:
+      - to: IF-72-2
+        item: constraints[出さないキー]
+        type: requires
+        when: '`load_metadata_keys` を修正するときに、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `COMMON_SCHEMA`・`load_metadata_keys` | knowledge-common・共通のメタデータ・metadata・スキーマの読み込み | `knowledge_markdown.py` の `load_schema`、`check_all.py` のスキーマの `$ref` の登録 | 別に新規作成する。`load_schema` は `kind` ごとのスキーマを返却し、`check_all.py` は検査のためにスキーマを登録する別の役割で、共通のキーの一覧を返却するものが無い |
+
+    <!-- /table -->
 test_files:
   - tests/unit/scripts/test_knowledge_markdown.py
