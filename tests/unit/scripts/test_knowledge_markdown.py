@@ -373,7 +373,7 @@ def test_convert_when_hidden_metadata() -> None:
 def test_convert_when_common_key_added() -> None:
     """共通のメタデータに追加したキー（正常系）。"""
     # 準備
-    doc = {
+    doc: dict[str, object] = {
         "id": "a",
         "kind": "rule",
         "name": "名前",
