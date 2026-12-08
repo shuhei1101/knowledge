@@ -304,6 +304,16 @@ def test_extract_map_mermaid() -> None:
     assert result == "flowchart TD\n  a --> b\n  b --> c"
 
 
+def test_extract_map_mermaid_when_tilde_fence() -> None:
+    """チルダの囲みと字下げした閉じ（正常系）。"""
+    # 準備
+    text = "<!-- map -->\n\n~~~mermaid\nflowchart TD\n  A --> B\n  ~~~\n\n<!-- /map -->\n"
+    # 実行
+    result = extract_map_mermaid(text)
+    # 検証
+    assert result == "flowchart TD\n  A --> B"
+
+
 def test_extract_map_mermaid_when_missing() -> None:
     """map が無い（正常系）。"""
     # 準備

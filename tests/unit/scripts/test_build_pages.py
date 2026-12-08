@@ -364,6 +364,28 @@ def test_item_anchors() -> None:
     assert result == {"step": "手順-1", "check": "確認"}
 
 
+def test_item_anchors_when_longer_fence() -> None:
+    """長い囲みの中の見出しの行は対応づけない（正常系）。"""
+    # 準備
+    markdown = (
+        "# 文書\n"
+        "\n"
+        "````markdown\n"
+        "```\n"
+        "## 手順\n"
+        "````\n"
+        "\n"
+        "## 手順\n"
+        "\n"
+        "## 確認\n"
+    )
+    items = [("step", "手順", 2), ("check", "確認", 2)]
+    # 実行
+    result = item_anchors(markdown, items)
+    # 検証
+    assert result == {"step": "手順", "check": "確認"}
+
+
 def test_rewrite_references() -> None:
     """公開の文書と公開しない文書への参照（正常系）。"""
     # 準備
