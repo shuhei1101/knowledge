@@ -2,7 +2,7 @@
 id: python-core-style
 kind: rule
 name: スタイル
-description: ruff・pyright・import-linter のツール構成と設定の配置先、モジュールの区切り方を定め、Python の静的検査やフォーマッタを設定するときに参照する。
+description: ruff・pyright・import-linter のツール構成と設定の配置先、モジュールの区切り方、`Any` を検知する設定を定め、Python の静的検査やフォーマッタを設定するときに参照する。
 aliases:
   - core/スタイル
 inject_when:
@@ -30,6 +30,8 @@ tags:
   - name: tool:import-linter
   - name: tool:pyright
   - name: tool:ruff
+  - name: topic:lint
+  - name: topic:型検査
 status: current
 visibility: internal
 rev: 5
@@ -61,3 +63,21 @@ items:
     name: セクションマーカーの扱い
     body: |-
       - 長いモジュールはセクションマーカー（`# === DTO ===` 等）で区切ってよいが、セクションが必要なほど長くなったらまずファイル分割（`types.py` / `service.py`）
+  - id: any-detection-01
+    group: Any の検知
+    name: Any を検知する設定
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 検査 | 検知する `Any` | 設定 |
+      | --- | --- | --- |
+      | ruff の `ANN401` | 引数・戻り値の注釈そのものの `Any`。型引数の中（`dict[str, Any]`）は検知しない | `select` の `"ANN"` で有効にし、`ignore` に入れない |
+      | basedpyright の `reportExplicitAny` | 型引数の中を含む、明示した `Any` | `[tool.pyright]` に `reportExplicitAny = "error"` |
+
+      <!-- /table -->
+  - id: any-detection-02
+    group: Any の検知
+    name: 既存のコードで段階的に有効にする
+    body: |-
+      - 既存の違反は、basedpyright のベースライン（`basedpyright --writebaseline`）と ruff の `per-file-ignores` に記録する
+      - 新規のコードから止め、違反を修正したファイルはベースラインと `per-file-ignores` から除外する
