@@ -159,6 +159,27 @@ def test_normal_when_mcp_tool(run_hook: RunHook, plugin_factory: PluginFactory) 
     )
 
 
+def test_normal_when_mcp_tool_not_read_verb(
+    run_hook: RunHook, plugin_factory: PluginFactory
+) -> None:
+    """サーバー名・ツール名を列挙せず、読み取りの動詞で始まらない MCP ツールを照合する（正常系）。"""
+    # 準備
+    root = plugin_factory(_ALL)
+    stdin = _input(
+        "mcp__plugin_ai-monitor_ai-monitor-tools__update_notice_row",
+        {"content": "設定を足す。", "projects": ["knowledge"]},
+    )
+    # 実行
+    result = run_hook(stdin, root, show_added="1")
+    # 検証
+    assert result.exit_code == 0
+    assert _rows(result.stdout) == ["| 足す | 追加 |"]
+    assert (
+        json.loads(result.stdout)["systemMessage"]
+        == "AI slop を検知: 足す（ai-monitor の update_notice_row）"
+    )
+
+
 def test_normal_when_tool_not_target(run_hook: RunHook, plugin_factory: PluginFactory) -> None:
     """対象の一覧に無いツールは照合せずに何も出力しない（正常系）。"""
     # 準備
