@@ -190,7 +190,7 @@ flows:
       - '`systemMessage` が `AI slop を検知: 足す（project-index の write_docs）`'
     test: test_normal_when_mcp_tool
   - name: 正常系（対象外のツール）
-    summary: 対象の一覧に無いツールは照合せずに何も出力しない
+    summary: ツール名が読み取りの動詞で始まる MCP ツールは照合せずに何も出力しない
     setup:
       - name: Mock
         description: 差し替えない
@@ -204,7 +204,7 @@ flows:
         participant C as Claude Code
         participant H as 書き込んだ中身の照合
         C->>H: 標準入力に PostToolUse の入力
-        H->>H: tool_name が対象の一覧に無い
+        H->>H: ツール名が読み取りの動詞 search で始まる
         H-->>C: 終了コード 0 と出力なし
       ```
 
@@ -454,6 +454,34 @@ flows:
       - '`hookSpecificOutput.additionalContext` の表が `| 直す | 修正 |` の 1 行'
       - 標準エラーが空
     test: test_normal_when_word_list_env_missing_file
+  - name: 正常系（読み取りの動詞で始まらない MCP ツール）
+    summary: サーバー名・ツール名を列挙せず、読み取りの動詞で始まらない MCP ツールを照合する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 標準入力
+        description: '`tool_name` が `mcp__plugin_ai-monitor_ai-monitor-tools__update_notice_row`、`tool_input.content` が「設定を足す。」、`tool_input.projects` が `["knowledge"]`'
+      - name: 環境変数
+        description: '`SLOP_CHECK_SHOW_ADDED` が `1`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as 書き込んだ中身の照合
+        C->>H: 標準入力に PostToolUse の入力
+        H->>H: ツール名が読み取りの動詞で始まらない
+        H->>H: 識別子のキーを除いた文字列の値を集めて照合する
+        H-->>C: 終了コード 0 と additionalContext に通知の文、systemMessage に 1 行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - '`hookSpecificOutput.additionalContext` の表が `| 足す | 追加 |` の 1 行'
+      - '`systemMessage` が `AI slop を検知: 足す（ai-monitor の update_notice_row）`'
+    test: test_normal_when_mcp_tool_not_read_verb
 lead: 書き込むツールの実行の後に、Claude Code から受け取った PostToolUse の入力から書き込んだ中身を取り出して対応表で照合し、ヒットした単語があれば NG と OK の表を持つ通知の文を `additionalContext` で返却し、画面への表示を有効にした端末では検知した単語と書き込みの名前の 1 行を `systemMessage` で利用者の画面へ出す。書き込みは止めない。
 identifier: slop-check
 idempotent: true
@@ -558,8 +586,8 @@ exceptions:
     condition: 標準入力が JSON として読み込めないか、`tool_name`・`tool_input` が無い。何も出力せず、標準エラーに理由を出す
 constraints:
   - item: 対象のツール
-    constraint: '`Write`・`Edit`・`NotebookEdit` と、`mcp__` で始まり最後の `__` の後ろが次のツール名の MCP ツール。project-index と dev-docs の `write_docs`。ai-monitor の `comment`・`reply_comment`・`reply_review_thread`・`create_review_comment`・`create_file_comment`・`create_issue`・`create_draft_pr`・`update_body`・`update_title`・`add_notice_row`・`notify`・`create_defect_issue`・`create_monitor_rule_issue`・`create_plugin_rule_issue`。MindStella の `add`・`batch`・`update`・`reply`・`new_thread`・`edit_option`・`update_thread`'
-    notes: MCP ツールはサーバーの部分（`mcp__` と最後の `__` の間）に `project-index`・`dev-docs`・`ai-monitor`・`mindstella` を含むかも合わせて確認する。`hooks.json` の `matcher` は `Write|Edit|NotebookEdit|mcp__.*` にし、MCP ツールの対象の判定はフックだけが持つ
+    constraint: '`Write`・`Edit`・`NotebookEdit` と、`mcp__` で始まる全ての MCP ツール。ただし、ツール名（最後の `__` の後ろ）の最初の単語（最初の `_` の前。`_` が無ければツール名の全体）が、読み取りの動詞 `search`・`get`・`list`・`read`・`describe`・`trace`・`query`・`retrieve` の MCP ツールは照合しない'
+    notes: サーバー名もツール名も列挙しない（他のリポジトリのツールの増減に追随する）。識別子だけを引数に持つツールは、取り出す中身が空になり何も出力しない。`hooks.json` の `matcher` は `Write|Edit|NotebookEdit|mcp__.*` にし、MCP ツールの対象の判定はフックだけが持つ
   - item: 照合しない書き込む先
     constraint: '対応表の原本とコピーへの書き込みは照合しない。Write・Edit・NotebookEdit は `file_path`（NotebookEdit は `notebook_path`）が `docs/word-list/` の下の `.yaml` か `hooks/post-tool-use/word-list-` で始まる `.json` のとき。`write_docs` は `operations[]` の全ての `id` が `word-list-` で始まるか、`kind` が `word-list` のとき'
     notes: NG の単語を例文に持つ設計書は除かず、通知の文の注記に任せる
