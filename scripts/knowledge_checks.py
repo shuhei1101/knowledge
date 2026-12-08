@@ -35,6 +35,7 @@ from _common import (
     ConfigError,
     DocumentError,
     Violation,
+    fenced_positions,
     format_path,
     iter_strings,
     line_of,
@@ -70,9 +71,6 @@ if TYPE_CHECKING:
 
 # 本文の [名前](id:文書の ID) と [名前](id:文書の ID#項目の ID)
 ID_LINK = re.compile(r"\]\(id:([^)#\s]+)(?:#([^)\s]+))?\)")
-
-# 行頭のバッククォート 3 つ以上と情報文字列
-FENCE = re.compile(r"^ {0,3}(`{3,})\s*(\S*)")
 
 # 対応表の文書の種類
 _WORD_LIST_KIND = "word-list"
@@ -372,7 +370,7 @@ def check_references(doc: CommentedMap, index: Mapping[str, frozenset[str]]) -> 
 
     violations: list[Violation] = []
     for parts, first_line, value in iter_strings(doc):
-        fenced = _fenced_lines(value)
+        fenced = fenced_positions(value.split("\n"))
         for match in ID_LINK.finditer(value):
             target_doc, target_item = match.group(1), match.group(2)
             offset = value.count("\n", 0, match.start())
@@ -411,26 +409,6 @@ def check_references(doc: CommentedMap, index: Mapping[str, frozenset[str]]) -> 
                 }
             )
     return violations
-
-
-def _fenced_lines(text: str) -> frozenset[int]:
-    """文字列のうち、コードブロックの囲みの中と囲みの行の位置（0 始まり）を返す。"""
-    fenced: set[int] = set()
-    # 開いている囲みのバッククォートの数。0 は囲みの外
-    open_ticks = 0
-    for position, line in enumerate(text.split("\n")):
-        matched = FENCE.match(line)
-        # 囲みの外: 囲みを開く行なら、開いた数を覚える
-        if open_ticks == 0:
-            if matched:
-                open_ticks = len(matched.group(1))
-                fenced.add(position)
-            continue
-        fenced.add(position)
-        # 囲みの中: 開いた数以上のバッククォートで情報文字列の無い行で閉じる
-        if matched and len(matched.group(1)) >= open_ticks and not matched.group(2):
-            open_ticks = 0
-    return frozenset(fenced)
 
 
 def _examples(entry: CommentedMap, key: str) -> list[tuple[int, str]]:

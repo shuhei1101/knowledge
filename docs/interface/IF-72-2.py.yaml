@@ -202,6 +202,63 @@ flows:
       - 標準出力が空
       - 標準エラーに読み込めないファイルのパスと行が出る
     test: test_error_when_word_list_unreadable
+  - name: 正常系（共通のメタデータにキーを追加した）
+    summary: 共通のメタデータのスキーマに追加したキーを、変換を修正せずに本文に出さない
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元のスキーマ
+        description: '`schemas/knowledge-common.schema.yaml` の `$defs/metadata` の `properties` に `owner` を追加した作業ディレクトリ'
+      - name: 標準入力
+        description: '`owner` を持つ rule の文書'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の Markdown への変換
+        participant F as 配信元のファイル
+        D->>S: 標準入力に文書の YAML
+        S->>F: 種類のスキーマと共通のメタデータのスキーマを読み込む
+        F-->>S: owner を持つ共通のメタデータ
+        S-->>D: 終了コード 0 と Markdown
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力に `owner` のセクションと値が無い
+    test: test_normal_when_common_key_added
+  - name: 異常系（共通のメタデータのスキーマが読み込めない・終了コード 1）
+    summary: 共通のメタデータのスキーマが読み込めなければ、何も出力せずに理由を標準エラーへ出す
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元のスキーマ
+        description: '`schemas/knowledge-common.schema.yaml` が無い作業ディレクトリ'
+      - name: 標準入力
+        description: rule の文書
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の Markdown への変換
+        participant F as 配信元のファイル
+        D->>S: 標準入力に文書の YAML
+        S->>F: 共通のメタデータのスキーマを読み込む
+        F-->>S: ファイルが無い
+        S-->>D: 終了コード 1 と標準エラーの理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - 標準出力が空
+      - 標準エラーに `schemas/knowledge-common.schema.yaml` が出る
+    test: test_error_when_common_schema_unreadable
 lead: 標準入力の文書 1 件を、項目の `group` の階層を見出しにした mdmark の記法の Markdown にして標準出力へ返却する。
 identifier: knowledge-markdown
 idempotent: true
@@ -221,7 +278,7 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge の配信元の直下。`schemas/{kind}.schema.yaml` を読み込み、種類に固有のキーの見出し・入れ子のキーの名前・表の列名にスキーマの `title` を使用する。埋め込みのマーカーがあるときは `project-index.yaml` の `documents[]` の `word-list` の行の `paths` に該当する対応表を読み込む
+    description: knowledge の配信元の直下。`schemas/{kind}.schema.yaml` と共通のメタデータのスキーマ `schemas/knowledge-common.schema.yaml` を読み込み、種類に固有のキーの見出し・入れ子のキーの名前・表の列名にスキーマの `title` を使用する。埋め込みのマーカーがあるときは `project-index.yaml` の `documents[]` の `word-list` の行の `paths` に該当する対応表を読み込む
     notes: 子プロセスの作業ディレクトリとして受け取る
 response:
   - name: stdout
@@ -229,7 +286,7 @@ response:
     description: mdmark の記法の Markdown。並びは「`# {name}`・`description`・`overview` の項目の本文・項目のセクション・種類に固有のキーのセクション・`## 関連`・`## 出典`」
   - name: exit_code
     type: Literal[0, 1]
-    description: 0 = 変換できた。1 = YAML として読み込めないか、`kind` のスキーマが `schemas/` に無いか、埋め込みのマーカーがある文書で対応表を読み込めない
+    description: 0 = 変換できた。1 = YAML として読み込めないか、`kind` のスキーマが `schemas/` に無いか、`schemas/knowledge-common.schema.yaml` が読み込めないか、埋め込みのマーカーがある文書で対応表を読み込めない
   - name: stderr
     type: str
     description: 終了コード 1 のときの理由（1 行）。project-index が変換の失敗（`exit`）の理由に記載し、dev-docs の画面に出る
@@ -262,7 +319,7 @@ exceptions:
   - name: なし（正常終了）
     condition: 変換できた
   - name: 終了コード 1
-    condition: 標準入力が YAML として読み込めないか、`kind` に該当する `schemas/{kind}.schema.yaml` が無い。埋め込みのマーカーがある文書で、`project-index.yaml` か `word-list` の行の `paths` に該当するファイルが読み込めない
+    condition: 標準入力が YAML として読み込めないか、`kind` に該当する `schemas/{kind}.schema.yaml` が無いか、`schemas/knowledge-common.schema.yaml` が読み込めない。埋め込みのマーカーがある文書で、`project-index.yaml` か `word-list` の行の `paths` に該当するファイルが読み込めない
 constraints:
   - item: 処理時間
     constraint: 起動から 20 秒
@@ -272,7 +329,7 @@ constraints:
   - item: 埋め込みのマーカー
     constraint: '項目の本文のうちコードブロックの外で、前後の空白を除いて `<!-- embed: {文書の ID} -->` だけの行を、`kind: word-list` で `id` が一致する文書の `entries` の NG・OK の表（対応表の文書の `entries` のセクションと同じ書式）に置き換える。`{文書の ID}` に `/`・`#` を含むマーカーは dev-docs のパスの記載方法として書き換えずに残す。ID の対応表が無い場合は `> [!WARNING]` の注意書きに置き換え、終了コードは 0 のまま'
   - item: 出さないキー
-    constraint: '`id`・`kind`・`tags`・`status`・`visibility`・`rev`・`last_reviewed`・`aliases` は本文に出さない（dev-docs の画面がメタデータとして出す）。alias-inject の照合条件の `inject_when` も本文に出さない'
+    constraint: '共通のメタデータのキー（`schemas/knowledge-common.schema.yaml` の `$defs/metadata` の `properties` のキー）は、種類に固有のキーのセクションにしない。そのうち `name`・`description`・`items`・`related`・`sources` はレスポンスの並びの場所に出し、ほかのキーは本文に出さない（dev-docs の画面がメタデータとして出す）'
   - item: 種類に固有のキー
     constraint: '共通のメタデータ以外のキー（スキルの `arguments` など）は `## {スキーマの title}` のセクションにし、文字列は段落、文字列の配列は箇条書き、オブジェクトの配列は `<!-- table: {"kind": "data"} -->` の表で出す。オブジェクトは、キーごとに `- {title}` の行を出し、値が文字列・数・真偽値ならその行の `: ` の後に、配列・オブジェクトならその行の下に 1 段下げた箇条書きで出す。表の列名は要素のスキーマの `title` にし、セルの値が配列なら要素を、オブジェクトなら `{title}: {値}` を `<br>` でつなぐ。`title` はスキーマの `properties`（オブジェクト）・`items`（配列）・同じスキーマの中を指す `$ref`（`#/` で始まるもの）をたどって参照し、`title` が無いキーはキー名のまま出す。一部の要素だけがオブジェクトの配列・配列の配列の要素と、セルの `{title}: {値}` の値がさらに配列・オブジェクトのものは、1 段下げた箇条書きで出し、セルの中では `<br>` でつなぐ。列挙の値は値のまま出す。どの値も JSON の文字列にしない'
 test_file: tests/integration/scripts/test_knowledge_markdown.py

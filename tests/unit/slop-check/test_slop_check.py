@@ -215,7 +215,13 @@ def test_is_target(tool_name: str) -> None:
         pytest.param("Read", id="read"),
         pytest.param("mcp__plugin_project-index_project-index__search_docs", id="search_docs"),
         pytest.param("mcp__plugin_dev-docs_dev-docs__search_docs", id="dev_docs_search_docs"),
-        pytest.param("mcp__other__comment", id="other_server"),
+        pytest.param(
+            "mcp__plugin_ai-monitor_ai-monitor-tools__get_issue_or_pr", id="get_issue_or_pr"
+        ),
+        pytest.param(
+            "mcp__plugin_observability-tools_observability-tools__query_metrics",
+            id="query_metrics",
+        ),
     ],
 )
 def test_is_target_when_not_target(tool_name: str) -> None:
@@ -224,6 +230,30 @@ def test_is_target_when_not_target(tool_name: str) -> None:
     result = is_target(tool_name)
     # 検証
     assert result is False
+
+
+@pytest.mark.parametrize(
+    "tool_name",
+    [
+        pytest.param(
+            "mcp__plugin_ai-monitor_ai-monitor-tools__update_notice_row", id="update_notice_row"
+        ),
+        pytest.param(
+            "mcp__plugin_ai-monitor_ai-monitor-tools__update_body_if_unchanged",
+            id="update_body_if_unchanged",
+        ),
+        pytest.param(
+            "mcp__plugin_ai-monitor_ai-monitor-tools__register_feedback", id="register_feedback"
+        ),
+        pytest.param("mcp__other__comment", id="other_server"),
+    ],
+)
+def test_is_target_when_not_read_verb(tool_name: str) -> None:
+    """読み取りの動詞で始まらない MCP ツール（正常系）。"""
+    # 実行
+    result = is_target(tool_name)
+    # 検証
+    assert result is True
 
 
 @pytest.mark.parametrize(

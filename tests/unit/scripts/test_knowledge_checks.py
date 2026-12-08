@@ -530,6 +530,28 @@ def test_check_references_when_in_code_block() -> None:
     assert result[0]["rule"].startswith("8 行目: ")
 
 
+def test_check_references_when_in_tilde_block() -> None:
+    """チルダと長い囲みの中の参照は見ない（正常系）。"""
+    # 準備
+    doc = load_document(
+        "id: self\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      ~~~\n"
+        "      [B](id:missing)\n"
+        "      ~~~\n"
+        "      ````\n"
+        "      ```\n"
+        "      [D](id:none)\n"
+        "      ````\n"
+    )
+    # 実行
+    result = check_references(doc, {})
+    # 検証
+    assert result == []
+
+
 def test_check_word_list() -> None:
     """hit・pass・正規表現の違反（正常系）。"""
     # 準備

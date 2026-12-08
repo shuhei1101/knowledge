@@ -3,8 +3,10 @@
 入口のスクリプト（knowledge_checks.py・knowledge_markdown.py・check_all.py・build_pages.py）が同じフォルダから import する。
 """
 
+import re
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Protocol, TypedDict, cast
 
@@ -30,6 +32,9 @@ CONFIG = "project-index.yaml"
 # 既定は develop の最新。固定するときはタグか、develop の配布物を作り直した commit の SHA にする
 MDMARK_REF = "develop"
 
+# コードブロックの囲みの行。字下げ 3 文字までのバッククォートかチルダの 3 文字以上（mark）と、その後ろ（info）
+FENCE = re.compile(r"^ {0,3}(?P<mark>`{3,}|~{3,})(?P<info>.*)$")
+
 type PathPart = str | int
 
 
@@ -41,6 +46,18 @@ class Violation(TypedDict):
     # 違反の内容。先頭に文書の行を「{行} 行目: 」で置く
     rule: str
     fix: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CodeBlock:
+    """Markdown の本文の中のコードブロック 1 つの、開きと閉じの行の位置と情報文字列。"""
+
+    # 開きの行の位置（0 始まり）
+    start: int
+    # 閉じの行の位置（0 始まり）。閉じが無ければ None（本文の末尾まで囲みの中）
+    end: int | None
+    # 情報文字列の最初の単語（mermaid など）。無ければ空文字
+    info: str
 
 
 class DocumentError(Exception):
@@ -254,3 +271,39 @@ def list_row_files(root: Path, row: Mapping[str, Any]) -> list[PurePosixPath]:
                 continue
             files.add(PurePosixPath(file.relative_to(root).as_posix()))
     return sorted(files)
+
+
+def code_blocks(lines: Sequence[str]) -> list[CodeBlock]:
+    """Markdown の行の並びから、CommonMark の囲みの規則でコードブロックを開きの順に返却する。"""
+    blocks: list[CodeBlock] = []
+    # 開いている囲み（開きの行の位置・マーカー・情報文字列）
+    opened: tuple[int, str, str] | None = None
+    for index, line in enumerate(lines):
+        matched = FENCE.match(line)
+        if matched is None:
+            continue
+        mark = matched.group("mark")
+        info = matched.group("info")
+        if opened is None:
+            # 囲みの外: バッククォートの開きの情報文字列にバッククォートがある行は開きにしない
+            if mark[0] == "`" and "`" in info:
+                continue
+            words = info.split()
+            opened = (index, mark, words[0] if words else "")
+        elif mark[0] == opened[1][0] and len(mark) >= len(opened[1]) and not info.strip():
+            # 囲みの中: 開きと同じ文字で開き以上の長さのマーカーだけの行で閉じる
+            blocks.append(CodeBlock(start=opened[0], end=index, info=opened[2]))
+            opened = None
+    # 閉じが無いまま末尾に達した囲みは、末尾まで囲みの中にする
+    if opened is not None:
+        blocks.append(CodeBlock(start=opened[0], end=None, info=opened[2]))
+    return blocks
+
+
+def fenced_positions(lines: Sequence[str]) -> frozenset[int]:
+    """コードブロックの囲みの中と、開きと閉じの行の位置を返却する。"""
+    positions: set[int] = set()
+    for block in code_blocks(lines):
+        last = len(lines) - 1 if block.end is None else block.end
+        positions.update(range(block.start, last + 1))
+    return frozenset(positions)

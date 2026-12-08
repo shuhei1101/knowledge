@@ -1,5 +1,6 @@
 """文書の Markdown への変換（scripts/knowledge_markdown.py）の結合テスト。"""
 
+import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -28,6 +29,12 @@ _BODY_EMBED = (
 
 # 埋め込む対応表
 _WORD_LIST = _ROOT / "docs" / "word-list" / "word-list-ai-slop.yaml"
+
+# 共通のメタデータのスキーマ
+_COMMON_SCHEMA = _ROOT / "schemas" / "knowledge-common.schema.yaml"
+
+# 共通のメタデータのスキーマを読む rule の文書
+_RULE_DOC = "id: a\nkind: rule\nname: 名前\ndescription: 説明\nitems: []\n"
 
 
 def _embed_rule(body: str) -> str:
@@ -134,8 +141,9 @@ def test_normal(run_script: RunScript) -> None:
 
 def test_normal_when_kind_specific_keys(run_script: RunScript, tmp_path: Path) -> None:
     """種類に固有のキーを、スキーマの title を見出しにした節で出す（正常系）。"""
-    # 準備: 固有のキーの title を持つ種類のスキーマを、配信元の schemas/ に配置する
+    # 準備: 固有のキーの title を持つ種類のスキーマと共通のメタデータのスキーマを、配信元の schemas/ に配置する
     (tmp_path / "schemas").mkdir()
+    shutil.copy(_COMMON_SCHEMA, tmp_path / "schemas" / "knowledge-common.schema.yaml")
     # arguments の要素は $defs を $ref で指し、scenes は中のキーの title を持つ
     (tmp_path / "schemas" / "sample.schema.yaml").write_text(
         "properties:\n"
@@ -288,3 +296,34 @@ def test_error_when_word_list_unreadable(run_script: RunScript, tmp_path: Path) 
     assert result.stdout == ""
     assert "docs/word-list/broken.yaml の " in result.stderr
     assert " 行目が読めません" in result.stderr
+
+
+def test_normal_when_common_key_added(run_script: RunScript, tmp_path: Path) -> None:
+    """共通のメタデータのスキーマに追加したキーを、変換を修正せずに本文に出さない（正常系）。"""
+    # 準備: リポジトリの schemas/ を写し、共通のメタデータに owner を追加する
+    shutil.copytree(_ROOT / "schemas", tmp_path / "schemas")
+    common_path = tmp_path / "schemas" / "knowledge-common.schema.yaml"
+    common = cast("dict[str, Any]", load_safe(common_path.read_text(encoding="utf-8")))
+    common["$defs"]["metadata"]["properties"]["owner"] = {"type": "string", "title": "所有者"}
+    # JSON は YAML として読めるため、そのまま書き出す
+    common_path.write_text(json.dumps(common, ensure_ascii=False), encoding="utf-8")
+    stdin = _RULE_DOC + "owner: 所有者の値\n"
+    # 実行
+    result = run_script("knowledge_markdown", tmp_path, stdin)
+    # 検証
+    assert result.exit_code == 0
+    assert "所有者" not in result.stdout
+    assert "owner" not in result.stdout
+
+
+def test_error_when_common_schema_unreadable(run_script: RunScript, tmp_path: Path) -> None:
+    """共通のメタデータのスキーマが無ければ、何も出力せずに理由を標準エラーへ出す（異常系）。"""
+    # 準備: リポジトリの schemas/ を写し、共通のメタデータのスキーマだけを削除する
+    shutil.copytree(_ROOT / "schemas", tmp_path / "schemas")
+    (tmp_path / "schemas" / "knowledge-common.schema.yaml").unlink()
+    # 実行
+    result = run_script("knowledge_markdown", tmp_path, _RULE_DOC)
+    # 検証
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "schemas/knowledge-common.schema.yaml" in result.stderr

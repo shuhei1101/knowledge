@@ -7,8 +7,11 @@ import pytest
 from ruamel.yaml.comments import CommentedMap
 
 from _common import (
+    CodeBlock,
     ConfigError,
     DocumentError,
+    code_blocks,
+    fenced_positions,
     format_path,
     iter_strings,
     line_of,
@@ -246,3 +249,103 @@ def test_strings_when_not_list() -> None:
     result = strings("a")
     # 検証
     assert result == []
+
+
+def test_code_blocks() -> None:
+    """バッククォートの囲み（正常系）。"""
+    # 準備
+    lines = ["```mermaid", "flowchart TD", "```"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == [CodeBlock(start=0, end=2, info="mermaid")]
+
+
+def test_code_blocks_when_tilde() -> None:
+    """チルダの囲み（正常系）。"""
+    # 準備
+    lines = ["~~~yaml", "a: 1", "~~~"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == [CodeBlock(start=0, end=2, info="yaml")]
+
+
+def test_code_blocks_when_longer_fence() -> None:
+    """長い囲みの中の短いマーカー（正常系）。"""
+    # 準備
+    lines = ["````", "```yaml", "```", "````"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == [CodeBlock(start=0, end=3, info="")]
+
+
+def test_code_blocks_when_closing_has_info() -> None:
+    """情報文字列を持つ行では閉じない（正常系）。"""
+    # 準備
+    lines = ["```", "```yaml", "```"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == [CodeBlock(start=0, end=2, info="")]
+
+
+def test_code_blocks_when_other_mark() -> None:
+    """開きと違う文字では閉じない（正常系）。"""
+    # 準備
+    lines = ["~~~", "```", "~~~"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == [CodeBlock(start=0, end=2, info="")]
+
+
+def test_code_blocks_when_indented() -> None:
+    """字下げ 4 文字は囲みにしない（正常系）。"""
+    # 準備
+    lines = ["    ```", "a"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == []
+
+
+def test_code_blocks_when_unclosed() -> None:
+    """閉じの無い囲み（正常系）。"""
+    # 準備
+    lines = ["```", "a"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == [CodeBlock(start=0, end=None, info="")]
+
+
+def test_code_blocks_when_backtick_in_info() -> None:
+    """情報文字列にバッククォートを持つ行は開きにしない（正常系）。"""
+    # 準備
+    lines = ["```a`b"]
+    # 実行
+    result = code_blocks(lines)
+    # 検証
+    assert result == []
+
+
+def test_fenced_positions() -> None:
+    """囲みの行の位置（正常系）。"""
+    # 準備
+    lines = ["a", "```", "b", "```", "c"]
+    # 実行
+    result = fenced_positions(lines)
+    # 検証
+    assert result == frozenset({1, 2, 3})
+
+
+def test_fenced_positions_when_unclosed() -> None:
+    """閉じの無い囲みは末尾まで（正常系）。"""
+    # 準備
+    lines = ["a", "~~~", "b"]
+    # 実行
+    result = fenced_positions(lines)
+    # 検証
+    assert result == frozenset({1, 2})

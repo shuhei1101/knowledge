@@ -50,6 +50,23 @@ data_models:
       - name: message
         type: str
         description: 標準エラーへ出す理由の 1 行
+  - name: CodeBlock
+    title: コードブロック
+    container: scripts/_common.py
+    usecase: 共通
+    role: DTO
+    summary: Markdown の本文の中のコードブロック 1 つの、開きと閉じの行の位置と情報文字列
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: start
+        type: int
+        description: 開きの行の位置（0 始まり）
+      - name: end
+        type: int | None
+        description: 閉じの行の位置（0 始まり）。閉じが無ければ `None`（本文の末尾まで囲みの中）
+      - name: info
+        type: str
+        description: 情報文字列の最初の単語（`mermaid` など）。無ければ空文字
 constants:
   - name: LIMIT_SEC
     title: 処理時間の上限
@@ -81,6 +98,12 @@ constants:
     usecase: 共通
     summary: 「Pages の成果物の作成」と「全ての文書の検査」が `npx` で呼ぶ mdmark の参照。外部ライブラリ『mdmark』の採用バージョン（LIB-137-1）と統一する。既定は develop の最新で、固定するときはタグか、develop の配布物を再作成した commit の SHA に書き換える
     value: '"develop"'
+  - name: FENCE
+    title: コードブロックの囲み
+    container: scripts/_common.py
+    usecase: 共通
+    summary: 行の全体に適用し、字下げ 3 文字までのバッククォートかチルダの 3 文字以上（`mark`）と、その後ろ（`info`）を取得する正規表現
+    value: re.compile(r"^ {0,3}(?P<mark>`{3,}|~{3,})(?P<info>.*)$")
 functions:
   - name: load_document
     title: 文書の読み込み
@@ -538,5 +561,119 @@ functions:
         condition: '`"a"`'
         mock: なし
         expected: '`[]`'
+  - name: code_blocks
+    title: コードブロックの列挙
+    kind: 関数
+    container: scripts/_common.py
+    usecase: 共通
+    role: 走査
+    scope: public
+    summary: Markdown の行の並びから、CommonMark の囲みの規則でコードブロックを開きの順に返却する
+    args:
+      - name: lines
+        title: 行
+        type: Sequence[str]
+        required: true
+        description: 改行で区切った Markdown の行
+    returns:
+      type: list[CodeBlock]
+      description: 開きの順のコードブロック。無ければ空
+    process: |-
+      1. 行を上から確認し、囲みの外で `FENCE` に該当する行を開きにする
+         - バッククォートの開きで、`info` に `` ` `` を含む行は開きにしない
+      2. 囲みの中では、開きと同じ文字で開き以上の長さの `mark` を持ち、`info` が空白だけの行を閉じにする
+      3. 閉じが無いまま末尾に達した場合、`end` を `None` にする
+      4. `info` の前後の空白を除いた最初の単語を情報文字列にして返却する
+    unit_tests:
+      - name: test_code_blocks
+        case: 正常
+        summary: バッククォートの囲み
+        condition: '`` ```mermaid ``・`flowchart TD`・`` ``` `` の 3 行'
+        mock: なし
+        expected: '`CodeBlock(start=0, end=2, info="mermaid")` の 1 件'
+      - name: test_code_blocks_when_tilde
+        case: 正常
+        summary: チルダの囲み
+        condition: '`~~~yaml`・`a: 1`・`~~~` の 3 行'
+        mock: なし
+        expected: '`start=0`・`end=2`・`info="yaml"` の 1 件'
+      - name: test_code_blocks_when_longer_fence
+        case: 正常
+        summary: 長い囲みの中の短いマーカー
+        condition: '`` ```` ``・`` ```yaml ``・`` ``` ``・`` ```` `` の 4 行'
+        mock: なし
+        expected: '`start=0`・`end=3` の 1 件'
+      - name: test_code_blocks_when_closing_has_info
+        case: 正常
+        summary: 情報文字列を持つ行では閉じない
+        condition: '`` ``` ``・`` ```yaml ``・`` ``` `` の 3 行'
+        mock: なし
+        expected: '`start=0`・`end=2` の 1 件'
+      - name: test_code_blocks_when_other_mark
+        case: 正常
+        summary: 開きと違う文字では閉じない
+        condition: '`~~~`・`` ``` ``・`~~~` の 3 行'
+        mock: なし
+        expected: '`start=0`・`end=2` の 1 件'
+      - name: test_code_blocks_when_indented
+        case: 正常
+        summary: 字下げ 4 文字は囲みにしない
+        condition: 字下げ 4 文字の `` ``` `` の行と、`a` の行
+        mock: なし
+        expected: 空
+      - name: test_code_blocks_when_unclosed
+        case: 正常
+        summary: 閉じの無い囲み
+        condition: '`` ``` ``・`a` の 2 行'
+        mock: なし
+        expected: '`start=0`・`end=None` の 1 件'
+      - name: test_code_blocks_when_backtick_in_info
+        case: 正常
+        summary: 情報文字列にバッククォートを持つ行は開きにしない
+        condition: '`` ```a`b `` の 1 行'
+        mock: なし
+        expected: 空
+  - name: fenced_positions
+    title: コードブロックの行の位置
+    kind: 関数
+    container: scripts/_common.py
+    usecase: 共通
+    role: 走査
+    scope: public
+    summary: コードブロックの囲みの中と、開きと閉じの行の位置を返却する
+    args:
+      - name: lines
+        title: 行
+        type: Sequence[str]
+        required: true
+        description: 改行で区切った Markdown の行
+    returns:
+      type: frozenset[int]
+      description: 行の位置（0 始まり）
+    process: 1. コードブロックを列挙し（コードブロックの列挙）、ブロックごとに `start` から `end`（`None` なら最後の行）までの位置を集めて返却する
+    unit_tests:
+      - name: test_fenced_positions
+        case: 正常
+        summary: 囲みの行の位置
+        condition: '`a`・`` ``` ``・`b`・`` ``` ``・`c` の 5 行'
+        mock: なし
+        expected: '`{1, 2, 3}`'
+      - name: test_fenced_positions_when_unclosed
+        case: 正常
+        summary: 閉じの無い囲みは末尾まで
+        condition: '`a`・`~~~`・`b` の 3 行'
+        mock: なし
+        expected: '`{1, 2}`'
+    callees:
+      - MOD-72-2#functions[code_blocks]
 test_files:
   - tests/unit/scripts/test_common.py
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `CodeBlock`・`code_blocks`・`fenced_positions`・`FENCE` | コードブロック・囲み・fence・fenced | `knowledge_checks.py` の `FENCE`・`_fenced_lines`、`knowledge_markdown.py` の `FENCE`・`_outside_fences`、`build_pages.py` の `_FENCE`、`_lint.py` の `extract_map_mermaid`、`build_templates.py` の `_fence_length` | 既存を広げる（共通の配置先へ移す）。囲みの規則は同じ知識で、4 か所が別々に持ち食い違っている。`_fence_length` は記述例を囲むマーカーの長さを求める別の役割のため移さない |
+
+    <!-- /table -->

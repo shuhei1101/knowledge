@@ -11,6 +11,7 @@ from knowledge_markdown import (
     convert,
     expand_embeds,
     has_embed,
+    load_metadata_keys,
     load_schema,
     load_word_lists,
     render_items,
@@ -25,6 +26,47 @@ if TYPE_CHECKING:
 
 # 規約の文書のスキーマ（種類に固有のキー arguments の title を持つ）
 _RULE_SCHEMA = "title: 規約\nproperties:\n  arguments:\n    title: 引数\n"
+
+# 共通のメタデータのスキーマ（$defs.metadata.properties だけを持つ）
+_COMMON_SCHEMA = (
+    "$defs:\n"
+    "  metadata:\n"
+    "    properties:\n"
+    "      id: {}\n"
+    "      kind: {}\n"
+    "      name: {}\n"
+    "      description: {}\n"
+    "      aliases: {}\n"
+    "      inject_when: {}\n"
+    "      tags: {}\n"
+    "      status: {}\n"
+    "      visibility: {}\n"
+    "      rev: {}\n"
+    "      last_reviewed: {}\n"
+    "      related: {}\n"
+    "      sources: {}\n"
+    "      items: {}\n"
+)
+
+# 共通のメタデータのキー（_COMMON_SCHEMA の properties のキー）
+_METADATA_KEYS = frozenset(
+    {
+        "id",
+        "kind",
+        "name",
+        "description",
+        "aliases",
+        "inject_when",
+        "tags",
+        "status",
+        "visibility",
+        "rev",
+        "last_reviewed",
+        "related",
+        "sources",
+        "items",
+    }
+)
 
 # Markdown の見出しの行
 _HEADING = re.compile(r"^#{1,6} .*$", re.MULTILINE)
@@ -58,6 +100,7 @@ def _write_repo(root: Path, word_list: str = _WORD_LIST) -> None:
     """スキーマ・project-index.yaml・対応表を持つ配信元を作る。"""
     (root / "schemas").mkdir()
     (root / "schemas" / "rule.schema.yaml").write_text(_RULE_SCHEMA, encoding="utf-8")
+    (root / "schemas" / "knowledge-common.schema.yaml").write_text(_COMMON_SCHEMA, encoding="utf-8")
     (root / "project-index.yaml").write_text(_CONFIG, encoding="utf-8")
     (root / "docs" / "word-list").mkdir(parents=True)
     (root / "docs" / "word-list" / "x.yaml").write_text(word_list, encoding="utf-8")
@@ -73,6 +116,9 @@ def test_main(
     # 準備
     (tmp_path / "schemas").mkdir()
     (tmp_path / "schemas" / "rule.schema.yaml").write_text(_RULE_SCHEMA, encoding="utf-8")
+    (tmp_path / "schemas" / "knowledge-common.schema.yaml").write_text(
+        _COMMON_SCHEMA, encoding="utf-8"
+    )
     monkeypatch.chdir(tmp_path)
     stdin_factory("id: a\nkind: rule\nname: 規約の名前\ndescription: 説明\nitems: []\n")
     # 実行
@@ -169,6 +215,9 @@ def test_main_when_no_marker_without_config(
     # 準備
     (tmp_path / "schemas").mkdir()
     (tmp_path / "schemas" / "rule.schema.yaml").write_text(_RULE_SCHEMA, encoding="utf-8")
+    (tmp_path / "schemas" / "knowledge-common.schema.yaml").write_text(
+        _COMMON_SCHEMA, encoding="utf-8"
+    )
     monkeypatch.chdir(tmp_path)
     stdin_factory("id: a\nkind: rule\nname: 規約の名前\ndescription: 説明\nitems: []\n")
     # 実行
@@ -176,6 +225,27 @@ def test_main_when_no_marker_without_config(
     # 検証
     assert code == 0
     assert capsys.readouterr().out.startswith("# 規約の名前")
+
+
+def test_main_when_common_schema_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    stdin_factory: Callable[[str], None],
+) -> None:
+    """共通のメタデータのスキーマが無い（正常系）。"""
+    # 準備
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "rule.schema.yaml").write_text(_RULE_SCHEMA, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    stdin_factory("id: a\nkind: rule\nname: 規約の名前\ndescription: 説明\nitems: []\n")
+    # 実行
+    code = knowledge_markdown.main([])
+    # 検証
+    captured = capsys.readouterr()
+    assert code == 1
+    assert captured.out == ""
+    assert "schemas/knowledge-common.schema.yaml" in captured.err
 
 
 def test_load_schema(tmp_path: Path) -> None:
@@ -233,7 +303,7 @@ def test_convert() -> None:
         ],
     }
     # 実行
-    result = convert(doc, {"title": "規約"}, {})
+    result = convert(doc, {"title": "規約"}, {}, _METADATA_KEYS)
     # 検証
     assert result.endswith("\n")
     assert _HEADING.findall(result) == [
@@ -271,7 +341,7 @@ def test_convert_when_body_has_markers() -> None:
         "items": [{"id": "t-01", "name": "表", "body": body}],
     }
     # 実行
-    result = convert(doc, {"title": "規約"}, {})
+    result = convert(doc, {"title": "規約"}, {}, _METADATA_KEYS)
     # 検証
     assert body in result
 
@@ -293,11 +363,34 @@ def test_convert_when_hidden_metadata() -> None:
         "items": [],
     }
     # 実行
-    result = convert(doc, {"title": "規約", "properties": {}}, {})
+    result = convert(doc, {"title": "規約", "properties": {}}, {}, _METADATA_KEYS)
     # 検証
     assert _HEADING.findall(result) == ["# 名前"]
     assert "別名の値" not in result
     assert "照合の値" not in result
+
+
+def test_convert_when_common_key_added() -> None:
+    """共通のメタデータに追加したキー（正常系）。"""
+    # 準備
+    doc: dict[str, object] = {
+        "id": "a",
+        "kind": "rule",
+        "name": "名前",
+        "description": "説明",
+        "items": [],
+        "owner": "所有者の値",
+    }
+    # 実行
+    result = convert(
+        doc,
+        {"title": "規約", "properties": {}},
+        {},
+        frozenset({"id", "kind", "name", "description", "items", "owner"}),
+    )
+    # 検証
+    assert _HEADING.findall(result) == ["# 名前"]
+    assert "所有者の値" not in result
 
 
 def test_convert_when_extra_keys() -> None:
@@ -312,7 +405,9 @@ def test_convert_when_extra_keys() -> None:
         "arguments": [{"name": "x", "type": "str"}],
     }
     # 実行
-    result = convert(doc, {"title": "規約", "properties": {"arguments": {"title": "引数"}}}, {})
+    result = convert(
+        doc, {"title": "規約", "properties": {"arguments": {"title": "引数"}}}, {}, _METADATA_KEYS
+    )
     # 検証
     assert '## 引数\n\n<!-- table: {"kind": "data"} -->' in result
 
@@ -329,7 +424,7 @@ def test_convert_when_no_title_in_schema() -> None:
         "extra": "追加の値",
     }
     # 実行
-    result = convert(doc, {"title": "規約", "properties": {}}, {})
+    result = convert(doc, {"title": "規約", "properties": {}}, {}, _METADATA_KEYS)
     # 検証
     assert "## extra\n\n追加の値" in result
 
@@ -356,7 +451,10 @@ def test_convert_when_word_list() -> None:
     }
     # 実行
     result = convert(
-        doc, {"title": "単語の対応表", "properties": {"entries": {"title": "対応表の行"}}}, {}
+        doc,
+        {"title": "単語の対応表", "properties": {"entries": {"title": "対応表の行"}}},
+        {},
+        _METADATA_KEYS,
     )
     # 検証
     assert '## 対応表の行\n\n<!-- table: {"kind": "data"} -->\n\n| NG | OK |' in result
@@ -376,7 +474,7 @@ def test_convert_when_overview_has_embed() -> None:
         "items": [{"id": "overview", "name": "概要", "body": "<!-- embed: x -->"}],
     }
     # 実行
-    result = convert(doc, {"title": "規約"}, {"x": _ENTRIES})
+    result = convert(doc, {"title": "規約"}, {"x": _ENTRIES}, _METADATA_KEYS)
     # 検証
     assert result.startswith('# 名前\n\n説明\n\n<!-- table: {"kind": "data"} -->\n\n| NG | OK |')
     assert "<!-- embed:" not in result
@@ -690,6 +788,16 @@ def test_expand_embeds_when_in_code_block() -> None:
     assert result == body
 
 
+def test_expand_embeds_when_longer_fence() -> None:
+    """長い囲みの中は残す（正常系）。"""
+    # 準備
+    body = "````\n```\n<!-- embed: x -->\n````"
+    # 実行
+    result = expand_embeds(body, {"x": _ENTRIES})
+    # 検証
+    assert result == body
+
+
 def test_expand_embeds_when_path_marker() -> None:
     """dev-docs のパスの書き方は残す（正常系）。"""
     # 準備
@@ -706,3 +814,36 @@ def test_expand_embeds_when_missing() -> None:
     result = expand_embeds("<!-- embed: missing -->", {})
     # 検証
     assert result == "> [!WARNING]\n> 埋め込めません: missing の対応表がありません"
+
+
+def test_load_metadata_keys(tmp_path: Path) -> None:
+    """共通のキーを読む（正常系）。"""
+    # 準備
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "knowledge-common.schema.yaml").write_text(
+        "$defs:\n  metadata:\n    properties:\n      id: {}\n      name: {}\n      owner: {}\n",
+        encoding="utf-8",
+    )
+    # 実行
+    result = load_metadata_keys(tmp_path)
+    # 検証
+    assert result == frozenset({"id", "name", "owner"})
+
+
+def test_load_metadata_keys_when_missing(tmp_path: Path) -> None:
+    """スキーマが無い（異常系）。"""
+    # 実行・検証
+    with pytest.raises(FileNotFoundError, match=r"schemas/knowledge-common\.schema\.yaml"):
+        load_metadata_keys(tmp_path)
+
+
+def test_load_metadata_keys_when_no_properties(tmp_path: Path) -> None:
+    """properties が無い（異常系）。"""
+    # 準備
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "knowledge-common.schema.yaml").write_text(
+        "$defs: {}\n", encoding="utf-8"
+    )
+    # 実行・検証
+    with pytest.raises(ValueError, match=r"\$defs\.metadata\.properties"):
+        load_metadata_keys(tmp_path)
