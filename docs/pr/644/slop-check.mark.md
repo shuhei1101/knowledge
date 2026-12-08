@@ -56,4 +56,6 @@
 
 ### 結合
 
-なし（実行範囲の表のレビューの後に実行する）
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| `tests/integration/slop-check/test_slop_check.py` | 全実行 | 変更 | ✅ | 16 テスト pass。`test_normal_when_mcp_tool_not_read_verb` を新規追加した<br>`テスト結果/20261208200939_7d51b5e_結合テスト.log` |
