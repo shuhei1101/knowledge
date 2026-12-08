@@ -50,8 +50,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`project-index.yaml` と、`schemas/design/` に誤りのある設計書のスキーマ 5 件と、それらが `$ref` で指す `common.schema.yaml` と、`schemas/meta.schema.yaml` と、`x-rules` に文字列を記載した `schemas/template.schema.yaml` を持つ一時フォルダ'
-        notes: '5 件は、`type` に `strin` を記載したスキーマ（メタスキーマの違反）、`x-rules` に文字列を記載したスキーマ（メタスキーマの違反）、`common.schema.yaml#/$defs/missing` を指すスキーマ（解決できない `$ref`）、`required` のキーを持たない `examples[0]` を持つスキーマ（`examples` の違反）、`properties` の下のキー 1 つと `if` の条件の中のキーに `x-used-by` を記載せず、`x-used-by` を持たない `$defs` の型をキーの側にも `x-used-by` を記載しないキー 1 つから `$ref` で指し、`x-used-by` を持つ `$defs` の型を別のキーから `$ref` で指すスキーマ（`x-used-by` の違反）。5 件とも、違反を作るキー以外の `properties` の下のキーは `x-used-by` を持つ'
+        description: '`project-index.yaml` と、`schemas/design/` に誤りのある設計書のスキーマ 6 件と、それらが `$ref` で指す `common.schema.yaml` と、`schemas/meta.schema.yaml` と、`x-rules` に文字列を記載した `schemas/template.schema.yaml` を持つ一時フォルダ'
+        notes: '6 件は、`type` に `strin` を記載したスキーマ（メタスキーマの違反）、キーの `description` に「。」を 3 つ記載したスキーマ（メタスキーマの違反）、`x-rules` に文字列を記載したスキーマ（メタスキーマの違反）、`common.schema.yaml#/$defs/missing` を指すスキーマ（解決できない `$ref`）、`required` のキーを持たない `examples[0]` を持つスキーマ（`examples` の違反）、`properties` の下のキー 1 つと `if` の条件の中のキーに `x-used-by` を記載せず、`x-used-by` を持たない `$defs` の型をキーの側にも `x-used-by` を記載しないキー 1 つから `$ref` で指し、`x-used-by` を持つ `$defs` の型を別のキーから `$ref` で指すスキーマ（`x-used-by` の違反）。6 件とも、違反を作るキー以外の `properties` の下のキーは `x-used-by` を持つ'
     flow: |-
       <!-- map -->
 
@@ -76,8 +76,8 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - '標準出力に `schemas/design/{ファイル名}:{行}: {項目のパス}: {内容}` の行が 6 件と、`schemas/template.schema.yaml:{行}: x-rules: metaschema: {内容}` の行が出る'
-      - メタスキーマの違反の行は `type`・`x-rules` のキーの行、解決できない `$ref` の行は `$ref` のキーの行、`examples` の違反の行は `examples[0]` の要素の先頭の行、`x-used-by` の違反の行は、`x-used-by` を記載しなかった `properties` の下のキーの行と、`x-used-by` を持たない型を `$ref` で指すキーの行の 2 件だけ（`if` の条件の中のキーと、`x-used-by` を持つ型を指すキーと、`$defs` の直下の型の行は出ない）
+      - '標準出力に `schemas/design/{ファイル名}:{行}: {項目のパス}: {内容}` の行が 7 件と、`schemas/template.schema.yaml:{行}: x-rules: metaschema: {内容}` の行が出る'
+      - メタスキーマの違反の行は `type`・`x-rules`・`description` のキーの行、解決できない `$ref` の行は `$ref` のキーの行、`examples` の違反の行は `examples[0]` の要素の先頭の行、`x-used-by` の違反の行は、`x-used-by` を記載しなかった `properties` の下のキーの行と、`x-used-by` を持たない型を `$ref` で指すキーの行の 2 件だけ（`if` の条件の中のキーと、`x-used-by` を持つ型を指すキーと、`$defs` の直下の型の行は出ない）
     test: test_normal_when_design_schemas_invalid
   - name: 正常系（設計書の行・終了コード 1）
     summary: 行の `schema` が `schemas/design/` のスキーマの設計書にも、スキーマの検査と lint を適用し、`$ref` は同じフォルダのスキーマで解く
@@ -114,7 +114,7 @@ flows:
       - 標準出力に、設計書のスキーマの違反と解けない `$ref` の行が出ない
     test: test_normal_when_design_documents
   - name: 正常系（リポジトリのスキーマ）
-    summary: リポジトリの全てのスキーマと設計書のテンプレートが違反なしで通り、設計書のスキーマの `description` が全て 2 文以内になっている
+    summary: リポジトリの全てのスキーマと設計書のテンプレートが違反なしで通る
     setup:
       - name: Mock
         description: 差し替えない
@@ -144,7 +144,6 @@ flows:
     expected:
       - 終了コードが 0
       - 標準出力が、文書 0 件・違反 0 件・警告 0 件を示す 1 行だけ
-      - '`schemas/design/` の全てのキーの `description` の「。」が 2 個以下'
     test: test_normal_when_repository_schemas
   - name: 正常系（違反がある・終了コード 1）
     summary: 全ての文書を検査し終えてから、全ての違反を出して終了コード 1 で終わる
