@@ -1,0 +1,91 @@
+"""設計書のスキーマの図のノードの kind・線の line を、dev-docs の図の種類の定義と照合する単体テスト。"""
+
+import json
+import re
+from importlib.resources import files
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
+
+import pytest
+from ruamel.yaml import YAML
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+# リポジトリの直下の schemas/design/common.schema.yaml
+_COMMON_SCHEMA = Path(__file__).resolve().parents[2] / "schemas" / "design" / "common.schema.yaml"
+
+# description の「記載しなければ `{値}`」から既定の値を取り出す
+_DEFAULT_PATTERN = re.compile(r"記載しなければ `([^`]+)`")
+
+
+def _schema_key(path: tuple[str, ...]) -> dict[str, Any]:
+    """common.schema.yaml の path の位置のキーの定義を返却する。"""
+    text = _COMMON_SCHEMA.read_text(encoding="utf-8")
+    # ruamel.yaml の load は戻り値に型を付けていないので、取得したマッピングの型にする
+    node = cast("dict[str, Any]", YAML(typ="safe").load(text))  # pyright: ignore[reportUnknownMemberType]
+    for part in path:
+        node = cast("dict[str, Any]", node[part])
+    return node
+
+
+def _schema_vocabulary(path: tuple[str, ...]) -> tuple[frozenset[str], str]:
+    """キーの enum の集合と、description に記載した既定の値を返却する。"""
+    key = _schema_key(path)
+    match = _DEFAULT_PATTERN.search(cast("str", key["description"]))
+    assert match is not None, "description に既定の値が無い"
+    return frozenset(cast("list[str]", key["enum"])), match.group(1)
+
+
+def _dev_docs_kinds() -> dict[str, Any]:
+    """dev-docs のパッケージの diagram_kinds.json を返却する。"""
+    text = (
+        files("dev_docs.features.convert")
+        .joinpath("diagram_kinds.json")
+        .read_text(encoding="utf-8")
+    )
+    return cast("dict[str, Any]", json.loads(text))
+
+
+def _dev_docs_node_kinds() -> tuple[frozenset[str], str]:
+    """dev-docs のノードの種類の集合と既定の種類を返却する。"""
+    kinds = _dev_docs_kinds()
+    return frozenset(cast("dict[str, Any]", kinds["node_kinds"])), cast(
+        "str", kinds["default_node_kind"]
+    )
+
+
+def _dev_docs_lines() -> tuple[frozenset[str], str]:
+    """dev-docs の線の種類の集合（既定の線を含む）と既定の線を返却する。"""
+    kinds = _dev_docs_kinds()
+    default = cast("str", kinds["default_line"])
+    # map.lines は既定の線を除く線の種類を持つので、既定の線を加える
+    lines = frozenset(cast("dict[str, Any]", kinds["map"]["lines"])) | {default}
+    return lines, default
+
+
+@pytest.mark.parametrize(
+    ("path", "load_expected"),
+    [
+        pytest.param(
+            ("$defs", "flowchart_node", "properties", "kind"), _dev_docs_node_kinds, id="node_kind"
+        ),
+        pytest.param(
+            ("$defs", "flowchart", "properties", "edges", "items", "properties", "line"),
+            _dev_docs_lines,
+            id="edge_line",
+        ),
+    ],
+)
+def test_diagram_kinds(
+    path: tuple[str, ...], load_expected: Callable[[], tuple[frozenset[str], str]]
+) -> None:
+    """スキーマの enum と既定が dev-docs の図の種類の定義と一致する（正常系）。"""
+    # 準備
+    expected_values, expected_default = load_expected()
+    # 実行
+    values, default = _schema_vocabulary(path)
+    # 検証
+    assert values - expected_values == frozenset(), "スキーマにだけある値"
+    assert expected_values - values == frozenset(), "dev-docs の図の種類の定義にだけある値"
+    assert default == expected_default, "既定の値の食い違い"

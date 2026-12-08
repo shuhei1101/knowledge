@@ -1,11 +1,9 @@
 """全ての文書の検査（scripts/check_all.py）の結合テスト。"""
 
 import shutil
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
-
-from ruamel.yaml import YAML
+from typing import Any
 
 # conftest の fixture の型。子プロセスの結果は conftest の Completed
 type RunScript = Callable[..., Any]
@@ -13,21 +11,6 @@ type RepoFactory = Callable[[dict[str, str]], Path]
 
 # リポジトリの直下
 _REPO = Path(__file__).resolve().parents[3]
-# description の文の数の上限
-_MAX_SENTENCES = 2
-
-
-def _descriptions(node: object) -> Iterator[str]:
-    """スキーマの全ての深さの description の文字列を返す。値の例の中は辿らない。"""
-    if isinstance(node, dict):
-        for key, value in cast("dict[str, object]", node).items():
-            if key == "description" and isinstance(value, str):
-                yield value
-            elif key not in {"examples", "x-bad-examples", "enum", "const", "default"}:
-                yield from _descriptions(value)
-    elif isinstance(node, list):
-        for value in cast("list[object]", node):
-            yield from _descriptions(value)
 
 
 def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
@@ -67,6 +50,18 @@ def test_normal_when_design_schemas_invalid(
             # 3 行目の type が無い型の名前
             "schemas/design/bad-type.schema.yaml": (
                 "$schema: https://json-schema.org/draft/2020-12/schema\ntitle: 型\ntype: strin\n"
+            ),
+            # 7 行目の description が「。」を 3 つ持つ
+            "schemas/design/bad-description.schema.yaml": (
+                "$schema: https://json-schema.org/draft/2020-12/schema\n"
+                "title: 説明\n"
+                "type: object\n"
+                "properties:\n"
+                "  a:\n"
+                "    type: string\n"
+                "    description: 一文目。二文目。三文目。\n"
+                "    x-used-by:\n"
+                "      - 実装で、a にする。\n"
             ),
             # 5 行目の $ref が共通の型に無い $defs を指す
             "schemas/design/bad-ref.schema.yaml": (
@@ -126,28 +121,31 @@ def test_normal_when_design_schemas_invalid(
     # 検証
     lines = result.stdout.splitlines()
     assert result.exit_code == 1
-    assert len(lines) == 8
-    assert lines[0].startswith("schemas/design/bad-example.schema.yaml:10: examples[0]: examples: ")
-    assert lines[1].startswith(
+    assert len(lines) == 9
+    assert lines[0].startswith(
+        "schemas/design/bad-description.schema.yaml:7: properties.a.description: metaschema: "
+    )
+    assert lines[1].startswith("schemas/design/bad-example.schema.yaml:10: examples[0]: examples: ")
+    assert lines[2].startswith(
         "schemas/design/bad-ref.schema.yaml:5: properties.id.$ref: "
         "$ref: common.schema.yaml#/$defs/missing "
     )
-    assert lines[2].startswith("schemas/design/bad-rules.schema.yaml:3: x-rules: metaschema: ")
-    assert lines[3].startswith("schemas/design/bad-type.schema.yaml:3: type: metaschema: ")
-    assert lines[4] == (
+    assert lines[3].startswith("schemas/design/bad-rules.schema.yaml:3: x-rules: metaschema: ")
+    assert lines[4].startswith("schemas/design/bad-type.schema.yaml:3: type: metaschema: ")
+    assert lines[5] == (
         "schemas/design/bad-used-by.schema.yaml:5: properties.a: "
         "x-used-by: 使用先（x-used-by）が記載されていません"
     )
-    assert lines[5] == (
+    assert lines[6] == (
         "schemas/design/bad-used-by.schema.yaml:7: properties.b: "
         "x-used-by: 使用先（x-used-by）が記載されていません"
     )
-    assert lines[6].startswith("schemas/template.schema.yaml:2: x-rules: metaschema: ")
-    assert lines[7] == "0 件の文書を検査し、違反は 7 件、警告は 0 件でした"
+    assert lines[7].startswith("schemas/template.schema.yaml:2: x-rules: metaschema: ")
+    assert lines[8] == "0 件の文書を検査し、違反は 8 件、警告は 0 件でした"
 
 
 def test_normal_when_repository_schemas(run_script: RunScript, tmp_path: Path) -> None:
-    """リポジトリの全てのスキーマと設計書のテンプレートが違反なしで通り、description が全て 2 文以内になっている（正常系）。"""
+    """リポジトリの全てのスキーマと設計書のテンプレートが違反なしで通る（正常系）。"""
     # 準備
     root = tmp_path / "repo"
     root.mkdir()
@@ -159,13 +157,6 @@ def test_normal_when_repository_schemas(run_script: RunScript, tmp_path: Path) -
     # 検証
     assert result.exit_code == 0
     assert result.stdout.splitlines() == ["0 件の文書を検査し、違反は 0 件、警告は 0 件でした"]
-    too_long = [
-        (path.name, text)
-        for path in sorted((_REPO / "schemas/design").glob("*.schema.yaml"))
-        for text in _descriptions(YAML(typ="safe").load(path.read_text(encoding="utf-8")))
-        if text.count("。") > _MAX_SENTENCES
-    ]
-    assert too_long == []
 
 
 def test_normal_when_violations(run_script: RunScript, repo_factory: RepoFactory) -> None:

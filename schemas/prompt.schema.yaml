@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: プロンプト
-description: LLM の呼び出し・フックの注入文・MCP の instructions・ツールの description・エージェントのシステムプロンプトの本文を、部品の配列と変数の定義で記載する YAML。1 ファイル = 1 プロンプト。`kind` が `mcp` のファイルは、MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description を 1 ファイルに持つ。`x-` で始まるキーはどの階層にも配置でき、検査では無視する。
+description: LLM の呼び出し・フックの注入文・MCP の instructions・ツールの description・エージェントのシステムプロンプトの本文を、部品の配列と変数の定義で記載する YAML で、1 ファイル = 1 プロンプト。`kind` が `mcp` のファイルは MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description を 1 ファイルに持ち、`x-` で始まるキーはどの階層にも配置でき、検査では無視する。
 type: object
 required:
   - id
@@ -60,7 +60,7 @@ properties:
         - 新規ファイル
   vars:
     title: 変数
-    description: 本文で使用する変数。変数名 → 変数の定義。本文で使用する変数は全てここに配置する。
+    description: 本文で使用する変数の、変数名 → 変数の定義。本文で使用する変数は全てここに配置する。
     type: object
     patternProperties:
       ^x-: true
@@ -88,11 +88,11 @@ properties:
       $ref: '#/$defs/part'
   instructions:
     title: instructions
-    description: MCP のサーバーが接続のときに返却する instructions の本文。`kind` が `mcp` のとき必須で、それ以外では記載しない。本文は描画せずにそのまま登録する。
+    description: MCP のサーバーが接続のときに返却する instructions の本文で、描画せずにそのまま登録する。`kind` が `mcp` のとき必須で、それ以外では記載しない。
     $ref: '#/$defs/texts_holder'
   tools:
     title: ツール
-    description: ツールの名前 → ツールの description と引数ごとの description。`kind` が `mcp` のとき必須で、それ以外では記載しない。サーバーが登録する全てのツールを記載する。
+    description: ツールの名前 → ツールの description と引数ごとの description で、サーバーが登録する全てのツールを記載する。`kind` が `mcp` のとき必須で、それ以外では記載しない。
     type: object
     minProperties: 1
     propertyNames:
@@ -165,7 +165,7 @@ $defs:
       - en
   var:
     title: 変数の定義
-    description: 変数 1 つの定義。JSON Schema のキーの一部に合わせ、`items`・`properties` の下に同じキーで何段でも入れ子にできる。`type` が `array` なら `items`、`object` なら `properties` を持つ。
+    description: 変数 1 つの定義で、JSON Schema のキーの一部に合わせ、`items`・`properties` の下に同じキーで何段でも入れ子にできる。`type` が `array` なら `items`、`object` なら `properties` を持つ。
     type: object
     required:
       - type
@@ -293,7 +293,7 @@ $defs:
           - 配信元が無い
       values:
         title: 値
-        description: この組で入れる値。変数名 → 値。省いた変数は `vars.{名前}.example` を使用する。
+        description: この組で入れる値の、変数名 → 値。省いた変数は `vars.{名前}.example` を使用する。
         type: object
         examples:
           - sources: []
@@ -335,14 +335,14 @@ $defs:
           - - context
       when:
         title: 使用する条件
-        description: この部品を使用する条件。`vars` を使用する Jinja2 の式。無ければ常に使用する。
+        description: この部品を使用する条件の、`vars` を使用する Jinja2 の式。無ければ常に使用する。
         type: string
         minLength: 1
         examples:
           - '{{ sources | length > 0 }}'
       texts:
         title: 本文
-        description: 言語ごとの本文。言語ごとに 1 件。トップレベルの `lang` の本文を注入し、ほかは画面で表示する。
+        description: 言語ごとの本文で、言語ごとに 1 件。トップレベルの `lang` の本文を注入し、ほかは画面で表示する。
         type: array
         minItems: 1
         items:
@@ -381,7 +381,7 @@ $defs:
     properties:
       texts:
         title: 本文
-        description: 言語ごとの本文。言語ごとに 1 件。トップレベルの `lang` の本文を注入し、ほかは画面で表示する。
+        description: 言語ごとの本文で、言語ごとに 1 件。トップレベルの `lang` の本文を注入し、ほかは画面で表示する。
         type: array
         minItems: 1
         items:
@@ -398,14 +398,14 @@ $defs:
     properties:
       texts:
         title: 本文
-        description: ツールの description。言語ごとに 1 件。トップレベルの `lang` の本文を登録し、ほかは画面で表示する。
+        description: ツールの description で、言語ごとに 1 件。トップレベルの `lang` の本文を登録し、ほかは画面で表示する。
         type: array
         minItems: 1
         items:
           $ref: '#/$defs/text'
       args:
         title: 引数
-        description: 引数の名前 → 引数の description。ツールが受け取る全ての引数を記載する。引数を持たないツールは記載しない。
+        description: 引数の名前 → 引数の description で、ツールが受け取る全ての引数を記載する。引数を持たないツールは記載しない。
         type: object
         minProperties: 1
         propertyNames:

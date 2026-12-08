@@ -8,15 +8,16 @@ dependency_scope: 必須
 adoption: 採用
 used_in:
   - scripts/build_markdown_templates.py
+  - tests/unit/test_diagram_kinds.py
 upstream: shuhei1101/dev-docs
 verification:
   state: 済
   detail: 起点 Issue の試作で、dev-docs の develop の worktree の `.venv` から `schema_to_markdown` を呼び、28 種類の雛形と記載例をエラー無く生成できた。worktree で固定したコミットを依存の宣言とロックで入れた `uv run --frozen --script scripts/build_markdown_templates.py` を実行し、`schema_to_markdown` が 28 種類の雛形と記載例の 56 件をエラー無く返却した（約 9 秒）。データに見出しのキーを持たない種類では `metadata` の `name` が要る
   date: '2026-11-27'
 version:
-  current: c07f4e519568f0e93c248aa623adc1ba3e45e8d7
-  latest: c07f4e519568f0e93c248aa623adc1ba3e45e8d7
-  checked_on: '2026-11-26'
+  current: 7c9bdabfd190a712425525654871ebb0e1e7aeb4
+  latest: 7c9bdabfd190a712425525654871ebb0e1e7aeb4
+  checked_on: '2026-12-08'
   source: '`scripts/build_markdown_templates.py` の依存の宣言（PEP 723）と `scripts/build_markdown_templates.py.lock`、テスト実行方法（TP-72-1）の lint・単体・結合の層のコマンドの `--with`、`.github/workflows/test.yml` の「層の全件を回す」のコマンドの `--with`'
   pinning: develop の commit の 40 桁の SHA で固定する（`dev-docs @ git+https://github.com/shuhei1101/dev-docs@{SHA}`）。変換を修正した dev-docs を取り込むときは、依存の宣言・テスト実行方法の lint・単体・結合の層のコマンド・`test.yml` のコマンドの SHA を同じ値に上げてロックを再作成し、Markdown のテンプレートを再生成する
 license: ライセンスの表記なし（knowledge と同じ所有者の公開リポジトリ）
@@ -33,7 +34,7 @@ install: |-
   ```
 catalogs:
   - name: API
-    version: c07f4e519568f0e93c248aa623adc1ba3e45e8d7
+    version: 7c9bdabfd190a712425525654871ebb0e1e7aeb4
     entries:
       - name: dev_docs.features.convert.markdown.schema_to_markdown
         kind: 関数
@@ -57,3 +58,12 @@ catalogs:
             description: 'mdmark の記法の Markdown。表の前に dev-docs の画面専用の `<!-- dev-docs-table: {キー} -->` の行を持つ。末尾は改行 1 つ'
         verification_state: verified
         verified_at: '2026-11-27T10:00:00+09:00'
+  - name: ファイル
+    version: 7c9bdabfd190a712425525654871ebb0e1e7aeb4
+    entries:
+      - name: dev_docs/features/convert/diagram_kinds.json
+        kind: ファイル
+        purpose: map の図のノードと線の種類と既定を、設計書のスキーマの `kind`・`line` の `enum` と既定に照合する
+        description: '`importlib.resources` でパッケージ `dev_docs.features.convert` から取得する。キーは `node_kinds`（ノードの種類の名前をキーに持つ）・`default_node_kind`（種類を記載しないノードの種類）・`map.lines`（既定を除く線の種類の名前をキーに持つ）・`default_line`（種類を記載しない線の種類）'
+        verification_state: verified
+        verified_at: '2026-12-08T20:40:00+09:00'
