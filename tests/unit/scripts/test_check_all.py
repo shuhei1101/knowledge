@@ -22,6 +22,8 @@ from check_all import (
 if TYPE_CHECKING:
     from jsonschema import Draft202012Validator
 
+    from _common import DocumentRow
+
 # リポジトリの直下
 _REPO = Path(__file__).resolve().parents[3]
 
@@ -326,7 +328,7 @@ def test_list_targets(tmp_path: Path) -> None:
     (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
     (tmp_path / "docs" / "rule" / "b.yaml").write_text("id: b\n", encoding="utf-8")
     (tmp_path / "scripts" / "files.yaml").write_text("files: []\n", encoding="utf-8")
-    rows = [
+    rows: list[DocumentRow] = [
         {
             "id": "rule",
             "paths": ["docs/rule/*.yaml"],
@@ -370,7 +372,7 @@ def test_list_targets_when_excluded(tmp_path: Path) -> None:
     (tmp_path / "docs" / "rule" / "index.yaml").write_text("items: []\n", encoding="utf-8")
     (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
     (tmp_path / "docs" / "guide" / "g.yaml").write_text("id: g\n", encoding="utf-8")
-    rows = [
+    rows: list[DocumentRow] = [
         {
             "id": "rule",
             "paths": ["docs/rule/*.yaml"],

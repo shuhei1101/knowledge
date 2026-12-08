@@ -25,6 +25,8 @@ from _common import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from _common import DocumentRow
+
 
 def test_load_document() -> None:
     """マッピングの文書を読む（正常系）。"""
@@ -246,7 +248,7 @@ def test_list_row_files(tmp_path: Path) -> None:
     (tmp_path / "docs" / "rule" / "b.yaml").write_text("id: b\n", encoding="utf-8")
     (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
     (tmp_path / "docs" / "rule" / "index.yaml").write_text("items: []\n", encoding="utf-8")
-    row = {"id": "rule", "paths": ["docs/rule/*.yaml"], "exclude": ["index.yaml"]}
+    row: DocumentRow = {"id": "rule", "paths": ["docs/rule/*.yaml"], "exclude": ["index.yaml"]}
     # 実行
     result = list_row_files(tmp_path, row)
     # 検証
@@ -258,7 +260,7 @@ def test_list_row_files_when_disabled(tmp_path: Path) -> None:
     # 準備
     (tmp_path / "docs" / "guide").mkdir(parents=True)
     (tmp_path / "docs" / "guide" / "g.yaml").write_text("id: g\n", encoding="utf-8")
-    row = {"id": "guide", "paths": ["docs/guide/*.yaml"], "enabled": False}
+    row: DocumentRow = {"id": "guide", "paths": ["docs/guide/*.yaml"], "enabled": False}
     # 実行
     result = list_row_files(tmp_path, row)
     # 検証
