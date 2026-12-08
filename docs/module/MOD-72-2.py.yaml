@@ -485,7 +485,7 @@ functions:
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、`project-index.yaml の {行} 行目が読めません: {理由}` の読み込めない project-index.yaml を送出する
       3. `documents` がマッピングの配列でない場合、`project-index.yaml に documents の配列がありません` の読み込めない project-index.yaml を送出する
-      4. 各行の `DocumentRow` のキーの値が型と違う場合、`project-index.yaml の documents[{添字}] の {キー} の型が違います` の読み込めない project-index.yaml を送出する
+      4. 各行の `DocumentRow` のキーの値が型と違う場合、`project-index.yaml の documents[{添字}] の {キー} の型が違います` の読み込めない project-index.yaml を送出する。`list[str]` のキー（`paths`・`exclude`・`validators`）は、配列で要素が全て文字列であることを確認する
       5. `documents` を `list[DocumentRow]` で返却する
     exceptions:
       - name: ConfigError
@@ -534,6 +534,13 @@ functions:
         condition: '`paths: docs/*.yaml`（文字列）の行を持つ `project-index.yaml`'
         mock: なし（一時ディレクトリ）
         expected: '`ConfigError` で、メッセージに `documents[0] の paths`'
+        exception: '`documents[]` の行のキーの値が `DocumentRow` の型と違う'
+      - name: test_load_config_when_wrong_item_type
+        case: 異常
+        summary: 配列の要素の型が違う
+        condition: '`validators` に数値の要素を持つ行の `project-index.yaml`'
+        mock: なし（一時ディレクトリ）
+        expected: '`ConfigError` で、メッセージに `documents[0] の validators`'
         exception: '`documents[]` の行のキーの値が `DocumentRow` の型と違う'
     callees:
       - MOD-72-2#functions[load_document]
