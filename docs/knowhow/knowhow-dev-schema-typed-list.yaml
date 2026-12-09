@@ -1,0 +1,72 @@
+id: knowhow-dev-schema-typed-list
+kind: knowhow
+name: 後から種類が増える要素は、種類のキーで中身を切り替えるオブジェクトの配列にする
+description: エフェクト・選択肢・エンジン・引数など、後から種類が増える要素を、種類のキー（type・id）を持つオブジェクトの配列（判別共用体の配列）で持ち、種類ごとに残りのキーのスキーマを切り替える技法を記載し、拡張性の高いスキーマ・設定ファイルを設計するときに参照する。
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-12-09'
+sources:
+  - id: OA
+    title: 'OpenAPI Specification 3.1: Discriminator Object'
+    url: https://spec.openapis.org/oas/v3.1.0#discriminator-object
+  - id: PD
+    title: 'Pydantic: Discriminated Unions'
+    url: https://docs.pydantic.dev/latest/concepts/unions/#discriminated-unions
+  - id: TS
+    title: 'TypeScript Handbook: Discriminated unions'
+    url: https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions
+necessity: reference
+scenes:
+  fits:
+    - エフェクト・選択肢・エンジンのように、後から種類が増える要素をスキーマに持たせるとき。
+    - 同じ種類の要素を複数並べ、並び順に意味があるとき（上から順に掛けるエフェクトなど）。
+  misfits:
+    - 種類が増えない固定の設定項目。キーを直接並べる方が、検査と補完が効く。
+cases:
+  - work: aituber の映像エフェクト・音声エフェクト
+    content: '`effects: [{asset: {id: blur}, params: {strength: 0.2}}]` のように、アセットの ID で種類を指し、引数を `params` に持つ。エフェクトを追加してもスキーマを変えずに済む'
+  - work: aituber の立ち絵の選択肢
+    content: '`options: [{option: {id: pose}, choice: {id: pose-18}}]` のように、選択肢の ID と選んだ値の組を並べる。立ち絵ごとに選択肢の数が違っても同じ構造で持てる'
+  - work: ゆっくりMovieMaker 4 のプロジェクト（.ymmp）
+    content: アイテムの `VideoEffects[]` の 1 件が `$type`（エフェクトの種類）・`IsEnabled`・種類ごとの引数を持ち、プラグインでエフェクトの種類を追加できる
+evidence:
+  - source: OA
+    speaker: practitioner
+  - source: PD
+    speaker: practitioner
+  - source: TS
+    speaker: practitioner
+confidence: medium
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      後から種類が増える要素は、種類ごとにキーを並べず、オブジェクトの配列にする。
+      各要素は種類を表すキー（`type`・`id` など）を持ち、残りのキーのスキーマは種類ごとに切り替える（判別共用体）。
+      種類を追加しても、配列の構造と既存の要素は変わらない。
+  - id: steps-01
+    name: 使用方法
+    body: |-
+      1. 種類のキーを決める（決まった種類から選ぶなら `type` の enum、登録したアセット・プリセットを指すなら `{id: …}` の参照）
+      2. 全ての種類に共通のキー（オン・オフの `enabled`・メモなど）を要素の直下に持たせる
+      3. 種類ごとの引数は、スキーマの `oneOf` と種類のキーの判別で種類ごとに定義するか、`params` にまとめて種類の定義側で検査する
+      4. 並び順に意味がある（上から順に掛ける）なら、配列の順をそのまま使用する
+      5. 今は種類が 1 つでも、後から増える要素は最初からこの構造にする
+aliases:
+  - 拡張性の高いスキーマ
+  - 拡張性
+  - 判別共用体
+  - 判別共用体の配列
+  - discriminated union
+  - タグ付きユニオン
+  - tagged union
+  - スロット
+tags:
+  - name: topic:スキーマ
+    main: true
+  - name: topic:構造
+  - name: topic:オブジェクト
+  - name: action:設計
+  - name: action:拡張
+  - name: topic:ノウハウ
