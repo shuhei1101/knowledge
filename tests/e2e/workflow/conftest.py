@@ -103,12 +103,23 @@ def _wait_visible(run_id: str) -> None:
 
 def _watch(run_id: str) -> tuple[str, dict[str, str]]:
     """実行が終わるまで待ち、実行の結論と step の名前ごとの結論を返却する。"""
-    # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
-    _run(
-        ["gh", "run", "watch", run_id, "--exit-status"], REPO_ROOT, timeout=_WATCH_SEC, check=False
-    )
-    result = _run(["gh", "run", "view", run_id, "--json", "conclusion,jobs"], REPO_ROOT)
-    data = json.loads(result.stdout)
+    deadline = time.monotonic() + _WATCH_SEC
+    while True:
+        # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
+        _run(
+            ["gh", "run", "watch", run_id, "--exit-status"],
+            REPO_ROOT,
+            timeout=max(1, int(deadline - time.monotonic())),
+            check=False,
+        )
+        result = _run(["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"], REPO_ROOT)
+        data = json.loads(result.stdout)
+        # 終わった: 結論と step を返却する
+        if data["status"] == "completed":
+            break
+        # gh run watch が実行の終わる前に戻った: 上限まで待ち直す
+        if time.monotonic() >= deadline:
+            pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません")
     steps = {
         str(step["name"]): str(step["conclusion"]) for job in data["jobs"] for step in job["steps"]
     }
