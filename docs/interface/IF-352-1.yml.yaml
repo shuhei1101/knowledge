@@ -54,7 +54,7 @@ constraints:
     constraint: "`schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜。起動の間隔は最大 4 日）"
     notes: '規約『資源の値の決め方』の周期の導き方。導出の元の値は GitHub が 7 日アクセスの無いキャッシュを削除する上限（[GitHub Docs: Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)）で、7 日 ×（1 − 安全率 20%）= 5.6 日以内に収める。週 2 回の曜日の指定で間隔を 4 日以内にする'
   - item: mdmark の参照先の commit
-    constraint: 'step「mdmark の参照先の commit を取得する」（`id: mdmark-ref`）は、`scripts/_common.py` の `MDMARK_REF` の値を取り出し、`git ls-remote https://github.com/shuhei1101/mdmark` で `refs/heads/{MDMARK_REF}`・`refs/tags/{MDMARK_REF}^{}`（注釈付きタグ）・`refs/tags/{MDMARK_REF}`（軽量タグ）を照合し、ref の名前が完全に一致する行だけから commit の SHA を取得して、出力 `ref`（`MDMARK_REF` の値）と `sha` にし、両方をログに出す。タグは `^{}` の行があればその行を使用する。値が 40 桁の SHA のときは、照合せずにその値を `sha` にする。ブランチとタグのどちらにも一致しないときと、両方に一致して SHA が 1 つに決定しないときは step を失敗にする'
+    constraint: 'step「mdmark の参照先の commit を取得する」（`id: mdmark-ref`）は、`test` と `cache` のジョブのどちらも `bash scripts/mdmark_ref.sh` を実行する。スクリプトは、`scripts/_common.py` の `MDMARK_REF` の値を取り出し、`git ls-remote https://github.com/shuhei1101/mdmark` で `refs/heads/{MDMARK_REF}`・`refs/tags/{MDMARK_REF}^{}`（注釈付きタグ）・`refs/tags/{MDMARK_REF}`（軽量タグ）を照合し、ref の名前が完全に一致する行だけから commit の SHA を取得して、出力 `ref`（`MDMARK_REF` の値）と `sha` にし、両方をログに出す。タグは `^{}` の行があればその行を使用する。値が 40 桁の SHA のときは、照合せずにその値を `sha` にする。ブランチとタグのどちらにも一致しないときと、両方に一致して SHA が 1 つに決定しないときは step を失敗にする'
     notes: '`MDMARK_REF` はブランチ名（`develop`）でバージョンを固定しないため、キャッシュのキーには参照先が今指す commit を使用する。`git ls-remote` のパターンは ref の名前の末尾と照合するため、`release/develop` など末尾が一致する ref を完全な名前の一致で除外する'
   - item: mdmark のキャッシュ
     constraint: 'step「mdmark のキャッシュを復元する」（`id: mdmark-cache`）は `actions/cache` で `~/.npm/_npx` を、キー `mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}` でキャッシュし、`restore-keys` を指定しない。`test` と `cache` で同じパス・キーにする'
@@ -273,3 +273,5 @@ tags:
   - name: action:復元
   - name: action:保存
   - name: tool:mdmark
+impl_files:
+  - scripts/mdmark_ref.sh
