@@ -1,0 +1,1 @@
+# 規約『pyproject.toml 標準テンプレート』の dev 依存とコマンドの例の pyright を basedpyright にする
