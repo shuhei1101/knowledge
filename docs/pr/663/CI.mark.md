@@ -4,7 +4,7 @@
 
 | 分類 | ページ / ファイル | 概要 | 補足 |
 | --- | --- | --- | --- |
-| 実装 | [.github/workflows/test.yml](https://github.com/shuhei1101/knowledge/blob/f1c473a/.github/workflows/test.yml) | テストの全件実行のワークフロー | `test`・`cache` の両ジョブの step「Python のキャッシュを復元する」が `~/.local/share/uv/python` を指し、入れ先を固定する指定（`UV_PYTHON_INSTALL_DIR` など）が無い |
+| 実装 | [.github/workflows/test.yml](https://github.com/shuhei1101/knowledge/blob/f1c473a/.github/workflows/test.yml) | テストの全件実行のワークフロー | `test`・`cache` の両ジョブの step「Python のキャッシュを復元する」が `~/.local/share/uv/python` を指す。`UV_PYTHON_PREFERENCE` の指定が無く（既定の `managed`）、ランナーに同じバージョンの Python があると uv が Python を入れない |
 | インターフェース定義 | [IF-352-1](https://github.com/shuhei1101/knowledge/blob/f1c473a/docs/interface/IF-352-1.yml.yaml) | テストの全件実行のワークフロー | constraint「uv が入れた Python のキャッシュ」が `~/.local/share/uv/python` を記載している |
 | 外部ライブラリ | [LIB-658-2](https://github.com/shuhei1101/knowledge/blob/f1c473a/docs/library/LIB-658-2.yaml) | astral-sh/setup-uv | 動作確認に「uv が入れた Python は uv のキャッシュのフォルダの外に入り、`enable-cache` では保存されない」とある |
 | 外部ライブラリ | [LIB-658-1](https://github.com/shuhei1101/knowledge/blob/f1c473a/docs/library/LIB-658-1.yaml) | actions/cache | 動作確認に `uv-python-` のキーの復元を記載している |
