@@ -112,14 +112,20 @@ def _watch(run_id: str) -> tuple[str, dict[str, str]]:
             timeout=max(1, int(deadline - time.monotonic())),
             check=False,
         )
-        result = _run(["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"], REPO_ROOT)
-        data = json.loads(result.stdout)
-        # 終わった: 結論と step を返却する
-        if data["status"] == "completed":
-            break
-        # gh run watch が実行の終わる前に戻った: 上限まで待ち直す
+        result = _run(
+            ["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"],
+            REPO_ROOT,
+            check=False,
+        )
+        # 参照できて終わっていた: 結論と step を返却する
+        if result.returncode == 0:
+            data = json.loads(result.stdout)
+            if data["status"] == "completed":
+                break
+        # gh run watch が実行の終わる前に戻ったか、GitHub の API が一時的に失敗した: 上限まで待ち直す
         if time.monotonic() >= deadline:
-            pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません")
+            pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません: {result.stderr}")
+        time.sleep(_VISIBLE_INTERVAL_SEC)
     steps = {
         str(step["name"]): str(step["conclusion"]) for job in data["jobs"] for step in job["steps"]
     }
