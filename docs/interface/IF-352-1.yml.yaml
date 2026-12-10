@@ -27,7 +27,7 @@ constraints:
     constraint: '`timeout-minutes: 40`'
     notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 の手元の実測（約 4 分）の 10 倍
   - item: ジョブの構成
-    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name == 'push' || github.event_name == 'schedule'`）の 2 つ。`test` は `layer` が `integration` のときだけ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」を動かす（`if: inputs.layer == 'integration'`）"
+    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` のときだけ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層の全件を回すコマンド
     constraint: テスト実行方法の層の `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
   - item: ログの成果物
@@ -82,7 +82,7 @@ overall_flow: |-
       clc -- 復元できた --> ce
     end
     s -->|"if: github.event_name == 'workflow_dispatch'"| a
-    p -->|"if: github.event_name == 'push' || github.event_name == 'schedule'"| ca
+    p -->|"if: github.event_name != 'workflow_dispatch'"| ca
     f -->|"全ての step が成功"| ok([成功])
     f -->|"どれかの step が失敗"| ng([失敗])
     ce -->|"成功（終わりにキャッシュを保存する）"| cok([成功])
