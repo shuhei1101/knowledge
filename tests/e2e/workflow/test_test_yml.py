@@ -31,6 +31,10 @@ _MDMARK_CACHE_STEP = "mdmark のキャッシュを復元する"
 _MDMARK_SHA = re.compile(r"^sha=([0-9a-f]{40})$")
 _MDMARK_RESTORED = "Cache restored from key: mdmark-npx-"
 
+# step「Python のキャッシュを復元する」が uv が入れた Python を復元したときに出す行
+_PYTHON_CACHE_STEP = "Python のキャッシュを復元する"
+_PYTHON_RESTORED = "Cache restored from key: uv-python-"
+
 # pytest の最終行の集計
 _SUMMARY = re.compile(r"^=+ .*\d+ (passed|failed).* in [\d.]+s .*=+$", re.MULTILINE)
 
@@ -162,7 +166,7 @@ def test_normal_when_cache_restored(
     artifact_reader: ArtifactReader,
     run_log_reader: RunLogReader,
 ) -> None:
-    """前の実行が保存した lint の道具と mdmark のキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
+    """前の実行が保存した lint の道具・mdmark・uv が入れた Python のキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
     # 準備: 同じブランチの 1 回目の実行でキャッシュを保存しておく
     branch = branch_factory(_change_lint_lock_hash)
     first_id, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
@@ -195,6 +199,9 @@ def test_normal_when_cache_restored(
     )
     assert any(
         line.startswith(_MDMARK_RESTORED) for line in _step_lines(run_log, _MDMARK_CACHE_STEP)
+    )
+    assert any(
+        line.startswith(_PYTHON_RESTORED) for line in _step_lines(run_log, _PYTHON_CACHE_STEP)
     )
     log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
     assert _SUMMARY.search(log) is not None
