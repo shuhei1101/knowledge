@@ -8,6 +8,8 @@
 
 | ページ | 概要 |
 | --- | --- |
+| [actions/cache](./LIB-658-1.yaml) | GitHub Actions のジョブでフォルダをキーで保存・復元する Action |
+| [astral-sh/setup-uv](./LIB-658-2.yaml) | ランナーに uv を入れ、uv のキャッシュを保存・復元する Action |
 | [jsonschema](./LIB-72-2.yaml) | 文書を JSON Schema 2020-12 で検査する検査器 |
 | [markdownlint-cli2](./LIB-176-1.yaml) | Markdown の lint を設定ファイルとカスタムルールで動かす CLI |
 | [mdmark](./LIB-137-1.yaml) | 複数の Markdown を 1 枚の HTML にまとめる CLI |
