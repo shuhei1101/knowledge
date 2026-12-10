@@ -84,6 +84,10 @@
 | `docs/rule/dev-hook-ci-scope.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `scripts/files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `scripts/mdmark_ref.sh` | R7（IF-352-1 の `impl_files`。`test.yml` の step「mdmark の参照先の commit を取得する」が呼ぶ） | `tests/e2e/workflow/test_test_yml.py`（同上） | - |
+| `docs/pr/660/テスト結果/20261211044233_79d7653_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/テスト結果/20261211044233_79d7653_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `tests/e2e/workflow/conftest.py` | R2（結合テストの補助。`test_test_yml.py` だけが使用する。fixture `run_log_reader` を追加） | `tests/e2e/workflow/test_test_yml.py` | - |
+| `tests/e2e/workflow/test_test_yml.py` | R2（結合テストのファイル） | `tests/e2e/workflow/test_test_yml.py` | - |
 
 <!-- /table -->
 
@@ -116,13 +120,24 @@
 | `docs/rule/dev-hook-ci-scope.yaml` | R7（同上） | - | - |
 | `scripts/files.yaml` | R7（同上） | - | - |
 | `scripts/mdmark_ref.sh` | R7（同上） | - | - |
+| `docs/pr/660/テスト結果/20261211044233_79d7653_lint.log` | R7（同上） | - | - |
+| `docs/pr/660/テスト結果/20261211044233_79d7653_結合テスト.log` | R7（同上） | - | - |
+| `tests/e2e/workflow/conftest.py` | R7（`tests/integration/` は参照しない。workflow の E2E テストで TL-6 の層） | - | - |
+| `tests/e2e/workflow/test_test_yml.py` | R7（`tests/integration/` は参照しない。workflow の E2E テストで TL-6 の層） | - | - |
 
 <!-- /table -->
 
 TL-3 の範囲は空（影響しない）。ランナーでの確認の 2 回の `layer: integration` は、TL-3 の全件が pass した。
 
+### 結合（workflow の E2E テスト・TL-6）
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| `tests/e2e/workflow/test_test_yml.py` | 全実行 | 変更 | ✅ | 5 件 pass（`STEPS` と、`layer: integration` のフローの step の並びに「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」を追加。`test_normal_when_cache_restored` で 2 回の実行の `sha` が一致することを確かめてから、step「mdmark のキャッシュを復元する」のログの `Cache restored from key: mdmark-npx-` を確認する。`conftest.py` に実行のログを返却する fixture `run_log_reader` を追加）<br>`テスト結果/20261211044233_79d7653_結合テスト.log` |
+
 ### 単体・lint
 
 - 変更は workflow と文書・反映作業のスクリプトだけで、規約『V字モデル』の対応表で関係する単体テストは無い
 - lint の層（TL-1）は違反なし（actionlint・`uses:` のバージョンの確認を含む。[ログ](./テスト結果/20261211041848_d8805da_lint.log)・スクリプトをまとめた後の [ログ](./テスト結果/20261211042857_a644073_lint.log)）
+- 結合テスト作成の後の lint も違反なし（[ログ](./テスト結果/20261211044233_79d7653_lint.log)）
 - 全ての文書の検査は違反 0 件（[ログ](./テスト結果/20261211041848_d8805da_全ての文書の検査.log)・スクリプトをまとめた後の [ログ](./テスト結果/20261211042857_ebc38e5_全ての文書の検査.log)。LAY-72-1 のファイルの行に `used_by` を記載した違反を [ebc38e5](https://github.com/shuhei1101/knowledge/commit/ebc38e5) で修正した後の実行）。最初の実行で IF-352-1 の全体の流れの線のラベルの `if` の違反が 1 件出たため、[d8805da](https://github.com/shuhei1101/knowledge/commit/d8805da) で修正した
