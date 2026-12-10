@@ -1,6 +1,7 @@
 """workflow の結合テストで共通に使用する fixture。検証用のブランチを push し、gh で workflow を起動して結果を取得する。"""
 
 import json
+import math
 import re
 import subprocess
 import time
@@ -22,9 +23,20 @@ _COMMAND_SEC = 120
 _VISIBLE_TRIES = 10
 _VISIBLE_INTERVAL_SEC = 1
 
-# gh run watch が実行の状態を参照する間隔と、参照に失敗したときに待ち直すまでの秒数。
-# GitHub の REST API の 1 時間の上限を同じトークンのほかの作業と分け合うため、gh run watch の既定の 3 秒より広げる
-_POLL_SEC = 30
+# gh run watch が実行の状態を参照する間隔と、参照に失敗したときに待ち直すまでの秒数を導く元の値。
+# GitHub の REST API の 1 時間の上限（gh のトークン 1 つあたり）
+_RATE_LIMIT_PER_HOUR = 5000
+# 上限に対して残す安全率（規約『資源の値の決め方』の既定値）
+_SAFETY_RATIO = 0.2
+# 同じトークンで同時に実行を待つ数。runner の層を回す workflow を持つリポジトリ（knowledge と、
+# ai-monitor・claude-balancer・shuhdev-gateway・dev-docs・mdmark・aituber）が 1 つずつ待つとみなす
+_CONCURRENT_WATCHERS = 7
+# gh run watch の 1 回の参照で呼ぶ REST API の回数（GH_DEBUG=api で実測。実行・workflow・ジョブの一覧の 3 回）
+_CALLS_PER_POLL = 3
+# 1 時間に参照できる回数 = 5000 ×（1 − 0.2）÷ 7 ÷ 3 ≒ 190 回。間隔はその逆数の 3600 ÷ 190 ≒ 19 秒を切り上げる
+_POLL_SEC = math.ceil(
+    3600 / (_RATE_LIMIT_PER_HOUR * (1 - _SAFETY_RATIO) / _CONCURRENT_WATCHERS / _CALLS_PER_POLL)
+)
 
 # gh workflow run の出力の実行の URL
 _RUN_URL = re.compile(r"https://\S+/actions/runs/(\d+)")
