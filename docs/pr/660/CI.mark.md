@@ -13,10 +13,16 @@
 
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
-| npx の mdmark のキャッシュ | `test` のジョブの `layer: integration` のときと `cache` のジョブで、npm のキャッシュのフォルダを `actions/cache` で保存・復元する | キーは [要件](./要件.mark.md) の論点で決める。キャッシュするフォルダ（`~/.npm/_npx` だけか `~/.npm` 全体か）は、インターフェース定義設計で 2 回目の所要時間を比べて決める |
-| キャッシュの作成 | `cache` のジョブで、全ての文書の検査と同じ `npx -y github:shuhei1101/mdmark#{MDMARK_REF}` を 1 回実行して mdmark を取得する | `--help` など点検をしない引数で起動し、テストを回さない |
+| npx の mdmark のキャッシュ | `test` のジョブの `layer: integration` のときと `cache` のジョブで、`MDMARK_REF` の参照先が指す commit を `git ls-remote` で取得し、`~/.npm/_npx` を OS・Node のメジャー・その commit の SHA をキーに `actions/cache` で保存・復元する。`restore-keys` は指定しない | キーの決め方は [要件](./要件.mark.md) の `### バージョンを固定しない依存のキャッシュのキー`。`~/.npm/_cacache` はキャッシュしない（手元の実測で `_npx` だけの復元が 5 秒、`_cacache` だけの復元が 44 秒） |
+| キャッシュの作成 | `cache` のジョブで、復元できなかったときに全ての文書の検査と同じ `npx -y github:shuhei1101/mdmark#{MDMARK_REF}` を `--version` で 1 回実行して mdmark を取得する。develop への `push` の `paths` に `scripts/_common.py` を加える | `--help` は終了コード 1 を返すため `--version` にする |
 | インターフェース定義 | IF-352-1 の `constraints`・`overall_flow`・`flows`・`side_effects` に、npx の mdmark のキャッシュの復元と作成を追加する | 全ての文書の検査の workflow の突き合わせに合格させる |
-| E2E テスト | `tests/e2e/workflow/test_test_yml.py` の `STEPS` と既存のテストの step の並びに、追加した step を加える | テスト実行方法の TL-6 |
+| E2E テスト | `tests/e2e/workflow/test_test_yml.py` の `STEPS` と既存のテストの step の並びに、追加した step を加え、`test_normal_when_cache_restored` で step「mdmark のキャッシュを復元する」のログに `Cache restored from key: mdmark-npx-` の行があることを確認する | テスト実行方法の TL-6。step のログは `gh run view --log` で取得する |
+
+## 設計書の確定コミット
+
+| 工程 | 範囲 | 補足 |
+| --- | --- | --- |
+| インターフェース定義設計 | `176dc24..b9640eb` | - |
 
 ## テスト結果
 
