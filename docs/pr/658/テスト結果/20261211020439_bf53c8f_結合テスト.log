@@ -1,0 +1,39 @@
+$ uv run --no-project --python 3.14 --with pytest==9.2.0 pytest tests/e2e/workflow/test_test_yml.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/knowledge/.claude/worktrees/docs-ci-test-workflow-cache
+configfile: pytest.ini
+collected 5 items
+
+tests/e2e/workflow/test_test_yml.py ..F..                                [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_normal_when_cache_restored ________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x79453fa5b530>
+workflow_runner = <function workflow_runner.<locals>._start at 0x79453fa5b5e0>
+artifact_reader = <function artifact_reader.<locals>._read at 0x79453fa5bc10>
+
+    def test_normal_when_cache_restored(
+        branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+    ) -> None:
+        """前の実行が保存したキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
+        # 準備: 同じブランチの 1 回目の実行でキャッシュを保存しておく
+        branch = branch_factory(_change_lint_lock_hash)
+        _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+        assert first == "success"
+    
+        # 実行
+        run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+    
+        # 検証
+>       assert conclusion == "success"
+E       AssertionError: assert '' == 'success'
+E         
+E         - success
+
+tests/e2e/workflow/test_test_yml.py:138: AssertionError
+=========================== short test summary info ============================
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored
+=================== 1 failed, 4 passed in 973.69s (0:16:13) ====================
+exit=1

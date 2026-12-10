@@ -98,6 +98,11 @@
 | `docs/scenario/SC-352-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/template/template-interface.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211020439_bf53c8f_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211022223_ddab596_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211023041_a902850_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211025526_1c9e6ba_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211030511_1c9e6ba_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
 | `schemas/design/interface.schema.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `tests/e2e/workflow/conftest.py` | R2（結合テストの補助。`test_test_yml.py` だけが使用する） | `tests/e2e/workflow/test_test_yml.py` | - |
 | `tests/e2e/workflow/test_test_yml.py` | R2（結合テストのファイル） | `tests/e2e/workflow/test_test_yml.py` | - |
@@ -138,6 +143,11 @@
 | `docs/scenario/SC-352-1.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
 | `docs/template/template-interface.yaml` | R7（`test_check_all.py` の `test_normal_when_repository_schemas` がリポジトリの `schemas/` と `docs/template/` をコピーして全ての文書の検査を通す） | `tests/integration/scripts/test_check_all.py` | - |
 | `files.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/テスト結果/20261211020439_bf53c8f_結合テスト.log` | R7（結合テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211022223_ddab596_結合テスト.log` | R7（結合テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211023041_a902850_結合テスト.log` | R7（結合テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211025526_1c9e6ba_結合テスト.log` | R7（結合テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211030511_1c9e6ba_lint.log` | R7（結合テストは参照しない） | - | - |
 | `schemas/design/interface.schema.yaml` | R7（`test_check_all.py` の `test_normal_when_repository_schemas` がリポジトリの `schemas/` と `docs/template/` をコピーして全ての文書の検査を通す） | `tests/integration/scripts/test_check_all.py` | - |
 | `tests/e2e/workflow/conftest.py` | R7（`tests/integration/` は参照しない。workflow の E2E テストで TL-6 の層） | - | - |
 | `tests/e2e/workflow/test_test_yml.py` | R7（`tests/integration/` は参照しない。workflow の E2E テストで TL-6 の層） | - | - |
@@ -146,8 +156,22 @@
 
 実行する結合テストは `tests/integration/scripts/test_check_all.py` だけだが、TL-3 の `run_runner` はファイルを絞れないため、層の全件を回した（[実行](https://github.com/shuhei1101/knowledge/actions/runs/48599170316)・[ログ](./テスト結果/20261211015713_209d3cc_結合テスト.log)。83 件 pass）。
 
+### 結合（workflow の E2E テスト・TL-6）
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| `tests/e2e/workflow/test_test_yml.py` | 全実行 | 変更 | ✅ | 5 件 pass（`test_normal_when_cache_restored` を新規作成、既存の 4 件の step の並びに `Python のキャッシュを復元する`・`lint の道具のキャッシュを復元する` を追加）<br>`テスト結果/20261211025526_1c9e6ba_結合テスト.log` |
+
+途中の 3 回の実行は workflow ではなくテストの待ち方で失敗し、`tests/e2e/workflow/conftest.py` を修正した。
+
+| 実行 | 失敗 | 原因と修正 |
+| --- | --- | --- |
+| `テスト結果/20261211020439_bf53c8f_結合テスト.log` | `test_normal_when_cache_restored`（実行の結論が空） | `gh run watch` が実行の終わる前に戻った。実行そのものは成功していた。終わっていなければ待ち直すようにした（[ddab596](https://github.com/shuhei1101/knowledge/commit/ddab596)） |
+| `テスト結果/20261211022223_ddab596_結合テスト.log` | `test_normal_when_integration`（`gh run view` が 0 以外） | GitHub の API の一時的な失敗。実行そのものは成功していた。失敗しても上限まで待ち直すようにした（[a902850](https://github.com/shuhei1101/knowledge/commit/a902850)） |
+| `テスト結果/20261211023041_a902850_結合テスト.log` | 5 件（`gh workflow run` が 0 以外） | `gh` のトークンの REST API の 1 時間の上限（5000 回）を使い切っていた。`gh run watch` の既定の 3 秒の参照が原因と見て、参照の間隔と待ち直しを 30 秒に広げ（[1c9e6ba](https://github.com/shuhei1101/knowledge/commit/1c9e6ba)）、上限が戻ってから回し直した |
+
 ### 単体・lint
 
 - 変更は workflow と文書だけで、規約『V字モデル』の対応表で関係する単体テストは無い
-- lint の層（TL-1）は違反なし（actionlint・`uses:` のバージョンの確認を含む。[ログ](./テスト結果/20261211014817_be83055_lint.log)）
+- lint の層（TL-1）は違反なし（actionlint・`uses:` のバージョンの確認を含む。実装の後の [ログ](./テスト結果/20261211014817_be83055_lint.log)・結合テスト作成の後の [ログ](./テスト結果/20261211030511_1c9e6ba_lint.log)）
 - 全ての文書の検査は違反 0 件
