@@ -1,5 +1,5 @@
 # 入力 layer で選んだテスト実行方法の層の全件をランナーで回し、ログを成果物 test-log に上げる
-# develop で依存を固定したファイルが変わったときと定期の起動では、テストを回さずに依存を入れてキャッシュを保存する
+# develop で依存を固定したファイル・mdmark の参照先が変わったときと定期の起動では、テストを回さずに依存を入れてキャッシュを保存する
 name: test
 
 on:
@@ -18,6 +18,7 @@ on:
     paths:
       - .github/workflows/test.yml
       - scripts/lint/package-lock.json
+      - scripts/_common.py
   # GitHub が 7 日アクセスの無いキャッシュを削除する前に作り直す（日曜と水曜。間隔は最大 4 日）
   schedule:
     - cron: '0 18 * * 0,3'
@@ -67,6 +68,19 @@ jobs:
       - name: lint の道具を入れる
         if: inputs.layer == 'integration' && steps.lint-cache.outputs.cache-hit != 'true'
         run: npm ci --prefix scripts/lint
+      # MDMARK_REF（scripts/_common.py）はブランチ名でバージョンを固定しないため、参照先が今指す commit をキャッシュのキーにする
+      - name: mdmark の参照先の commit を取得する
+        id: mdmark-ref
+        if: inputs.layer == 'integration'
+        run: bash scripts/mdmark_ref.sh
+      # npx は ~/.npm/_npx に入れたものがあると参照先が進んでも取得し直さないため、restore-keys で前の commit のキャッシュを復元しない
+      - name: mdmark のキャッシュを復元する
+        id: mdmark-cache
+        if: inputs.layer == 'integration'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm/_npx
+          key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}
       # コマンドはテスト実行方法の層の run_all と同じにする
       - name: 層の全件を回す
         shell: bash
@@ -123,6 +137,23 @@ jobs:
       - name: lint の道具を入れる
         if: steps.lint-cache.outputs.cache-hit != 'true'
         run: npm ci --prefix scripts/lint
+      # MDMARK_REF（scripts/_common.py）はブランチ名でバージョンを固定しないため、参照先が今指す commit をキャッシュのキーにする
+      - name: mdmark の参照先の commit を取得する
+        id: mdmark-ref
+        run: bash scripts/mdmark_ref.sh
+      # npx は ~/.npm/_npx に入れたものがあると参照先が進んでも取得し直さないため、restore-keys で前の commit のキャッシュを復元しない
+      - name: mdmark のキャッシュを復元する
+        id: mdmark-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm/_npx
+          key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}
+      # 指定は全ての文書の検査（scripts/_lint.py の mdmark_npx_command）と同じ文字列にする（npx は指定の文字列ごとに ~/.npm/_npx のフォルダを分ける）
+      - name: mdmark を取得する
+        if: steps.mdmark-cache.outputs.cache-hit != 'true'
+        env:
+          MDMARK_REF: ${{ steps.mdmark-ref.outputs.ref }}
+        run: npx -y "github:shuhei1101/mdmark#$MDMARK_REF" --version
       # --python と --with の並びは test のジョブの「層の全件を回す」と同じにする
       - name: Python の依存を入れる
         run: |

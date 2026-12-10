@@ -3,12 +3,12 @@ visibility: internal
 title: テストの全件実行のワークフロー
 entry:
   kind: trigger
-  value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json` に該当するものと、定期の起動（`schedule` の `cron: ''0 18 * * 0,3''`。日曜と水曜の 18:00 UTC）'
+  value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` に該当するものと、定期の起動（`schedule` の `cron: ''0 18 * * 0,3''`。日曜と水曜の 18:00 UTC）'
 lead: 入力 `layer` で選んだテスト実行方法の層の全件を GitHub Actions のランナーで回し、ログを成果物に上げて、層の全件の合否で実行の結論を返却する。
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
 idempotent: true
-side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv のキャッシュ・uv が入れた Python・lint の道具）を Actions のキャッシュに保存する（リポジトリには書き込まない）
+side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv のキャッシュ・uv が入れた Python・lint の道具・npx が取得した mdmark）を Actions のキャッシュに保存する（リポジトリには書き込まない）
 callers:
   - SC-352-1#scenarios[正常シナリオ]
   - SC-352-1#scenarios[異常シナリオ（テストが失敗する）]
@@ -27,7 +27,7 @@ constraints:
     constraint: '`timeout-minutes: 40`'
     notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 の手元の実測（約 4 分）の 10 倍
   - item: ジョブの構成
-    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` のときだけ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」を動かす（`if: inputs.layer == 'integration'`）"
+    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` のときだけ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層の全件を回すコマンド
     constraint: テスト実行方法の層の `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
   - item: ログの成果物
@@ -53,6 +53,15 @@ constraints:
   - item: キャッシュの作り直しの周期
     constraint: "`schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜。起動の間隔は最大 4 日）"
     notes: '規約『資源の値の決め方』の周期の導き方。導出の元の値は GitHub が 7 日アクセスの無いキャッシュを削除する上限（[GitHub Docs: Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)）で、7 日 ×（1 − 安全率 20%）= 5.6 日以内に収める。週 2 回の曜日の指定で間隔を 4 日以内にする'
+  - item: mdmark の参照先の commit
+    constraint: 'step「mdmark の参照先の commit を取得する」（`id: mdmark-ref`）は、`test` と `cache` のジョブのどちらも `bash scripts/mdmark_ref.sh` を実行する。スクリプトは、`scripts/_common.py` の `MDMARK_REF` の値を取り出し、`git ls-remote https://github.com/shuhei1101/mdmark` で `refs/heads/{MDMARK_REF}`・`refs/tags/{MDMARK_REF}^{}`（注釈付きタグ）・`refs/tags/{MDMARK_REF}`（軽量タグ）を照合し、ref の名前が完全に一致する行だけから commit の SHA を取得して、出力 `ref`（`MDMARK_REF` の値）と `sha` にし、両方をログに出す。タグは `^{}` の行があればその行を使用する。値が 40 桁の SHA のときは、照合せずにその値を `sha` にする。ブランチとタグのどちらにも一致しないときと、両方に一致して SHA が 1 つに決定しないときは step を失敗にする'
+    notes: '`MDMARK_REF` はブランチ名（`develop`）でバージョンを固定しないため、キャッシュのキーには参照先が今指す commit を使用する。`git ls-remote` のパターンは ref の名前の末尾と照合するため、`release/develop` など末尾が一致する ref を完全な名前の一致で除外する'
+  - item: mdmark のキャッシュ
+    constraint: 'step「mdmark のキャッシュを復元する」（`id: mdmark-cache`）は `actions/cache` で `~/.npm/_npx` を、キー `mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}` でキャッシュし、`restore-keys` を指定しない。`test` と `cache` で同じパス・キーにする'
+    notes: npx は `~/.npm/_npx` に入れたパッケージがあると、git の参照先が進んでも取得し直さない（手元の実測）。前の commit のキャッシュを復元すると前の commit の mdmark で点検するため、参照先の commit が一致するキャッシュだけを復元する。`~/.npm/_cacache` だけを復元しても空からの取得と所要時間がほぼ変わらない（手元の実測で空から 51 秒、`_cacache` だけ 44 秒、`_npx` だけ 5 秒）。参照先が進んだ後の develop のキャッシュは、次の定期の起動で作り直す
+  - item: mdmark の取得
+    constraint: "`cache` のジョブの step「mdmark を取得する」は、全ての文書の検査と同じ指定 `npx -y github:shuhei1101/mdmark#{MDMARK_REF}`（`MDMARK_REF` は step「mdmark の参照先の commit を取得する」の出力 `ref`）で `--version` を実行し、点検をせずに mdmark を `~/.npm/_npx` に入れる。step「mdmark のキャッシュを復元する」が復元できたときは動かさない（`steps.mdmark-cache.outputs.cache-hit != 'true'`）"
+    notes: npx は指定の文字列ごとに `~/.npm/_npx` のフォルダを分けるため、`scripts/_lint.py` の `mdmark_npx_command` と同じ文字列にする
 overall_flow: |-
   <!-- map -->
 
@@ -66,10 +75,12 @@ overall_flow: |-
       py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる]
       c -->|"成功（if: inputs.layer == 'integration'）"| lc[lint の道具のキャッシュを復元する]
       lc -->|"復元できない（if: inputs.layer == 'integration' && steps.lint-cache.outputs.cache-hit != 'true'）"| d[lint の道具を入れる]
-      d -- 成功 --> e[層の全件を回す]
-      lc -- 復元できた --> e
+      d -->|"成功（if: inputs.layer == 'integration'）"| mr[mdmark の参照先の commit を取得する]
+      lc -->|"復元できた（if: inputs.layer == 'integration'）"| mr
+      mr -->|"成功（if: inputs.layer == 'integration'）"| mc[mdmark のキャッシュを復元する]
+      mc -- 成功 --> e[層の全件を回す]
       py -->|"成功（layer: unit）"| e
-      a & b & py & c & lc & d -->|"失敗（if: always()）"| f[ログを成果物に上げる]
+      a & b & py & c & lc & d & mr & mc -->|"失敗（if: always()）"| f[ログを成果物に上げる]
       e -->|"成功・失敗（if: always()）"| f
     end
     subgraph cache
@@ -78,15 +89,19 @@ overall_flow: |-
       cpy -- 成功 --> cc[Node を入れる]
       cc -- 成功 --> clc[lint の道具のキャッシュを復元する]
       clc -->|"復元できない（if: steps.lint-cache.outputs.cache-hit != 'true'）"| cd[lint の道具を入れる]
-      cd -- 成功 --> ce[Python の依存を入れる]
-      clc -- 復元できた --> ce
+      cd -- 成功 --> cmr[mdmark の参照先の commit を取得する]
+      clc -- 復元できた --> cmr
+      cmr -- 成功 --> cmc[mdmark のキャッシュを復元する]
+      cmc -->|"復元できない（if: steps.mdmark-cache.outputs.cache-hit != 'true'）"| cmi[mdmark を取得する]
+      cmi -- 成功 --> ce[Python の依存を入れる]
+      cmc -- 復元できた --> ce
     end
     s -->|"if: github.event_name == 'workflow_dispatch'"| a
     p -->|"if: github.event_name != 'workflow_dispatch'"| ca
     f -->|"全ての step が成功"| ok([成功])
     f -->|"どれかの step が失敗"| ng([失敗])
     ce -->|"成功（終わりにキャッシュを保存する）"| cok([成功])
-    ca & cb & cpy & cc & clc & cd & ce -- 失敗 --> cng([失敗。キャッシュを保存しない])
+    ca & cb & cpy & cc & clc & cd & cmr & cmc & cmi & ce -- 失敗 --> cng([失敗。キャッシュを保存しない])
   ```
 
   <!-- /map -->
@@ -112,7 +127,7 @@ flows:
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」の結論が `skipped`
+      - step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `skipped`
       - 成果物 `test-log` の `test.log` に、pytest の最終行の集計（成功・skip の件数）がある
     test: test_normal
   - name: 正常系（結合テストの層）
@@ -130,23 +145,23 @@ flows:
       flowchart TD
         s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
         py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint の道具のキャッシュを復元する]
-        lc -- 復元できない --> d[lint の道具を入れる] --> e[層の全件を回す]
+        lc -- 復元できない --> d[lint の道具を入れる] --> mr[mdmark の参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層の全件を回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - step「lint の道具を入れる」の結論が `success`
+      - step「lint の道具を入れる」「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `success`
       - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
     test: test_normal_when_integration
   - name: 正常系（キャッシュを復元する）
-    summary: 前の実行が保存したキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる
+    summary: 前の実行が保存した lint の道具と mdmark のキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '層の全てのテストが成功する検証用のブランチで、同じブランチの `layer: integration` の実行を 1 回成功させてキャッシュを保存してある'
+        description: '層の全てのテストが成功する検証用のブランチで、同じブランチの `layer: integration` の実行を 1 回成功させてキャッシュを保存してあり、その実行から mdmark の参照先（`MDMARK_REF` が指す commit）が進んでいない'
         notes: '`layer: integration`'
     flow: |-
       <!-- map -->
@@ -155,14 +170,14 @@ flows:
       flowchart TD
         s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
         py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint の道具のキャッシュを復元する]
-        lc -- 復元できた --> e[層の全件を回す]
+        lc -- 復元できた --> mr[mdmark の参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層の全件を回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - step「lint の道具を入れる」の結論が `skipped`
+      - 'step「lint の道具を入れる」の結論が `skipped`、step「mdmark のキャッシュを復元する」のログに `Cache restored from key: mdmark-npx-` の行がある。この行を確認する前に、前の実行と今回の実行で step「mdmark の参照先の commit を取得する」がログに出した `sha` を照合する（一致しないときは前提を満たさない旨で失敗する）'
       - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
     test: test_normal_when_cache_restored
   - name: 正常系（キャッシュの作成）
@@ -171,21 +186,22 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: develop
-        description: '`.github/workflows/test.yml` か `scripts/lint/package-lock.json` を変えた作業 PR をマージした直後か、develop のキャッシュが削除された後の定期の起動'
+        description: '`.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` のどれかを変えた作業 PR をマージした直後か、develop のキャッシュが削除された後の定期の起動'
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
         p([develop への push・schedule で起動する]) --> ca[ブランチを取得する] --> cb[uv を入れる] --> cpy[Python のキャッシュを復元する] --> cc[Node を入れる] --> clc[lint の道具のキャッシュを復元する]
-        clc -- 復元できない --> cd[lint の道具を入れる] --> ce[Python の依存を入れる]
+        clc -- 復元できない --> cd[lint の道具を入れる] --> cmr[mdmark の参照先の commit を取得する] --> cmc[mdmark のキャッシュを復元する]
+        cmc -- 復元できない --> cmi[mdmark を取得する] --> ce[Python の依存を入れる]
         ce -- 成功 --> cok([成功。キャッシュを保存する])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `success` で、`test` のジョブの結論が `skipped`
-      - リポジトリの Actions のキャッシュの一覧に、develop の ref で uv のキャッシュ・`uv-python-`・`lint-node-modules-` のキーがある
+      - リポジトリの Actions のキャッシュの一覧に、develop の ref で uv のキャッシュ・`uv-python-`・`lint-node-modules-`・`mdmark-npx-` のキーがある
   - name: 異常系（テストの失敗・failure）
     summary: 層のテストが 1 件失敗し、ログを成果物に上げて失敗で終わる
     setup:
@@ -256,3 +272,6 @@ tags:
   - name: action:実行
   - name: action:復元
   - name: action:保存
+  - name: tool:mdmark
+impl_files:
+  - scripts/mdmark_ref.sh
