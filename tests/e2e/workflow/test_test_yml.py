@@ -19,9 +19,17 @@ STEPS = (
     "Node を入れる",
     "lint の道具のキャッシュを復元する",
     "lint の道具を入れる",
+    "mdmark の参照先の commit を取得する",
+    "mdmark のキャッシュを復元する",
     "層の全件を回す",
     "ログを成果物に上げる",
 )
+
+# step「mdmark の参照先の commit を取得する」がログに出す参照先の commit と、step「mdmark のキャッシュを復元する」が復元したときに出す行
+_MDMARK_REF_STEP = "mdmark の参照先の commit を取得する"
+_MDMARK_CACHE_STEP = "mdmark のキャッシュを復元する"
+_MDMARK_SHA = re.compile(r"^sha=([0-9a-f]{40})$")
+_MDMARK_RESTORED = "Cache restored from key: mdmark-npx-"
 
 # pytest の最終行の集計
 _SUMMARY = re.compile(r"^=+ .*\d+ (passed|failed).* in [\d.]+s .*=+$", re.MULTILINE)
@@ -38,11 +46,35 @@ type WorkflowRunner = Callable[[str, str, Mapping[str, str]], tuple[str, str, di
 # 成果物の中のファイルの本文を返却する関数（artifact_reader の fixture）
 type ArtifactReader = Callable[[str, str, str], str]
 
+# 実行の全ての step のログを返却する関数（run_log_reader の fixture）
+type RunLogReader = Callable[[str], str]
+
 
 def _assert_steps(steps: Mapping[str, str], expected: Mapping[str, str]) -> None:
     """図の step が期待した結論で通り、図に無い step が skipped かを確認する。"""
     for name in STEPS:
         assert steps.get(name) == expected.get(name, "skipped"), name
+
+
+def _step_lines(log: str, step: str) -> list[str]:
+    """`gh run view --log` の出力（ジョブ・step・時刻つきの行）から、step の行の本文を返却する。"""
+    lines: list[str] = []
+    for line in log.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) == 3 and parts[1] == step:
+            # 本文の前の時刻（ISO 8601 と空白）を除く
+            lines.append(parts[2].split(" ", 1)[-1])
+    return lines
+
+
+def _mdmark_sha(log: str) -> str:
+    """step「mdmark の参照先の commit を取得する」がログに出した参照先の commit の SHA を返却する。"""
+    for line in _step_lines(log, _MDMARK_REF_STEP):
+        match = _MDMARK_SHA.match(line)
+        if match is not None:
+            return match[1]
+    msg = f"step「{_MDMARK_REF_STEP}」のログに sha= の行がありません"
+    raise AssertionError(msg)
 
 
 def _add_failing_test(worktree: Path) -> None:
@@ -114,6 +146,8 @@ def test_normal_when_integration(
             "Node を入れる": "success",
             "lint の道具のキャッシュを復元する": "success",
             "lint の道具を入れる": "success",
+            "mdmark の参照先の commit を取得する": "success",
+            "mdmark のキャッシュを復元する": "success",
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -123,12 +157,15 @@ def test_normal_when_integration(
 
 
 def test_normal_when_cache_restored(
-    branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+    branch_factory: BranchFactory,
+    workflow_runner: WorkflowRunner,
+    artifact_reader: ArtifactReader,
+    run_log_reader: RunLogReader,
 ) -> None:
-    """前の実行が保存したキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
+    """前の実行が保存した lint の道具と mdmark のキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
     # 準備: 同じブランチの 1 回目の実行でキャッシュを保存しておく
     branch = branch_factory(_change_lint_lock_hash)
-    _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+    first_id, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
     assert first == "success"
 
     # 実行
@@ -144,9 +181,20 @@ def test_normal_when_cache_restored(
             "Python のキャッシュを復元する": "success",
             "Node を入れる": "success",
             "lint の道具のキャッシュを復元する": "success",
+            "mdmark の参照先の commit を取得する": "success",
+            "mdmark のキャッシュを復元する": "success",
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
+    )
+    # 前提: 2 回の実行の間に mdmark の参照先が進んでいない（進んだときはキーが変わり、復元しないのが正しい）
+    run_log = run_log_reader(run_id)
+    first_sha = _mdmark_sha(run_log_reader(first_id))
+    assert _mdmark_sha(run_log) == first_sha, (
+        "前提を満たしません: 1 回目と 2 回目の実行の間に mdmark の参照先が進みました。テストを回し直してください"
+    )
+    assert any(
+        line.startswith(_MDMARK_RESTORED) for line in _step_lines(run_log, _MDMARK_CACHE_STEP)
     )
     log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
     assert _SUMMARY.search(log) is not None

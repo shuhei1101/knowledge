@@ -173,3 +173,13 @@ def artifact_reader(tmp_path: Path) -> Callable[[str, str, str], str]:
         return (destination / file_name).read_text(encoding="utf-8")
 
     return _read
+
+
+@pytest.fixture
+def run_log_reader() -> Callable[[str], str]:
+    """実行の全ての step のログ（`gh run view --log` の出力）を返却する関数を返却する。"""
+
+    def _read(run_id: str) -> str:
+        return _run(["gh", "run", "view", run_id, "--log"], REPO_ROOT).stdout
+
+    return _read
