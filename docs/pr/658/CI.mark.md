@@ -103,6 +103,7 @@
 | `docs/pr/658/テスト結果/20261211023041_a902850_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/658/テスト結果/20261211025526_1c9e6ba_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/658/テスト結果/20261211030511_1c9e6ba_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211031259_85dd0de_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
 | `schemas/design/interface.schema.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `tests/e2e/workflow/conftest.py` | R2（結合テストの補助。`test_test_yml.py` だけが使用する） | `tests/e2e/workflow/test_test_yml.py` | - |
 | `tests/e2e/workflow/test_test_yml.py` | R2（結合テストのファイル） | `tests/e2e/workflow/test_test_yml.py` | - |
@@ -148,6 +149,7 @@
 | `docs/pr/658/テスト結果/20261211023041_a902850_結合テスト.log` | R7（結合テストは参照しない） | - | - |
 | `docs/pr/658/テスト結果/20261211025526_1c9e6ba_結合テスト.log` | R7（結合テストは参照しない） | - | - |
 | `docs/pr/658/テスト結果/20261211030511_1c9e6ba_lint.log` | R7（結合テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211031259_85dd0de_結合テスト.log` | R7（結合テストは参照しない） | - | - |
 | `schemas/design/interface.schema.yaml` | R7（`test_check_all.py` の `test_normal_when_repository_schemas` がリポジトリの `schemas/` と `docs/template/` をコピーして全ての文書の検査を通す） | `tests/integration/scripts/test_check_all.py` | - |
 | `tests/e2e/workflow/conftest.py` | R7（`tests/integration/` は参照しない。workflow の E2E テストで TL-6 の層） | - | - |
 | `tests/e2e/workflow/test_test_yml.py` | R7（`tests/integration/` は参照しない。workflow の E2E テストで TL-6 の層） | - | - |
@@ -161,6 +163,7 @@
 | ファイル | メソッド | 変更種別 | 結果 | 補足 |
 | --- | --- | --- | --- | --- |
 | `tests/e2e/workflow/test_test_yml.py` | 全実行 | 変更 | ✅ | 5 件 pass（`test_normal_when_cache_restored` を新規作成、既存の 4 件の step の並びに `Python のキャッシュを復元する`・`lint の道具のキャッシュを復元する` を追加）<br>`テスト結果/20261211025526_1c9e6ba_結合テスト.log` |
+| `tests/e2e/workflow/test_test_yml.py` | 全実行 | 実行のみ | ✅ | `conftest.py` の参照の間隔を REST API の上限から導いた 19 秒にした後に回し直し、5 件 pass<br>`テスト結果/20261211031259_85dd0de_結合テスト.log` |
 
 途中の 3 回の実行は workflow ではなくテストの待ち方で失敗し、`tests/e2e/workflow/conftest.py` を修正した。
 
@@ -168,7 +171,7 @@
 | --- | --- | --- |
 | `テスト結果/20261211020439_bf53c8f_結合テスト.log` | `test_normal_when_cache_restored`（実行の結論が空） | `gh run watch` が実行の終わる前に戻った。実行そのものは成功していた。終わっていなければ待ち直すようにした（[ddab596](https://github.com/shuhei1101/knowledge/commit/ddab596)） |
 | `テスト結果/20261211022223_ddab596_結合テスト.log` | `test_normal_when_integration`（`gh run view` が 0 以外） | GitHub の API の一時的な失敗。実行そのものは成功していた。失敗しても上限まで待ち直すようにした（[a902850](https://github.com/shuhei1101/knowledge/commit/a902850)） |
-| `テスト結果/20261211023041_a902850_結合テスト.log` | 5 件（`gh workflow run` が 0 以外） | `gh` のトークンの REST API の 1 時間の上限（5000 回）を使い切っていた。`gh run watch` の既定の 3 秒の参照が原因と見て、参照の間隔と待ち直しを 30 秒に広げ（[1c9e6ba](https://github.com/shuhei1101/knowledge/commit/1c9e6ba)）、上限が戻ってから回し直した |
+| `テスト結果/20261211023041_a902850_結合テスト.log` | 5 件（`gh workflow run` が 0 以外） | `gh` のトークンの REST API の 1 時間の上限（5000 回）を使い切っていた。`gh run watch` は 1 回の参照で REST API を 3 回（実行・workflow・ジョブの一覧）呼ぶ（`GH_DEBUG=api` で実測）ため、既定の 3 秒では 1 つの待ちで 1 時間に 3600 回を使う。参照の間隔と待ち直しを広げ（[1c9e6ba](https://github.com/shuhei1101/knowledge/commit/1c9e6ba)）、規約『資源の値の決め方』で 5000 ×（1 − 0.2）÷ 同時に待つ 7 ÷ 3 から 19 秒に導いて（[85dd0de](https://github.com/shuhei1101/knowledge/commit/85dd0de)）、上限が戻ってから回し直した |
 
 ### 単体・lint
 
