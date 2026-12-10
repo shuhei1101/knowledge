@@ -1,7 +1,7 @@
 kind: rule
 id: dev-hook-ci-scope
 name: Git フックと CI で動かすもの
-description: Git フックと CI で動かすもの（生成・配布）と動かさないもの（lint・型検査・テスト・依存の監査）と、workflow を変えた作業 PR をランナーで動かしてからマージする手順を定め、Git フックや CI のワークフローを作る・修正するときに参照する。
+description: Git フックと CI で動かすもの・動かさないものと、ランナーで回すテストの依存のキャッシュ・workflow を変えた作業 PR をランナーで動かしてからマージする手順を定め、Git フックや CI のワークフローを作る・修正するときに参照する。
 status: current
 visibility: internal
 rev: 3
@@ -21,6 +21,7 @@ items:
       | 種類 | Git フック・push と PR で起動する CI | 例 |
       | --- | --- | --- |
       | 生成・配布 | 動かす | ビルドの成果物を commit に入れる・入れた成果物がソースと合っているかの確認・GitHub Pages への配信・拡張機能の公開 |
+      | キャッシュの作成 | 動かす（develop への push で依存を固定したファイルが変わったときと、定期の起動） | ランナーで回すテストの依存とブラウザを入れてキャッシュを保存するだけのジョブ（テストは回さない） |
       | lint・formatter の check | 動かさない | ruff・ESLint・markdownlint・全ての文書の検査 |
       | 型検査 | 動かさない | pyright・`tsc --noEmit` |
       | テスト | 動かさない | 単体・結合・E2E |
@@ -56,6 +57,27 @@ items:
       配信・公開するジョブ（GitHub Pages への配信・拡張機能の公開）は、配信してよいブランチだけで動かす。
       条件は `if: github.ref == 'refs/heads/develop'` のようにジョブに記載する。
       作業ブランチでの実行は、配信の前までのジョブの成功を確認する。
+  - id: cache-01
+    group: ランナーで回すテストの依存
+    name: 依存とブラウザのキャッシュ
+    body: |-
+      実行場所を `runner` にした層を回す workflow は、依存とブラウザをキャッシュする。
+      対象は、依存（`node_modules`・`.venv`・uv のキャッシュ・uv が入れた Python）とブラウザ（`~/.cache/ms-playwright`）。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 項目 | 決まり |
+      | --- | --- |
+      | キー | OS と、依存を固定したファイル（`package-lock.json`・`uv.lock`）のハッシュ。lockfile を持たない依存は、バージョンを固定したファイルのハッシュ |
+      | 復元できたとき | `npm ci`・`playwright install` など、依存とブラウザを入れる step を飛ばす |
+      | `astral-sh/setup-uv` | `enable-cache: true` と `prune-cache: false` を指定する。uv が入れた Python のフォルダも `actions/cache` でキャッシュする |
+      | develop のキャッシュ | 同じ workflow に、依存とブラウザを入れてキャッシュを保存するだけのジョブを配置する。テストのジョブと同じパス・キーで保存する |
+      | develop のキャッシュを作る起動 | develop への push（`paths` に依存を固定したファイル）と定期の起動（`schedule`） |
+      | 定期の起動の間隔 | 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約 [資源の値の決め方](id:dev-resource-values) の周期の導き方で決める |
+
+      <!-- /table -->
+
+      作業ブランチの実行は、既定のブランチ（develop）のキャッシュを復元する。
 tags:
   - name: scope:dev
   - name: topic:ci
@@ -68,3 +90,7 @@ tags:
   - name: action:ビルド
   - name: action:配布
   - name: action:検査
+  - name: topic:キャッシュ
+  - name: topic:依存
+  - name: topic:ランナー
+  - name: action:復元
