@@ -62,17 +62,17 @@ items:
     name: 依存とブラウザのキャッシュ
     body: |-
       実行場所を `runner` にした層を回す workflow は、依存とブラウザをキャッシュする。
-      対象は、依存（`node_modules`・`.venv`・uv のキャッシュ・uv が入れた Python）とブラウザ（`~/.cache/ms-playwright`）。
+      対象は、依存（`node_modules`・`.venv`・uv のキャッシュ・uv が入れた Python・npx の `~/.npm/_npx`）とブラウザ（`~/.cache/ms-playwright`）。
 
       <!-- table: {"kind": "data"} -->
 
       | 項目 | 決まり |
       | --- | --- |
-      | キー | OS と、依存を固定したファイル（`package-lock.json`・`uv.lock`）のハッシュ。lockfile を持たない依存は、バージョンを固定したファイルのハッシュ |
+      | キー | OS と、依存を固定したファイル（`package-lock.json`・`uv.lock`）のハッシュ。lockfile を持たない依存は、バージョンを固定したファイルのハッシュ。ブランチ名で取得する依存（バージョンを固定しない依存）は、実行のはじめに `git ls-remote` でそのブランチが指す commit の SHA を取得してキーにし、`restore-keys` を指定しない（npx は入れたパッケージがあると参照先が進んでも取得し直さず、前の commit で動く） |
       | 復元できたとき | `npm ci`・`playwright install` など、依存とブラウザを入れる step を飛ばす |
       | `astral-sh/setup-uv` | `enable-cache: true` と `prune-cache: false` を指定する。uv が入れた Python のフォルダも `actions/cache` でキャッシュする |
       | develop のキャッシュ | 同じ workflow に、依存とブラウザを入れてキャッシュを保存するだけのジョブを配置する。テストのジョブと同じパス・キーで保存する |
-      | develop のキャッシュを作る起動 | develop への push（`paths` に依存を固定したファイル）と定期の起動（`schedule`） |
+      | develop のキャッシュを作る起動 | develop への push（`paths` に依存を固定したファイルと、ブランチ名で取得する依存の参照先を記載したファイル）と定期の起動（`schedule`） |
       | 定期の起動の間隔 | 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約 [資源の値の決め方](id:dev-resource-values) の周期の導き方で決める |
 
       <!-- /table -->
