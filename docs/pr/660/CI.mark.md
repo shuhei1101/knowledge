@@ -22,7 +22,7 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| 実装 | `.github/workflows/test.yml` の `test`（`layer: integration` だけ）と `cache` のジョブに step「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」、`cache` のジョブに step「mdmark を取得する」を追加し、develop への `push` の `paths` に `scripts/_common.py` を追加した（[089687a](https://github.com/shuhei1101/knowledge/commit/089687a)） |
+| 実装 | `.github/workflows/test.yml` の `test`（`layer: integration` だけ）と `cache` のジョブに step「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」、`cache` のジョブに step「mdmark を取得する」を追加し、develop への `push` の `paths` に `scripts/_common.py` を追加した（[089687a](https://github.com/shuhei1101/knowledge/commit/089687a)）。レビューの提案で、step「mdmark の参照先の commit を取得する」の 2 つのジョブのスクリプトを `scripts/mdmark_ref.sh` にまとめた（[a644073](https://github.com/shuhei1101/knowledge/commit/a644073)。`.github/` に中身が 1 つのフォルダを作らないよう、CI のスクリプトを持つ `scripts/` に配置した） |
 | 外部ライブラリの設計書 | 使用する `actions/cache` は LIB-658-1 で動作確認済み。mdmark（LIB-137-1）の動作確認をドキュメント修正の工程で追記した |
 | 書いた開発コマンド | なし（workflow の変更で、開発コマンド・テスト実行方法の `run_runner` は変わらない） |
 
@@ -33,6 +33,7 @@
 | インターフェース定義設計 | `176dc24..b9640eb` | - |
 | インターフェース定義設計 | `0e64f2d..732692b` | レビューの指摘の修正（照合する ref の完全な名前・キャッシュの復元のフローの前提） |
 | インターフェース定義設計 | `089687a..d8805da` | 実装の工程の全ての文書の検査の違反の修正（step「mdmark の参照先の commit を取得する」へ入る線に `if` を記載） |
+| インターフェース定義設計 | `6033342..ebc38e5` | レビューの提案の反映（step「mdmark の参照先の commit を取得する」のスクリプトを `scripts/mdmark_ref.sh` にまとめ、IF-352-1 の `impl_files` と LAY-72-1 に追加） |
 
 ## テスト結果
 
@@ -46,6 +47,7 @@
 | --- | --- | --- | --- |
 | `layer: integration`（1 回目、[089687a](https://github.com/shuhei1101/knowledge/commit/089687a)） | [48625551902](https://github.com/shuhei1101/knowledge/actions/runs/48625551902) | success | step「mdmark の参照先の commit を取得する」が `sha=307b70493357390eb7544987847321a193662912` を出し、step「mdmark のキャッシュを復元する」は `Cache not found`。ジョブの終わりに `mdmark-npx-Linux-node24-307b704…` を保存した（約 26 MB）。step「層の全件を回す」は 83 秒 |
 | `layer: integration`（2 回目、[d8805da](https://github.com/shuhei1101/knowledge/commit/d8805da)） | [48626125851](https://github.com/shuhei1101/knowledge/actions/runs/48626125851) | success | 同じ `sha` で `Cache restored from key: mdmark-npx-Linux-node24-307b704…`（復元 2 秒）。一致したキャッシュは保存し直さなかった。step「層の全件を回す」は 56 秒 |
+| `layer: integration`（3 回目、スクリプトをまとめた後の [a644073](https://github.com/shuhei1101/knowledge/commit/a644073)） | [48627961167](https://github.com/shuhei1101/knowledge/actions/runs/48627961167) | success | step「mdmark の参照先の commit を取得する」が `scripts/mdmark_ref.sh` で同じ `sha` を出し、`Cache restored from key: mdmark-npx-Linux-node24-307b704…` で復元した。step「層の全件を回す」は 73 秒 |
 
 <!-- /table -->
 
@@ -122,5 +124,5 @@ TL-3 の範囲は空（影響しない）。ランナーでの確認の 2 回の
 ### 単体・lint
 
 - 変更は workflow と文書・反映作業のスクリプトだけで、規約『V字モデル』の対応表で関係する単体テストは無い
-- lint の層（TL-1）は違反なし（actionlint・`uses:` のバージョンの確認を含む。[ログ](./テスト結果/20261211041848_d8805da_lint.log)）
-- 全ての文書の検査は違反 0 件（[ログ](./テスト結果/20261211041848_d8805da_全ての文書の検査.log)）。最初の実行で IF-352-1 の全体の流れの線のラベルの `if` の違反が 1 件出たため、[d8805da](https://github.com/shuhei1101/knowledge/commit/d8805da) で修正した
+- lint の層（TL-1）は違反なし（actionlint・`uses:` のバージョンの確認を含む。[ログ](./テスト結果/20261211041848_d8805da_lint.log)・スクリプトをまとめた後の [ログ](./テスト結果/20261211042857_a644073_lint.log)）
+- 全ての文書の検査は違反 0 件（[ログ](./テスト結果/20261211041848_d8805da_全ての文書の検査.log)・スクリプトをまとめた後の [ログ](./テスト結果/20261211042857_ebc38e5_全ての文書の検査.log)。LAY-72-1 のファイルの行に `used_by` を記載した違反を [ebc38e5](https://github.com/shuhei1101/knowledge/commit/ebc38e5) で修正した後の実行）。最初の実行で IF-352-1 の全体の流れの線のラベルの `if` の違反が 1 件出たため、[d8805da](https://github.com/shuhei1101/knowledge/commit/d8805da) で修正した
