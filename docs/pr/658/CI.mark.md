@@ -12,11 +12,17 @@
 
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
-| Python の依存 | `setup-uv` の `enable-cache` を有効にして `prune-cache: false` を指定し、`cache-dependency-glob` を Python の依存のバージョンを固定したファイル（`test.yml`）にする。uv が入れた Python のフォルダ（`UV_PYTHON_INSTALL_DIR`）も `actions/cache` で同じキーでキャッシュする | `uv.lock` を持たないため。既定の `prune-cache: true` は保存の前に PyPI の wheel を消し、uv が入れた Python は uv のキャッシュのフォルダの外に入る。実装の工程で prune 有り・無しの 2 回目の所要時間を測り、`## テスト結果` に記録する |
+| Python の依存 | `setup-uv` の `enable-cache` を有効にして `prune-cache: false` を指定し、`cache-dependency-glob` を Python の依存のバージョンを固定したファイル（`test.yml`）にする。uv が入れた Python のフォルダ（`UV_PYTHON_INSTALL_DIR`）も `actions/cache` で同じキーでキャッシュする | `uv.lock` を持たないため。既定の `prune-cache: true` は保存の前に PyPI の wheel を削除し、uv が入れた Python は uv のキャッシュのフォルダの外に入る。実装の工程で prune 有り・無しの 2 回目の所要時間を測り、`## テスト結果` に記録する |
 | lint の道具 | `scripts/lint/node_modules` を `actions/cache` で OS と `scripts/lint/package-lock.json` のハッシュをキーにキャッシュし、復元できたときは `npm ci` を飛ばす | - |
-| キャッシュの作成 | develop への push で依存を固定したファイルが変わったときに、依存を入れてキャッシュを作るジョブを動かす | 配置先は [要件](./要件.mark.md) の `未確定`（決める工程: インターフェース定義設計） |
-| インターフェース定義 | IF-352-1 の起動の条件・`constraints`（使用する Action・ジョブの構成）・フローに、キャッシュの復元と作成を追加する。別の workflow にする場合は、そのインターフェース定義を新規作成する | 全ての文書の検査の workflow の突き合わせに合格させる |
-| E2E テスト | `tests/e2e/workflow/test_test_yml.py` に、キャッシュを復元して入れ直しを飛ばすフローとキャッシュを作るフローのテストを追加する | テスト実行方法の TL-6 |
+| キャッシュの作成 | develop への push で依存を固定したファイルが変わったときに、依存を入れてキャッシュを作るジョブを動かす | `test.yml` の `cache` のジョブ（[要件](./要件.mark.md) の案 A） |
+| インターフェース定義 | IF-352-1 の起動の条件・`constraints`（使用する Action・ジョブの構成・キャッシュのキー）・フローに、キャッシュの復元と作成を追加する | 全ての文書の検査の workflow の突き合わせに合格させる |
+| E2E テスト | `tests/e2e/workflow/test_test_yml.py` に、キャッシュを復元して入れ直しを飛ばすフローのテスト（`test_normal_when_cache_restored`）を追加し、既存のテストの step の並びに追加した step を加える | テスト実行方法の TL-6。キャッシュの作成のフローは `workflow_dispatch` で起動できないためテストを持たず、作業ブランチへの `push` を一時的に追加して確認する |
+
+## 設計書の確定コミット
+
+| 工程 | 範囲 | 補足 |
+| --- | --- | --- |
+| インターフェース定義設計 | `2eabc51..ef37f3e` | - |
 
 ## テスト結果
 
