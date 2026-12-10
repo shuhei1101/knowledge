@@ -72,6 +72,9 @@
 | `docs/pr/663/反映作業/index.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/663/要件.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `tests/e2e/workflow/test_test_yml.py` | R2（結合テストのファイル） | `tests/e2e/workflow/test_test_yml.py` | - |
+| `docs/pr/663/テスト結果/20261211054027_9ff9488_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/テスト結果/20261211054027_9ff9488_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
 
 <!-- /table -->
 
@@ -97,7 +100,33 @@
 | `docs/pr/663/反映作業/index.yaml` | R7（同上） | - | - |
 | `docs/pr/663/要件.mark.md` | R7（同上） | - | - |
 | `docs/pr/files.yml` | R7（同上） | - | - |
+| `tests/e2e/workflow/test_test_yml.py` | R7（同上。TL-6 のテスト） | - | - |
+| `docs/pr/663/テスト結果/20261211054027_9ff9488_結合テスト.log` | R7（同上） | - | - |
+| `docs/pr/663/テスト結果/20261211054027_9ff9488_lint.log` | R7（同上） | - | - |
 
 <!-- /table -->
 
-作業ブランチのランナーでの確認（規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」。`layer: unit`・`layer: integration` を 2 回ずつ）は、結合テスト作成の工程で E2E テストと合わせて記録する。
+### 結合
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/9ff9488/tests/e2e/workflow/test_test_yml.py) | 全実行 | 変更 | ✅ | 5 テスト pass。`test_normal_when_cache_restored` に step「Python のキャッシュを復元する」の `Cache restored from key: uv-python-` の確認を追加した<br>`テスト結果/20261211054027_9ff9488_結合テスト.log` |
+
+lint（TL-1）も 9ff9488 で違反なし（`テスト結果/20261211054027_9ff9488_lint.log`）。
+
+### ランナーでの確認
+
+規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」のとおり、作業ブランチの `test.yml`（[9ff9488](https://github.com/shuhei1101/knowledge/commit/9ff9488)）を層ごとに 2 回ずつ動かした。
+
+<!-- table: {"kind": "data"} -->
+
+| 起動 | 実行 | 結論 | 確認したこと |
+| --- | --- | --- | --- |
+| `layer: unit`（1 回目） | [48641021756](https://github.com/shuhei1101/knowledge/actions/runs/48641021756) | success | `Cache not found` の後、uv が `cpython-3.14.10`・`cpython-3.12.16` を取得し、Post の step が `uv-python-Linux-3a8a28c8…` を保存した（`Path Validation Error` なし）。343 件・54 件 pass |
+| `layer: integration`（1 回目） | [48641021986](https://github.com/shuhei1101/knowledge/actions/runs/48641021986) | success | unit の 1 回目と同時に動き、同じキーを先に unit が保存したため `Unable to reserve cache … another job may be creating this cache` で保存しなかった（`Path Validation Error` なし）。83 件 pass |
+| `layer: unit`（2 回目） | [48641156061](https://github.com/shuhei1101/knowledge/actions/runs/48641156061) | success | `Cache restored from key: uv-python-Linux-3a8a28c8…` で復元し、Python を取得しなかった |
+| `layer: integration`（2 回目） | [48641306794](https://github.com/shuhei1101/knowledge/actions/runs/48641306794) | success | 同じキーで復元し、Python を取得しなかった |
+
+<!-- /table -->
+
+`cache` のジョブ（`push`・`schedule`）は、マージの後の反映作業 `developのPythonのキャッシュの確認` で確認する。
