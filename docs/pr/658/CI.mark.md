@@ -12,7 +12,7 @@
 
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
-| Python の依存 | `setup-uv` の `enable-cache` を有効にし、`cache-dependency-glob` を Python の依存のバージョンを固定したファイル（`test.yml`）にする | `uv.lock` を持たないため |
+| Python の依存 | `setup-uv` の `enable-cache` を有効にして `prune-cache: false` を指定し、`cache-dependency-glob` を Python の依存のバージョンを固定したファイル（`test.yml`）にする。uv が入れた Python のフォルダ（`UV_PYTHON_INSTALL_DIR`）も `actions/cache` で同じキーでキャッシュする | `uv.lock` を持たないため。既定の `prune-cache: true` は保存の前に PyPI の wheel を消し、uv が入れた Python は uv のキャッシュのフォルダの外に入る。実装の工程で prune 有り・無しの 2 回目の所要時間を測り、`## テスト結果` に記録する |
 | lint の道具 | `scripts/lint/node_modules` を `actions/cache` で OS と `scripts/lint/package-lock.json` のハッシュをキーにキャッシュし、復元できたときは `npm ci` を飛ばす | - |
 | キャッシュの作成 | develop への push で依存を固定したファイルが変わったときに、依存を入れてキャッシュを作るジョブを動かす | 配置先は [要件](./要件.mark.md) の `未確定`（決める工程: インターフェース定義設計） |
 | インターフェース定義 | IF-352-1 の起動の条件・`constraints`（使用する Action・ジョブの構成）・フローに、キャッシュの復元と作成を追加する。別の workflow にする場合は、そのインターフェース定義を新規作成する | 全ての文書の検査の workflow の突き合わせに合格させる |
