@@ -1,4 +1,5 @@
 # 入力 layer で選んだテスト実行方法の層の全件をランナーで回し、ログを成果物 test-log に上げる
+# develop で依存を固定したファイルが変わったときと定期の起動では、テストを回さずに依存を入れてキャッシュを保存する
 name: test
 
 on:
@@ -11,6 +12,15 @@ on:
         options:
           - unit
           - integration
+  push:
+    branches:
+      - develop
+    paths:
+      - .github/workflows/test.yml
+      - scripts/lint/package-lock.json
+  # GitHub が 7 日アクセスの無いキャッシュを削除する前に作り直す（日曜と水曜。間隔は最大 4 日）
+  schedule:
+    - cron: '0 18 * * 0,3'
 
 permissions:
   contents: read
@@ -22,22 +32,40 @@ concurrency:
 
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v4
-      # Python 3.14・3.12 と依存は、テスト実行方法のコマンドの uv run が入れる
+      # Python の依存のバージョンは「層の全件を回す」の --with が固定する（uv.lock を持たない）
       - name: uv を入れる
         uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: .github/workflows/test.yml
+      # uv run --python 3.14・3.12 が入れる Python は uv のキャッシュのフォルダの外に入る
+      - name: Python のキャッシュを復元する
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/uv/python
+          key: uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}
       - name: Node を入れる
         if: inputs.layer == 'integration'
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: lint の道具のキャッシュを復元する
+        id: lint-cache
+        if: inputs.layer == 'integration'
+        uses: actions/cache@v4
+        with:
+          path: scripts/lint/node_modules
+          key: lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}
       # 全ての文書の検査が呼ぶ markdownlint-cli2・textlint
       - name: lint の道具を入れる
-        if: inputs.layer == 'integration'
+        if: inputs.layer == 'integration' && steps.lint-cache.outputs.cache-hit != 'true'
         run: npm ci --prefix scripts/lint
       # コマンドはテスト実行方法の層の run_all と同じにする
       - name: 層の全件を回す
@@ -61,3 +89,42 @@ jobs:
           name: test-log
           path: test.log
           if-no-files-found: ignore
+
+  cache:
+    # 起動は push と schedule
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: ブランチを取得する
+        uses: actions/checkout@v4
+      # パス・キーは test のジョブと同じにする
+      - name: uv を入れる
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          prune-cache: false
+          cache-dependency-glob: .github/workflows/test.yml
+      - name: Python のキャッシュを復元する
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/uv/python
+          key: uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}
+      - name: Node を入れる
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: lint の道具のキャッシュを復元する
+        id: lint-cache
+        uses: actions/cache@v4
+        with:
+          path: scripts/lint/node_modules
+          key: lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}
+      - name: lint の道具を入れる
+        if: steps.lint-cache.outputs.cache-hit != 'true'
+        run: npm ci --prefix scripts/lint
+      # --python と --with の並びは test のジョブの「層の全件を回す」と同じにする
+      - name: Python の依存を入れる
+        run: |
+          uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@7c9bdabfd190a712425525654871ebb0e1e7aeb4" python -c ''
+          uv run --no-project --python 3.12 --with pytest==9.2.0 python -c ''
