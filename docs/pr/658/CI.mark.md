@@ -24,6 +24,7 @@
 | --- | --- |
 | 外部ライブラリの設計書 | `LIB-658-1`（actions/cache）・`LIB-658-2`（astral-sh/setup-uv）を作り、動作確認を記録した |
 | 書いた開発コマンド | なし（workflow の変更で、開発コマンド・テスト実行方法の `run_runner` は変わらない） |
+| 反映作業 | `developのキャッシュの確認`（マージの後に develop の `cache` のジョブの成功と develop のキャッシュを確かめ、develop から作った検証用のブランチの 1 回目の `layer: unit` が復元することを確かめる） |
 
 ## 設計書の確定コミット
 
@@ -65,11 +66,81 @@
 
 #### workflow の E2E テスト（TL-6）
 
+<!-- table: {"kind": "data"} -->
+
 | 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
 | --- | --- | --- | --- |
 | `.github/workflows/test.yml` | R7（IF-352-1 の `test_file` が指す） | `tests/e2e/workflow/test_test_yml.py`（全件。既存の 4 件の step の並びに追加した step を加え、`test_normal_when_cache_restored` を新規作成する） | - |
+| `docs/architecture/ARCH-72-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/checksheet/checksheet-review-interface-module.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/interface/IF-352-1.yml.yaml` | R7（`test.yml` の設計書。テストのフローを決める） | `tests/e2e/workflow/test_test_yml.py`（同上） | - |
-| `docs/` の残り・`schemas/design/interface.schema.yaml`・`files.yaml` | R7（workflow の E2E テストはどれも参照しない） | - | - |
+| `docs/library/LIB-658-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/library/LIB-658-2.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/library/README.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/library/index.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/CI.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/README.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/requirements.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/tasks.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211012621_06d1539_全ての文書の検査.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211013123_ecf14af_全ての文書の検査.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211014817_be83055_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/テスト結果/20261211015713_209d3cc_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/dry-run.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/実行.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/疎通確認.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/確認.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/反映作業/index.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/文書.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/658/要件.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/rule/dev-hook-ci-scope.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/scenario/SC-352-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/template/template-interface.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `schemas/design/interface.schema.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+
+<!-- /table -->
+
+#### 結合テスト（TL-3）
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `.github/workflows/test.yml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/architecture/ARCH-72-1.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/checksheet/checksheet-review-interface-module.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/interface/IF-352-1.yml.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/library/LIB-658-1.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/library/LIB-658-2.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/library/README.mark.md` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/library/index.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/CI.mark.md` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/README.md` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/requirements.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/tasks.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/テスト結果/20261211012621_06d1539_全ての文書の検査.log` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/テスト結果/20261211013123_ecf14af_全ての文書の検査.log` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/テスト結果/20261211014817_be83055_lint.log` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/テスト結果/20261211015713_209d3cc_結合テスト.log` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/dry-run.log` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/実行.sh` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/疎通確認.sh` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/反映作業/developのキャッシュの確認/確認.sh` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/反映作業/index.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/文書.mark.md` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/658/要件.mark.md` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/pr/files.yml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/rule/dev-hook-ci-scope.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/scenario/SC-352-1.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `docs/template/template-interface.yaml` | R7（`test_check_all.py` の `test_normal_when_repository_schemas` がリポジトリの `schemas/` と `docs/template/` をコピーして全ての文書の検査を通す） | `tests/integration/scripts/test_check_all.py` | - |
+| `files.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
+| `schemas/design/interface.schema.yaml` | R7（`test_check_all.py` の `test_normal_when_repository_schemas` がリポジトリの `schemas/` と `docs/template/` をコピーして全ての文書の検査を通す） | `tests/integration/scripts/test_check_all.py` | - |
+
+<!-- /table -->
+
+実行する結合テストは `tests/integration/scripts/test_check_all.py` だけだが、TL-3 の `run_runner` はファイルを絞れないため、層の全件を回した（[実行](https://github.com/shuhei1101/knowledge/actions/runs/48599170316)・[ログ](./テスト結果/20261211015713_209d3cc_結合テスト.log)。83 件 pass）。
 
 ### 単体・lint
 
