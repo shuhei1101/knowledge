@@ -99,6 +99,7 @@
 | `docs/template/template-interface.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `schemas/design/interface.schema.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `tests/e2e/workflow/test_test_yml.py` | R2（結合テストのファイル） | `tests/e2e/workflow/test_test_yml.py` | - |
 
 <!-- /table -->
 
@@ -137,6 +138,7 @@
 | `docs/template/template-interface.yaml` | R7（`test_check_all.py` の `test_normal_when_repository_schemas` がリポジトリの `schemas/` と `docs/template/` をコピーして全ての文書の検査を通す） | `tests/integration/scripts/test_check_all.py` | - |
 | `files.yaml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
 | `schemas/design/interface.schema.yaml` | R7（`test_check_all.py` の `test_normal_when_repository_schemas` がリポジトリの `schemas/` と `docs/template/` をコピーして全ての文書の検査を通す） | `tests/integration/scripts/test_check_all.py` | - |
+| `tests/e2e/workflow/test_test_yml.py` | R7（`tests/integration/` は参照しない。workflow の E2E テストで TL-6 の層） | - | - |
 
 <!-- /table -->
 
