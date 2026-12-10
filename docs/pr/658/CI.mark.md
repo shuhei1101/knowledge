@@ -1,0 +1,23 @@
+# CI
+
+## 現状
+
+| 分類 | ページ / ファイル | 概要 | 補足 |
+| --- | --- | --- | --- |
+| 実装 | [.github/workflows/test.yml](https://github.com/shuhei1101/knowledge/blob/7a7b894e0bbcd47da56730b79e4ce9a681d2c598/.github/workflows/test.yml) | テストの全件実行のワークフロー | `astral-sh/setup-uv` はキャッシュを持たず、`npm ci --prefix scripts/lint` を毎回実行する |
+| インターフェース定義 | [IF-352-1](https://github.com/shuhei1101/knowledge/blob/7a7b894e0bbcd47da56730b79e4ce9a681d2c598/docs/interface/IF-352-1.yml.yaml) | テストの全件実行のワークフロー | 起動は `workflow_dispatch` だけ。使用する Action に `actions/cache` が無い |
+| テスト | [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/7a7b894e0bbcd47da56730b79e4ce9a681d2c598/tests/e2e/workflow/test_test_yml.py) | IF-352-1 のフローごとの E2E テスト（層 TL-6） | キャッシュの復元とキャッシュの作成のフローが無い |
+
+## 変更方針
+
+| 対象 | 方針 | 補足 |
+| --- | --- | --- |
+| Python の依存 | `setup-uv` の `enable-cache` を有効にし、`cache-dependency-glob` を Python の依存のバージョンを固定したファイル（`test.yml`）にする | `uv.lock` を持たないため |
+| lint の道具 | `scripts/lint/node_modules` を `actions/cache` で OS と `scripts/lint/package-lock.json` のハッシュをキーにキャッシュし、復元できたときは `npm ci` を飛ばす | - |
+| キャッシュの作成 | develop への push で依存を固定したファイルが変わったときに、依存を入れてキャッシュを作るジョブを動かす | 配置先は [要件](./要件.mark.md) の `未確定`（決める工程: インターフェース定義設計） |
+| インターフェース定義 | IF-352-1 の起動の条件・`constraints`（使用する Action・ジョブの構成）・フローに、キャッシュの復元と作成を追加する。別の workflow にする場合は、そのインターフェース定義を新規作成する | 全ての文書の検査の workflow の突き合わせに合格させる |
+| E2E テスト | `tests/e2e/workflow/test_test_yml.py` に、キャッシュを復元して入れ直しを飛ばすフローとキャッシュを作るフローのテストを追加する | テスト実行方法の TL-6 |
+
+## テスト結果
+
+なし
