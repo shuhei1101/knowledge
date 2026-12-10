@@ -43,8 +43,8 @@ constraints:
     constraint: 'step「uv を入れる」は `enable-cache: true`・`prune-cache: false`・`cache-dependency-glob: .github/workflows/test.yml` を指定する。`test` と `cache` で同じ値にする'
     notes: 'Python の依存のバージョンは `test.yml` のコマンドの `--with` が固定し、`uv.lock` を持たない。既定の `prune-cache: true` は保存の前に PyPI の wheel を削除する'
   - item: uv が入れた Python のキャッシュ
-    constraint: step「Python のキャッシュを復元する」は `actions/cache` で `~/.local/share/uv/python` を、キー `uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}` でキャッシュする
-    notes: '`uv run --python 3.14`・`3.12` が入れる Python は uv のキャッシュのフォルダの外に入る'
+    constraint: "`test` と `cache` のジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`uv run --python 3.14`・`3.12` はランナーの Python を使用せずに uv が管理する Python を uv の既定の入れ先 `~/.local/share/uv/python` に入れる。step「Python のキャッシュを復元する」は `actions/cache` で `~/.local/share/uv/python` を、キー `uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}` でキャッシュする"
+    notes: '`uv run --python 3.14`・`3.12` が入れる Python は uv のキャッシュのフォルダの外に入る。既定の `UV_PYTHON_PREFERENCE`（`managed`）では、ランナーのイメージに同じバージョンの Python があると uv は Python を入れず、`~/.local/share/uv/python` が作られずにキャッシュを保存しない（`actions/cache` の Post の step が `Path Validation Error`）。`only-managed` でイメージの更新によらず uv が入れた同じ Python で動かす'
   - item: lint の道具のキャッシュ
     constraint: step「lint の道具のキャッシュを復元する」は `actions/cache` で `scripts/lint/node_modules` を、キー `lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}` でキャッシュする
   - item: キャッシュの作成
@@ -178,6 +178,7 @@ flows:
     expected:
       - 実行の結論が `success`
       - 'step「lint の道具を入れる」の結論が `skipped`、step「mdmark のキャッシュを復元する」のログに `Cache restored from key: mdmark-npx-` の行がある。この行を確認する前に、前の実行と今回の実行で step「mdmark の参照先の commit を取得する」がログに出した `sha` を照合する（一致しないときは前提を満たさない旨で失敗する）'
+      - 'step「Python のキャッシュを復元する」のログに `Cache restored from key: uv-python-` の行がある'
       - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
     test: test_normal_when_cache_restored
   - name: 正常系（キャッシュの作成）
