@@ -22,6 +22,10 @@ _COMMAND_SEC = 120
 _VISIBLE_TRIES = 10
 _VISIBLE_INTERVAL_SEC = 1
 
+# gh run watch が実行の状態を参照する間隔と、参照に失敗したときに待ち直すまでの秒数。
+# GitHub の REST API の 1 時間の上限を同じトークンのほかの作業と分け合うため、gh run watch の既定の 3 秒より広げる
+_POLL_SEC = 30
+
 # gh workflow run の出力の実行の URL
 _RUN_URL = re.compile(r"https://\S+/actions/runs/(\d+)")
 
@@ -107,7 +111,7 @@ def _watch(run_id: str) -> tuple[str, dict[str, str]]:
     while True:
         # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
         _run(
-            ["gh", "run", "watch", run_id, "--exit-status"],
+            ["gh", "run", "watch", run_id, "--exit-status", "--interval", str(_POLL_SEC)],
             REPO_ROOT,
             timeout=max(1, int(deadline - time.monotonic())),
             check=False,
@@ -125,7 +129,7 @@ def _watch(run_id: str) -> tuple[str, dict[str, str]]:
         # gh run watch が実行の終わる前に戻ったか、GitHub の API が一時的に失敗した: 上限まで待ち直す
         if time.monotonic() >= deadline:
             pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません: {result.stderr}")
-        time.sleep(_VISIBLE_INTERVAL_SEC)
+        time.sleep(_POLL_SEC)
     steps = {
         str(step["name"]): str(step["conclusion"]) for job in data["jobs"] for step in job["steps"]
     }
