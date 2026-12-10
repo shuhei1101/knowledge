@@ -1,0 +1,41 @@
+id: LIB-658-1
+visibility: internal
+title: actions/cache
+kind: ライブラリ
+lead: GitHub Actions のジョブの中でフォルダをキーで保存・復元する Action。復元できたかを出力 `cache-hit` で示し、保存はジョブの終わりに行う。
+version:
+  current: v4
+  latest: v6.1.0
+  checked_on: '2026-12-11'
+  source: '`.github/workflows/test.yml` の `uses`'
+  pinning: メジャーのタグで指定する（同じ workflow のほかの Action と同じ）
+catalogs:
+  - name: 設定
+    version: v4
+    entries:
+      - name: path
+        kind: 入力
+        purpose: 保存・復元するフォルダ（`~` を展開する）
+      - name: key
+        kind: 入力
+        purpose: 保存・復元のキー。一致したキャッシュが無ければジョブの終わりにこのキーで保存する
+      - name: cache-hit
+        kind: 出力
+        purpose: "`key` に完全に一致したキャッシュを復元できたら `'true'`"
+purl: pkg:githubactions/actions/cache@v4
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - .github/workflows/
+upstream: actions/cache
+verification:
+  state: 済
+  date: '2026-12-11'
+  detail: '作業ブランチで `layer: integration` を 2 回起動し、2 回目に `lint-node-modules-` のキーで復元して step「lint の道具を入れる」が `skipped` になった（actions/runs/48595997373）。`uv-python-` のキーも 2 回目に `Cache hit` で復元し、一致したときは保存しなかった（actions/runs/48595422506）'
+license: MIT（CI で動かすだけで配布しない）
+official_url: https://github.com/actions/cache
+docs_url: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+selection:
+  candidates: actions/cache
+  decision: GitHub Actions の公式の Action で、作ったブランチと既定のブランチのキャッシュを復元できる
+install: 'workflow の step に `uses: actions/cache@v4` と、`with` の `path`・`key` を記載する'
