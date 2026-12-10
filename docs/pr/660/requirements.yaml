@@ -1,0 +1,29 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-352-1.yaml
+    impact: run_only
+    detail: ランナーで層の全件を回す前の準備で復元する依存のキャッシュに、全ての文書の検査が使用する mdmark が加わる。シナリオの記述は変わらないが、準備の手順が変わるため E2E の対象にする
+    depends_on: []
+docs:
+  - page: docs/rule/dev-hook-ci-scope.yaml
+    new: false
+    change: cache-01 に、ブランチ名で取得する依存（バージョンを固定しない依存）のキャッシュのキーの決め方と、npx などが実行の時に取得するパッケージを対象に加える
+    status: todo
+  - page: docs/library/LIB-137-1.yaml
+    new: false
+    change: CI で npx が取得した mdmark をキャッシュすることと、キャッシュのキーの元にする値を記載する
+    status: todo
+  - page: docs/library/LIB-658-1.yaml
+    new: false
+    change: 採用した案で restore-keys を使用する場合、その振る舞いと動作確認を記録する
+    status: todo
+scope_out:
+  - item: 公開文書の配信のワークフロー（pages.yml）が npx で取得する mdmark のキャッシュ
+    reason: 要望の対象はランナーで回すテストの workflow で、pages.yml は develop への push で動く配信のワークフロー（#658 のスコープ外と同じ扱い）
+    plan: none
+  - item: MDMARK_REF をタグに固定してキーを lockfile と同じ扱いにする
+    reason: '#427・#442 で develop の最新を使用すると決めた前提を変えることになり、要望はバージョンを固定しない依存のキーの決め方を決めること'
+    plan: none
+  - item: ほかのリポジトリの workflow が取得するバージョンを固定しない依存のキャッシュ
+    reason: 規約 cache-01 に入れる決まりに、各リポジトリの workflow を従わせる作業は、リポジトリごとの Issue で行う。今回の決まりが決定するまで中身が決定しない
+    plan: to_file
