@@ -61,9 +61,27 @@
 | --- | --- | --- | --- |
 | `.github/workflows/test.yml` | R7（IF-352-1 の `test_file` が指す） | `tests/e2e/workflow/test_test_yml.py`（全件。`STEPS` と既存の 5 件の step の並びに追加した step が加わり、`test_normal_when_cache_restored` の期待値を変える） | - |
 | `docs/interface/IF-352-1.yml.yaml` | R7（`test.yml` の設計書。テストのフローを決める） | `tests/e2e/workflow/test_test_yml.py`（同上） | - |
+| `docs/layout/LAY-72-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/library/LIB-137-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/CI.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/README.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/requirements.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/tasks.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/テスト結果/20261211041848_d8805da_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/テスト結果/20261211041848_d8805da_全ての文書の検査.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/テスト結果/20261211042857_a644073_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/テスト結果/20261211042857_ebc38e5_全ての文書の検査.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/dry-run.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/実行.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/疎通確認.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/確認.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/反映作業/index.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/文書.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/660/要件.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/rule/dev-hook-ci-scope.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
-| `docs/pr/660/` の全てのファイル・`docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `scripts/files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `scripts/mdmark_ref.sh` | R7（IF-352-1 の `impl_files`。`test.yml` の step「mdmark の参照先の commit を取得する」が呼ぶ） | `tests/e2e/workflow/test_test_yml.py`（同上） | - |
 
 <!-- /table -->
 
@@ -75,9 +93,27 @@
 | --- | --- | --- | --- |
 | `.github/workflows/test.yml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、リポジトリから読むのは `schemas/`・`docs/template/`・`project-index.yaml`・対応表・`scripts/lint/` と、ノウハウ・IF-137-2 の固定の文書だけ） | - | - |
 | `docs/interface/IF-352-1.yml.yaml` | R7（同上） | - | - |
+| `docs/layout/LAY-72-1.yaml` | R7（同上） | - | - |
 | `docs/library/LIB-137-1.yaml` | R7（同上） | - | - |
+| `docs/pr/660/CI.mark.md` | R7（同上） | - | - |
+| `docs/pr/660/README.md` | R7（同上） | - | - |
+| `docs/pr/660/requirements.yaml` | R7（同上） | - | - |
+| `docs/pr/660/tasks.yaml` | R7（同上） | - | - |
+| `docs/pr/660/テスト結果/20261211041848_d8805da_lint.log` | R7（同上） | - | - |
+| `docs/pr/660/テスト結果/20261211041848_d8805da_全ての文書の検査.log` | R7（同上） | - | - |
+| `docs/pr/660/テスト結果/20261211042857_a644073_lint.log` | R7（同上） | - | - |
+| `docs/pr/660/テスト結果/20261211042857_ebc38e5_全ての文書の検査.log` | R7（同上） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/dry-run.log` | R7（同上） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/実行.sh` | R7（同上） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/疎通確認.sh` | R7（同上） | - | - |
+| `docs/pr/660/反映作業/developのmdmarkのキャッシュの確認/確認.sh` | R7（同上） | - | - |
+| `docs/pr/660/反映作業/index.yaml` | R7（同上） | - | - |
+| `docs/pr/660/文書.mark.md` | R7（同上） | - | - |
+| `docs/pr/660/要件.mark.md` | R7（同上） | - | - |
+| `docs/pr/files.yml` | R7（同上） | - | - |
 | `docs/rule/dev-hook-ci-scope.yaml` | R7（同上） | - | - |
-| `docs/pr/660/` の全てのファイル・`docs/pr/files.yml` | R7（同上） | - | - |
+| `scripts/files.yaml` | R7（同上） | - | - |
+| `scripts/mdmark_ref.sh` | R7（同上） | - | - |
 
 <!-- /table -->
 
