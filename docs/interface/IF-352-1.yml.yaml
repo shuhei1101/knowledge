@@ -3,16 +3,16 @@ visibility: internal
 title: テストの全件実行のワークフロー
 entry:
   kind: trigger
-  value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）だけ'
+  value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json` に該当するもの'
 lead: 入力 `layer` で選んだテスト実行方法の層の全件を GitHub Actions のランナーで回し、ログを成果物に上げて、層の全件の合否で実行の結論を返却する。
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
 idempotent: true
-side_effects: 実行の成果物 `test-log` にログを上げる（リポジトリには書き込まない）
+side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv のキャッシュ・uv が入れた Python・lint の道具）を Actions のキャッシュに保存する（リポジトリには書き込まない）
 callers:
   - SC-352-1#scenarios[正常シナリオ]
   - SC-352-1#scenarios[異常シナリオ（テストが失敗する）]
-exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）'
+exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push` の実行は `inputs.layer` が空で、develop のキャッシュの作成どうしで取り消す'
 request:
   - name: layer
     type: choice
@@ -27,36 +27,63 @@ constraints:
     constraint: '`timeout-minutes: 40`'
     notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 の手元の実測（約 4 分）の 10 倍
   - item: ジョブの構成
-    constraint: "ジョブは `test` の 1 つ。`layer` が `integration` のときだけ step「Node を入れる」「lint の道具を入れる」を動かす（`if: inputs.layer == 'integration'`）"
+    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name == 'push'`）の 2 つ。`test` は `layer` が `integration` のときだけ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層の全件を回すコマンド
     constraint: テスト実行方法の層の `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
   - item: ログの成果物
     constraint: 'step「ログを成果物に上げる」は `if: always()` で、前の step の成否によらず `test.log` を成果物 `test-log` に上げる。`test.log` が無いときも失敗にしない（`if-no-files-found: ignore`）'
   - item: 使用する Action
-    constraint: '`actions/checkout`・`astral-sh/setup-uv`・`actions/setup-node`（Node 24）・`actions/upload-artifact`'
+    constraint: '`actions/checkout`・`astral-sh/setup-uv`・`actions/cache`・`actions/setup-node`（Node 24）・`actions/upload-artifact`'
   - item: lint の道具
-    constraint: '`npm ci --prefix scripts/lint`（開発コマンドの環境構築と同じ）'
+    constraint: "`npm ci --prefix scripts/lint`（開発コマンドの環境構築と同じ）。step「lint の道具のキャッシュを復元する」（`id: lint-cache`）が復元できたときは動かさない（`steps.lint-cache.outputs.cache-hit != 'true'`）"
   - item: python3
     constraint: ランナーの `python3`（3.12 以上）を使用し、入れ直さない
     notes: 層 TL-3 の前提。`ubuntu-latest` の `python3` は 3.12
+  - item: uv のキャッシュ
+    constraint: 'step「uv を入れる」は `enable-cache: true`・`prune-cache: false`・`cache-dependency-glob: .github/workflows/test.yml` を指定する。`test` と `cache` で同じ値にする'
+    notes: 'Python の依存のバージョンは `test.yml` のコマンドの `--with` が固定し、`uv.lock` を持たない。既定の `prune-cache: true` は保存の前に PyPI の wheel を削除する'
+  - item: uv が入れた Python のキャッシュ
+    constraint: step「Python のキャッシュを復元する」は `actions/cache` で `~/.local/share/uv/python` を、キー `uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}` でキャッシュする
+    notes: '`uv run --python 3.14`・`3.12` が入れる Python は uv のキャッシュのフォルダの外に入る'
+  - item: lint の道具のキャッシュ
+    constraint: step「lint の道具のキャッシュを復元する」は `actions/cache` で `scripts/lint/node_modules` を、キー `lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}` でキャッシュする
+  - item: キャッシュの作成
+    constraint: "`cache` のジョブの step「Python の依存を入れる」は、step「層の全件を回す」の `uv run` と同じ `--python` と `--with` の並びで `python -c ''` を実行し、テストを回さずに依存と Python を入れる。`--with` の並びを変えるときは両方の step を同じに変える"
+    notes: 作業ブランチの実行は、既定のブランチ（develop）のキャッシュを復元できる
 overall_flow: |-
   <!-- map -->
 
   ```mermaid
   flowchart TD
     s([workflow_dispatch で起動する])
+    p([develop への push で起動する])
     subgraph test
       a[ブランチを取得する] -- 成功 --> b[uv を入れる]
-      b -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる]
-      c -->|"成功（if: inputs.layer == 'integration'）"| d[lint の道具を入れる]
+      b -- 成功 --> py[Python のキャッシュを復元する]
+      py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる]
+      c -->|"成功（if: inputs.layer == 'integration'）"| lc[lint の道具のキャッシュを復元する]
+      lc -->|"復元できない（if: inputs.layer == 'integration' && steps.lint-cache.outputs.cache-hit != 'true'）"| d[lint の道具を入れる]
       d -- 成功 --> e[層の全件を回す]
-      b -->|"成功（layer: unit）"| e
-      a & b & c & d -->|"失敗（if: always()）"| f[ログを成果物に上げる]
+      lc -- 復元できた --> e
+      py -->|"成功（layer: unit）"| e
+      a & b & py & c & lc & d -->|"失敗（if: always()）"| f[ログを成果物に上げる]
       e -->|"成功・失敗（if: always()）"| f
     end
-    s --> a
+    subgraph cache
+      ca[ブランチを取得する] -- 成功 --> cb[uv を入れる]
+      cb -- 成功 --> cpy[Python のキャッシュを復元する]
+      cpy -- 成功 --> cc[Node を入れる]
+      cc -- 成功 --> clc[lint の道具のキャッシュを復元する]
+      clc -->|"復元できない（if: steps.lint-cache.outputs.cache-hit != 'true'）"| cd[lint の道具を入れる]
+      cd -- 成功 --> ce[Python の依存を入れる]
+      clc -- 復元できた --> ce
+    end
+    s -->|"if: github.event_name == 'workflow_dispatch'"| a
+    p -->|"if: github.event_name == 'push'"| ca
     f -->|"全ての step が成功"| ok([成功])
     f -->|"どれかの step が失敗"| ng([失敗])
+    ce -->|"成功（終わりにキャッシュを保存する）"| cok([成功])
+    ca & cb & cpy & cc & clc & cd & ce -- 失敗 --> cng([失敗。キャッシュを保存しない])
   ```
 
   <!-- /map -->
@@ -74,40 +101,88 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: unit で起動する]) --> a[ブランチを取得する] --> b[uv を入れる]
-        b -->|"成功（layer: unit）"| e[層の全件を回す]
+        s([layer: unit で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（layer: unit）"| e[層の全件を回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - step「Node を入れる」「lint の道具を入れる」の結論が `skipped`
+      - step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」の結論が `skipped`
       - 成果物 `test-log` の `test.log` に、pytest の最終行の集計（成功・skip の件数）がある
     test: test_normal
   - name: 正常系（結合テストの層）
-    summary: lint の道具を入れてから結合テストの層の全件を回し、成功で終わる
+    summary: lint の道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層の全件を回し、成功で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: 層の全てのテストが成功する検証用のブランチ
+        description: 層の全てのテストが成功し、`scripts/lint/package-lock.json` の中身を develop と変えて lint の道具のキャッシュを復元できない検証用のブランチ
         notes: '`layer: integration`'
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
-        s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる]
-        b -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> d[lint の道具を入れる] --> e[層の全件を回す]
+        s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint の道具のキャッシュを復元する]
+        lc -- 復元できない --> d[lint の道具を入れる] --> e[層の全件を回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `success`
+      - step「lint の道具を入れる」の結論が `success`
       - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
     test: test_normal_when_integration
+  - name: 正常系（キャッシュを復元する）
+    summary: 前の実行が保存したキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で回す）
+      - name: ブランチ
+        description: '層の全てのテストが成功する検証用のブランチで、同じブランチの `layer: integration` の実行を 1 回成功させてキャッシュを保存してある'
+        notes: '`layer: integration`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint の道具のキャッシュを復元する]
+        lc -- 復元できた --> e[層の全件を回す]
+        e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success`
+      - step「lint の道具を入れる」の結論が `skipped`
+      - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
+    test: test_normal_when_cache_restored
+  - name: 正常系（キャッシュの作成）
+    summary: develop で依存を固定したファイルが変わると、テストを回さずに依存を入れてキャッシュを保存する
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で回す）
+      - name: develop
+        description: '`.github/workflows/test.yml` か `scripts/lint/package-lock.json` を変えた作業 PR をマージした直後'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        p([develop への push で起動する]) --> ca[ブランチを取得する] --> cb[uv を入れる] --> cpy[Python のキャッシュを復元する] --> cc[Node を入れる] --> clc[lint の道具のキャッシュを復元する]
+        clc -- 復元できない --> cd[lint の道具を入れる] --> ce[Python の依存を入れる]
+        ce -- 成功 --> cok([成功。キャッシュを保存する])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success` で、`test` のジョブの結論が `skipped`
+      - リポジトリの Actions のキャッシュの一覧に、develop の ref で uv のキャッシュ・`uv-python-`・`lint-node-modules-` のキーがある
   - name: 異常系（テストの失敗・failure）
     summary: 層のテストが 1 件失敗し、ログを成果物に上げて失敗で終わる
     setup:
@@ -121,8 +196,8 @@ flows:
 
       ```mermaid
       flowchart TD
-        s([layer: unit で起動する]) --> a[ブランチを取得する] --> b[uv を入れる]
-        b -->|"成功（layer: unit）"| e[層の全件を回す]
+        s([layer: unit で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（layer: unit）"| e[層の全件を回す]
         e -->|"失敗（if: always()）"| f[ログを成果物に上げる] --> ng([失敗])
       ```
 
@@ -133,20 +208,21 @@ flows:
       - 成果物 `test-log` の `test.log` に、失敗したテストの名前と pytest の最終行の集計がある
     test: test_error_when_tests_fail
   - name: 異常系（道具の導入の失敗・failure）
-    summary: lint の道具を入れられず、層の全件を回さずに失敗で終わる
+    summary: lint の道具のキャッシュを復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`scripts/lint/package-lock.json` を削除した検証用のブランチ（`npm ci` が失敗する）'
+        description: '`scripts/lint/package-lock.json` を削除した検証用のブランチ（キャッシュのキーが変わって復元できず、`npm ci` が失敗する）'
         notes: '`layer: integration`'
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
-        s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる]
-        b -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> d[lint の道具を入れる]
+        s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint の道具のキャッシュを復元する]
+        lc -- 復元できない --> d[lint の道具を入れる]
         d -->|"失敗（if: always()）"| f[ログを成果物に上げる] --> ng([失敗])
       ```
 
@@ -162,4 +238,4 @@ refs:
     type: requires
     when: "workflow の入力 `layer` と実行する層を変えるときに、TP-72-1 の「layers」と突き合わせる。"
 notes:
-  確認方法: 結合テストは、規約『GitHub Actions の workflow のテスト』のとおり、検証用のブランチを push して `gh` で起動し、実行の結論・step ごとの結論・成果物で確認する
+  確認方法: 結合テストは、規約『GitHub Actions の workflow のテスト』のとおり、検証用のブランチを push して `gh` で起動し、実行の結論・step ごとの結論・成果物で確認する。「正常系（キャッシュの作成）」は `workflow_dispatch` で起動できないため結合テストを持たず、マージの前に規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」のとおり作業ブランチへの `push` を一時的に `on` に追加して確認し、マージの後に develop の実行の結論とキャッシュの一覧で確認する
