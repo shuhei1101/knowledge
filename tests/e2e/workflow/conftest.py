@@ -1,6 +1,7 @@
 """workflow の結合テストで共通に使用する fixture。検証用のブランチを push し、gh で workflow を起動して結果を取得する。"""
 
 import json
+import math
 import re
 import subprocess
 import time
@@ -21,6 +22,21 @@ _COMMAND_SEC = 120
 # 起動した実行を API で参照できるまで試す回数と間隔の秒数。テスト実行方法の run_runner と同じ値
 _VISIBLE_TRIES = 10
 _VISIBLE_INTERVAL_SEC = 1
+
+# gh run watch が実行の状態を参照する間隔と、参照に失敗したときに待ち直すまでの秒数を導く元の値。
+# GitHub の REST API の 1 時間の上限（gh のトークン 1 つあたり）
+_RATE_LIMIT_PER_HOUR = 5000
+# 上限に対して残す安全率（規約『資源の値の決め方』の既定値）
+_SAFETY_RATIO = 0.2
+# 同じトークンで同時に実行を待つ数。runner の層を回す workflow を持つリポジトリ（knowledge と、
+# ai-monitor・claude-balancer・shuhdev-gateway・dev-docs・mdmark・aituber）が 1 つずつ待つとみなす
+_CONCURRENT_WATCHERS = 7
+# gh run watch の 1 回の参照で呼ぶ REST API の回数（GH_DEBUG=api で実測。実行・workflow・ジョブの一覧の 3 回）
+_CALLS_PER_POLL = 3
+# 1 時間に参照できる回数 = 5000 ×（1 − 0.2）÷ 7 ÷ 3 ≒ 190 回。間隔はその逆数の 3600 ÷ 190 ≒ 19 秒を切り上げる
+_POLL_SEC = math.ceil(
+    3600 / (_RATE_LIMIT_PER_HOUR * (1 - _SAFETY_RATIO) / _CONCURRENT_WATCHERS / _CALLS_PER_POLL)
+)
 
 # gh workflow run の出力の実行の URL
 _RUN_URL = re.compile(r"https://\S+/actions/runs/(\d+)")
@@ -103,12 +119,29 @@ def _wait_visible(run_id: str) -> None:
 
 def _watch(run_id: str) -> tuple[str, dict[str, str]]:
     """実行が終わるまで待ち、実行の結論と step の名前ごとの結論を返却する。"""
-    # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
-    _run(
-        ["gh", "run", "watch", run_id, "--exit-status"], REPO_ROOT, timeout=_WATCH_SEC, check=False
-    )
-    result = _run(["gh", "run", "view", run_id, "--json", "conclusion,jobs"], REPO_ROOT)
-    data = json.loads(result.stdout)
+    deadline = time.monotonic() + _WATCH_SEC
+    while True:
+        # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
+        _run(
+            ["gh", "run", "watch", run_id, "--exit-status", "--interval", str(_POLL_SEC)],
+            REPO_ROOT,
+            timeout=max(1, int(deadline - time.monotonic())),
+            check=False,
+        )
+        result = _run(
+            ["gh", "run", "view", run_id, "--json", "status,conclusion,jobs"],
+            REPO_ROOT,
+            check=False,
+        )
+        # 参照できて終わっていた: 結論と step を返却する
+        if result.returncode == 0:
+            data = json.loads(result.stdout)
+            if data["status"] == "completed":
+                break
+        # gh run watch が実行の終わる前に戻ったか、GitHub の API が一時的に失敗した: 上限まで待ち直す
+        if time.monotonic() >= deadline:
+            pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません: {result.stderr}")
+        time.sleep(_POLL_SEC)
     steps = {
         str(step["name"]): str(step["conclusion"]) for job in data["jobs"] for step in job["steps"]
     }

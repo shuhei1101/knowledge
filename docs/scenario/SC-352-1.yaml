@@ -14,7 +14,7 @@ preconditions:
   - 作業ブランチが GitHub へ push してある
   - 手元の `gh` が knowledge のリポジトリへ認証してある
 success_guarantee: ランナーで層の全件を回した結果のログが手元に出て、`run_runner` の終了コードがテストの合否と一致する。
-minimal_guarantee: テストが失敗したときもログを手元に出してから失敗で終わる。ワークフローを起動できないときは失敗で終わり、開発者は同じ層の `run_all` を手元で実行できる。
+minimal_guarantee: テストが失敗したときもログを手元に出してから失敗で終わる。ワークフローを起動できないときは失敗で終わり、開発者は同じ層の `run_all` を手元で実行できる。依存のキャッシュを復元できないときは、層の道具を入れてから層の全件を回す。
 frequency: 作業 PR ごとに、テスト作成・実装の全件実行のたびに 1 回
 scenarios:
   - name: 正常シナリオ
@@ -35,7 +35,8 @@ scenarios:
         D->>C: run_runner を実行する
         C->>G: 作業ブランチと層を指定してワークフローを起動する
         G->>W: ランナーで起動する
-        W->>W: 作業ブランチを取得し、層の道具を入れる
+        W->>W: 作業ブランチを取得し、develop で作った依存のキャッシュを復元する
+        W->>W: 復元できなかった層の道具だけを入れる
         W->>W: 層の全件を回す
         W->>G: ログを成果物に上げて成功で終わる
         C->>G: 終わるまで待つ
@@ -114,3 +115,14 @@ refs:
 notes:
   E2E テストの動かし方: 検証用のブランチを push し、テスト実行方法の `run_runner` のコマンドを子プロセスとして起動して、終了コード・標準出力・標準エラーで確認する。ブランチの用意と削除は、規約『GitHub Actions の workflow のテスト』のブランチの用意と削除と同じにする。本番で起動できない場面（無料枠の使い切り・GitHub の障害）は、起動する workflow のファイル名の差し替えで誘発する
 test_file: tests/e2e/単一ユースケース/test_開発者がランナーでテストの層の全件を実行する.py
+tags:
+  - name: topic:ランナー
+    main: true
+  - name: topic:テスト
+  - name: topic:ci
+  - name: topic:キャッシュ
+  - name: topic:依存
+  - name: topic:ログ
+  - name: tool:github-actions
+  - name: action:実行
+  - name: action:復元

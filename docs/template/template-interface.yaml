@@ -233,7 +233,7 @@ items:
       title: テストの全件実行
       entry:
         kind: trigger
-        value: '`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`）'
+        value: "`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`、`develop` への `push` のうち `paths` が `uv.lock` に該当するもの、定期の起動 `schedule` の `cron: '0 18 * * 0,3'`）"
       lead: 指定された層のテストの全件をランナーで実行し、ログを成果物に上げる。
       test_file: tests/e2e/workflow/test_test_yml.py
       permissions: '`contents: read`'
@@ -247,22 +247,46 @@ items:
       constraints:
       - item: ランナー
         constraint: '`ubuntu-latest`'
+      - item: ジョブの構成
+        constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、依存を入れてキャッシュを保存するだけのジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ"
+      - item: uv のキャッシュ
+        constraint: 'step「Python と uv を入れる」は `astral-sh/setup-uv` に `enable-cache: true`・`prune-cache: false` を指定する。`test` と `cache` で同じ値にする'
+      - item: 依存のキャッシュ
+        constraint: "step「依存のキャッシュを復元する」（`id: deps-cache`）は `actions/cache` で `.venv` を、キー `deps-${{ runner.os }}-${{ hashFiles('uv.lock') }}` でキャッシュする。復元できたときは step「依存を入れる」を動かさない。`test` と `cache` で同じパス・キーにする"
+      - item: キャッシュの作り直しの周期
+        constraint: "`schedule` の `cron: '0 18 * * 0,3'`（起動の間隔は最大 4 日）"
+        notes: 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約『資源の値の決め方』の周期の導き方で 5.6 日以内にする
       overall_flow: |-
         <!-- map -->
 
         ```mermaid
         flowchart TD
           s([workflow_dispatch で起動])
+          p([develop への push・schedule で起動])
           subgraph test
             a[ブランチを取得する] -- 成功 --> b[Python と uv を入れる]
             a -->|"失敗（if: always()）"| d[ログを成果物に上げる]
-            b -- 成功 --> c[層の全件を回す]
+            b -- 成功 --> r[依存のキャッシュを復元する]
             b -->|"失敗（if: always()）"| d
+            r -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| i[依存を入れる]
+            r -- 復元できた --> c[層の全件を回す]
+            r -->|"失敗（if: always()）"| d
+            i -- 成功 --> c
+            i -->|"失敗（if: always()）"| d
             c -->|"成功・失敗（if: always()）"| d
           end
-          s --> a
+          subgraph cache
+            ca[ブランチを取得する] -- 成功 --> cb[Python と uv を入れる]
+            cb -- 成功 --> cr[依存のキャッシュを復元する]
+            cr -->|"復元できない（if: steps.deps-cache.outputs.cache-hit != 'true'）"| ci[依存を入れる]
+          end
+          s -->|"if: github.event_name == 'workflow_dispatch'"| a
+          p -->|"if: github.event_name != 'workflow_dispatch'"| ca
           d -->|"全ての step が成功"| ok([成功])
           d -->|"どれかの step が失敗"| ng([失敗])
+          ci -->|"成功（終わりにキャッシュを保存する）"| cok([成功])
+          cr -->|"復元できた（キャッシュが残っている）"| cok
+          ca & cb & cr & ci -- 失敗 --> cng([失敗])
         ```
 
         <!-- /map -->
@@ -273,21 +297,22 @@ items:
         - name: Mock
           description: なし（本物の GitHub Actions で回す）
         - name: ブランチ
-          description: 全件が pass するブランチ
+          description: 全件が pass し、`uv.lock` が develop と同じブランチ（develop のキャッシュを復元できる）
           notes: '`layer: unit`'
         flow: |-
           <!-- map -->
 
           ```mermaid
           flowchart TD
-            s([layer: unit で起動]) --> a[ブランチを取得する] --> b[Python と uv を入れる]
-            b -- 成功 --> c[層の全件を回す]
+            s([layer: unit で起動]) --> a[ブランチを取得する] --> b[Python と uv を入れる] --> r[依存のキャッシュを復元する]
+            r -- 復元できた --> c[層の全件を回す]
             c -- 全件 pass --> d[ログを成果物に上げる] --> e([成功])
           ```
 
           <!-- /map -->
         expected:
         - 実行の結論が `success`
+        - step「依存を入れる」の結論が `skipped`
         - 成果物 `test-log` がある
         test: test_normal
       - name: 異常系（道具の導入に失敗・failure）
@@ -312,4 +337,24 @@ items:
         - 実行の結論が `failure`
         - step「層の全件を回す」の結論が `skipped`
         test: test_error_when_setup_fails
+      - name: 正常系（キャッシュの作成）
+        summary: develop で `uv.lock` が変わると、テストを回さずに依存を入れてキャッシュを保存する
+        setup:
+        - name: Mock
+          description: なし（本物の GitHub Actions で回す）
+        - name: develop
+          description: '`uv.lock` を変えた作業 PR をマージした直後'
+        flow: |-
+          <!-- map -->
+
+          ```mermaid
+          flowchart TD
+            p([develop への push で起動]) --> ca[ブランチを取得する] --> cb[Python と uv を入れる] --> cr[依存のキャッシュを復元する]
+            cr -- 復元できない --> ci[依存を入れる] --> cok([成功。キャッシュを保存する])
+          ```
+
+          <!-- /map -->
+        expected:
+        - 実行の結論が `success` で、`test` のジョブの結論が `skipped`
+        - Actions のキャッシュの一覧に、develop の ref で `deps-` のキーがある
       ````

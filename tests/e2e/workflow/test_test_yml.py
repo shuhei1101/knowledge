@@ -15,7 +15,9 @@ LOG_FILE = "test.log"
 STEPS = (
     "ブランチを取得する",
     "uv を入れる",
+    "Python のキャッシュを復元する",
     "Node を入れる",
+    "lint の道具のキャッシュを復元する",
     "lint の道具を入れる",
     "層の全件を回す",
     "ログを成果物に上げる",
@@ -54,6 +56,12 @@ def _add_failing_test(worktree: Path) -> None:
     )
 
 
+def _change_lint_lock_hash(worktree: Path) -> None:
+    """scripts/lint/package-lock.json の末尾に改行を追加し、依存の解決を変えずにキャッシュのキーだけを変える。"""
+    lock = worktree / "scripts/lint/package-lock.json"
+    lock.write_text(lock.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+
+
 def _remove_lint_lock(worktree: Path) -> None:
     """scripts/lint/package-lock.json を削除し、npm ci を失敗させる。"""
     (worktree / "scripts/lint/package-lock.json").unlink()
@@ -76,6 +84,7 @@ def test_normal(
         {
             "ブランチを取得する": "success",
             "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -87,9 +96,9 @@ def test_normal(
 def test_normal_when_integration(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
 ) -> None:
-    """lint の道具を入れてから結合テストの層の全件を回し、成功で終わる（正常系）。"""
+    """lint の道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層の全件を回し、成功で終わる（正常系）。"""
     # 準備
-    branch = branch_factory(None)
+    branch = branch_factory(_change_lint_lock_hash)
 
     # 実行
     run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
@@ -101,8 +110,40 @@ def test_normal_when_integration(
         {
             "ブランチを取得する": "success",
             "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
             "Node を入れる": "success",
+            "lint の道具のキャッシュを復元する": "success",
             "lint の道具を入れる": "success",
+            "層の全件を回す": "success",
+            "ログを成果物に上げる": "success",
+        },
+    )
+    log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
+    assert _SUMMARY.search(log) is not None
+
+
+def test_normal_when_cache_restored(
+    branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+) -> None:
+    """前の実行が保存したキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
+    # 準備: 同じブランチの 1 回目の実行でキャッシュを保存しておく
+    branch = branch_factory(_change_lint_lock_hash)
+    _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+    assert first == "success"
+
+    # 実行
+    run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+
+    # 検証
+    assert conclusion == "success"
+    _assert_steps(
+        steps,
+        {
+            "ブランチを取得する": "success",
+            "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
+            "Node を入れる": "success",
+            "lint の道具のキャッシュを復元する": "success",
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
         },
@@ -128,6 +169,7 @@ def test_error_when_tests_fail(
         {
             "ブランチを取得する": "success",
             "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
             "層の全件を回す": "failure",
             "ログを成果物に上げる": "success",
         },
@@ -142,7 +184,7 @@ def test_error_when_tests_fail(
 def test_error_when_setup_fails(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner
 ) -> None:
-    """lint の道具を入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
+    """lint の道具のキャッシュを復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
     # 準備
     branch = branch_factory(_remove_lint_lock)
 
@@ -156,7 +198,9 @@ def test_error_when_setup_fails(
         {
             "ブランチを取得する": "success",
             "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
             "Node を入れる": "success",
+            "lint の道具のキャッシュを復元する": "success",
             "lint の道具を入れる": "failure",
             "ログを成果物に上げる": "success",
         },

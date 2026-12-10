@@ -1,0 +1,473 @@
+$ uv run --no-project --python 3.14 --with pytest==9.2.0 pytest tests/e2e/workflow/test_test_yml.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/knowledge/.claude/worktrees/docs-ci-test-workflow-cache
+configfile: pytest.ini
+collected 5 items
+
+tests/e2e/workflow/test_test_yml.py FFFFF                                [100%]
+
+=================================== FAILURES ===================================
+_________________________________ test_normal __________________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x742e46fdb320>
+workflow_runner = <function workflow_runner.<locals>._start at 0x742e46fdb480>
+artifact_reader = <function artifact_reader.<locals>._read at 0x742e46fdb690>
+
+    def test_normal(
+        branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+    ) -> None:
+        """層の全件が成功し、ログを成果物に上げて成功で終わる（正常系）。"""
+        # 準備
+        branch = branch_factory(None)
+    
+        # 実行
+>       run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "unit"})
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:78: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:143: in _start
+    _wait_visible(run_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+run_id = '48605050413'
+
+    def _wait_visible(run_id: str) -> None:
+        """起動直後の実行を API で参照できるまで待ち、決めた回数で参照できなければテストを失敗にする。"""
+        for _ in range(_VISIBLE_TRIES):
+            result = _run(
+                [
+                    "gh",
+                    "api",
+                    f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}?exclude_pull_requests=true",
+                ],
+                REPO_ROOT,
+                check=False,
+            )
+            # 参照できた: gh run watch を呼べる
+            if result.returncode == 0:
+                return
+            # まだ参照できない: 間隔を空けてもう一度試す
+            time.sleep(_VISIBLE_INTERVAL_SEC)
+>       pytest.fail(f"実行 {run_id} を {_VISIBLE_TRIES * _VISIBLE_INTERVAL_SEC} 秒参照できません")
+E       Failed: 実行 48605050413 を 10 秒参照できません
+
+tests/e2e/workflow/conftest.py:101: Failed
+_________________________ test_normal_when_integration _________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x742e47004880>
+workflow_runner = <function workflow_runner.<locals>._start at 0x742e47004300>
+artifact_reader = <function artifact_reader.<locals>._read at 0x742e47004930>
+
+    def test_normal_when_integration(
+        branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+    ) -> None:
+        """lint の道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層の全件を回し、成功で終わる（正常系）。"""
+        # 準備
+        branch = branch_factory(_change_lint_lock_hash)
+    
+        # 実行
+>       run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:142: in _start
+    run_id = _dispatch(workflow, branch, inputs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:76: in _dispatch
+    result = _run(["gh", "workflow", "run", workflow, "--ref", branch, *fields], REPO_ROOT)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:36: in _run
+    return subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = True, timeout = 120, check = True
+popenargs = (['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_normal_when_integration-20261211023102-0', ...],)
+kwargs = {'cwd': PosixPath('/home/shuhei2441/repo/knowledge/.claude/worktrees/docs-ci-test-workflow-cache'), 'text': True, 'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_normal_when_integration-20261211023102-0', '-f', 'layer=integration']' returned non-zero exit status 1.
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/subprocess.py:577: CalledProcessError
+_______________________ test_normal_when_cache_restored ________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x742e47005430>
+workflow_runner = <function workflow_runner.<locals>._start at 0x742e47004eb0>
+artifact_reader = <function artifact_reader.<locals>._read at 0x742e47005220>
+
+    def test_normal_when_cache_restored(
+        branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+    ) -> None:
+        """前の実行が保存したキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
+        # 準備: 同じブランチの 1 回目の実行でキャッシュを保存しておく
+        branch = branch_factory(_change_lint_lock_hash)
+>       _, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:131: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:142: in _start
+    run_id = _dispatch(workflow, branch, inputs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:76: in _dispatch
+    result = _run(["gh", "workflow", "run", workflow, "--ref", branch, *fields], REPO_ROOT)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:36: in _run
+    return subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = True, timeout = 120, check = True
+popenargs = (['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_normal_when_cache_restored-20261211023108-0', ...],)
+kwargs = {'cwd': PosixPath('/home/shuhei2441/repo/knowledge/.claude/worktrees/docs-ci-test-workflow-cache'), 'text': True, 'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_normal_when_cache_restored-20261211023108-0', '-f', 'layer=integration']' returned non-zero exit status 1.
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/subprocess.py:577: CalledProcessError
+__________________________ test_error_when_tests_fail __________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x742e46fdb270>
+workflow_runner = <function workflow_runner.<locals>._start at 0x742e46fd9fe0>
+artifact_reader = <function artifact_reader.<locals>._read at 0x742e46fda090>
+
+    def test_error_when_tests_fail(
+        branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+    ) -> None:
+        """層のテストが 1 件失敗し、ログを成果物に上げて失敗で終わる（異常系）。"""
+        # 準備
+        branch = branch_factory(_add_failing_test)
+    
+        # 実行
+>       run_id, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "unit"})
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:163: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:142: in _start
+    run_id = _dispatch(workflow, branch, inputs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:76: in _dispatch
+    result = _run(["gh", "workflow", "run", workflow, "--ref", branch, *fields], REPO_ROOT)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:36: in _run
+    return subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = True, timeout = 120, check = True
+popenargs = (['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_tests_fail-20261211023114-0', ...],)
+kwargs = {'cwd': PosixPath('/home/shuhei2441/repo/knowledge/.claude/worktrees/docs-ci-test-workflow-cache'), 'text': True, 'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_tests_fail-20261211023114-0', '-f', 'layer=unit']' returned non-zero exit status 1.
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/subprocess.py:577: CalledProcessError
+_________________________ test_error_when_setup_fails __________________________
+
+branch_factory = <function branch_factory.<locals>._create at 0x742e46fd9bc0>
+workflow_runner = <function workflow_runner.<locals>._start at 0x742e46fdb5e0>
+
+    def test_error_when_setup_fails(
+        branch_factory: BranchFactory, workflow_runner: WorkflowRunner
+    ) -> None:
+        """lint の道具のキャッシュを復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
+        # 準備
+        branch = branch_factory(_remove_lint_lock)
+    
+        # 実行
+>       _, conclusion, steps = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/workflow/test_test_yml.py:192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/e2e/workflow/conftest.py:142: in _start
+    run_id = _dispatch(workflow, branch, inputs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:76: in _dispatch
+    result = _run(["gh", "workflow", "run", workflow, "--ref", branch, *fields], REPO_ROOT)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/e2e/workflow/conftest.py:36: in _run
+    return subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+input = None, capture_output = True, timeout = 120, check = True
+popenargs = (['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_setup_fails-20261211023120-0', ...],)
+kwargs = {'cwd': PosixPath('/home/shuhei2441/repo/knowledge/.claude/worktrees/docs-ci-test-workflow-cache'), 'text': True, 'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['gh', 'workflow', 'run', 'test.yml', '--ref', 'test-workflow/test_error_when_setup_fails-20261211023120-0', '-f', 'layer=integration']' returned non-zero exit status 1.
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/subprocess.py:577: CalledProcessError
+=========================== short test summary info ============================
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal - Failed: 実行 486050...
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_integration - su...
+FAILED tests/e2e/workflow/test_test_yml.py::test_normal_when_cache_restored
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_tests_fail - subp...
+FAILED tests/e2e/workflow/test_test_yml.py::test_error_when_setup_fails - sub...
+============================== 5 failed in 45.81s ==============================
+exit=1
