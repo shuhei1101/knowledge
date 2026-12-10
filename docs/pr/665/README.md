@@ -1,0 +1,1 @@
+# 規約 cache-01 に uv が入れた Python をキャッシュするジョブは UV_PYTHON_PREFERENCE: only-managed を指定する決まりを加える
