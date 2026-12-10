@@ -20,6 +20,14 @@
 | 外部ライブラリの設計書 | LIB-658-2 の動作確認を、uv が Python を入れる場所と条件の確認結果に合わせる | - |
 | E2E テスト | `tests/e2e/workflow/test_test_yml.py` で、step「Python のキャッシュを復元する」の保存か復元を確認する | テスト実行方法の TL-6 |
 
+## 実装
+
+| 項目 | 内容 |
+| --- | --- |
+| 実装 | `.github/workflows/test.yml` の `test`・`cache` のジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を追加した（[3de6812](https://github.com/shuhei1101/knowledge/commit/3de6812)）。step「Python のキャッシュを復元する」の `path` とキーは変えない |
+| 外部ライブラリの設計書 | 使用する `actions/cache`（LIB-658-1）・`astral-sh/setup-uv`（LIB-658-2）は動作確認済み。LIB-658-2 の動作確認に、uv が Python を入れる条件と入れ先をドキュメント修正の工程で追記した |
+| 書いた開発コマンド | なし（workflow の `env` の追加で、開発コマンド・テスト実行方法のコマンドは変わらない） |
+
 ## 設計書の確定コミット
 
 | 工程 | 範囲 | 補足 |
@@ -29,4 +37,67 @@
 
 ## テスト結果
 
-なし（実装の工程で記入する）
+### 単体
+
+なし（変えたのは workflow のファイルと文書だけで、規約『V字モデル』の対応表で対応する単体テストが無い）
+
+### lint・全ての文書の検査
+
+| コマンド | 結果 | 補足 |
+| --- | --- | --- |
+| テスト実行方法の TL-1（lint） | ✅ | actionlint を含めて違反なし<br>`テスト結果/20261211052322_3de6812_lint.log` |
+| 全ての文書の検査（`scripts/check_all.py`） | ✅ | 436 件・違反 0 件（IF-352-1 と `test.yml` の突き合わせを含む）<br>`テスト結果/20261211052322_3de6812_全ての文書の検査.log` |
+
+### 結合テストの実行範囲
+
+#### workflow の E2E テスト（TL-6）
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `.github/workflows/test.yml` | R7（IF-352-1 の `test_file` が指す） | `tests/e2e/workflow/test_test_yml.py`（全件。全てのフローが `test` のジョブの `env` の下で動き、`test_normal_when_cache_restored` は期待値に `uv-python-` の復元が加わる） | - |
+| `docs/interface/IF-352-1.yml.yaml` | R7（`test.yml` の設計書。テストのフローと期待値を決める） | `tests/e2e/workflow/test_test_yml.py`（同上） | - |
+| `docs/library/LIB-658-2.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/CI.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/README.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/requirements.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/tasks.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/テスト結果/20261211052322_3de6812_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/テスト結果/20261211052322_3de6812_全ての文書の検査.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/dry-run.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/実行.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/疎通確認.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/確認.sh` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/反映作業/index.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/663/要件.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
+
+<!-- /table -->
+
+#### 結合テスト（TL-3）
+
+<!-- table: {"kind": "data"} -->
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `.github/workflows/test.yml` | R7（結合テストは参照しない。`tests/integration/` はスクリプトをテスト用の一時のリポジトリで動かし、workflow のファイルを読まない） | - | - |
+| `docs/interface/IF-352-1.yml.yaml` | R7（同上） | - | - |
+| `docs/library/LIB-658-2.yaml` | R7（同上） | - | - |
+| `docs/pr/663/CI.mark.md` | R7（同上） | - | - |
+| `docs/pr/663/README.md` | R7（同上） | - | - |
+| `docs/pr/663/requirements.yaml` | R7（同上） | - | - |
+| `docs/pr/663/tasks.yaml` | R7（同上） | - | - |
+| `docs/pr/663/テスト結果/20261211052322_3de6812_lint.log` | R7（同上） | - | - |
+| `docs/pr/663/テスト結果/20261211052322_3de6812_全ての文書の検査.log` | R7（同上） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/dry-run.log` | R7（同上） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/実行.sh` | R7（同上） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/疎通確認.sh` | R7（同上） | - | - |
+| `docs/pr/663/反映作業/developのPythonのキャッシュの確認/確認.sh` | R7（同上） | - | - |
+| `docs/pr/663/反映作業/index.yaml` | R7（同上） | - | - |
+| `docs/pr/663/要件.mark.md` | R7（同上） | - | - |
+| `docs/pr/files.yml` | R7（同上） | - | - |
+
+<!-- /table -->
+
+作業ブランチのランナーでの確認（規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」。`layer: unit`・`layer: integration` を 2 回ずつ）は、結合テスト作成の工程で E2E テストと合わせて記録する。
