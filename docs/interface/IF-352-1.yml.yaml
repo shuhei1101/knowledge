@@ -3,7 +3,7 @@ visibility: internal
 title: テストの全件実行のワークフロー
 entry:
   kind: trigger
-  value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json` に該当するもの'
+  value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json` に該当するものと、定期の起動（`schedule` の `cron: ''0 18 * * 0,3''`。日曜と水曜の 18:00 UTC）'
 lead: 入力 `layer` で選んだテスト実行方法の層の全件を GitHub Actions のランナーで回し、ログを成果物に上げて、層の全件の合否で実行の結論を返却する。
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
@@ -12,7 +12,7 @@ side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv 
 callers:
   - SC-352-1#scenarios[正常シナリオ]
   - SC-352-1#scenarios[異常シナリオ（テストが失敗する）]
-exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push` の実行は `inputs.layer` が空で、develop のキャッシュの作成どうしで取り消す'
+exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push`・`schedule` の実行は `inputs.layer` が空で、develop のキャッシュの作成どうしで取り消す'
 request:
   - name: layer
     type: choice
@@ -27,7 +27,7 @@ constraints:
     constraint: '`timeout-minutes: 40`'
     notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 の手元の実測（約 4 分）の 10 倍
   - item: ジョブの構成
-    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name == 'push'`）の 2 つ。`test` は `layer` が `integration` のときだけ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」を動かす（`if: inputs.layer == 'integration'`）"
+    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name == 'push' || github.event_name == 'schedule'`）の 2 つ。`test` は `layer` が `integration` のときだけ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層の全件を回すコマンド
     constraint: テスト実行方法の層の `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
   - item: ログの成果物
@@ -49,14 +49,17 @@ constraints:
     constraint: step「lint の道具のキャッシュを復元する」は `actions/cache` で `scripts/lint/node_modules` を、キー `lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}` でキャッシュする
   - item: キャッシュの作成
     constraint: "`cache` のジョブの step「Python の依存を入れる」は、step「層の全件を回す」の `uv run` と同じ `--python` と `--with` の並びで `python -c ''` を実行し、テストを回さずに依存と Python を入れる。`--with` の並びを変えるときは両方の step を同じに変える"
-    notes: 作業ブランチの実行は、既定のブランチ（develop）のキャッシュを復元できる
+    notes: 作業ブランチの実行は、既定のブランチ（develop）のキャッシュを復元できる。キャッシュが残っていれば復元だけで終わり、復元がアクセスになって削除までの日数が戻る
+  - item: キャッシュの作り直しの周期
+    constraint: "`schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜。起動の間隔は最大 4 日）"
+    notes: '規約『資源の値の決め方』の周期の導き方。導出の元の値は GitHub が 7 日アクセスの無いキャッシュを削除する上限（[GitHub Docs: Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)）で、7 日 ×（1 − 安全率 20%）= 5.6 日以内に収める。週 2 回の曜日の指定で間隔を 4 日以内にする'
 overall_flow: |-
   <!-- map -->
 
   ```mermaid
   flowchart TD
     s([workflow_dispatch で起動する])
-    p([develop への push で起動する])
+    p([develop への push・schedule で起動する])
     subgraph test
       a[ブランチを取得する] -- 成功 --> b[uv を入れる]
       b -- 成功 --> py[Python のキャッシュを復元する]
@@ -79,7 +82,7 @@ overall_flow: |-
       clc -- 復元できた --> ce
     end
     s -->|"if: github.event_name == 'workflow_dispatch'"| a
-    p -->|"if: github.event_name == 'push'"| ca
+    p -->|"if: github.event_name == 'push' || github.event_name == 'schedule'"| ca
     f -->|"全ての step が成功"| ok([成功])
     f -->|"どれかの step が失敗"| ng([失敗])
     ce -->|"成功（終わりにキャッシュを保存する）"| cok([成功])
@@ -118,7 +121,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: 層の全てのテストが成功し、`scripts/lint/package-lock.json` の中身を develop と変えて lint の道具のキャッシュを復元できない検証用のブランチ
+        description: 層の全てのテストが成功し、`scripts/lint/package-lock.json` の末尾に改行を追加して（依存の解決を変えずに `hashFiles` の値だけを変える）、lint の道具のキャッシュを復元できない検証用のブランチ
         notes: '`layer: integration`'
     flow: |-
       <!-- map -->
@@ -163,18 +166,18 @@ flows:
       - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
     test: test_normal_when_cache_restored
   - name: 正常系（キャッシュの作成）
-    summary: develop で依存を固定したファイルが変わると、テストを回さずに依存を入れてキャッシュを保存する
+    summary: develop で依存を固定したファイルが変わるか、develop のキャッシュが削除された後に定期の起動が来ると、テストを回さずに依存を入れてキャッシュを保存する
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: develop
-        description: '`.github/workflows/test.yml` か `scripts/lint/package-lock.json` を変えた作業 PR をマージした直後'
+        description: '`.github/workflows/test.yml` か `scripts/lint/package-lock.json` を変えた作業 PR をマージした直後か、develop のキャッシュが削除された後の定期の起動'
     flow: |-
       <!-- map -->
 
       ```mermaid
       flowchart TD
-        p([develop への push で起動する]) --> ca[ブランチを取得する] --> cb[uv を入れる] --> cpy[Python のキャッシュを復元する] --> cc[Node を入れる] --> clc[lint の道具のキャッシュを復元する]
+        p([develop への push・schedule で起動する]) --> ca[ブランチを取得する] --> cb[uv を入れる] --> cpy[Python のキャッシュを復元する] --> cc[Node を入れる] --> clc[lint の道具のキャッシュを復元する]
         clc -- 復元できない --> cd[lint の道具を入れる] --> ce[Python の依存を入れる]
         ce -- 成功 --> cok([成功。キャッシュを保存する])
       ```
