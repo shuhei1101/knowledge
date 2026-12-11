@@ -3,7 +3,7 @@
 # dependencies = [
 #     "jsonschema>=4.26.0",
 #     "ruamel.yaml==0.19.1",
-#     "dev-docs @ git+https://github.com/shuhei1101/dev-docs@7c9bdabfd190a712425525654871ebb0e1e7aeb4",
+#     "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7",
 # ]
 # ///
 """schemas/design/ の設計書の種類のスキーマから、docs/template/markdown/ の雛形と記載例の Markdown を書き出す。
@@ -20,7 +20,6 @@ uv run --frozen --script scripts/build_markdown_templates.py --check
 
 import argparse
 import io
-import re
 import sys
 import traceback
 from collections.abc import Callable, Mapping, Sequence
@@ -57,9 +56,6 @@ FILES_INDEX = "files.yaml"
 
 # 「全ての文書の検査」の違反に出す、再生成するコマンド
 COMMAND = "uv run --frozen --script scripts/build_markdown_templates.py"
-
-# 変換の後に削除する、dev-docs の画面専用のマーカーの行
-TABLE_KEY_LINE = re.compile(r"^<!-- dev-docs-table: .+ -->$")
 
 # 管理用の YAML の先頭の行（MARKDOWN_DIR から schemas/ を指す）
 _FILES_HEADER = "# yaml-language-server: $schema=../../../schemas/knowledge-files.schema.yaml\n"
@@ -329,7 +325,7 @@ def _type_of(schema: Mapping[str, object]) -> str | None:
 def render_markdown(
     kind: str, path: PurePosixPath, data: Mapping[str, object], schema: Mapping[str, object]
 ) -> str:
-    """文書 1 件を dev-docs の schema_to_markdown で Markdown にし、dev-docs の画面専用の行を削除する。"""
+    """文書 1 件を、dev-docs の画面専用の行を出さない指定で dev-docs の schema_to_markdown により Markdown にする。"""
     document = IndexedDocument(
         id=str(path),
         kind=kind,
@@ -340,13 +336,11 @@ def render_markdown(
         metadata={"name": path.name},
         version="",
     )
-    context = RenderContext(links={}, issue_url=None, path=str(path))
+    context = RenderContext(links={}, issue_url=None, path=str(path), table_key_markers=False)
     markdown = schema_to_markdown(document, schema, context)
-    # dev-docs-table の行を削除し、続いた空行を 1 行にまとめる
+    # 続いた空行を 1 行にまとめる
     lines: list[str] = []
     for line in markdown.splitlines():
-        if TABLE_KEY_LINE.match(line):
-            continue
         # 前の行も空行: 空行を重ねない
         if not line.strip() and (not lines or not lines[-1].strip()):
             continue
