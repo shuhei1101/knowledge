@@ -1,0 +1,1 @@
+# build_markdown_templates.py の表のキーのマーカーの行の自前の削除を、dev-docs の table_key_markers の指定へ置き換える
