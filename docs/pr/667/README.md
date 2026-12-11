@@ -1,0 +1,1 @@
+# 規約 cache-01 の setup-uv の enable-cache と .venv のキャッシュの重なりをなくす
