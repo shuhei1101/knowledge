@@ -401,7 +401,7 @@ def test_build_placeholder_when_recursive_ref(repo_factory: RepoFactory) -> None
 
 
 def test_render_markdown() -> None:
-    """dev-docs-table の行を削除する（正常系）。"""
+    """dev-docs-table の行を出力しない（正常系）。"""
     # 準備
     schema = {
         "title": "設定",
