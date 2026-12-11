@@ -45,6 +45,7 @@ from ruamel.yaml import YAML
 from _common import DocumentError, as_list, as_mapping, load_document
 
 if TYPE_CHECKING:
+    from dev_docs.shared.plain_value import PlainDict, PlainMapping  # pyright: ignore[reportMissingTypeStubs]
     from referencing._core import Resolver
     from referencing.jsonschema import Schema
 
@@ -331,13 +332,13 @@ def render_markdown(
         kind=kind,
         source_id=_SOURCE_ID,
         path=str(path),
-        data=dict(data),
+        data=cast("PlainDict", dict(data)),
         # 文書に見出しのキー（title・name）が無いときは、dev-docs が metadata の name を見出しにする
         metadata={"name": path.name},
         version="",
     )
     context = RenderContext(links={}, issue_url=None, path=str(path), table_key_markers=False)
-    markdown = schema_to_markdown(document, schema, context)
+    markdown = schema_to_markdown(document, cast("PlainMapping", schema), context)
     # 続いた空行を 1 行にまとめる
     lines: list[str] = []
     for line in markdown.splitlines():
