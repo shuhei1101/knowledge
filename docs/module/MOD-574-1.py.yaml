@@ -54,12 +54,6 @@ constants:
     usecase: 共通
     summary: 「全ての文書の検査」の違反に出す、再生成するコマンド
     value: '"uv run --frozen --script scripts/build_markdown_templates.py"'
-  - name: TABLE_KEY_LINE
-    title: dev-docs の画面専用のマーカーの行
-    container: scripts/build_markdown_templates.py
-    usecase: 共通
-    summary: 変換の後に削除する行の正規表現
-    value: 're.compile(r"^<!-- dev-docs-table: .+ -->$")'
 functions:
   - name: main
     title: Markdown のテンプレートの生成のエントリーポイント
@@ -254,7 +248,7 @@ functions:
     usecase: 共通
     role: 境界
     scope: public
-    summary: 文書 1 件を dev-docs の `schema_to_markdown` で Markdown にし、dev-docs の画面専用の行を削除する
+    summary: 文書 1 件を、dev-docs の画面専用の行を出さない指定で dev-docs の `schema_to_markdown` により Markdown にする
     args:
       - name: kind
         title: 種類
@@ -280,12 +274,12 @@ functions:
       type: str
       description: 末尾が改行 1 つの Markdown
     process: |-
-      1. `IndexedDocument`（`id` は出力のパス、`source_id` は `knowledge`、`metadata` は `name` に出力のファイル名、`version` は空文字）と、リンクと Issue の URL を空にした `RenderContext` を作り、`schema_to_markdown` を呼ぶ
-      2. `TABLE_KEY_LINE` に当てはまる行を削除し、続いた空行を 1 行にまとめ、末尾を改行 1 つにする
+      1. `IndexedDocument`（`id` は出力のパス、`source_id` は `knowledge`、`metadata` は `name` に出力のファイル名、`version` は空文字）と、リンクと Issue の URL を空にし、`table_key_markers` を `False` にした `RenderContext` を作り、`schema_to_markdown` を呼ぶ
+      2. 続いた空行を 1 行にまとめ、末尾を改行 1 つにする
     unit_tests:
       - name: test_render_markdown
         case: 正常
-        summary: dev-docs-table の行を削除する
+        summary: dev-docs-table の行を出力しない
         condition: '`x-shape: table` のキーを持つスキーマと、そのキーに 2 行を持つ文書'
         mock: なし（固定したコミットの dev-docs）
         expected: '`<!-- dev-docs-table:` の行が無く、表の行が残り、3 行以上続く空行が無く、末尾が改行 1 つ'
