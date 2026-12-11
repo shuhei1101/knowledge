@@ -63,9 +63,9 @@ constraints:
   - item: 記載例の文書
     constraint: スキーマのトップの `examples` の最初の要素をそのまま使用する
   - item: 変換
-    constraint: 雛形・記載例の文書を dev-docs の文書（`kind` はスキーマの `x-kind`、`path` は出力のパス）にし、リンクの引き先を空、Issue の URL を空にして、`$ref` を解決したスキーマと一緒に `schema_to_markdown` へ指定する
+    constraint: 雛形・記載例の文書を dev-docs の文書（`kind` はスキーマの `x-kind`、`path` は出力のパス）にし、リンクの引き先を空、Issue の URL を空、表のキーのマーカー（`table_key_markers`）を出さない指定にして、`$ref` を解決したスキーマと一緒に `schema_to_markdown` へ指定する
   - item: 変換の後の整形
-    constraint: '行全体が `<!-- dev-docs-table: … -->` の行を削除し、削除で続いた空行を 1 行にまとめる。表・タブなどの mdmark のマーカーは残す。ファイルの末尾は改行 1 つ'
+    constraint: '続いた空行を 1 行にまとめる。表・タブなどの mdmark のマーカーは残す。ファイルの末尾は改行 1 つ'
   - item: 管理用の YAML
     constraint: |-
       `docs/template/markdown/files.yaml` の `files[]` に、出力した Markdown 1 つにつき 1 行をパスの昇順で書き出す。
@@ -100,9 +100,9 @@ flows:
         G->>F: schemas/design/ の全てのスキーマと、対応する YAML のテンプレートを読み込む
         F-->>G: スキーマとテンプレート
         G->>G: 全ての $ref を解決し、種類ごとに雛形と記載例の文書を組み立てる
-        G->>X: 種類ごとにスキーマと文書を指定する
+        G->>X: 種類ごとにスキーマと文書を指定し、dev-docs-table のマーカーを出さないよう指定する
         X-->>G: Markdown
-        G->>G: dev-docs-table の行を削除し、files.yaml の行を組み立てる
+        G->>G: 続いた空行を 1 行にまとめ、files.yaml の行を組み立てる
         G->>F: 今の内容と違う er.md・er.example.md・files.yaml を書き出す
         G-->>C: 書き換えたファイルのパスと終了コード 0
       ```
