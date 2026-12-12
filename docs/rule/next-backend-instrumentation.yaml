@@ -1,0 +1,57 @@
+id: next-backend-instrumentation
+kind: rule
+name: instrumentation.ts — ログ・トレースの送出
+description: Next.js のサーバーのログ・トレースを OTLP で送出する instrumentation.ts の配置・ランタイム・送信先の参照を定め、Next.js のサーバーから観測基盤へ送出するときに参照する。
+aliases:
+  - backend/instrumentation
+inject_when:
+  field: text
+  op: contains
+  values:
+    - Next.js
+    - App Router
+    - instrumentation
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-12-12'
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      Next.js のサーバーのログ・トレースを OTLP で送出する初期化の決まり。
+      共通の決まりは規約 [ログのレベルと記載方法](id:dev-logging#export-01) に従う。
+  - id: instrumentation-01
+    group: instrumentation.ts
+    name: register で初期化する
+    body: '- プロジェクト直下（`src/` を使用するときは `src/`）の `instrumentation.ts` の `register()` で初期化する'
+  - id: instrumentation-02
+    group: instrumentation.ts
+    name: nodejs のランタイムだけで送出する
+    body: '- `process.env.NEXT_RUNTIME` が `nodejs` のときだけ初期化し、edge のランタイムでは送出しない'
+  - id: instrumentation-03
+    group: instrumentation.ts
+    name: 送信先は env.ts から参照する
+    body: |-
+      - 送信先（OTLP のエンドポイント）は `env.ts` で検証した値から参照し、値が無いときは初期化せずに戻る
+      - OTLP/HTTP の exporter の `url` には、送信先に信号ごとのパス（`/v1/traces`・`/v1/logs`）を付けた URL を指定する
+      - 送信先の環境変数に `NEXT_PUBLIC_` を付けない（ブラウザへ公開しない）
+related:
+  - to: next-shared-env-var
+    type: references
+    when: 送信先の環境変数を env.ts に追加するとき
+  - to: dev-logging
+    type: references
+    when: 送出の共通の決まりを確認するとき
+tags:
+  - name: scope:next
+  - name: topic:ログ
+    main: true
+  - name: topic:トレース
+  - name: topic:バックエンド
+  - name: topic:ランタイム
+  - name: topic:環境変数
+  - name: tool:next-js
+  - name: tool:opentelemetry
+  - name: action:送信
+  - name: action:監視

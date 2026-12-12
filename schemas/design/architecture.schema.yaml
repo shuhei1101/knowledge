@@ -203,6 +203,7 @@ properties:
       - 生成で、外部システム連携の表にする。
     x-rules:
       - 1 要素 = 外部疎通のテスト 1 ファイルにする。
+      - ログ・トレースを送出するサブシステムを持つときは、送信先の observability（OTLP のエンドポイント）を 1 要素記載し、`direction` を `送信のみ`、`protocol` を `OTLP/HTTP` か `OTLP/gRPC` にする。
     x-heading: 外部システム連携
     x-shape: table
     x-key: name
@@ -303,6 +304,9 @@ properties:
     title: 横断の方針
     x-used-by:
       - 実装で、サブシステムをまたぐ処理（ログ・エラー・認証 等）の方式を統一する。
+    x-rules:
+      - 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。
+      - ログ・トレースを送出するときは、送信先を持つ設定のキーと、そのキーに値が無いときは送出しないことを記載する。
     x-heading: 横断の方針
   refs:
     $ref: common.schema.yaml#/$defs/related
@@ -381,3 +385,12 @@ examples:
   - name: 認証基盤（銘柄未定）
     purpose: ユーザー認証
     direction: 双方向
+  - name: observability
+    purpose: バックエンドのログ・トレースの送信
+    direction: 送信のみ
+    protocol: OTLP/HTTP
+    detail: LIB-2#
+    test_file: tests/external/test_observability.py
+  crosscutting: |-
+    バックエンドはログ・トレースを OTLP で observability へ送出する。
+    送信先は設定 `telemetry.otlp_endpoint` に持ち、値が無いときは送出しない。

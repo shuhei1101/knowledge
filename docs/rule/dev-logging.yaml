@@ -7,7 +7,7 @@ aliases:
   - ログの規約
 status: current
 visibility: internal
-rev: 1
+rev: 2
 last_reviewed: '2026-11-12'
 sources:
   - id: OL
@@ -39,6 +39,9 @@ related:
   - to: flowchart-log-level
     type: references
     when: ログを出すか・どのレベルかを決めるとき
+  - to: next-backend-instrumentation
+    type: references
+    when: Next.js のサーバーからログ・トレースを送出するとき
 items:
   - id: overview
     name: 概要
@@ -117,6 +120,16 @@ items:
     group: 記載方法
     name: 属性名
     body: '- 属性名は OpenTelemetry の命名の規則（小文字・ドット区切り・snake_case。NM）に従い、自前の属性はアプリ名を頭に付ける'
+  - id: export-01
+    group: 送出
+    name: 観測基盤への送出の初期化
+    body: |-
+      - ログとトレースは、同じ初期化で同じ送信先（OTLP のエンドポイント）へ送出する
+      - 送信先は設定のキーから参照し、コードに記載しない
+      - 送信先の値は、`OTEL_EXPORTER_OTLP_ENDPOINT` と同じベースの URL（信号ごとのパスを付けない）にする
+      - OTLP/HTTP の exporter には、送信先に信号ごとのパス（`/v1/traces`・`/v1/logs`）を付けた URL を指定する
+      - 送信先の値が無いときは exporter を作らずに標準出力のログだけを出し、エラーにしない
+      - `service.name` はアーキテクチャ図のサブシステムの `scope` にする
 tags:
   - name: scope:dev
   - name: topic:ログ
