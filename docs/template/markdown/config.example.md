@@ -18,5 +18,5 @@
 | キー | 論理名 | ファイル | 型 | 必須 | 既定値 | 説明 | 環境変数名 | 反映 | 公開 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | port | 待受ポート | config/settings.yaml | int |  | 8765 | HTTP API の待受ポート |  | restart | user |
-| telemetry.otlp_endpoint | ログ・トレースの送信先 | config/settings.yaml | str |  |  | ログ・トレースを送出する OTLP のエンドポイントの URL。値が無いときは送出しない | OTEL_EXPORTER_OTLP_ENDPOINT | restart |  |
+| telemetry.otlp_endpoint | ログ・トレースの送信先 | config/settings.yaml | str |  |  | ログ・トレースを送出する OTLP のエンドポイントのベースの URL（信号ごとのパスを付けない）。値が無いときは送出しない | OTEL_EXPORTER_OTLP_ENDPOINT | restart |  |
 <!-- /table -->
