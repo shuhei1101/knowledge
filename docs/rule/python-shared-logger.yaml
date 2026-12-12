@@ -41,7 +41,7 @@ tags:
   - name: action:集計
 status: current
 visibility: internal
-rev: 5
+rev: 6
 last_reviewed: '2026-10-30'
 items:
   - id: overview
@@ -102,9 +102,12 @@ items:
       - ループ内の大量 debug は本番で INFO 以上に抑制
   - id: observability-01
     group: 観測
-    name: OpenTelemetry は環境変数で有効にする
+    name: OTLP の送出は設定の送信先で有効にする
     body: |-
-      - FastAPI 組み込みの OpenTelemetry は環境変数 `FASTAPI_OTEL_AUTO_CONFIGURE` で有効にする（送信先の collector が無いときは無効のまま）
+      - `shared/logger.py` の初期化で、`Settings` の送信先（OTLP のエンドポイント）のキーを参照する
+      - 送信先に値があるときだけ、OTLP の exporter をログ（`LoggingHandler`）とトレース（`TracerProvider`）に付ける
+      - 送信先の値が無いときは exporter を付けず、stdout の JSON Lines だけを出す
+      - 共通の決まりは規約 [ログのレベルと記載方法](id:dev-logging#export-01) に従う
   - id: observability-02
     group: 観測
     name: request_id と trace_id をログに記載する

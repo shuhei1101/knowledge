@@ -70,4 +70,10 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | SendGrid | メール送信 | 送信のみ | HTTPS | API-1# | tests/external/test_sendgrid.py | 副作用: 実メールを送信する |
 | 認証基盤（銘柄未定） | ユーザー認証 | 双方向 |  |  |  |  |
+| observability | バックエンドのログ・トレースの送信 | 送信のみ | OTLP/HTTP | LIB-2# | tests/external/test_observability.py |  |
 <!-- /table -->
+
+## 横断の方針
+
+バックエンドはログ・トレースを OTLP で observability へ送出する。
+送信先は設定 `telemetry.otlp_endpoint` に持ち、値が無いときは送出しない。
