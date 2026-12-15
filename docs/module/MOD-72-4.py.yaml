@@ -831,7 +831,7 @@ functions:
       1. `cache` が `None` でなければ、配信元のフォルダが無くなったキャッシュを削除し（不要な索引のキャッシュの削除）、索引のキャッシュを読み込む（索引のキャッシュの読み込み）。`None` なら空のキャッシュで続ける
       2. ファイルごとに `os.stat` で更新時刻（ナノ秒）とサイズを取得し、キャッシュの値の `mtime_ns`・`size`・`names_key` が全て同じなら、その値を使用する
          - `os.stat` が `OSError` の場合、そのファイルを飛ばす
-      3. 使用できる値が無いファイルを並列に読み込み（ファイルの並列の読み込み）、安全な型で読み込んで（安全な型の YAML の読み込み）、索引の元の値を取り出す（索引の元の値の取り出し）
+      3. 使用できる値が無いファイルを並列に読み込み（ファイルの並列の読み込み）、安全な型で読み込んで（索引の元の文書の読み込み）、索引の元の値を取り出す（索引の元の値の取り出し）
          - 読み込めないファイル（`None`）の場合、そのファイルを飛ばす
          - YAML として読み込めない（`YAMLError`）場合、`data` を `None` にして取り出す（`id` が `None` の値になり、次の検査で同じファイルを再読み込みしない）
       4. `cache` が `None` でなく、手順 3 で取り出した値があるか、キャッシュにあって手順 2・3 の値に無いパスがあれば、手順 2・3 の値で索引のキャッシュを書き込む（索引のキャッシュの書き込み）
@@ -847,13 +847,13 @@ functions:
         case: 正常
         summary: 変わっていないファイルを読み込まない
         condition: 1 回目の呼び出しの後、同じ引数で 2 回目を呼ぶ
-        mock: 2 回目の前に、安全な型の YAML の読み込みを `AssertionError` を送出する関数に差し替える
+        mock: 2 回目の前に、索引の元の文書の読み込みを `AssertionError` を送出する関数に差し替える
         expected: 2 回目も 1 回目と同じ値を返却する
       - name: test_read_index_entries_when_changed
         case: 正常
         summary: 変わったファイルだけを再読み込みする
         condition: 1 回目の呼び出しの後、`a.yaml` を項目 `y` だけを持つ内容へ書き換えて 2 回目を呼ぶ
-        mock: 2 回目の前に、安全な型の YAML の読み込みを呼んだ回数を記録する関数に差し替える
+        mock: 2 回目の前に、索引の元の文書の読み込みを呼んだ回数を記録する関数に差し替える
         expected: 2 回目の `a` の `item_ids` が `["y"]` で、読み込みが 1 回
       - name: test_read_index_entries_when_names_key_changed
         case: 正常
@@ -879,11 +879,17 @@ functions:
         condition: '`cache` に `None`。`XDG_CACHE_HOME` を一時フォルダにする'
         mock: 環境変数を差し替える
         expected: '`a`・`b` の値を返却し、`XDG_CACHE_HOME` の下にファイルを作らない'
+      - name: test_read_index_entries_when_colon_in_flow
+        case: 正常
+        summary: C の実装で読み込めない書式の文書
+        condition: '`docs/rule/d.yaml` が `id: d` と `tags: [topic:x]` を持つ。`ruamel.yaml.clib` を入れた環境'
+        mock: なし（一時ディレクトリ）
+        expected: '`d` の値の `id` が `d`'
     callees:
       - '#functions[remove_stale_index_caches]'
       - '#functions[load_index_cache]'
       - MOD-72-2#functions[read_texts]
-      - MOD-72-2#functions[load_safe]
+      - '#functions[load_index_data]'
       - '#functions[extract_index_entry]'
       - '#functions[save_index_cache]'
     refs:
@@ -1118,6 +1124,52 @@ functions:
         item: constraints[索引のキャッシュ]
         type: requires
         when: '`remove_stale_index_caches` を修正するときに、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせる。'
+  - name: load_index_data
+    title: 索引の元の文書の読み込み
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反の検査
+    role: 読み込み
+    scope: public
+    summary: 索引の元の文書を安全な型で、C の実装で読み込み、C の実装で読み込めない文書は Python の実装で再読み込みする
+    args:
+      - name: text
+        title: YAML
+        type: str
+        required: true
+        description: 読み込む文書の YAML の文字列
+    returns:
+      type: object
+      description: 安全な型で読み込んだ値
+    process: |-
+      1. `YAML(typ="safe")`（`ruamel.yaml.clib` を入れた環境では C の実装）で読み込んで返却する
+         - `YAMLError` の場合、行の情報なしの読み込み（Python の実装）で再読み込みして返却する。再読み込みの `YAMLError` はそのまま送出する
+    unit_tests:
+      - name: test_load_index_data
+        case: 正常
+        summary: 文書を読み込む
+        condition: '`id: a` と `items: [{id: x}]`'
+        mock: なし
+        expected: '`{"id": "a", "items": [{"id": "x"}]}`'
+      - name: test_load_index_data_when_colon_in_flow
+        case: 正常
+        summary: C の実装で読み込めない文書を再読み込みする
+        condition: '`id: a` と `tags: [topic:x]`。`ruamel.yaml.clib` を入れた環境'
+        mock: なし
+        expected: '`{"id": "a", "tags": ["topic:x"]}`'
+      - name: test_load_index_data_when_broken
+        case: 異常
+        summary: YAML として読み込めない
+        condition: '`items: [`'
+        mock: なし
+        expected: '`YAMLError` を送出する'
+    callees:
+      - MOD-72-2#functions[load_safe]
+    refs:
+      - to: IF-72-1
+        item: constraints[索引のキャッシュ]
+        type: requires
+        when: '`load_index_data` を修正するときに、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせ、round-trip と読み込める文書の範囲が同じかを確認する。'
 notes:
   依存: |-
     PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と、安全な型の読み込みを C の実装にする `ruamel.yaml.clib==0.2.15`（LIB-673-1）と、`_lint.py` が import する `yamllint==1.38.0`（LIB-176-3。`check_all.py` と同じバージョン）を記載し、`uv lock --script scripts/knowledge_checks.py` でロック（`knowledge_checks.py.lock`）を更新して、`_common.py`・`_lint.py` を同じフォルダから import する。
@@ -1137,7 +1189,7 @@ notes:
     | `extract_index_entry` | 取り出し・item_ids・aliases・records | `_item_ids`・`_match_entries`・`_aliases` | 既存を広げる（round-trip の `CommentedMap` に加えて、安全な型の `dict`・`list` にも適用できるように `as_mapping`・`as_list` で判定する） |
     | `load_index_cache`・`save_index_cache` | キャッシュ・JSON・一時のファイル・replace | なし（`scripts/` に JSON のファイルの読み書きと置き換えは無い） | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | `remove_stale_index_caches` | 削除・古い・stale・unlink | なし | 別に新規作成する（同じ役割・似た役割の既存が無い） |
-    | 安全な型の読み込み | load・safe・YAML | `load_safe`（MOD-72-2） | 既存を使用する（`ruamel.yaml.clib` を入れると C の実装で読み込む） |
+    | `load_index_data` | load・safe・YAML | `load_safe`（MOD-72-2） | 別に新規作成する（理由: `load_safe` は Python の実装に固定し、C の実装で読み込み、読み込めない文書だけを `load_safe` で再読み込みする役割が違う。中で `load_safe` を使用する） |
 
     <!-- /table -->
 test_files:
