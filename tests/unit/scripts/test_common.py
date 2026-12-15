@@ -19,6 +19,7 @@ from _common import (
     list_row_files,
     load_config,
     load_document,
+    load_safe,
     read_texts,
     strings,
 )
@@ -58,6 +59,14 @@ def test_load_document_when_not_mapping() -> None:
     with pytest.raises(DocumentError, match="最上位がマッピングではありません") as raised:
         load_document(text)
     assert raised.value.line == 1
+
+
+def test_load_safe_when_colon_in_flow() -> None:
+    """フローの中の `:` を持つ plain scalar を読み込む（正常系）。"""
+    # 実行
+    result = load_safe("tags: [topic:x]\n")
+    # 検証
+    assert result == {"tags": ["topic:x"]}
 
 
 def test_format_path() -> None:

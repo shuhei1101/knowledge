@@ -166,7 +166,8 @@ def _load(yaml: YAML, text: str) -> object:
 
 def load_safe(text: str) -> object:
     """行の情報の要らない YAML（スキーマなど）を安全な型だけで読む。"""
-    return _load(YAML(typ="safe"), text)
+    # C の実装はフローの中の : を持つ plain scalar を読めず round-trip と読める範囲が違うので、Python の実装に固定する
+    return _load(YAML(typ="safe", pure=True), text)
 
 
 def load_document(text: str) -> CommentedMap:

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from _common import MDMARK_REF
 
 if TYPE_CHECKING:
+    import pytest
     from conftest import Completed
 
 # conftest の fixture の型
@@ -605,3 +606,143 @@ def test_normal_when_map_check_fails(
     assert [violation["path"] for violation in violations] == ["$"]
     assert "終了コード 2" in violations[0]["rule"]
     assert "点検できません" in violations[0]["rule"]
+
+
+# 索引のキャッシュを置くフォルダ（XDG_CACHE_HOME の下）
+_CACHE_DIR = "knowledge-checks"
+
+
+def _cache_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """子プロセスの XDG_CACHE_HOME を一時フォルダにし、索引のキャッシュを置くフォルダを返す。"""
+    home = tmp_path / "cache"
+    home.mkdir()
+    monkeypatch.setenv("XDG_CACHE_HOME", str(home))
+    return home / _CACHE_DIR
+
+
+def test_normal_when_index_source_changed(
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """前の検査の後に索引の元の文書が変わったら、変わった後の文書で参照と aliases を照合する（正常系）。"""
+    # 準備
+    cache_dir = _cache_home(monkeypatch, tmp_path)
+    root = repo_factory({"project-index.yaml": _ALIAS_CONFIG, "docs/rule/a.yaml": _DOC_A})
+    stdin = "id: b\nname: B\naliases:\n  - アルファ\nitems:\n  - id: p\n    body: '[A](id:a#x)'\n"
+    first = run_script("knowledge_checks", root, stdin)
+    before = _hashes(root)
+    (root / "docs" / "rule" / "a.yaml").write_text(
+        "id: a\nkind: rule\nname: A\ndescription: A の文書\naliases:\n  - アルファ\n"
+        "items:\n  - id: y\n    name: Y\n    body: 本文\n",
+        encoding="utf-8",
+    )
+    # 実行
+    second = run_script("knowledge_checks", root, stdin)
+    # 検証
+    assert first.exit_code == 0
+    assert json.loads(first.stdout) == []
+    assert second.exit_code == 0
+    violations = json.loads(second.stdout)
+    assert [violation["path"] for violation in violations] == ["items[0].body", "aliases[0]"]
+    assert "`a` の aliases" in violations[1]["rule"]
+    assert len(list(cache_dir.glob("*.json"))) == 1
+    after = _hashes(root)
+    changed = {path for path in before.keys() | after.keys() if before.get(path) != after.get(path)}
+    assert changed == {str(Path("docs/rule/a.yaml"))}
+
+
+def test_normal_when_index_cache_broken(
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """読み込めない索引のキャッシュを使用せず、全ての文書から索引を再作成して検査する（正常系）。"""
+    # 準備
+    cache_dir = _cache_home(monkeypatch, tmp_path)
+    root = repo_factory({"docs/rule/a.yaml": _DOC_A})
+    stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a#x) [B](id:missing)'\n"
+    run_script("knowledge_checks", root, stdin)
+    (cache,) = cache_dir.glob("*.json")
+    cache.write_text("{読み込めない", encoding="utf-8")
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    assert result.exit_code == 0
+    violations = json.loads(result.stdout)
+    assert [violation["path"] for violation in violations] == ["items[0].body"]
+    assert "missing" in violations[0]["rule"]
+    assert isinstance(json.loads(cache.read_text(encoding="utf-8")), dict)
+
+
+def test_normal_when_index_source_deleted(
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """前の検査の後に索引の元の文書が削除されたら、削除された文書を索引から除いて参照を照合する（正常系）。"""
+    # 準備
+    _cache_home(monkeypatch, tmp_path)
+    root = repo_factory({"docs/rule/a.yaml": _DOC_A})
+    stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a)'\n"
+    first = run_script("knowledge_checks", root, stdin)
+    (root / "docs" / "rule" / "a.yaml").unlink()
+    # 実行
+    second = run_script("knowledge_checks", root, stdin)
+    # 検証
+    assert first.exit_code == 0
+    assert json.loads(first.stdout) == []
+    assert second.exit_code == 0
+    violations = json.loads(second.stdout)
+    assert [violation["path"] for violation in violations] == ["items[0].body"]
+    assert "`a`" in violations[0]["rule"]
+
+
+def test_normal_when_index_cache_unwritable(
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """索引のキャッシュを書き込めないときも、全ての文書から作った索引で検査する（正常系）。"""
+    # 準備
+    home = tmp_path / "cache-file"
+    home.write_text("フォルダでない", encoding="utf-8")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(home))
+    root = repo_factory({"docs/rule/a.yaml": _DOC_A})
+    stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a#x) [B](id:missing)'\n"
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    assert result.exit_code == 0
+    violations = json.loads(result.stdout)
+    assert [violation["path"] for violation in violations] == ["items[0].body"]
+    assert "missing" in violations[0]["rule"]
+
+
+def test_normal_when_stale_index_cache_exists(
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """指す配信元のフォルダが無くなった索引のキャッシュのファイルを削除してから検査する（正常系）。"""
+    # 準備
+    cache_dir = _cache_home(monkeypatch, tmp_path)
+    root = repo_factory({"docs/rule/a.yaml": _DOC_A})
+    other = tmp_path / "other"
+    shutil.copytree(root, other)
+    stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a#x)'\n"
+    run_script("knowledge_checks", other, stdin)
+    assert len(list(cache_dir.glob("*.json"))) == 1
+    shutil.rmtree(other)
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    assert result.exit_code == 0
+    assert json.loads(result.stdout) == []
+    caches = [json.loads(path.read_text(encoding="utf-8")) for path in cache_dir.glob("*.json")]
+    assert [cache["root"] for cache in caches] == [root.resolve().as_posix()]

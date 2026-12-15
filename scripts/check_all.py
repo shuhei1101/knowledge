@@ -3,6 +3,7 @@
 # dependencies = [
 #     "jsonschema>=4.26.0",
 #     "ruamel.yaml==0.19.1",
+#     "ruamel.yaml.clib==0.2.15",
 #     "yamllint==1.38.0",
 # ]
 # ///
@@ -79,7 +80,13 @@ from _lint import (
     run_yamllint,
 )
 from build_word_list import COPY, SOURCE, render_copy
-from knowledge_checks import build_id_index, build_name_index, check_document
+from knowledge_checks import (
+    build_id_index,
+    build_name_index,
+    check_document,
+    list_index_sources,
+    read_index_entries,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -204,9 +211,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         targets = list_targets(root, rows)
         texts = read_texts([root / target.path for target in targets])
         validators = build_validators(root, dict.fromkeys(target.schema for target in targets))
-        # ID の索引と名前の索引は全ての文書で 1 度だけ作る
-        index = build_id_index(root)
-        names = build_name_index(root, rows)
+        # ID の索引と名前の索引は全ての文書で 1 度だけ作る（全件を読むのでキャッシュは使わない）
+        sources = list_index_sources(root, rows)
+        entries = read_index_entries(root, sources, cache=None)
+        index = build_id_index(entries)
+        names = build_name_index(entries, sources)
 
         count = 0
         for target in targets:

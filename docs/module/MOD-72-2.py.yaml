@@ -460,8 +460,17 @@ functions:
         description: 読み込む YAML の文字列
     returns:
       type: object
-      description: '`YAML(typ="safe")` で読み込んだ値'
-    process: 1. `YAML(typ="safe")` で読み込んで返却する（読み込めない場合、ruamel.yaml の `YAMLError` をそのまま送出する）
+      description: '`YAML(typ="safe", pure=True)` で読み込んだ値'
+    process: |-
+      1. `YAML(typ="safe", pure=True)`（Python の実装）で読み込んで返却する（読み込めない場合、ruamel.yaml の `YAMLError` をそのまま送出する）
+         - `ruamel.yaml.clib` を入れた環境でも C の実装を使用しない（C の実装はフローの中の `:` を持つ plain scalar を読み込めず、round-trip と読み込める文書の範囲が違う）
+    unit_tests:
+      - name: test_load_safe_when_colon_in_flow
+        case: 正常
+        summary: フローの中の `:` を持つ plain scalar を読み込む
+        condition: '`tags: [topic:x]`。`ruamel.yaml.clib` を入れた環境'
+        mock: なし
+        expected: '`{"tags": ["topic:x"]}`'
   - name: load_config
     title: project-index.yaml の読み込み
     kind: 関数

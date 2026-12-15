@@ -1,13 +1,18 @@
 """scripts/knowledge_checks.py の単体テスト。"""
 
 import json
+import os
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
+
+import pytest
+from ruamel.yaml import YAMLError
 
 import knowledge_checks
 from _common import load_config, load_document
 from _lint import DEFAULT_LINT_DIR, LintFinding, LintOutputError, MdmarkCheckError
 from knowledge_checks import (
+    INDEX_CACHE_VERSION,
     build_id_index,
     build_name_index,
     check_alias_duplicates,
@@ -15,13 +20,21 @@ from knowledge_checks import (
     check_document,
     check_duplicate_ids,
     check_references,
+    extract_index_entry,
+    index_cache_path,
+    list_index_sources,
+    load_index_cache,
+    load_index_data,
     normalize_name,
+    read_index_entries,
+    remove_stale_index_caches,
+    save_index_cache,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
-    import pytest
+    from knowledge_checks import IndexEntry
 
 # 誤りの無い規約の文書
 _VALID_DOC = (
@@ -62,6 +75,7 @@ def test_main(
     (tmp_path / "docs").mkdir()
     (tmp_path / "project-index.yaml").write_text(_EMPTY_CONFIG, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
 
     def _no_lint(*_args: object) -> list[dict[str, str]]:
         return []
@@ -203,9 +217,12 @@ def test_check_document_when_aliases_collide(tmp_path: Path) -> None:
     assert [violation["path"] for violation in result] == ["items[0].body", "aliases[0]"]
 
 
-def test_check_document_when_config_missing(tmp_path: Path) -> None:
+def test_check_document_when_config_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """project-index.yaml が無い（正常系）。"""
     # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     text = "id: b\naliases:\n  - アルファ\n"
     # 実行
     result = check_document(text, tmp_path, index={})
@@ -216,9 +233,12 @@ def test_check_document_when_config_missing(tmp_path: Path) -> None:
     assert "aliases の衝突を検査できません" in result[0]["rule"]
 
 
-def test_check_document_when_aliases_duplicate(tmp_path: Path) -> None:
+def test_check_document_when_aliases_duplicate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """project-index.yaml が無くても文書の中の aliases の重複を検査する（正常系）。"""
     # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     text = "id: b\naliases:\n  - アルファ\n  - ｱﾙﾌｧ\n"
     # 実行
     result = check_document(text, tmp_path, index={})
@@ -229,10 +249,10 @@ def test_check_document_when_aliases_duplicate(tmp_path: Path) -> None:
 def test_check_document_when_broken(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """読めない YAML（正常系）。"""
     # 準備
-    calls: list[Path] = []
+    calls: list[Mapping[PurePosixPath, IndexEntry]] = []
 
-    def _spy_index(root: Path) -> dict[str, frozenset[str]]:
-        calls.append(root)
+    def _spy_index(entries: Mapping[PurePosixPath, IndexEntry]) -> dict[str, frozenset[str]]:
+        calls.append(entries)
         return {}
 
     monkeypatch.setattr(knowledge_checks, "build_id_index", _spy_index)
@@ -245,33 +265,48 @@ def test_check_document_when_broken(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert calls == []
 
 
-def test_build_id_index(tmp_path: Path) -> None:
-    """文書と項目の ID を集める（正常系）。"""
+def _entry(
+    entry_id: str | None,
+    item_ids: list[str],
+    names_key: str | None,
+    names: list[tuple[str, str, str]],
+) -> IndexEntry:
+    """更新時刻・サイズを 0 にした索引の元の値を作る。"""
+    return {
+        "mtime_ns": 0,
+        "size": 0,
+        "id": entry_id,
+        "item_ids": item_ids,
+        "names_key": names_key,
+        "names": names,
+    }
+
+
+def test_build_id_index() -> None:
+    """docs の文書と項目の ID を集める（正常系）。"""
     # 準備
-    (tmp_path / "docs" / "rule").mkdir(parents=True)
-    (tmp_path / "docs" / "guide").mkdir(parents=True)
-    (tmp_path / "docs" / "rule" / "a.yaml").write_text(
-        "id: a\nitems:\n  - id: x\n  - id: y\n", encoding="utf-8"
-    )
-    (tmp_path / "docs" / "guide" / "b.yaml").write_text("id: b\n", encoding="utf-8")
+    entries = {
+        PurePosixPath("docs/rule/a.yaml"): _entry("a", ["x", "y"], None, []),
+        PurePosixPath("docs/guide/b.yaml"): _entry("b", [], None, []),
+        PurePosixPath("skills/c.yaml"): _entry("c", [], None, []),
+    }
     # 実行
-    result = build_id_index(tmp_path)
+    result = build_id_index(entries)
     # 検証
     assert result == {"a": frozenset({"x", "y"}), "b": frozenset()}
 
 
-def test_build_id_index_when_broken(tmp_path: Path) -> None:
-    """読めない文書を飛ばす（正常系）。"""
+def test_build_id_index_when_no_id() -> None:
+    """id の無い値を飛ばす（正常系）。"""
     # 準備
-    (tmp_path / "docs" / "rule").mkdir(parents=True)
-    (tmp_path / "docs" / "rule" / "a.yaml").write_text(
-        "id: a\nitems:\n  - id: x\n", encoding="utf-8"
-    )
-    (tmp_path / "docs" / "rule" / "c.yaml").write_text("id: c\nitems: [\n", encoding="utf-8")
+    entries = {
+        PurePosixPath("docs/rule/a.yaml"): _entry("a", [], None, []),
+        PurePosixPath("docs/rule/c.yaml"): _entry(None, [], None, []),
+    }
     # 実行
-    result = build_id_index(tmp_path)
+    result = build_id_index(entries)
     # 検証
-    assert result == {"a": frozenset({"x"})}
+    assert result == {"a": frozenset()}
 
 
 def test_normalize_name() -> None:
@@ -282,74 +317,519 @@ def test_normalize_name() -> None:
     assert result == "alpha 規約"
 
 
-def test_build_name_index(tmp_path: Path) -> None:
-    """alias_type を持つ行の文書だけを集める（正常系）。"""
+def test_build_name_index() -> None:
+    """名前の取り方を持つファイルの名前だけを集める（正常系）。"""
     # 準備
-    (tmp_path / "docs" / "rule").mkdir(parents=True)
-    (tmp_path / "docs" / "word-list").mkdir(parents=True)
-    (tmp_path / "project-index.yaml").write_text(_ALIAS_CONFIG, encoding="utf-8")
-    (tmp_path / "docs" / "rule" / "a.yaml").write_text(
-        "id: a\nname: Alpha\naliases:\n  - アルファ\n", encoding="utf-8"
-    )
-    (tmp_path / "docs" / "word-list" / "w.yaml").write_text(
-        "id: w\nname: 単語表\n", encoding="utf-8"
-    )
-    rows = load_config(tmp_path)
+    sources = {
+        PurePosixPath("docs/rule/a.yaml"): "$",
+        PurePosixPath("docs/word-list/w.yaml"): None,
+    }
+    entries = {
+        PurePosixPath("docs/rule/a.yaml"): _entry(
+            "a", [], "$", [("a", "name", "Alpha"), ("a", "aliases", "アルファ")]
+        ),
+        PurePosixPath("docs/word-list/w.yaml"): _entry("w", [], None, []),
+    }
     # 実行
-    result = build_name_index(tmp_path, rows)
+    result = build_name_index(entries, sources)
     # 検証
     assert result == {"alpha": [("a", "name")], "アルファ": [("a", "aliases")]}
 
 
-def test_build_name_index_when_broken(tmp_path: Path) -> None:
-    """読めない文書を飛ばす（正常系）。"""
+def test_build_name_index_when_shared() -> None:
+    """同じ名前の相手を全て並べる（正常系）。"""
     # 準備
-    (tmp_path / "docs" / "rule").mkdir(parents=True)
-    (tmp_path / "project-index.yaml").write_text(_ALIAS_CONFIG, encoding="utf-8")
-    (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\nname: Alpha\n", encoding="utf-8")
-    (tmp_path / "docs" / "rule" / "c.yaml").write_text("id: c\nname: [\n", encoding="utf-8")
-    rows = load_config(tmp_path)
+    sources = {PurePosixPath("docs/rule/a.yaml"): "$", PurePosixPath("docs/rule/b.yaml"): "$"}
+    entries = {
+        PurePosixPath("docs/rule/a.yaml"): _entry("a", [], "$", [("a", "name", "Alpha")]),
+        PurePosixPath("docs/rule/b.yaml"): _entry("b", [], "$", [("b", "aliases", " ＡＬＰＨＡ ")]),
+    }
     # 実行
-    result = build_name_index(tmp_path, rows)
+    result = build_name_index(entries, sources)
     # 検証
-    assert result == {"alpha": [("a", "name")]}
+    assert result == {"alpha": [("a", "name"), ("b", "aliases")]}
 
 
-# 用語集の行（records: terms・alias_type: term）を持つ project-index.yaml
-_TERMS_CONFIG = (
+def test_build_name_index_when_key_differs() -> None:
+    """取り方の違う値を飛ばす（正常系）。"""
+    # 準備
+    sources = {PurePosixPath("docs/terms.yaml"): "terms"}
+    entries = {
+        PurePosixPath("docs/terms.yaml"): _entry("terms", [], "$", [("terms", "name", "用語集")])
+    }
+    # 実行
+    result = build_name_index(entries, sources)
+    # 検証
+    assert result == {}
+
+
+# alias_type を持つ行（docs/rule・docs/terms.yaml・skills）と持たない行（docs/word-list）の project-index.yaml
+_SOURCES_CONFIG = (
     'version: "3"\n'
     "name: knowledge\n"
     "documents:\n"
+    "  - id: rule\n"
+    "    paths: [docs/rule/*.yaml]\n"
+    "    alias_type: doc\n"
     "  - id: terms\n"
-    "    paths:\n"
-    "      - docs/terms.yaml\n"
+    "    paths: [docs/terms.yaml]\n"
     "    schema: schemas/terms.schema.yaml\n"
     "    records: terms\n"
     "    alias_type: term\n"
+    "  - id: word-list\n"
+    "    paths: [docs/word-list/*.yaml]\n"
+    "  - id: skill\n"
+    "    paths: [skills/*.yaml]\n"
+    "    alias_type: skill\n"
 )
 
 
-def test_build_name_index_when_records(tmp_path: Path) -> None:
-    """records を持つ行の要素を集める（正常系）。"""
+def test_list_index_sources(tmp_path: Path) -> None:
+    """docs の全てのファイルと alias_type を持つ行のファイル（正常系）。"""
     # 準備
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "project-index.yaml").write_text(_TERMS_CONFIG, encoding="utf-8")
-    (tmp_path / "docs" / "terms.yaml").write_text(
-        "id: terms\n"
-        "name: 用語集\n"
-        "terms:\n"
-        "  - id: ai-slop\n"
-        "    name: AI slop\n"
-        "    aliases:\n"
-        "      - AI らしい単語\n"
-        "  - name: 名前だけ\n",
-        encoding="utf-8",
-    )
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "word-list").mkdir(parents=True)
+    (tmp_path / "skills").mkdir()
+    (tmp_path / "project-index.yaml").write_text(_SOURCES_CONFIG, encoding="utf-8")
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
+    (tmp_path / "docs" / "terms.yaml").write_text("id: terms\n", encoding="utf-8")
+    (tmp_path / "docs" / "word-list" / "w.yaml").write_text("id: w\n", encoding="utf-8")
+    (tmp_path / "skills" / "s.yaml").write_text("id: s\n", encoding="utf-8")
     rows = load_config(tmp_path)
     # 実行
-    result = build_name_index(tmp_path, rows)
+    result = list_index_sources(tmp_path, rows)
     # 検証
-    assert result == {"ai slop": [("ai-slop", "name")], "ai らしい単語": [("ai-slop", "aliases")]}
+    assert list(result.items()) == [
+        (PurePosixPath("docs/rule/a.yaml"), "$"),
+        (PurePosixPath("docs/terms.yaml"), "terms"),
+        (PurePosixPath("docs/word-list/w.yaml"), None),
+        (PurePosixPath("skills/s.yaml"), "$"),
+    ]
+
+
+def test_list_index_sources_when_no_rows(tmp_path: Path) -> None:
+    """行が無い（正常系）。"""
+    # 準備
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
+    # 実行
+    result = list_index_sources(tmp_path, [])
+    # 検証
+    assert result == {PurePosixPath("docs/rule/a.yaml"): None}
+
+
+def test_index_cache_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """XDG_CACHE_HOME の下に配信元ごとのファイル（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    (tmp_path / "r1").mkdir()
+    (tmp_path / "r2").mkdir()
+    # 実行
+    first = index_cache_path(tmp_path / "r1")
+    again = index_cache_path(tmp_path / "r1")
+    other = index_cache_path(tmp_path / "r2")
+    # 検証
+    assert first.parent == tmp_path / "cache" / "knowledge-checks"
+    assert first.suffix == ".json"
+    assert other.parent == tmp_path / "cache" / "knowledge-checks"
+    assert other.suffix == ".json"
+    assert first == again
+    assert first != other
+
+
+def test_index_cache_path_when_xdg_unset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """XDG_CACHE_HOME が無い（正常系）。"""
+    # 準備
+    monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    # 実行
+    result = index_cache_path(tmp_path / "r1")
+    # 検証
+    assert result.parent == tmp_path / ".cache" / "knowledge-checks"
+    assert result.suffix == ".json"
+
+
+# 索引の元のファイル a.yaml・b.yaml（名前を取り出さない）
+_AB_SOURCES = {
+    PurePosixPath("docs/rule/a.yaml"): None,
+    PurePosixPath("docs/rule/b.yaml"): None,
+}
+
+
+def _write_ab(root: Path) -> None:
+    """docs/rule/a.yaml（項目 x）と docs/rule/b.yaml を書き込む。"""
+    (root / "docs" / "rule").mkdir(parents=True)
+    (root / "docs" / "rule" / "a.yaml").write_text("id: a\nitems:\n  - id: x\n", encoding="utf-8")
+    (root / "docs" / "rule" / "b.yaml").write_text("id: b\n", encoding="utf-8")
+
+
+def test_read_index_entries(tmp_path: Path) -> None:
+    """キャッシュが無い（正常系）。"""
+    # 準備
+    _write_ab(tmp_path)
+    cache = tmp_path / "cache" / "x.json"
+    # 実行
+    result = read_index_entries(tmp_path, _AB_SOURCES, cache=cache)
+    # 検証
+    assert list(result) == [PurePosixPath("docs/rule/a.yaml"), PurePosixPath("docs/rule/b.yaml")]
+    assert result[PurePosixPath("docs/rule/a.yaml")]["id"] == "a"
+    assert result[PurePosixPath("docs/rule/a.yaml")]["item_ids"] == ["x"]
+    assert result[PurePosixPath("docs/rule/b.yaml")]["id"] == "b"
+    assert len(json.loads(cache.read_text(encoding="utf-8"))["files"]) == 2
+
+
+def test_read_index_entries_when_cached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """変わっていないファイルを読み込まない（正常系）。"""
+    # 準備
+    _write_ab(tmp_path)
+    cache = tmp_path / "cache" / "x.json"
+    first = read_index_entries(tmp_path, _AB_SOURCES, cache=cache)
+
+    def _fail(text: str) -> object:
+        raise AssertionError(text)
+
+    monkeypatch.setattr(knowledge_checks, "load_index_data", _fail)
+    # 実行
+    result = read_index_entries(tmp_path, _AB_SOURCES, cache=cache)
+    # 検証
+    assert result == first
+
+
+def test_read_index_entries_when_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """変わったファイルだけを再読み込みする（正常系）。"""
+    # 準備
+    _write_ab(tmp_path)
+    cache = tmp_path / "cache" / "x.json"
+    read_index_entries(tmp_path, _AB_SOURCES, cache=cache)
+    changed = tmp_path / "docs" / "rule" / "a.yaml"
+    changed.write_text("id: a\nitems:\n  - id: y\n", encoding="utf-8")
+    os.utime(changed, ns=(1_000_000_000, 1_000_000_000))
+    calls: list[str] = []
+    load = knowledge_checks.load_index_data
+
+    def _spy(text: str) -> object:
+        calls.append(text)
+        return load(text)
+
+    monkeypatch.setattr(knowledge_checks, "load_index_data", _spy)
+    # 実行
+    result = read_index_entries(tmp_path, _AB_SOURCES, cache=cache)
+    # 検証
+    assert result[PurePosixPath("docs/rule/a.yaml")]["item_ids"] == ["y"]
+    assert len(calls) == 1
+
+
+def test_read_index_entries_when_names_key_changed(tmp_path: Path) -> None:
+    """名前の取り方が変わったファイルを再読み込みする（正常系）。"""
+    # 準備
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\nname: Alpha\n", encoding="utf-8")
+    cache = tmp_path / "cache" / "x.json"
+    read_index_entries(tmp_path, {PurePosixPath("docs/rule/a.yaml"): None}, cache=cache)
+    # 実行
+    result = read_index_entries(tmp_path, {PurePosixPath("docs/rule/a.yaml"): "$"}, cache=cache)
+    # 検証
+    assert result[PurePosixPath("docs/rule/a.yaml")]["names"] == [("a", "name", "Alpha")]
+
+
+def test_read_index_entries_when_deleted(tmp_path: Path) -> None:
+    """無くなったファイルをキャッシュから除く（正常系）。"""
+    # 準備
+    _write_ab(tmp_path)
+    cache = tmp_path / "cache" / "x.json"
+    read_index_entries(tmp_path, _AB_SOURCES, cache=cache)
+    (tmp_path / "docs" / "rule" / "b.yaml").unlink()
+    # 実行
+    result = read_index_entries(tmp_path, {PurePosixPath("docs/rule/a.yaml"): None}, cache=cache)
+    # 検証
+    assert list(result) == [PurePosixPath("docs/rule/a.yaml")]
+    assert list(json.loads(cache.read_text(encoding="utf-8"))["files"]) == ["docs/rule/a.yaml"]
+
+
+def test_read_index_entries_when_broken(tmp_path: Path) -> None:
+    """YAML として読み込めないファイル（正常系）。"""
+    # 準備
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "c.yaml").write_text("items: [\n", encoding="utf-8")
+    cache = tmp_path / "cache" / "x.json"
+    # 実行
+    result = read_index_entries(tmp_path, {PurePosixPath("docs/rule/c.yaml"): None}, cache=cache)
+    # 検証
+    entry = result[PurePosixPath("docs/rule/c.yaml")]
+    assert entry["id"] is None
+    assert entry["item_ids"] == []
+    assert entry["names"] == []
+    assert list(json.loads(cache.read_text(encoding="utf-8"))["files"]) == ["docs/rule/c.yaml"]
+
+
+def test_read_index_entries_without_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """キャッシュを使用しない（正常系）。"""
+    # 準備
+    _write_ab(tmp_path)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
+    # 実行
+    result = read_index_entries(tmp_path, _AB_SOURCES, cache=None)
+    # 検証
+    assert list(result) == [PurePosixPath("docs/rule/a.yaml"), PurePosixPath("docs/rule/b.yaml")]
+    assert not (tmp_path / "xdg").exists()
+
+
+def test_read_index_entries_when_colon_in_flow(tmp_path: Path) -> None:
+    """C の実装で読み込めない書式の文書（正常系）。"""
+    # 準備
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "d.yaml").write_text("id: d\ntags: [topic:x]\n", encoding="utf-8")
+    cache = tmp_path / "cache" / "x.json"
+    # 実行
+    result = read_index_entries(tmp_path, {PurePosixPath("docs/rule/d.yaml"): None}, cache=cache)
+    # 検証
+    assert result[PurePosixPath("docs/rule/d.yaml")]["id"] == "d"
+
+
+def test_extract_index_entry(tmp_path: Path) -> None:
+    """文書そのものの名前（正常系）。"""
+    # 準備
+    (tmp_path / "a.yaml").write_text("id: a\n", encoding="utf-8")
+    stat = (tmp_path / "a.yaml").stat()
+    data = {
+        "id": "a",
+        "name": "Alpha",
+        "aliases": ["アルファ", 1],
+        "items": [{"id": "x"}, {"name": "no-id"}, {"id": "y"}],
+    }
+    # 実行
+    result = extract_index_entry(data, "$", stat)
+    # 検証
+    assert result == {
+        "mtime_ns": stat.st_mtime_ns,
+        "size": stat.st_size,
+        "id": "a",
+        "item_ids": ["x", "y"],
+        "names_key": "$",
+        "names": [("a", "name", "Alpha"), ("a", "aliases", "アルファ")],
+    }
+
+
+def test_extract_index_entry_when_records(tmp_path: Path) -> None:
+    """records の要素の名前（正常系）。"""
+    # 準備
+    (tmp_path / "terms.yaml").write_text("id: terms\n", encoding="utf-8")
+    stat = (tmp_path / "terms.yaml").stat()
+    data = {
+        "id": "terms",
+        "name": "用語集",
+        "terms": [
+            {"id": "ai-slop", "name": "AI slop", "aliases": ["AI らしい単語"]},
+            {"name": "名前だけ"},
+        ],
+    }
+    # 実行
+    result = extract_index_entry(data, "terms", stat)
+    # 検証
+    assert result["names"] == [
+        ("ai-slop", "name", "AI slop"),
+        ("ai-slop", "aliases", "AI らしい単語"),
+    ]
+
+
+def test_extract_index_entry_when_not_mapping(tmp_path: Path) -> None:
+    """マッピングでない値（正常系）。"""
+    # 準備
+    (tmp_path / "c.yaml").write_text("items: [\n", encoding="utf-8")
+    stat = (tmp_path / "c.yaml").stat()
+    # 実行
+    result = extract_index_entry(None, "$", stat)
+    # 検証
+    assert result["id"] is None
+    assert result["item_ids"] == []
+    assert result["names"] == []
+
+
+def test_extract_index_entry_without_names_key(tmp_path: Path) -> None:
+    """名前を取り出さない（正常系）。"""
+    # 準備
+    (tmp_path / "a.yaml").write_text("id: a\n", encoding="utf-8")
+    stat = (tmp_path / "a.yaml").stat()
+    data = {"id": "a", "name": "Alpha", "items": [{"id": "x"}]}
+    # 実行
+    result = extract_index_entry(data, None, stat)
+    # 検証
+    assert result["names"] == []
+    assert result["id"] == "a"
+    assert result["item_ids"] == ["x"]
+
+
+def test_load_index_cache(tmp_path: Path) -> None:
+    """書き込んだキャッシュを読み込む（正常系）。"""
+    # 準備
+    path = tmp_path / "cache" / "x.json"
+    entries = {
+        PurePosixPath("docs/rule/a.yaml"): _entry(
+            "a", ["x"], "$", [("a", "name", "Alpha"), ("a", "aliases", "アルファ")]
+        )
+    }
+    save_index_cache(path, tmp_path, entries)
+    # 実行
+    result = load_index_cache(path, tmp_path)
+    # 検証
+    assert result == entries
+
+
+def test_load_index_cache_when_missing(tmp_path: Path) -> None:
+    """ファイルが無い（正常系）。"""
+    # 実行
+    result = load_index_cache(tmp_path / "missing.json", tmp_path)
+    # 検証
+    assert result == {}
+
+
+def test_load_index_cache_when_broken(tmp_path: Path) -> None:
+    """JSON として読み込めない（正常系）。"""
+    # 準備
+    (tmp_path / "x.json").write_text("{", encoding="utf-8")
+    # 実行
+    result = load_index_cache(tmp_path / "x.json", tmp_path)
+    # 検証
+    assert result == {}
+
+
+# version・root を差し込む、a.yaml の値 1 件を持つ索引のキャッシュ
+_CACHE_JSON = (
+    '{{"version": {version}, "root": {root}, "files": {{"docs/rule/a.yaml": '
+    '{{"mtime_ns": {mtime_ns}, "size": 0, "id": "a", "item_ids": [], "names_key": null, "names": []}}}}}}'
+)
+
+
+def test_load_index_cache_when_version_differs(tmp_path: Path) -> None:
+    """書式のバージョンが違う（正常系）。"""
+    # 準備
+    (tmp_path / "x.json").write_text(
+        _CACHE_JSON.format(
+            version=INDEX_CACHE_VERSION + 1,
+            root=json.dumps(tmp_path.resolve().as_posix()),
+            mtime_ns=0,
+        ),
+        encoding="utf-8",
+    )
+    # 実行
+    result = load_index_cache(tmp_path / "x.json", tmp_path)
+    # 検証
+    assert result == {}
+
+
+def test_load_index_cache_when_root_differs(tmp_path: Path) -> None:
+    """ほかの配信元のキャッシュ（正常系）。"""
+    # 準備
+    (tmp_path / "x.json").write_text(
+        _CACHE_JSON.format(
+            version=INDEX_CACHE_VERSION,
+            root=json.dumps((tmp_path / "other").resolve().as_posix()),
+            mtime_ns=0,
+        ),
+        encoding="utf-8",
+    )
+    # 実行
+    result = load_index_cache(tmp_path / "x.json", tmp_path)
+    # 検証
+    assert result == {}
+
+
+def test_load_index_cache_when_entry_invalid(tmp_path: Path) -> None:
+    """値の型が合わない（正常系）。"""
+    # 準備
+    (tmp_path / "x.json").write_text(
+        _CACHE_JSON.format(
+            version=INDEX_CACHE_VERSION,
+            root=json.dumps(tmp_path.resolve().as_posix()),
+            mtime_ns='"0"',
+        ),
+        encoding="utf-8",
+    )
+    # 実行
+    result = load_index_cache(tmp_path / "x.json", tmp_path)
+    # 検証
+    assert result == {}
+
+
+def test_save_index_cache(tmp_path: Path) -> None:
+    """書き込んで置き換える（正常系）。"""
+    # 準備
+    path = tmp_path / "missing" / "x.json"
+    entries = {PurePosixPath("docs/rule/a.yaml"): _entry("a", [], None, [])}
+    # 実行
+    save_index_cache(path, tmp_path, entries)
+    # 検証
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert sorted(saved) == ["files", "root", "version"]
+    assert list(path.parent.glob("*.tmp")) == []
+
+
+def test_save_index_cache_when_unwritable(tmp_path: Path) -> None:
+    """書き込めない（正常系）。"""
+    # 準備
+    (tmp_path / "file").write_text("", encoding="utf-8")
+    path = tmp_path / "file" / "sub" / "x.json"
+    # 実行
+    save_index_cache(path, tmp_path, {})
+    # 検証
+    assert not path.exists()
+
+
+def test_remove_stale_index_caches(tmp_path: Path) -> None:
+    """無くなった配信元のキャッシュだけを削除する（正常系）。"""
+    # 準備
+    directory = tmp_path / "cache"
+    directory.mkdir()
+    (tmp_path / "live").mkdir()
+    (directory / "live.json").write_text(
+        json.dumps({"root": (tmp_path / "live").as_posix()}), encoding="utf-8"
+    )
+    (directory / "gone.json").write_text(
+        json.dumps({"root": (tmp_path / "gone").as_posix()}), encoding="utf-8"
+    )
+    (directory / "broken.json").write_text("{", encoding="utf-8")
+    (directory / "keep.json").write_text(
+        json.dumps({"root": (tmp_path / "gone-too").as_posix()}), encoding="utf-8"
+    )
+    # 実行
+    remove_stale_index_caches(directory, directory / "keep.json")
+    # 検証
+    assert sorted(path.name for path in directory.iterdir()) == [
+        "broken.json",
+        "keep.json",
+        "live.json",
+    ]
+
+
+def test_remove_stale_index_caches_when_directory_missing(tmp_path: Path) -> None:
+    """フォルダが無い（正常系）。"""
+    # 実行
+    remove_stale_index_caches(tmp_path / "missing", tmp_path / "missing" / "keep.json")
+    # 検証
+    assert not (tmp_path / "missing").exists()
+
+
+def test_load_index_data() -> None:
+    """文書を読み込む（正常系）。"""
+    # 実行
+    result = load_index_data("id: a\nitems: [{id: x}]\n")
+    # 検証
+    assert result == {"id": "a", "items": [{"id": "x"}]}
+
+
+def test_load_index_data_when_colon_in_flow() -> None:
+    """C の実装で読み込めない文書を再読み込みする（正常系）。"""
+    # 実行
+    result = load_index_data("id: a\ntags: [topic:x]\n")
+    # 検証
+    assert result == {"id": "a", "tags": ["topic:x"]}
+
+
+def test_load_index_data_when_broken() -> None:
+    """YAML として読み込めない（異常系）。"""
+    # 実行・検証
+    with pytest.raises(YAMLError, match="while parsing a flow node"):
+        load_index_data("items: [\n")
 
 
 def test_check_aliases() -> None:
