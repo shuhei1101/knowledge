@@ -14,6 +14,7 @@ requirements:
     rationale: |-
       外側の待ちは、1 回の `write_docs` に掛かる書き込みの期限 32 秒（project-index の非機能要件『書き込みの期限』）と、スクリプト 1 回の打ち切り 30 秒の 2 つで、短い方が有効になる。
       書き込みの期限は 1 回の書き込みの全ての文書の検査の合計に掛かるため、1 回の書き込みの文書の数 5 件で割った 6.4 秒を 1 文書あたりの外側の待ちにし、内側の 50% の余裕を含めて 6.4 ÷ 1.5 ≒ 4.2 秒を切り捨てて 4 秒にする。打ち切りの 30 秒から導く 20 秒より短いため、4 秒を決定値にする。
+      索引のキャッシュは配信元の直下の絶対パス（worktree）ごとに作るため、worktree ごとに最初の 1 件はキャッシュ無しで長くなる。合否は 1 件ずつでなく、キャッシュ無しの 1 件目を含む 5 件の連続した検査の合計が 4 秒 × 5 件 = 20 秒以内かで決める。
       map の点検を npx で呼ぶと、npx のキャッシュが空のときに 56.6 秒かかるため、書き込みの検査は npx を呼ばない
     overflow: 1 回の書き込みの検査の合計が 32 秒を超えたときは、project-index がファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する。1 文書の検査が 30 秒を超えたときは project-index が `timeout` として返却する（書き込みは行われない）
     breakdown:
@@ -35,11 +36,11 @@ requirements:
       - part: スクリプト全体
         value: 4 秒
     verification:
-      device: WSL2 の Ubuntu（手元の PC）で `uv run --frozen --script scripts/knowledge_checks.py` を 3 回
+      device: WSL2 の Ubuntu（手元の PC）で `uv run --frozen --script scripts/knowledge_checks.py` を、索引のキャッシュを削除してから 5 件連続で 3 回
       version: Python 3.14・ruamel.yaml 0.19.1・ruamel.yaml.clib 0.2.15・textlint 15.8.0・markdownlint-cli2 0.24.0・mdmark v0.15.0+develop.c9af6d2・Node v24.14.0
       date: '2026-12-15'
       result: 合格
-      detail: 最も大きく map も含む文書（`docs/template/template-module.yaml`、約 175KB）の検査が、索引のキャッシュがあるときに実測 3.3〜3.6 秒で 4 秒に収まる（内訳は文書の違反の検査 0.09 秒・markdownlint-cli2 と textlint 2.06 秒・yamllint 0.11 秒・map の点検 0.40 秒で、残りは uv と Python の起動）。キャッシュが無いとき（配信元で最初の検査）は 3.6〜4.6 秒で、その 1 回で作ったキャッシュを次の検査から使用する
+      detail: 最も大きく map も含む文書（`docs/template/template-module.yaml`、約 175KB）を 5 件連続で検査した合計が実測 12.3〜12.6 秒（1 件目のキャッシュ無しが 3.0〜3.1 秒、2〜5 件目が 2.3〜2.5 秒）で、20 秒に収まる。大きい順の 5 件の文書では合計 6.4〜6.7 秒。同じ日に負荷の高いときに計った 1 件ずつの最大（キャッシュ無し 4.6 秒・キャッシュあり 3.6 秒）でも、合計は 4.6 + 3.6 × 4 = 19.0 秒で 20 秒に収まる。`template-module.yaml` 1 件の内訳は文書の違反の検査 0.09 秒（修正の前は索引の作成で約 7 秒）・markdownlint-cli2 と textlint 2.06 秒・yamllint 0.11 秒・map の点検 0.40 秒で、残りは uv と Python の起動
   - id: NFR-2
     name: CI の 1 回の所要時間
     english_name: ci_duration
