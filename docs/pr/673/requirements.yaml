@@ -1,0 +1,40 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: run_only
+    detail: エージェントが文書を書き込むときの検査の結果は変えず、検査の時間だけが短くなる。参照切れ・aliases の衝突を今と同じく返却するかを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-536-1.yaml
+    impact: run_only
+    detail: 直コミットを許可した種類の文書を複数まとめて書き込んでも、検査が時間の上限を超えずに終わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 開発者の全ての文書の検査は索引を 1 度だけ作る動きのまま、同じ違反を返却する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-72-1.py.yaml
+    new: false
+    change: 索引を再読み込みしない方法に合わせ、キャッシュのファイルを配置するときは副作用と処理時間の制約を更新する
+    status: todo
+  - page: docs/module/MOD-72-4.py.yaml
+    new: false
+    change: check_document の索引の作成の手順と、build_id_index・build_name_index（1 回の読み込みから両方の索引を作る・再利用と鮮度）の関数とテストケースを更新する
+    status: todo
+  - page: docs/module/MOD-72-6.py.yaml
+    new: false
+    change: 索引の関数の引数・戻り値が変わるときに、全ての文書の検査の索引の作成の手順を合わせる
+    status: todo
+  - page: docs/nonfunctional/NFR-72-1.yaml
+    new: false
+    change: 検査と変換のスクリプトの 1 文書あたりの処理時間の根拠の実測を、修正の後の値へ更新する（値の 20 秒は変えない）
+    status: todo
+scope_out:
+  - item: project-index 側で、1 回の書き込みの複数の文書を 1 回の検査の起動へまとめて指定する
+    reason: project-index のリポジトリの変更で、起点 Issue の本文と受付判断が別の Issue に分けるとしている。この作業 PR がマージされなくても同じ内容で成り立つ
+    plan: shuhei1101/project-index#375
+  - item: project-index の書き込みの時間の上限（32 秒）の変更
+    reason: 要望は knowledge の検査の時間を減らして上限に収めることで、上限の値は変えない
+    plan: none
