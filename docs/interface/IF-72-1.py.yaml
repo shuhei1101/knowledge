@@ -642,6 +642,116 @@ flows:
       - 標準出力の配列が 1 件で、`path` が `items[0].body`、`rule` に `missing` がある
       - 索引のキャッシュのファイルが JSON として読み込める内容になっている
     test: test_normal_when_index_cache_broken
+  - name: 正常系（索引の元の文書が削除された）
+    summary: 前の検査の後に索引の元の文書が削除されたら、削除された文書を索引から除いて参照を照合する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行だけ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+      - name: 索引のキャッシュ
+        description: 子プロセスの環境変数 `XDG_CACHE_HOME` を一時フォルダにする
+        notes: 1 回目の検査でキャッシュを作る
+      - name: 標準入力
+        description: '`[A](id:a)` を持つ文書'
+        notes: 1 回目の検査の違反は 0 件。2 回目の前に `a.yaml` を削除する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反の検査
+        participant C as 索引のキャッシュ
+        participant F as 配信元の docs
+        D->>S: 標準入力に文書の YAML（1 回目）
+        S->>F: 全ての文書の ID・name・aliases を集める
+        S->>C: 索引の元の値を書き込む
+        S-->>D: 終了コード 0 と空の配列
+        Note over F: a.yaml を削除する
+        D->>S: 標準入力に同じ文書の YAML（2 回目）
+        S->>C: 索引の元の値を読み込む
+        S->>F: 索引の元のファイルの一覧を作る
+        S->>S: 一覧に無い a.yaml を索引から除き、参照の実在を確認する
+        S-->>D: 終了コード 0 と違反の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の終了コードが 0 で、標準出力が `[]`
+      - 2 回目の終了コードが 0 で、標準出力の配列が 1 件、`path` が `items[0].body`、`rule` に `a` がある（参照切れ）
+    test: test_normal_when_index_source_deleted
+  - name: 正常系（索引のキャッシュを書き込めない）
+    summary: 索引のキャッシュを書き込めないときも、全ての文書から作った索引で検査し、同じ違反を返却する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行だけ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+      - name: 索引のキャッシュ
+        description: 子プロセスの環境変数 `XDG_CACHE_HOME` を一時フォルダの中の通常のファイルにする
+        notes: '`knowledge-checks/` を作れず、キャッシュを書き込めない'
+      - name: 標準入力
+        description: '`[A](id:a#x)` と `[B](id:missing)` を持つ文書'
+        notes: 違反は 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反の検査
+        participant C as 索引のキャッシュ
+        participant F as 配信元の docs
+        D->>S: 標準入力に文書の YAML
+        S->>C: 索引の元の値を読み込む
+        C-->>S: 無い
+        S->>F: 全ての文書の ID・name・aliases を集める
+        S->>C: 索引の元の値を書き込む
+        C-->>S: 書き込めない
+        S->>S: 参照の実在を確認する
+        S-->>D: 終了コード 0 と違反の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の配列が 1 件で、`path` が `items[0].body`、`rule` に `missing` がある
+    test: test_normal_when_index_cache_unwritable
+  - name: 正常系（配信元のフォルダが無くなったキャッシュがある）
+    summary: 指す配信元のフォルダが無くなった索引のキャッシュのファイルを削除してから検査する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行だけ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダを 2 つ（配信元 1・配信元 2）'
+      - name: 索引のキャッシュ
+        description: 子プロセスの環境変数 `XDG_CACHE_HOME` を一時フォルダにし、配信元 2 で 1 回検査してキャッシュを作った後、配信元 2 のフォルダを削除する
+      - name: 標準入力
+        description: '`[A](id:a#x)` を持つ文書を、配信元 1 で検査する'
+        notes: 違反は 0 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反の検査
+        participant C as 索引のキャッシュ
+        participant F as 配信元の docs
+        D->>S: 標準入力に文書の YAML
+        S->>C: ほかのキャッシュのファイルが指す配信元を確認する
+        S->>C: 配信元のフォルダが無いキャッシュのファイルを削除する
+        S->>F: 全ての文書の ID・name・aliases を集める
+        S->>C: 索引の元の値を書き込む
+        S-->>D: 終了コード 0 と空の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0 で、標準出力が `[]`
+      - '`XDG_CACHE_HOME` の下の `knowledge-checks/` に、配信元 1 を指すキャッシュのファイルだけがある'
+    test: test_normal_when_stale_index_cache_exists
 lead: 標準入力の文書 1 件に、スキーマで見られない決まり（項目の ID の重複・`id:` の参照と `related` の `to` の実在・`aliases` の衝突・文書の中の `aliases` の重複・Markdown の項目の markdownlint-cli2・textlint の違反・文書の YAML の yamllint の違反・map の点検のずれ）を適用し、違反を project-index の validators の約束で標準出力へ返却する。
 identifier: knowledge-checks
 idempotent: true
@@ -718,7 +828,7 @@ exceptions:
     condition: '想定していない例外。標準エラーに traceback を出し、project-index が「検査を実行できませんでした」の違反 1 件（`path: $`）に置き換える'
 constraints:
   - item: 処理時間
-    constraint: 起動から 20 秒
+    constraint: 起動から 4 秒
     decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
   - item: 対応表の `examples`
     constraint: '`kind` が `word-list` の文書だけに適用する。各行の照合（「書き込んだ中身の照合」と同じ照合）を `examples.hit` の全件と `examples.pass` の全件に適用し、ヒットしない `hit` とヒットした `pass` を 1 件 1 違反で返却する。`pattern` が正規表現として読み込めない行は、`examples` を適用せずに `entries[{n}].pattern` の違反 1 件で返却する'
@@ -761,7 +871,8 @@ constraints:
       ID の索引（文書の `id` と `items[].id`）と名前の索引（`alias_type` を持つ行の文書の `id`・`name`・`aliases`）の元の値を、配信元の直下の絶対パスごとに 1 つのファイルで `${XDG_CACHE_HOME:-~/.cache}/knowledge-checks/` に持つ。
       検査のたびに索引の元のファイルの一覧を作り、ファイルごとの更新時刻（ナノ秒）とサイズがキャッシュと同じファイルは読み込まずにキャッシュの値を使用し、違うファイル・キャッシュに無いファイルだけを再読み込みしてキャッシュを置き換える。一覧に無くなったファイルはキャッシュから除く。
       キャッシュが無い・読み込めない・書式のバージョンが違うときは、全てのファイルを読み込んで再作成する。キャッシュを書き込めないときは、書き込まずに検査を続ける。どちらも違反にしない。
-      キャッシュは一時のファイルへ書き込んでから置き換え、同時に起動した検査が途中まで書き込んだキャッシュを読み込まないようにする
+      キャッシュは一時のファイルへ書き込んでから置き換え、同時に起動した検査が途中まで書き込んだキャッシュを読み込まないようにする。
+      キャッシュのファイルは指す配信元の直下の絶対パスを持ち、検査のたびに `knowledge-checks/` のほかのキャッシュのファイルのうち、指す配信元のフォルダが無くなったものを削除する（worktree を削除した後にファイルを残さない）。削除できないファイルは残して検査を続ける
     decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
 test_file: tests/integration/scripts/test_knowledge_checks.py
 tags:
