@@ -2,7 +2,7 @@
 id: ui-token
 kind: rule
 name: デザイントークン
-description: デザイン値を集約するトークンの名前（shadcn の名前）・3 ティア・段階（Tailwind の既定）・CSS のレイヤーを定め、画面の色や余白などのデザイン値を定義・参照するときに参照する。
+description: デザイン値を集約するトークンの名前（Mantine の CSS 変数の名前）・3 ティア・段階（Mantine の既定）・CSS のレイヤーを定め、画面の色や余白などのデザイン値を定義・参照するときに参照する。
 inject_when:
   field: text
   op: contains
@@ -27,11 +27,10 @@ tags:
   - name: topic:レイヤー
   - name: topic:画面
   - name: tool:react
-  - name: tool:shadcn-ui
-  - name: tool:tailwind-css
   - name: action:派生
   - name: action:登録
   - name: action:集約
+  - name: tool:mantine
 status: current
 visibility: internal
 rev: 5
@@ -45,29 +44,29 @@ items:
       名前と段階は、単体 HTML と React で同じにする。
   - id: token-name-01
     group: トークンの名前
-    name: セマンティックトークンは shadcn の名前
+    name: セマンティックトークンは Mantine の名前
     body: |-
-      - セマンティックトークンの名前は、shadcn の名前に統一する。
+      - セマンティックトークンの名前は、Mantine の CSS 変数の名前に統一する。
         単体 HTML も同じ名前にする。
 
         | 種類 | 名前 |
         | --- | --- |
-        | 色 | `background`・`foreground`・`card`・`popover`・`primary`・`primary-foreground`・`secondary`・`muted`・`muted-foreground`・`accent`・`destructive`・`border`・`input`・`ring` |
-        | 角丸 | `--radius` から `sm`・`md`・`lg`・`xl` を派生する |
+        | 色 | `--mantine-color-body`・`--mantine-color-text`・`--mantine-color-dimmed`・`--mantine-color-default`・`--mantine-color-default-hover`・`--mantine-color-default-border`・`--mantine-primary-color-filled`・`--mantine-primary-color-light`・`--mantine-color-error`・`--mantine-color-placeholder`・`--mantine-color-anchor` |
+        | 余白・角丸・文字・影 | `--mantine-spacing-*`・`--mantine-radius-*`・`--mantine-font-size-*`・`--mantine-shadow-*`（`*` は `xs`〜`xl`） |
   - id: token-name-02
     group: トークンの名前
     name: 独自の色の名前を作らない
     body: |-
       - `--color-bg`・`--color-text` のような独自の色の名前を作らない。
-        `--color-*` は、Tailwind v4 が色のクラスを生成する名前空間にあたる。
-      - 単体 HTML は `:root` の `--background` のように持つ。
-        React は Tailwind の `@theme inline` で割り当てる（[Tailwind](id:react-core-tailwind)）。
+        テーマに無い値は、`--mantine-` から始まる名前で追加する（[Mantine のスタイル](id:react-core-mantine-style)）。
+      - 単体 HTML は `:root` の `--mantine-color-body` のように持つ。
+        React は Mantine がテーマから生成する。
   - id: token-tier-01
     group: トークンの持ち方
-    name: 全てのデザイン値を :root に集約する
+    name: 全てのデザイン値を 1 か所に集約する
     body: |-
-      - 全てのデザイン値は、`:root` の Custom Properties に集約する。
-        16 進カラー・px 値・フォントスタックをハードコードせず、トークン経由で参照する（単体 HTML は `var(--token)`、React は Tailwind のクラス）。
+      - 全てのデザイン値は、React は Mantine のテーマ、単体 HTML は `:root` の Custom Properties に集約する。
+        16 進カラー・px 値・フォントスタックをハードコードせず、トークン経由で参照する（`var(--mantine-*)`。React は部品の props に指定するテーマのキーも）。
   - id: token-tier-02
     group: トークンの持ち方
     name: 3 ティアで持つ
@@ -76,14 +75,15 @@ items:
 
       | ティア | 中身 |
       | --- | --- |
-      | プリミティブ | 生の値（`--blue-500: oklch(...)`） |
-      | セマンティック | 用途（`--background`・`--foreground`・`--primary`・`--border`） |
-      | 派生 | セマンティックから生成する値（hover・subtle・border など） |
+      | プリミティブ | 色ごとの 10 段階（`--mantine-color-blue-0`〜`--mantine-color-blue-9`） |
+      | セマンティック | 用途（`--mantine-color-body`・`--mantine-color-text`・`--mantine-primary-color-filled`・`--mantine-color-default-border`） |
+      | 派生 | 部品の見た目の種類ごとの値（`--mantine-color-blue-filled-hover`・`--mantine-color-blue-light`・`--mantine-color-blue-outline`） |
   - id: token-tier-03
     group: トークンの持ち方
     name: 派生色の作り方
     body: |-
-      - 派生色は、`color-mix(in oklab, ...)` か相対カラー（`oklch(from var(--x) ...)`）で作る。
+      - React は、Mantine がテーマから生成する派生の変数を使用する。
+      - 単体 HTML の派生色は、`color-mix(in oklab, ...)` か相対カラー（`oklch(from var(--x) ...)`）で作る。
   - id: token-tier-04
     group: トークンの持ち方
     name: "@property での登録"
@@ -98,15 +98,10 @@ items:
         片方だけにするのは、デザイン方針（`設計書/デザイン方針`）の明暗に理由を記載したときだけ。
   - id: token-scale-01
     group: トークンの段階
-    name: Tailwind の既定の段階を採る
+    name: Mantine の既定の段階を採る
     body: |-
-      余白・文字・角丸の段階は、Tailwind の既定を採る。
-
-      | 対象 | 段階 |
-      | --- | --- |
-      | 余白 | 0.25rem 刻み |
-      | 文字 | `text-xs` から |
-      | 角丸 | `--radius` から派生する |
+      余白・文字・角丸・影・ブレークポイントの段階は、Mantine の既定（`xs`・`sm`・`md`・`lg`・`xl`）を採る。
+      画面の骨格を切り替えるブレークポイントは、規約『[レイアウト](id:ui-layout)』に従う。
 
       単体 HTML も同じ段階の値を `:root` に配置する。
   - id: token-scale-02
@@ -117,10 +112,10 @@ items:
         規約には値を記載しない。
   - id: css-layer-01
     group: CSS のレイヤー
-    name: React は Tailwind の既定に従う
+    name: React は Mantine のレイヤーに従う
     body: |-
-      - React は、Tailwind の既定のレイヤーに従う。
-        Tailwind の前後に独自のレイヤーを差し込まない。
+      - React は、Mantine のレイヤー（`@layer mantine`）に従う（[Mantine のスタイル](id:react-core-mantine-style)）。
+        Mantine の前後に独自のレイヤーを差し込まない。
   - id: css-layer-02
     group: CSS のレイヤー
     name: 単体 HTML は 6 レイヤー
