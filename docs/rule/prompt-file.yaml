@@ -80,18 +80,18 @@ items:
 
       | キー | 必須 | 内容 |
       | --- | --- | --- |
-      | `id` | ✅ | プロンプトの識別子（ファイル名の `{id}` と同じ） |
-      | `name` | ✅ | 画面・検索に出す名前 |
-      | `description` | ✅ | 何のための文かを 1 文で |
-      | `kind` | ✅ | 文の種類。`llm`（LLM の呼び出し）/ `hook`（フックの注入文）/ `instructions`（MCP のサーバーの instructions）/ `tool`（ツールの description）/ `agent`（Claude Code のエージェントに `--append-system-prompt` で指定するシステムプロンプト）/ `mcp`（MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description） |
-      | `lang` | ✅ | 注入する言語（BCP 47 の言語タグ）。各部品の `texts[]` からこの言語の本文を選ぶ |
+      | `id` | ✓ | プロンプトの識別子（ファイル名の `{id}` と同じ） |
+      | `name` | ✓ | 画面・検索に出す名前 |
+      | `description` | ✓ | 何のための文かを 1 文で |
+      | `kind` | ✓ | 文の種類。`llm`（LLM の呼び出し）/ `hook`（フックの注入文）/ `instructions`（MCP のサーバーの instructions）/ `tool`（ツールの description）/ `agent`（Claude Code のエージェントに `--append-system-prompt` で指定するシステムプロンプト）/ `mcp`（MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description） |
+      | `lang` | ✓ | 注入する言語（BCP 47 の言語タグ）。各部品の `texts[]` からこの言語の本文を選ぶ |
       | `tags` | - | 分類のタグ |
       | `vars` | - | 本文で使用する変数。変数名 → 変数の定義（`structure-05`） |
       | `examples[]` | - | 名前付きのサンプルの値の組（`id`・`name`・`values`）。画面で組ごとに描画する。`values` で省いた変数は `vars.{名前}.example` を使用する |
       | `output` | - | 出力の形式。`kind: llm` のときだけ |
-      | `parts` | `kind: mcp` 以外で ✅ | 部品の配列。並びが追加順になる。`kind: mcp` では記載しない |
-      | `instructions` | `kind: mcp` のとき ✅ | MCP のサーバーの instructions の本文（`texts[]`）。`kind: mcp` 以外では記載しない |
-      | `tools` | `kind: mcp` のとき ✅ | ツールの名前 → ツールの description（`texts[]`）と、引数の名前 → 引数の description（`args.{引数名}.texts[]`）。`kind: mcp` 以外では記載しない |
+      | `parts` | `kind: mcp` 以外で ✓ | 部品の配列。並びが追加順になる。`kind: mcp` では記載しない |
+      | `instructions` | `kind: mcp` のとき ✓ | MCP のサーバーの instructions の本文（`texts[]`）。`kind: mcp` 以外では記載しない |
+      | `tools` | `kind: mcp` のとき ✓ | ツールの名前 → ツールの description（`texts[]`）と、引数の名前 → 引数の description（`args.{引数名}.texts[]`）。`kind: mcp` 以外では記載しない |
       | `x-{名前}` | - | プロジェクト固有の拡張。どの階層にも配置できる。それ以外の知らないキーは検査で落とす |
 
       <!-- /table -->
@@ -108,11 +108,11 @@ items:
 
       | キー | 必須 | 内容 |
       | --- | --- | --- |
-      | `id` | ✅ | 部品の識別子 |
-      | `role` | `kind: llm` のとき ✅ | `system` / `user` など、追加先。`kind: llm` 以外では記載しない |
+      | `id` | ✓ | 部品の識別子 |
+      | `role` | `kind: llm` のとき ✓ | `system` / `user` など、追加先。`kind: llm` 以外では記載しない |
       | `tags` | - | 部品の分類。精度評価で部品を差し替えるときに使用する |
       | `when` | - | 使用する条件。`vars` を使用する Jinja2 の式で、無い部品は常に使用する |
-      | `texts[]` | ✅ | 言語ごとの本文。各要素は `lang`（BCP 47 の言語タグ）と `text`（本文） |
+      | `texts[]` | ✓ | 言語ごとの本文。各要素は `lang`（BCP 47 の言語タグ）と `text`（本文） |
 
       <!-- /table -->
   - id: structure-05
@@ -125,15 +125,15 @@ items:
 
       | キー | 必須 | 内容 |
       | --- | --- | --- |
-      | `type` | ✅ | `string` / `integer` / `number` / `boolean` / `array` / `object` |
-      | `description` | ✅ | 何が入るか。画面のツールチップに出す |
+      | `type` | ✓ | `string` / `integer` / `number` / `boolean` / `array` / `object` |
+      | `description` | ✓ | 何が入るか。画面のツールチップに出す |
       | `required` | -（既定 `false`） | 必須か。必須でない変数は、指定されなければ `default` か `None` として指定する |
-      | `example` | `vars` の直下で ✅ | `type` に合うサンプルの値 |
+      | `example` | `vars` の直下で ✓ | `type` に合うサンプルの値 |
       | `default` | - | 指定されないときの値 |
       | `enum` | - | 取りうる値の一覧 |
       | `source` | - | 値の出典 |
-      | `items` | `type: array` のとき ✅ | 配列の要素の定義 |
-      | `properties` | `type: object` のとき ✅ | キー名 → 変数の定義 |
+      | `items` | `type: array` のとき ✓ | 配列の要素の定義 |
+      | `properties` | `type: object` のとき ✓ | キー名 → 変数の定義 |
 
       <!-- /table -->
   - id: structure-06
