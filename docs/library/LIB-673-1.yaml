@@ -1,0 +1,34 @@
+id: LIB-673-1
+visibility: internal
+title: ruamel.yaml.clib
+kind: ライブラリ
+lead: ruamel.yaml の読み込みの字句の解析と構文の解析を C（libyaml）で行う拡張。入れると、`YAML(typ="safe")` の読み込みが C の実装になる。
+purl: pkg:pypi/ruamel.yaml.clib
+dependency_scope: 任意
+adoption: 採用
+used_in:
+  - scripts/
+verification:
+  state: 未確認
+  detail: 設計の工程で、Python 3.14・ruamel.yaml 0.19.1 に 0.2.15 を入れた `YAML(typ="safe", pure=False)` が `yes`・`on`・`1:30` を文字列のまま読み込み（YAML 1.2 の解釈）、配信元の `docs/**/*.yaml` の 921 件を 0.43 秒で読み込むことを手元で確認した（入れないときの同じ読み込みは 2.5〜3.0 秒）。スクリプトに入れた後の確認は実装の工程で行う
+version:
+  current: 0.2.15
+  latest: 0.2.15
+  checked_on: '2026-12-15'
+  source: '`scripts/knowledge_checks.py`・`scripts/check_all.py` の PEP 723 のメタデータと `scripts/*.py.lock`'
+  pinning: 完全なバージョンで固定する
+license: MIT（商用利用可）
+official_url: https://pypi.org/project/ruamel.yaml.clib/
+docs_url: https://yaml.dev/doc/ruamel.yaml/
+catalogs:
+  - name: API
+    version: 0.2.15
+    entries:
+      - name: YAML(typ="safe").load
+        kind: 関数
+        purpose: 行の情報の要らない文書の YAML を、`dict`・`list` と安全な型だけで、C の実装で読み込む
+        description: ruamel.yaml.clib が入っていれば `pure` の既定（`False`）で C の実装を使用し、入っていなければ Python の実装で読み込む。どちらも YAML 1.2 で解釈する
+selection:
+  candidates: ruamel.yaml.clib（ruamel.yaml の C の読み込み）、PyYAML の `CSafeLoader`
+  decision: ruamel.yaml と同じ YAML 1.2 の解釈のまま読み込みを速くできる。PyYAML の `CSafeLoader` は YAML 1.1 の解釈で、`yes`・`on` を真偽値、`1:30` を 60 進数として読み込み、project-index と食い違う（[reviewer の指摘](https://github.com/shuhei1101/knowledge/pull/673)）
+install: '`scripts/knowledge_checks.py`・`scripts/check_all.py` の冒頭のスクリプトの依存に `ruamel.yaml.clib==0.2.15` を追加し、`uv lock --script scripts/knowledge_checks.py`・`uv lock --script scripts/check_all.py` でロックする'
