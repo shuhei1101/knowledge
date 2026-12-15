@@ -1189,6 +1189,9 @@ notes:
     | `extract_index_entry` | 取り出し・item_ids・aliases・records | `_item_ids`・`_match_entries`・`_aliases` | 既存を広げる（round-trip の `CommentedMap` に加えて、安全な型の `dict`・`list` にも適用できるように `as_mapping`・`as_list` で判定する） |
     | `load_index_cache`・`save_index_cache` | キャッシュ・JSON・一時のファイル・replace | なし（`scripts/` に JSON のファイルの読み書きと置き換えは無い） | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | `remove_stale_index_caches` | 削除・古い・stale・unlink | なし | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | `_item_id_list`（実装で追加した非公開の関数） | items・id・item_ids | `_item_ids`（round-trip の文書の `items[].id` の集合） | 既存を広げる（`_item_ids` の取り出しを `as_mapping`・`as_list` で判定する関数へ移し、`_item_ids` と `extract_index_entry` が共通で呼ぶ） |
+    | `_entry_names`（実装で追加した非公開の関数） | name・aliases・照合の相手 | `_add_names`・`_aliases`・`strings`（MOD-72-2） | 既存を広げる（`_add_names`・`_aliases` を安全な型の文書に合わせて置き換え、文字列の要素の取り出しは `strings` を使用する） |
+    | `_cache_entry`（実装で追加した非公開の関数） | キャッシュ・型・検査・JSON | `_document_row`（MOD-72-2。設定の行の型の確認） | 別に新規作成する（理由: 確認するキーと型が `IndexEntry` で違い、`names` をタプルへ変える。`load_index_cache` から呼ぶ） |
     | `load_index_data` | load・safe・YAML | `load_safe`（MOD-72-2） | 別に新規作成する（理由: `load_safe` は Python の実装に固定し、C の実装で読み込み、読み込めない文書だけを `load_safe` で再読み込みする役割が違う。中で `load_safe` を使用する） |
 
     <!-- /table -->
