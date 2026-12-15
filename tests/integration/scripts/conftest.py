@@ -117,6 +117,12 @@ def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
     )
 
 
+@pytest.fixture(autouse=True)
+def _isolate_cache_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """子プロセスの XDG_CACHE_HOME を一時フォルダにし、実行した人の索引のキャッシュを作らない。"""
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
+
+
 @pytest.fixture
 def run_script() -> RunScript:
     """入口のスクリプトを dev-docs・CI と同じ `uv run --frozen --script` で起動する関数を返す。"""

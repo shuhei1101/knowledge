@@ -737,6 +737,7 @@ def test_normal_when_stale_index_cache_exists(
     shutil.copytree(root, other)
     stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a#x)'\n"
     run_script("knowledge_checks", other, stdin)
+    assert len(list(cache_dir.glob("*.json"))) == 1
     shutil.rmtree(other)
     # 実行
     result = run_script("knowledge_checks", root, stdin)
