@@ -216,7 +216,7 @@ functions:
       description: 雛形の文書
     process: |-
       1. スキーマのトップから `properties` を並びの順にたどり、`$ref` は解決した先にキーの側の値を重ねる
-      2. キーごとに値を決める
+      2. キーごとに値を決める。型（`type`。配列なら `null` 以外の最初の型）は JSON Schema の 7 つの型の `Literal` で受け（7 つに無い値は型が無いものとして扱う）、`match` と `assert_never` で分ける
          - `enum` を持つ場合、要素を ` / ` でつないだ文字列
          - 型が `boolean` の場合、`true / false`
          - 型が `object` か `properties` を持つ場合、子を同じ規則で入れた辞書
@@ -297,14 +297,14 @@ functions:
     args:
       - name: rows
         title: 行
-        type: Sequence[tuple[PurePosixPath, str, TemplateMeta]]
+        type: Sequence[tuple[PurePosixPath, Literal['template', 'example'], TemplateMeta]]
         required: true
         description: 出力のパス・雛形か記載例か（`template` / `example`）・YAML のテンプレートのメタデータの組（パスの昇順）
     returns:
       type: str
       description: 先頭に `yaml-language-server` の行を持つ YAML
     process: |-
-      1. 行ごとに `path`（`files.yaml` からの相対パス）・`name`（`テンプレート（Markdown）: {種類の名前}` か `テンプレート（Markdown）の記載例: {種類の名前}`）・`description`・`tags` を作る。`{種類の名前}` はメタデータの `name` から先頭の `テンプレート: ` を除いたもの
+      1. 行ごとに `path`（`files.yaml` からの相対パス）・`name`（雛形か記載例かを `match` と `assert_never` で分け、`template` は `テンプレート（Markdown）: {種類の名前}`、`example` は `テンプレート（Markdown）の記載例: {種類の名前}`）・`description`・`tags` を作る。`{種類の名前}` はメタデータの `name` から先頭の `テンプレート: ` を除いたもの
       2. `files` の配列にして YAML にし、先頭に `# yaml-language-server: $schema=../../../schemas/knowledge-files.schema.yaml` を配置する
     unit_tests:
       - name: test_render_files_index
