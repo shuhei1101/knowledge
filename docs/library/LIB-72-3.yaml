@@ -32,18 +32,23 @@ catalogs:
       - name: basedpyright
         kind: コマンド
         purpose: 直下の `pyrightconfig.json` の設定で型検査を実行する
-        description: 違反が無ければ終了コード 0、違反があれば 1、設定の誤りか lock の違反は 3 を返却する。
+        description: ベースラインに無い違反が無ければ終了コード 0、あれば 1、設定の誤りは 3 を返却する。
         params:
           - name: --writebaseline
             type: フラグ
             required: false
-            description: 今の違反を `.basedpyright/baseline.json` に書き込む
+            description: 今の違反をベースラインのファイルに書き込む。前のベースラインに無かった違反があれば終了コード 1 を返却する
+          - name: --baselinefile
+            type: パス
+            required: false
+            default: '`.basedpyright/baseline.json`'
+            description: 読み込み・書き込むベースラインのファイル
           - name: --baselinemode
             type: '`auto` / `lock` / `discard`'
             required: false
             default: '`auto`（CI の環境変数があれば `lock`）'
-            description: '`lock` は、ベースラインに入った違反が減っていてベースラインを更新していないときも終了コード 3 で失敗する'
-            notes: experimental
+            description: '`lock` はベースラインのファイルを書き換えず、ベースラインに入った違反が減っていると標準エラーに出す'
+            notes: experimental。違反が減ったときの終了コードは、単一スレッドの実行では 3、`--threads` を付けた実行では 0（ベースラインに無い違反が無いとき）になる
   - name: 設定
     version: 1.40.2
     entries:
@@ -104,8 +109,8 @@ selection:
   consequences: pyright は置き換えて併用しない。
 verification:
   state: 済
-  date: '2026-12-17'
-  detail: '1.40.2 で、`pyrightconfig.json` に設定のカタログの 7 つのキー（`reportAny` から `reportMissingTypeStubs`）を加えて `scripts`・`tests`・`plugins/slop-check/hooks/post-tool-use` を検査し、`--writebaseline` で書き出したベースラインで `--baselinemode=lock` が 0 件で通ることを確認した。`strict` だけの設定で `Literal` の値を網羅しない `match` に `reportMatchNotExhaustive` の error が出ることも確認した'
+  date: '2026-12-18'
+  detail: '1.40.2 で、`pyrightconfig.json` に設定のカタログの 7 つのキー（`reportAny` から `reportMissingTypeStubs`）を加えて `scripts`・`tests`・`plugins/slop-check/hooks/post-tool-use` を検査し、`--writebaseline` で書き出したベースラインで `--baselinemode=lock` が 0 件で通ることを確認した。`strict` だけの設定で `Literal` の値を網羅しない `match` に `reportMatchNotExhaustive` の error が出ることも確認した。違反が減ったベースラインで、`--baselinemode=lock` が単一スレッドの実行で終了コード 3、`--threads 4` の実行で 0 を返却することを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が減ったときも新規の違反があるときもコピーが変わり、新規の違反があるときだけ終了コード 1 を返却することを確認した'
 tags:
   - name: tool:basedpyright
     main: true
