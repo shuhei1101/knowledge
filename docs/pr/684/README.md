@@ -7,7 +7,7 @@
 ## 背景
 
 [Issue #683](https://github.com/shuhei1101/knowledge/issues/683) の要望。
-basedpyright 1.40.2 の `--baselinemode=lock` は、違反が減ったのに更新していないベースラインで失敗しないため、規約の記載どおりに実行しても規約の意図どおりに止まらない。
+basedpyright 1.40.2 の `--baselinemode=lock` は、違反が減ったのに更新していないベースラインでの終了コードが実行の方式（`--threads` の有無）で変わるため、規約の記載どおりに実行しても規約の意図どおりに止まらないことがある。
 [shuhei1101/media-transcript#21](https://github.com/shuhei1101/media-transcript/pull/21#discussion_r4963523985) の reviewer の指摘で見つかった。
 
 ## 計画書
