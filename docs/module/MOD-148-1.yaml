@@ -33,3 +33,7 @@ notes:
     pytest の `pythonpath` に `plugins/slop-check/hooks/post-tool-use` を加え、ruff の `T20` を除外する対象と basedpyright の対象に `plugins/slop-check/hooks/post-tool-use/*.py` を加える。
     `plugins/slop-check/` だけ、ruff の `target-version` を `py312`（`plugins/slop-check/ruff.toml` で `extend` する）、basedpyright の `executionEnvironments` の `pythonVersion` を `3.12` にする。
     単体テストは 3.14 に加えて `uv run --python 3.12` でも実行する（コマンドはテスト実行方法に配置する）。
+  SessionStart のフック: |-
+    `hooks.json` の `SessionStart` に、`matcher` を配置せず `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/session-start/inject_style_rules.py` を登録する（MOD-685-1、IF-685-1）。起動の方式・`python3` の下限・依存を持たない点は PostToolUse のフックと同じ。
+    文体のルールのコピー `hooks/session-start/writing-style-rules.json` は「文体のルールのコピーの作成」（MOD-685-2）が規約『文章の書き方』から作る。
+    単体テストは `tests/unit/slop-check/test_inject_style_rules.py`、結合テストは `tests/integration/slop-check/test_style_rules.py` に配置し、pytest の `pythonpath` に `plugins/slop-check/hooks/session-start` を、ruff の `T20` を除外する対象と basedpyright の対象に `plugins/slop-check/hooks/session-start/*.py` を加える

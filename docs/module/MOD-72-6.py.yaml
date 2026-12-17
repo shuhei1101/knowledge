@@ -890,8 +890,58 @@ functions:
         item: constraints[Markdown のテンプレート]
         type: requires
         when: '`check_markdown_templates` を修正するときに、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
+  - name: check_style_rules_copy
+    title: 文体のルールのコピーの検査
+    kind: 関数
+    container: scripts/check_all.py
+    usecase: 全ての文書の検査
+    scope: public
+    summary: 規約『文章の書き方』から再作成したコピーの中身が、配置してあるコピーと一致するかを確認する
+    args:
+      - name: root
+        title: リポジトリの直下
+        type: Path
+        required: true
+        description: '`build_style_rules.SOURCE`・`build_style_rules.COPY` の起点'
+    returns:
+      type: list[tuple[str, int, str, str]]
+      description: （ファイルのパス、行、項目のパス、内容）。一致すれば空
+    process: |-
+      1. 規約が無ければ空を返却する（規約の違反は文書の検査で出る）
+      2. 規約を読み込み（文書の読み込み）、文体のルールの本文を取り出す（文体のルールの本文の取り出し）
+         - 読み込めない規約の場合、空を返却する
+         - 本文が `None` の場合、`(SOURCE, 1, "$", "規約に項目 style-rules-01 がありません。SessionStart のフックが注入する文体のルールの原本です")` を返却する
+      3. コピーの中身を作り（コピーの中身の作成）、`COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "文体のルールのコピーが規約と一致しません。uv run --frozen --script scripts/build_style_rules.py で再作成してください")` を返却する（コピーが無い場合も同じ）
+    unit_tests:
+      - name: test_check_style_rules_copy
+        case: 正常
+        summary: 一致する
+        condition: 項目 `style-rules-01` を持つ規約と、コピーの中身の作成で作ったコピー
+        mock: なし（一時ディレクトリ）
+        expected: 空
+      - name: test_check_style_rules_copy_when_stale
+        case: 正常
+        summary: 一致しない
+        condition: 規約と、`text` の 1 行を削除したコピー
+        mock: なし（一時ディレクトリ）
+        expected: 1 件で、パスが `COPY`、内容に `build_style_rules.py` がある
+      - name: test_check_style_rules_copy_when_item_missing
+        case: 正常
+        summary: 項目が無い
+        condition: 項目 `style-rules-01` を持たない規約
+        mock: なし（一時ディレクトリ）
+        expected: 1 件で、パスが `SOURCE`、内容に `style-rules-01` がある
+    callees:
+      - MOD-685-2#functions[find_rules_body]
+      - MOD-685-2#functions[render_copy]
+      - MOD-72-2#functions[load_document]
+    refs:
+      - to: IF-72-3
+        item: constraints[文体のルールのコピー]
+        type: requires
+        when: '`check_style_rules_copy` を修正する際に、IF-72-3 の「文体のルールのコピー」の決まりと突き合わせる。'
 notes:
-  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`_lint.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
+  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`build_style_rules.py`・`_lint.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
