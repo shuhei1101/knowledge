@@ -25,6 +25,7 @@ from _common import load_safe
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from build_markdown_templates import DocumentRole
     from conftest import RepoFactory
     from jsonschema.exceptions import ValidationError
     from referencing.jsonschema import Schema
@@ -446,7 +447,7 @@ def test_render_files_index() -> None:
         description="ER 図の書式を定め、ER 図を記載するときに参照する。",
         tags=("topic:er図", "topic:テンプレート"),
     )
-    rows = [
+    rows: list[tuple[PurePosixPath, DocumentRole, TemplateMeta]] = [
         (PurePosixPath("docs/template/markdown/er.example.md"), "example", meta),
         (PurePosixPath("docs/template/markdown/er.md"), "template", meta),
     ]

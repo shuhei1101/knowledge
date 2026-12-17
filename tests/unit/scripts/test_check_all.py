@@ -40,7 +40,7 @@ _ERROR_FINDING = LintFinding(
     "markdownlint",
     "MD036",
     "Emphasis used instead of a heading",
-    False,
+    warning=False,
 )
 _WARNING_FINDING = LintFinding(
     PurePosixPath("docs/rule/rule-a.yaml"),
@@ -49,7 +49,7 @@ _WARNING_FINDING = LintFinding(
     "textlint",
     "one-sentence-per-line",
     "1 行に 2 文があります",
-    True,
+    warning=True,
 )
 
 
@@ -674,7 +674,13 @@ def _first_source_md036(sources: list[LintSource], *_args: object) -> list[LintF
     """Markdown の lint の呼び出しの差し替え。1 件目の Markdown に MD036 の違反を返す。"""
     return [
         LintFinding(
-            sources[0].path, 11, sources[0].item_path, "markdownlint", "MD036", "太字", False
+            sources[0].path,
+            11,
+            sources[0].item_path,
+            "markdownlint",
+            "MD036",
+            "太字",
+            warning=False,
         )
     ]
 
@@ -702,7 +708,7 @@ def test_check_lints(
     lint_dir.mkdir()
     (lint_dir / ".yamllint.yaml").write_text(_YAMLLINT_CONFIG, encoding="utf-8")
     (lint_dir / ".yamllint-schemas.yaml").write_text(_YAMLLINT_SCHEMAS_CONFIG, encoding="utf-8")
-    target = Target(PurePosixPath("docs/rule/rule-a.yaml"), "schemas/rule.schema.yaml", True)
+    target = Target(PurePosixPath("docs/rule/rule-a.yaml"), "schemas/rule.schema.yaml", checks=True)
     texts = {root / "docs/rule/rule-a.yaml": doc}
     monkeypatch.setattr(
         check_all,
@@ -755,7 +761,7 @@ def test_check_lints_when_schemas_use_flow_style(
         }
     )
     lint_dir = _schema_lint_dir(tmp_path)
-    target = Target(PurePosixPath("docs/rule/rule-a.yaml"), "schemas/rule.schema.yaml", True)
+    target = Target(PurePosixPath("docs/rule/rule-a.yaml"), "schemas/rule.schema.yaml", checks=True)
     texts = {root / "docs/rule/rule-a.yaml": _FLOW_DOC}
     monkeypatch.setattr(check_all, "run_markdown_lints", _no_lints)
     # 実行
@@ -1437,7 +1443,7 @@ def test_check_markdown_templates(tmp_path: Path) -> None:
     # 検証
     assert result == []
     args, kwargs = calls[0]
-    assert "--check" in args[0]  # type: ignore[operator]
+    assert "--check" in cast("list[str]", args[0])
     assert kwargs["cwd"] == tmp_path
     assert kwargs["timeout"] == check_all.MARKDOWN_TEMPLATES_TIMEOUT_SEC
 

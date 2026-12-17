@@ -1,0 +1,24 @@
+# slop-check
+
+## 現状
+
+<!-- table: {"kind": "data"} -->
+
+| 分類 | ページ / ファイル | 概要 | 補足 |
+| --- | --- | --- | --- |
+| 実装 | [plugins/slop-check/hooks/post-tool-use/slop_check.py](https://github.com/shuhei1101/knowledge/blob/af5e3fd/plugins/slop-check/hooks/post-tool-use/slop_check.py) | PostToolUse のフック | `pyrightconfig.json` の `include` に入り、Python 3.12 の実行環境で検査される |
+| 設定 | [plugins/slop-check/ruff.toml](https://github.com/shuhei1101/knowledge/blob/af5e3fd/plugins/slop-check/ruff.toml) | フックの ruff の設定 | 直下の `ruff.toml` を `extend` で引き継ぐ |
+| 設計書 | [MOD-148-1](id:MOD-148-1) | フックのモジュール構成 | 振る舞いが変わらないため変更しない |
+
+<!-- /table -->
+
+## 変更方針
+
+<!-- table: {"kind": "data"} -->
+
+| 対象 | 方針 | 補足 |
+| --- | --- | --- |
+| 値の閉じた分岐 | 対象が無い。`tool_name` は MCP ツールの名前を含む開いた値で、組み込みのツールは `BUILTIN_TOOLS` の辞書で引いており、閉じた値の分岐を持たない | フックは変えない |
+| 型検査・lint の違反 | 直下の設定の変更で出たフックの違反（`reportAny` 2 件）は `.basedpyright/baseline.json` に記録する | フックの振る舞いと標準ライブラリだけで動く形を変えない。ruff の違反は無い |
+
+<!-- /table -->

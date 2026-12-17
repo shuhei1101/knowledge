@@ -1137,7 +1137,9 @@ def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     def _fake(*_args: object) -> list[LintFinding]:
         return [
-            LintFinding(source, 3, "items[0].body", "markdownlint", "MD019", "空白が多い", False),
+            LintFinding(
+                source, 3, "items[0].body", "markdownlint", "MD019", "空白が多い", warning=False
+            ),
             LintFinding(
                 source,
                 5,
@@ -1145,7 +1147,7 @@ def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
                 "textlint",
                 "ja-technical-writing/no-doubled-joshi",
                 "助詞が重なっています",
-                False,
+                warning=False,
             ),
             LintFinding(
                 source,
@@ -1154,7 +1156,7 @@ def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
                 "textlint",
                 "one-sentence-per-line",
                 "1 行に 2 文があります",
-                True,
+                warning=True,
             ),
         ]
 
@@ -1272,7 +1274,11 @@ def test_check_map(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _fake(_sources: object, command: Sequence[str]) -> list[LintFinding]:
         received.append(command)
-        return [LintFinding(source, 4, "items[0].body", "mdmark", "map_invalid", "描けない", False)]
+        return [
+            LintFinding(
+                source, 4, "items[0].body", "mdmark", "map_invalid", "描けない", warning=False
+            )
+        ]
 
     monkeypatch.setattr(knowledge_checks.shutil, "which", _which_mdmark)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _fake)
