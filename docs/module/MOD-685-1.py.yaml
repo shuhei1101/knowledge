@@ -9,7 +9,7 @@ constants:
     title: 文体のルールのコピーのファイル名
     container: plugins/slop-check/hooks/session-start/inject_style_rules.py
     usecase: 文体のルールの注入
-    summary: スクリプトと同じフォルダのコピーのファイル名
+    summary: '`hooks/session-start/` に配置するコピーのファイル名'
     value: '"writing-style-rules.json"'
 functions:
   - name: main
@@ -33,16 +33,20 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: '`None` はスクリプトと同じフォルダの `COPY_NAME`（`Path(__file__).parent / COPY_NAME`。`${CLAUDE_PLUGIN_ROOT}/hooks/session-start/` と同じ）。単体テストが差し替える'
+        description: '`None` は環境変数 `CLAUDE_PLUGIN_ROOT` があれば `{CLAUDE_PLUGIN_ROOT}/hooks/session-start/{COPY_NAME}`、無ければスクリプトと同じフォルダの `Path(__file__).with_name(COPY_NAME)`（MOD-148-2 の対応表の読み込み先の決定と同じ解決方法）。単体テストが差し替える'
     returns:
       type: int
       description: 終了コード。常に `0`
     process: |-
       1. argparse で引数を読み込み、標準入出力を UTF-8 にする
       2. 標準入力を最後まで読み捨てる（中身は使用しない）
-      3. 注入文を読み込む（注入文の読み込み）
+      3. コピーの場所を決める
+         - `copy_path` がある場合: そのパス
+         - 環境変数 `CLAUDE_PLUGIN_ROOT` が空でない場合: `{CLAUDE_PLUGIN_ROOT}/hooks/session-start/{COPY_NAME}`
+         - それ以外: `Path(__file__).with_name(COPY_NAME)`
+      4. 注入文を読み込む（注入文の読み込み）
          - `OSError`・`ValueError` の場合、標準エラーへ `文体のルールのコピーを読み込めません: {パス}: {理由}` を出し `0` を返却する
-      4. `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": 注入文}}` を `ensure_ascii=False` で標準出力へ出し、`0` を返却する
+      5. `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": 注入文}}` を `ensure_ascii=False` で標準出力へ出し、`0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `0` を返却する
     unit_tests:
       - name: test_main
@@ -63,6 +67,18 @@ functions:
         condition: '`copy_path` に存在しないパス'
         mock: なし（一時ディレクトリ・標準入出力の差し替え）
         expected: '`0` を返却し、標準出力が空で、標準エラーにコピーのパスが出る'
+      - name: test_main_when_plugin_root_set
+        case: 正常
+        summary: CLAUDE_PLUGIN_ROOT のコピーを読み込む
+        condition: '`copy_path` を指定せず、環境変数 `CLAUDE_PLUGIN_ROOT` に `hooks/session-start/writing-style-rules.json` を持つ一時フォルダ'
+        mock: なし（一時ディレクトリ・環境変数・標準入出力の差し替え）
+        expected: '`0` を返却し、標準出力の `additionalContext` が一時フォルダのコピーの `text` と一致する'
+      - name: test_main_when_plugin_root_unset
+        case: 正常
+        summary: スクリプトと同じフォルダのコピーを読み込む
+        condition: '`copy_path` を指定せず、環境変数 `CLAUDE_PLUGIN_ROOT` を削除する'
+        mock: なし（環境変数・標準入出力の差し替え）
+        expected: '`0` を返却し、標準出力の `additionalContext` がスクリプトと同じフォルダの `writing-style-rules.json` の `text` と一致する'
     callees:
       - MOD-685-1#functions[load_style_text]
     refs:
@@ -121,7 +137,7 @@ functions:
         type: requires
         when: '`load_style_text` を修正する際に、IF-685-1 の例外の条件と突き合わせる。'
 notes:
-  依存: Python の標準ライブラリのみ（`argparse`・`json`・`sys`・`traceback`・`pathlib`・`collections.abc`）。PEP 723 のメタデータは持たない。MOD-148-1 の「起動の方式」と同じく端末の `python3`（3.12 を下限）で起動し、3.13 以降の構文・API を使用しない
+  依存: Python の標準ライブラリのみ（`argparse`・`json`・`os`・`sys`・`traceback`・`pathlib`・`collections.abc`）。PEP 723 のメタデータは持たない。MOD-148-1 の「起動の方式」と同じく端末の `python3`（3.12 を下限）で起動し、3.13 以降の構文・API を使用しない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
