@@ -1,0 +1,172 @@
+id: IF-685-2
+visibility: internal
+title: 文体のルールのコピーの作成
+tags:
+  - name: topic:文体
+    main: true
+  - name: topic:ルール
+  - name: topic:コピー
+  - name: action:生成
+entry:
+  kind: operation
+  value: リポジトリの直下で起動するコマンド（CLI）。開発者の手元と、project-index の規約の行の `after_write` の生成から呼ぶ
+lead: 規約『文章の書き方』の文体のルールの項目から、プラグイン slop-check の SessionStart のフックが読み込む JSON のコピーを書き出す。
+identifier: build-style-rules
+idempotent: true
+side_effects: '`plugins/slop-check/hooks/session-start/writing-style-rules.json` を書き換える'
+callers:
+  - IF-72-3#constraints[文体のルールのコピー]
+exclusivity: 制限なし（同じ原本からは同じバイト列を書き出す）
+request:
+  - name: cwd
+    type: Path
+    required: true
+    location: argument
+    description: knowledge のリポジトリの直下
+    notes: 作業ディレクトリとして受け取る。生成として呼ばれた場合は、書き込んだ knowledge のワークツリーの直下
+  - name: paths
+    type: list[str]
+    required: false
+    location: argument
+    default: なし（開発者の手元から呼ぶ場合）
+    description: project-index の生成として呼ばれた際に受け取る、書き込んだ規約のパス
+    notes: 位置引数で受け取り、使用しない。コピーは引数に依らず原本から再作成する
+response:
+  - name: stderr
+    type: str
+    description: 終了コード 2 の場合の理由
+  - name: exit_code
+    type: Literal[0, 2]
+    description: 0 = コピーを書き出した。2 = 原本が読み込めないか文体のルールの項目が無く、コピーを書き換えなかった
+exceptions:
+  - name: なし（正常終了）
+    condition: コピーを書き出した
+  - name: 終了コード 2
+    condition: 原本 `docs/rule/convention-writing-style.yaml` が無いか YAML として読み込めないか、項目 `style-rules-01` が無いか `body` が空
+constraints:
+  - item: 原本
+    constraint: '`docs/rule/convention-writing-style.yaml` の `items[]` の `id` が `style-rules-01` の項目の `body`'
+    notes: 項目の `body` は、1 行目に 5 ルールの適用範囲の文、続けて 5 ルールと悪い例・良い例の表を持つ（規約の修正はドキュメント修正の工程）
+  - item: コピーの書式
+    constraint: UTF-8 の JSON。キーは `source`（`convention-writing-style#style-rules-01`）・`text`（項目の `body` を加工しない文字列）の順。`ensure_ascii` を使用せず、末尾に改行を 1 つ配置する
+    notes: 「全ての文書の検査」が原本から同じ書式で再作成して一致を確認する
+  - item: 原本の検査
+    constraint: しない（スキーマと規約の検査は「全ての文書の検査」と `write_docs` が担う）
+  - item: 生成の登録
+    constraint: '`project-index.yaml` の `generators[]` に ID `build-style-rules`・`run: [uv, run, --frozen, --script, scripts/build_style_rules.py]` で登録し、`documents[]` の規約の行の `after_write` で指す'
+    notes: 直コミットでは、project-index が生成物のコピーも同じコミットに入れる。規約の行は全ての規約の書き込みで生成を呼ぶが、原本が同じならコピーのバイト列は変わらない
+flows:
+  - name: 正常系
+    summary: 規約の文体のルールの項目から、フックが読み込む JSON のコピーを書き出す
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`docs/rule/convention-writing-style.yaml`（項目 `style-rules-01` を持つ）と `plugins/slop-check/hooks/session-start/` を持つ一時フォルダ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 文体のルールのコピーの作成
+        participant F as リポジトリ
+        C->>S: リポジトリの直下で起動する
+        S->>F: 規約『文章の書き方』の YAML を読み込む
+        F-->>S: 規約
+        S->>F: JSON のコピーを書き出す
+        S-->>C: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - '`plugins/slop-check/hooks/session-start/writing-style-rules.json` の `source` が `convention-writing-style#style-rules-01` で、`text` が項目 `style-rules-01` の `body` と一致する'
+      - コピーのキーが `source`・`text` の 2 つだけ
+      - 2 回続けて起動しても、コピーのバイト列が変わらない
+    test: test_normal
+  - name: 異常系（原本が読み込めない・終了コード 2）
+    summary: 規約の YAML が無ければ、コピーを書き換えずに終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`docs/rule/convention-writing-style.yaml` を持たず、前回のコピーだけを持つ一時フォルダ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 文体のルールのコピーの作成
+        participant F as リポジトリ
+        C->>S: リポジトリの直下で起動する
+        S->>F: 規約『文章の書き方』の YAML を読み込む
+        F-->>S: ファイルが無い
+        S-->>C: 終了コード 2 と標準エラーの理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2
+      - 標準エラーに、読み込めなかった原本のパスが出る
+      - 前回のコピーのバイト列が変わらない
+    test: test_error_when_source_missing
+  - name: 異常系（文体のルールの項目が無い・終了コード 2）
+    summary: 規約に項目 `style-rules-01` が無ければ、コピーを書き換えずに終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: 項目 `style-rules-01` を持たない `docs/rule/convention-writing-style.yaml` と、前回のコピーを持つ一時フォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 文体のルールのコピーの作成
+        participant F as リポジトリ
+        C->>S: リポジトリの直下で起動する
+        S->>F: 規約『文章の書き方』の YAML を読み込む
+        F-->>S: 項目 style-rules-01 が無い規約
+        S-->>C: 終了コード 2 と標準エラーの理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2
+      - 標準エラーに、原本のパスと項目の ID `style-rules-01` が出る
+      - 前回のコピーのバイト列が変わらない
+    test: test_error_when_item_missing
+  - name: 正常系（生成として呼ばれる）
+    summary: 書き込んだ規約のパスを引数に受けても、原本からコピーを再作成する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: 正常系と同じ一時フォルダ
+      - name: 引数
+        description: 書き込んだ規約のパス 1 つ
+        notes: '`docs/rule/dev-branch-strategy.yaml`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as project-index の生成
+        participant S as 文体のルールのコピーの作成
+        participant F as リポジトリ
+        C->>S: 書き込んだ規約のパスを引数に起動する
+        S->>F: 規約『文章の書き方』の YAML を読み込む
+        F-->>S: 規約
+        S->>F: JSON のコピーを書き出す
+        S-->>C: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - コピーのバイト列が、引数なしで起動した場合と同じ
+    test: test_normal_when_called_as_generator
+test_file: tests/integration/scripts/test_build_style_rules.py

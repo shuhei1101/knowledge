@@ -17,5 +17,7 @@
 | [文書の違反の検査](./IF-72-1.py.yaml) | validators の約束で、文書 1 件の違反を配列で返却する |
 | [設計書のテンプレートの生成](./IF-201-1.py.yaml) | 設計書のスキーマから、対応するテンプレートの文書の items を組み立てて書き出す CLI |
 | [書き込んだ中身の照合](./IF-148-1.py.yaml) | PostToolUse で書き込んだ中身を対応表で照合し、ヒットした単語を additionalContext で通知し、画面への表示を有効にした端末では systemMessage で画面に 1 行出す |
+| [文体のルールのコピーの作成](./IF-685-2.py.yaml) | 規約『文章の書き方』の文体のルールの項目から、SessionStart のフックが読み込む JSON のコピーを書き出す |
+| [文体のルールの注入](./IF-685-1.py.yaml) | SessionStart で文体のルールのコピーの注入文を additionalContext で返却する |
 
 <!-- /table -->

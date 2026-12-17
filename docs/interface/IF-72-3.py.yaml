@@ -546,6 +546,36 @@ flows:
       - 標準出力に、正常系（違反がある）と同じ文書の違反の行が出る
       - 標準エラーに `dev-docs を取得できません` が出る
     test: test_error_when_markdown_template_generation_fails
+  - name: 正常系（文体のルールのコピーが原本と違う・終了コード 1）
+    summary: 文体のルールのコピーが規約『文章の書き方』から再作成したものと違えば、違反として出す
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`docs/rule/convention-writing-style.yaml`（項目 `style-rules-01` を持つ）と、`text` の 1 行を削除したコピー `plugins/slop-check/hooks/session-start/writing-style-rules.json` と、`schemas/meta.schema.yaml` を持つ一時フォルダ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全ての文書の検査
+        participant F as リポジトリ
+        C->>S: リポジトリの直下で起動する
+        S->>F: project-index.yaml の documents を読み込む
+        loop 全ての文書
+          S->>S: スキーマの検査と文書の違反の検査
+        end
+        S->>F: 規約と文体のルールのコピーを読み込む
+        S->>S: 規約から再作成したコピーと比べる
+        S-->>C: 終了コード 1 とコピーの違反の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - 標準出力に、コピーのパスと、「文体のルールのコピーの作成」を実行する案内の行が出る
+    test: test_normal_when_style_rules_copy_stale
 lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` のスキーマの検査と「文書の違反の検査」と同じ検査を適用し、`schemas/design/` の設計書のスキーマにスキーマ自身の検査を適用し、設計書のテンプレートがスキーマと、workflow のファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
@@ -659,4 +689,7 @@ constraints:
       step: `overall_flow` の `flowchart` の開始・終了（`([...])`）を除くノードのラベルの集まりが、全てのジョブの step の `name` の集まりと同じで、`subgraph` の ID がジョブの ID で、`subgraph` の中のノードがそのジョブの step である。`flows[].flow` の開始・終了を除くノードのラベルは、全て step の `name` にある。`name` の無い step は、`overall_flow` の行でジョブの ID と step の番号を出す違反 1 件にする。
       分岐: `if` を持つ step・ジョブは、`overall_flow` のその step（ジョブは `subgraph`）へ入る線のどれかのラベルが、`if` の式（式を囲む `${{`・`}}` を除外した文字列）を含む
     decided_by: IF-137-2#
+  - item: 文体のルールのコピー
+    constraint: '`docs/rule/convention-writing-style.yaml` から「文体のルールのコピーの作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/session-start/writing-style-rules.json` と一致する。違えばコピーのパスで違反 1 件にする'
+    decided_by: IF-685-2#constraints[コピーの書式]
 test_file: tests/integration/scripts/test_check_all.py
