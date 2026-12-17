@@ -249,7 +249,7 @@ def test_run_map_check(fake_cli_factory: FakeCliFactory) -> None:
             "mdmark",
             "map_invalid",
             "2 行目 `A->>B hello` を読めません",
-            False,
+            warning=False,
         )
     ]
 
@@ -353,7 +353,7 @@ def test_run_markdown_lints(tmp_path: Path, fake_cli_factory: FakeCliFactory) ->
             "markdownlint",
             "MD036",
             "Emphasis used instead of a heading",
-            False,
+            warning=False,
         ),
         LintFinding(
             PurePosixPath("docs/rule/a.yaml"),
@@ -362,7 +362,7 @@ def test_run_markdown_lints(tmp_path: Path, fake_cli_factory: FakeCliFactory) ->
             "textlint",
             "one-sentence-per-line",
             "1 行に 2 文があります",
-            True,
+            warning=True,
         ),
     ]
 
