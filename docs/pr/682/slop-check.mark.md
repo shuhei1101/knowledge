@@ -19,6 +19,6 @@
 | 対象 | 方針 | 補足 |
 | --- | --- | --- |
 | 値の閉じた分岐 | 対象が無い。`tool_name` は MCP ツールの名前を含む開いた値で、組み込みのツールは `BUILTIN_TOOLS` の辞書で引いており、閉じた値の分岐を持たない | フックは変えない |
-| 型検査・lint の違反 | 直下の設定の変更で出た違反は、`.basedpyright/baseline.json` と `plugins/slop-check/ruff.toml` の `per-file-ignores` に記録する | フックの振る舞いと標準ライブラリだけで動く形を変えない |
+| 型検査・lint の違反 | 直下の設定の変更で出たフックの違反（`reportAny` 2 件）は `.basedpyright/baseline.json` に記録する | フックの振る舞いと標準ライブラリだけで動く形を変えない。ruff の違反は無い |
 
 <!-- /table -->
