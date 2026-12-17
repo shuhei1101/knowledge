@@ -1,0 +1,1 @@
+# 文体の 5 ルールを規約『文章の書き方』に追加し、slop-check の SessionStart で注入して、knowledge の既存の文章をルールに合わせる
