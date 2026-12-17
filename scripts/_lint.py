@@ -382,16 +382,16 @@ def run_yamllint(path: PurePosixPath, text: str, config: YamlLintConfig) -> list
     findings: list[LintFinding] = []
     for problem in linter.run(text, config, str(path)):  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
         # YAML として読めない誤りは rule が None になる
-        rule = cast("str | None", problem.rule) or _YAMLLINT_SYNTAX  # pyright: ignore[reportUnknownMemberType]
-        level = cast("str", problem.level)  # pyright: ignore[reportUnknownMemberType]
+        rule = cast("str | None", problem.rule) or _YAMLLINT_SYNTAX
+        level = cast("str", problem.level)
         findings.append(
             LintFinding(
                 path=path,
-                line=cast("int", problem.line),  # pyright: ignore[reportUnknownMemberType]
+                line=cast("int", problem.line),
                 item_path=_WHOLE_FILE,
                 tool="yamllint",
                 rule=rule,
-                message=cast("str", problem.desc),  # pyright: ignore[reportUnknownMemberType]
+                message=cast("str", problem.desc),
                 warning=level == "warning",
             )
         )

@@ -25,7 +25,7 @@ import traceback
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, assert_never, cast
 
 from build_templates import (
     DATA_KEYWORDS,
@@ -76,6 +76,12 @@ _EXIT_NOT_BUILT = 2
 
 # 変換の関数の型（種類・出力のパス・文書・スキーマから Markdown を作る）
 type Convert = Callable[[str, PurePosixPath, Mapping[str, object], Mapping[str, object]], str]
+
+# 出力する Markdown が雛形か記載例か
+type DocumentRole = Literal["template", "example"]
+
+# JSON Schema の type が取りうる値
+type JsonType = Literal["string", "number", "integer", "boolean", "object", "array", "null"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +165,7 @@ def build_outputs(
     """全ての種類の雛形・記載例の Markdown と管理用の YAML を作る（Markdown はパスの昇順、最後は files.yaml）。"""
     render = convert if convert is not None else render_markdown
     markdowns: list[Output] = []
-    rows: list[tuple[PurePosixPath, str, TemplateMeta]] = []
+    rows: list[tuple[PurePosixPath, DocumentRole, TemplateMeta]] = []
     for name, schema in schemas.docs.items():
         kind = cast("str", schema.get("x-kind"))
         template_id = TEMPLATE_IDS.get(kind)
@@ -175,7 +181,7 @@ def build_outputs(
         )
 
         # 雛形は必ず作り、記載例はトップの examples があるときだけ最初の 1 件から作る
-        documents: list[tuple[PurePosixPath, str, Mapping[str, object]]] = [
+        documents: list[tuple[PurePosixPath, DocumentRole, Mapping[str, object]]] = [
             (MARKDOWN_DIR / f"{stem}.md", "template", build_placeholder(name, schemas))
         ]
         examples = as_list(schema.get("examples")) or []
@@ -276,17 +282,24 @@ def _placeholder_value(
     if enum:
         return " / ".join(str(choice) for choice in enum)
     kind = _type_of(schema)
-    # 真偽: 取りうる値を並べる
-    if kind == "boolean":
-        return "true / false"
-    # オブジェクト: 子のキーを同じ規則で入れる
-    if kind == "object" or as_mapping(schema.get("properties")) is not None:
-        return _placeholder_object(schema, resolver, ancestors)
-    # 配列: 要素を 1 件だけ入れる
-    if kind == "array":
-        return _placeholder_array(label, schema, resolver, ancestors)
-    # 文字列・数: title を波括弧で囲む
-    return f"{{{label}}}"
+    has_properties = as_mapping(schema.get("properties")) is not None
+    match kind:
+        # 真偽: 取りうる値を並べる
+        case "boolean":
+            return "true / false"
+        # オブジェクト: 子のキーを同じ規則で入れる
+        case "object":
+            return _placeholder_object(schema, resolver, ancestors)
+        case _ if has_properties:
+            return _placeholder_object(schema, resolver, ancestors)
+        # 配列: 要素を 1 件だけ入れる
+        case "array":
+            return _placeholder_array(label, schema, resolver, ancestors)
+        # 文字列・数・null・型なし: title を波括弧で囲む
+        case "string" | "number" | "integer" | "null" | None:
+            return f"{{{label}}}"
+        case _:
+            assert_never(kind)
 
 
 def _placeholder_array(
@@ -312,15 +325,19 @@ def _placeholder_array(
     return None if value is None else [value]
 
 
-def _type_of(schema: Mapping[str, object]) -> str | None:
-    """スキーマの type を 1 つにする（配列なら null 以外の最初の型）。"""
+def _type_of(schema: Mapping[str, object]) -> JsonType | None:
+    """スキーマの type を 1 つにする（配列なら null 以外の最初の型）。JSON Schema の型に無い値は None。"""
     kind = schema.get("type")
-    if isinstance(kind, str):
-        return kind
-    for item in as_list(kind) or []:
-        if isinstance(item, str) and item != "null":
-            return item
-    return None
+    if not isinstance(kind, str):
+        kind = next(
+            (item for item in as_list(kind) or [] if isinstance(item, str) and item != "null"),
+            None,
+        )
+    match kind:
+        case "string" | "number" | "integer" | "boolean" | "object" | "array" | "null":
+            return kind
+        case _:
+            return None
 
 
 def render_markdown(
@@ -351,17 +368,19 @@ def render_markdown(
     return "\n".join(lines) + "\n"
 
 
-def render_files_index(rows: Sequence[tuple[PurePosixPath, str, TemplateMeta]]) -> str:
+def render_files_index(rows: Sequence[tuple[PurePosixPath, DocumentRole, TemplateMeta]]) -> str:
     """出力した Markdown の行を持つ files.yaml の中身を作る。"""
     files: list[dict[str, object]] = []
     for path, role, meta in rows:
         kind_name = meta.name.removeprefix(_TEMPLATE_NAME_PREFIX)
         # 雛形と記載例で名前を分ける
-        name = (
-            f"テンプレート（Markdown）の記載例: {kind_name}"
-            if role == "example"
-            else f"テンプレート（Markdown）: {kind_name}"
-        )
+        match role:
+            case "template":
+                name = f"テンプレート（Markdown）: {kind_name}"
+            case "example":
+                name = f"テンプレート（Markdown）の記載例: {kind_name}"
+            case _:
+                assert_never(role)
         files.append(
             {
                 "path": path.name,
