@@ -102,7 +102,7 @@ constants:
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     summary: '`kind` がこの値の YAML 文書を、ユーザー向けの文書として `.textlintrc.user.json` で検査する'
-    value: 'frozenset({"guide", "changelog"})'
+    value: 'frozenset({"guide"})'
   - name: _TEXTLINT_CONFIGS
     title: 読み手ごとの textlint の設定のファイル名
     container: scripts/_lint.py
@@ -222,7 +222,7 @@ functions:
         summary: ユーザー向けの種類の文書
         condition: '`kind: guide` の文書と `kind: changelog` の文書（それぞれ `body: |-` を持つ項目が 1 つ）'
         mock: なし
-        expected: どちらも 1 件で、`audience` が `user`
+        expected: どちらも 1 件で、`kind: guide` の `audience` が `user`、`kind: changelog` の `audience` が `developer`（変更履歴の要約は常体）
       - name: test_collect_sources_when_kind_missing
         case: 正常
         summary: kind を持たない文書
@@ -692,6 +692,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `LintAudience` | 読み手・audience・向け・利用者 | なし | 別に新規作成する（同じ役割も似た役割の既存も無い） |
-    | `_USER_DOC_KINDS` | kind・種類・guide・changelog | `knowledge_checks.py` の `_WORD_LIST_KIND`（対応表の種類の 1 値） | 別に新規作成する（対応表のコピーの検査に使用する別の知識で、ユーザー向けの判定と意味が違う） |
+    | `_USER_DOC_KINDS` | kind・種類・guide | `knowledge_checks.py` の `_WORD_LIST_KIND`（対応表の種類の 1 値） | 別に新規作成する（対応表のコピーの検査に使用する別の知識で、ユーザー向けの判定と意味が違う） |
     | `_TEXTLINT_CONFIGS` | textlintrc・設定のファイル名 | `_lint.py` の `_TEXTLINT_CONFIG`（`.textlintrc.json` の 1 値） | 既存を広げる（同じ知識を読み手ごとの対応に広げ、`_TEXTLINT_CONFIG` は削除する） |
     | `collect_sources` の読み手の判定 | kind・_field・get("kind") | `knowledge_checks.py` の `_field`（文書のキーの取り出し） | 別に新規作成する（`_lint.py` から `knowledge_checks.py` を import すると依存の向きが逆になる。`doc.get("kind")` の 1 行で足りる） |
