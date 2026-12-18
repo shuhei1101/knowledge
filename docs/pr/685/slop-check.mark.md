@@ -661,3 +661,14 @@ R7 の行は、結合テストが参照するリポジトリのファイル（`t
 | `tests/unit/test_meta_schema.py` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `tests/integration/slop-check/test_style_rules.py` | R2（作る予定。IF-685-1・IF-685-2 の `test_file`） | `tests/integration/slop-check/test_style_rules.py` | - |
 | `tests/integration/scripts/test_build_style_rules.py` | R2（作る予定。IF-685-1・IF-685-2 の `test_file`） | `tests/integration/scripts/test_build_style_rules.py` | - |
+
+### 結合
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| `tests/integration/slop-check/test_style_rules.py` | 全実行 | 新規 | ✓ | `テスト結果/20261218122248_2220cfd_結合テスト.log` |
+| `tests/integration/scripts/test_build_style_rules.py` | 全実行 | 新規 | ✓ | `テスト結果/20261218122248_2220cfd_結合テスト.log` |
+| [tests/integration/scripts/test_check_all.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/integration/scripts/test_check_all.py) | 全実行 | 変更 | ✓ | `test_normal_when_style_rules_copy_stale` を追加。`テスト結果/20261218122248_2220cfd_結合テスト.log` |
+| `tests/integration` のそのほか | 全実行 | 実行のみ | ✓ | 実行範囲の表の実行する結合テストが `tests/integration` の全ファイルのため、ランナー（`run_runner`）で全件を実行して 97 件 pass。手元で fail していた 2 件（uv のキャッシュの初回の出力・キャッシュの場所の差し替え）もランナーでは pass。`テスト結果/20261218122248_2220cfd_結合テスト.log` |
+
+lint（TL-1）は違反 0 件（`テスト結果/20261218122531_2220cfd_lint.log`）。
