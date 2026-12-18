@@ -168,7 +168,7 @@ def collect_sources(path: PurePosixPath, text: str) -> list[LintSource]:
 
 def _audience_of(doc: object) -> LintAudience:
     """文書の kind から、適用する textlint の設定を決める読み手を返す。"""
-    kind = doc.get("kind") if isinstance(doc, dict) else None
+    kind = cast("Mapping[str, object]", doc).get("kind") if isinstance(doc, dict) else None
     return "user" if isinstance(kind, str) and kind in _USER_DOC_KINDS else "developer"
 
 
