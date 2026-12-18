@@ -209,7 +209,7 @@ functions:
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、空を返却する（違反は文書 1 件の検査が出す）
       3. 文書の `kind` が文字列で `_USER_DOC_KINDS` にあれば読み手を `user`、それ以外（`kind` が無い・文字列でない・文書が mapping でない）は `developer` にする
-      4. 文字列の項目を列挙し（文字列項目の列挙）、パスの末尾が `MARKDOWN_KEY` の項目ごとに `LintSource(path, 項目のパス, 行, 値, 読み手)` を返却する（項目パスの組み立て）
+      4. 文字列の項目を列挙し（文字列項目の列挙）、パスの末尾が `MARKDOWN_KEY` の項目と、読み手が `user` の文書ではパスが直下の `lead` のみの項目ごとに `LintSource(path, 項目のパス, 行, 値, 読み手)` を返却する（項目パスの組み立て）
     unit_tests:
       - name: test_collect_sources
         case: 正常
@@ -241,6 +241,12 @@ functions:
         condition: 括弧の閉じていない YAML
         mock: なし
         expected: 空
+      - name: test_collect_sources_when_guide_lead
+        case: 正常
+        summary: 手順書の冒頭リード
+        condition: '`kind: guide` で直下に `lead` と `steps[0].body` を持つ文書と、`kind: rule` で直下に `lead` を持つ文書'
+        mock: なし
+        expected: guide は `item_path` が `lead`・`steps[0].body` の 2 件で `audience` が `user`、rule の `lead` は取り出さない
     callees:
       - MOD-72-2#functions[load_document]
       - MOD-72-2#functions[iter_strings]

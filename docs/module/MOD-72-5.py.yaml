@@ -37,6 +37,17 @@ constants:
         item: constraints[出さないキー]
         type: requires
         when: '`COMMON_SCHEMA` を修正する際に、IF-72-2 にある「出さないキー」の決まりと突き合わせる。'
+  - name: GUIDE_KIND
+    title: 手順書の種類
+    container: scripts/knowledge_markdown.py
+    usecase: 文書の Markdown 変換
+    summary: 手順書の組み立てで Markdown にする文書の `kind`
+    value: '"guide"'
+    refs:
+      - to: IF-72-2
+        item: flows[正常系（手順書）]
+        type: requires
+        when: '`GUIDE_KIND` を修正する際に、IF-72-2 の手順書のフローと突き合わせる。'
 functions:
   - name: main
     title: 文書 Markdown 変換のエントリーポイント
@@ -203,7 +214,8 @@ functions:
       type: str
       description: 末尾に改行 1 つを持つ Markdown
     process: |-
-      1. `# {name}` と、`description` の段落を配置する
+      1. `# {name}` を配置する。`kind` が `GUIDE_KIND` の文書は、続けて手順書の組み立ての戻り値を配置し、5 へ進む（`description`・項目・種類に固有のキーは出さない）
+         - それ以外の文書は、続けて `description` の段落を配置する
       2. `id` が `overview` である項目があれば、その本文にある埋め込みのマーカーを展開して（埋め込みの展開）、見出しを付けずに配置する
       3. 残りの項目を見出しつきで並べる（項目見出しの組み立て）
       4. 共通メタデータのキー（`metadata_keys`）に無いキーを文書の並び順で `## {スキーマの title（無ければキー）}` のセクションにする。キーの定義はスキーマ自身を起点に定義の解決で求め、値の組み立ての引数に指定する
@@ -716,6 +728,116 @@ functions:
         item: constraints[出さないキー]
         type: requires
         when: '`load_metadata_keys` を修正する際に、IF-72-2 にある「出さないキー」の決まりと突き合わせる。'
+  - name: render_guide
+    title: 手順書の組み立て
+    kind: 関数
+    container: scripts/knowledge_markdown.py
+    usecase: 文書の Markdown 変換
+    role: サービス
+    scope: public
+    summary: 手順書の `lead`・`mechanism`・`prerequisites`・`steps`・`tips`・`troubleshooting` を、冒頭リードとスキーマの title を見出しにしたセクションのブロックにする
+    args:
+      - name: doc
+        title: 文書
+        type: Mapping[str, object]
+        required: true
+        description: '`kind` が `GUIDE_KIND` の文書'
+      - name: schema
+        title: スキーマ
+        type: Mapping[str, object]
+        required: true
+        description: '`schemas/guide.schema.yaml` の中身。セクションの見出しと表の列名に、定義の解決で求めた各キーの `title` を使用する'
+      - name: word_lists
+        title: 対応表
+        type: Mapping[str, Sequence[Mapping[str, object]]]
+        required: true
+        description: 埋め込みの展開に指定する対応表
+    returns:
+      type: list[str]
+      description: 空行でつなぐ Markdown のブロック。冒頭リードから最後のセクションまで
+    process: |-
+      1. `lead` が空でない文字列なら、見出しを付けずにブロックにする
+      2. `mechanism` の `diagram` があれば `## {mechanism の title}` と `diagram` を、続けて `body` が空でない文字列なら埋め込みを展開した（埋め込みの展開）`body` をブロックにする
+      3. `prerequisites` が 1 件以上なら `## {prerequisites の title}` と、`item`・`description` を列にした表にする
+      4. `steps` が 1 件以上なら `## {steps の title}` と、番号付きの手順の組み立てで作ったリストにする
+      5. `tips` が 1 件以上なら `## {tips の title}` と、要素ごとに `### {title}` と埋め込みを展開した `body` にする
+      6. `troubleshooting` が 1 件以上なら `## {troubleshooting の title}` と、`problem`・`solution` を列にした表にする
+      7. 値が無いキー・空の文字列・0 件の配列は、見出しを含めてブロックにしない
+    unit_tests:
+      - name: test_render_guide
+        case: 正常
+        summary: 全セクションを並べる
+        condition: '`lead`・`mechanism`（`diagram`・`body`）・`prerequisites` 2 件・`steps` 2 件・`tips` 2 件・`troubleshooting` 1 件を持つ手順書と、各キーの `title` を持つスキーマ'
+        mock: なし
+        expected: 先頭が `lead` で、`## 仕組み`・`## 前提`・`## 手順`・`## Tips`・`## トラブルシューティング` の順に並び、`### {tips[0].title}`・`### {tips[1].title}` がある
+      - name: test_render_guide_when_optional_empty
+        case: 正常
+        summary: 任意のセクションを描かない
+        condition: '`lead`・`mechanism.diagram`・`steps` 1 件のみを持ち、`prerequisites` が空の配列の手順書'
+        mock: なし
+        expected: 見出しが `## 仕組み`・`## 手順` のみで、空のブロックが無い
+      - name: test_render_guide_when_table_cell
+        case: 正常
+        summary: 表のセルを壊さない
+        condition: '`troubleshooting[0].solution` に `|` と改行を持つ手順書'
+        mock: なし
+        expected: セルの `|` が `\|`、改行が `<br>` になる
+    callees:
+      - MOD-72-5#functions[resolve_definition]
+      - MOD-72-5#functions[expand_embeds]
+      - MOD-72-5#functions[render_steps]
+    refs:
+      - to: IF-72-2
+        item: flows[正常系（手順書）]
+        type: requires
+        when: '`render_guide` を修正する際に、IF-72-2 の手順書のフローと突き合わせる。'
+  - name: render_steps
+    title: 番号付きの手順の組み立て
+    kind: 関数
+    container: scripts/knowledge_markdown.py
+    usecase: 文書の Markdown 変換
+    role: ユーティリティ
+    scope: public
+    summary: 手順書の `steps[]` を、配列の順に番号を振った番号付きリストにする
+    args:
+      - name: steps
+        title: 手順
+        type: Sequence[Mapping[str, object]]
+        required: true
+        description: '`steps[]` の要素（`body` を持つ）'
+      - name: word_lists
+        title: 対応表
+        type: Mapping[str, Sequence[Mapping[str, object]]]
+        required: true
+        description: 埋め込みの展開に指定する対応表
+    returns:
+      type: str
+      description: 番号付きリストの Markdown
+    process: |-
+      1. 要素ごとに `body` の埋め込みを展開し（埋め込みの展開）、配列の位置 + 1 を番号にして `{番号}. ` を 1 行目の前に付ける
+      2. 2 行目以降の空でない行は `{番号}. ` の文字数の半角空白で字下げする（コードブロックの中を含む）。空行は字下げせずに残す
+      3. 要素の間は空行 1 つでつなぐ
+    unit_tests:
+      - name: test_render_steps
+        case: 正常
+        summary: 番号を振る
+        condition: '`body` が 1 行の要素 3 つ'
+        mock: なし
+        expected: '`1. `・`2. `・`3. ` で始まる 3 つの段落'
+      - name: test_render_steps_when_multiline
+        case: 正常
+        summary: 続きの行とコードブロックを字下げする
+        condition: '`body` が 1 行の文・空行・3 行のコードブロックの要素 1 つ'
+        mock: なし
+        expected: 2 行目以降の空でない行が半角空白 3 つで始まり、空行は空のまま
+      - name: test_render_steps_when_ten_or_more
+        case: 正常
+        summary: 2 桁の番号の字下げ
+        condition: 10 件目の `body` が 2 行の要素 10 個
+        mock: なし
+        expected: 10 件目の 2 行目が半角空白 4 つで始まる
+    callees:
+      - MOD-72-5#functions[expand_embeds]
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。
   再利用と新規作成の判定: |-
@@ -724,6 +846,9 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `COMMON_SCHEMA`・`load_metadata_keys` | knowledge-common・共通のメタデータ・metadata・スキーマの読み込み | `knowledge_markdown.py` の `load_schema`、`check_all.py` でスキーマの `$ref` を登録する処理 | 別に新規作成する。`load_schema` は `kind` ごとのスキーマを返却し、`check_all.py` は検査のためにスキーマを登録する別の役割で、共通のキーの一覧を返却するものが無い |
+    | `GUIDE_KIND`・`render_guide` | guide・手順書・種類ごとの描き方・kind | `WORD_LIST_KIND` と `render_word_list`（対応表の `entries` を種類に固有の表にする） | 別に新規作成する。対応表は 1 つのキーのみを差し替えるが、手順書は見出しの無いリード・Tip ごとの h3 など文書全体の並びを変える |
+    | `render_steps` | 番号付き・ordered list・字下げ・indent | `_list_lines`（深さごとに `- ` で字下げした箇条書き） | 別に新規作成する。`_list_lines` は値の構造を `- ` の箇条書きにし、本文の Markdown を番号の中へ字下げする役割を持たない |
+    | 前提・トラブルシューティングの表 | 表・table・列名 | `_table`（オブジェクトの配列を、列名を要素の `title` にした表にする） | 既存を使用する |
 
     <!-- /table -->
 test_files:
