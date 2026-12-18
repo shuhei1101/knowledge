@@ -777,7 +777,9 @@ def check_markdown_templates(
             check=False,
         )
     except subprocess.TimeoutExpired as error:
-        msg = f"Markdown テンプレートの生成が {MARKDOWN_TEMPLATES_TIMEOUT_SEC} 秒で終わりませんでした"
+        msg = (
+            f"Markdown テンプレートの生成が {MARKDOWN_TEMPLATES_TIMEOUT_SEC} 秒で終わりませんでした"
+        )
         raise MarkdownTemplateError(msg) from error
     except OSError as error:
         msg = f"Markdown テンプレートの生成を起動できません: {error}"

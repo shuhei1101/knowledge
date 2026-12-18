@@ -43,9 +43,7 @@ _EXIT_UNEXPECTED = 1
 
 def main(argv: Sequence[str] | None = None) -> int:
     """規約を読み込み、コピーを書き出して終了コードを返却する。"""
-    parser = argparse.ArgumentParser(
-        description="規約『文章の書き方』から文体ルールのコピーを作る"
-    )
+    parser = argparse.ArgumentParser(description="規約『文章の書き方』から文体ルールのコピーを作る")
     # project-index の生成が書き込んだ規約のパスを指定する。コピーは原本から作るため使用しない
     parser.add_argument("paths", nargs="*", help="書き込んだ規約のパス（使用しない）")
     parser.parse_args(argv)
