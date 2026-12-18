@@ -18,9 +18,13 @@
 
 - {別名}
 
-**呼び出す側**: {呼び出す側}
-
-**種類**: choose / score / generate / extract
+<!-- table: {"kind": "plain"} -->
+| 項目 | 値 |
+| --- | --- |
+| 照合条件 | {照合条件} |
+| 呼び出す側 | {呼び出す側} |
+| 種類 | choose / score / generate / extract |
+<!-- /table -->
 
 <!-- table: {"kind": "plain"} -->
 | 項目 | 値 |
