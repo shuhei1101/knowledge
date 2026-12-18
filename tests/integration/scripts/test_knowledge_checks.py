@@ -5,7 +5,7 @@ import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from _common import MDMARK_REF
 
@@ -401,7 +401,7 @@ def test_normal_when_user_doc_mixes_styles(
     # 実行
     result = run_script("knowledge_checks", root, stdin)
     # 検証
-    violations = json.loads(result.stdout)
+    violations = cast("list[dict[str, str]]", json.loads(result.stdout))
     assert result.exit_code == 0
     assert [violation["path"] for violation in violations] == ["items[0].body"]
     assert violations[0]["rule"].startswith(
@@ -427,7 +427,7 @@ def test_normal_when_developer_doc_mixes_styles(
     # 実行
     result = run_script("knowledge_checks", root, stdin)
     # 検証
-    violations = json.loads(result.stdout)
+    violations = cast("list[dict[str, str]]", json.loads(result.stdout))
     assert result.exit_code == 0
     assert [violation["path"] for violation in violations] == ["items[0].body"]
     assert violations[0]["rule"].startswith(
