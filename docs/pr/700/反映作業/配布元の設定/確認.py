@@ -1,4 +1,4 @@
-"""AI Monitor の設定の knowledge の行が distribution.targets を持つかを確認する。"""
+"""AI Monitor の設定の knowledge の行が、knowledge を除く全ての監視対象を distribution.targets に持つかを確認する。"""
 
 import sys
 from pathlib import Path
@@ -6,17 +6,18 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 
-from common import SETTINGS, source_block  # noqa: E402
+from common import SETTINGS, distribution, load, targets  # noqa: E402
 
 
 def main() -> int:
-    text = SETTINGS.read_text(encoding="utf-8")
-    block = source_block(text)
-    part = text[block[0] : block[1]] if block is not None else ""
-    if "\n  distribution:\n" in part and "\n    targets:\n" in part:
-        print("knowledge の distribution.targets: ok")
+    data = load(SETTINGS.read_text(encoding="utf-8"))
+    current = distribution(data)
+    actual = list(current.get("targets") or []) if current is not None else []
+    print(f"knowledge の distribution.targets: {', '.join(actual) or '（無し）'}")
+    if actual and actual == targets(data):
+        print("配布先の一致: ok")
         return 0
-    print("knowledge の distribution.targets: failed")
+    print("配布先の一致: failed")
     return 1
 
 

@@ -1,6 +1,8 @@
-"""AI Monitor の設定の knowledge の行に distribution を追加する（--dry-run は差分の表示まで）。"""
+"""AI Monitor の設定の knowledge の行に distribution を追加する（--dry-run は追加する行の表示まで）。
 
-import difflib
+配布先は、実行した時点の設定の projects[] のうち knowledge を除く全ての name にする。
+"""
+
 import shutil
 import sys
 from datetime import datetime
@@ -9,8 +11,6 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 
-from common import DISTRIBUTION, SETTINGS, source_block  # noqa: E402
-
 
 def main(argv: list[str]) -> int:
     # 前提確認
@@ -18,38 +18,49 @@ def main(argv: list[str]) -> int:
         print("前提確認: failed")
         print(f"受け付けない引数: {argv}", file=sys.stderr)
         return 1
+    try:
+        from common import SETTINGS, block, distribution, load, source_end, targets
+    except ImportError as error:
+        print("前提確認: failed")
+        print(error, file=sys.stderr)
+        return 1
     if not SETTINGS.is_file():
         print("前提確認: failed")
         print(f"{SETTINGS} がありません", file=sys.stderr)
         return 1
     text = SETTINGS.read_text(encoding="utf-8")
-    block = source_block(text)
-    if block is None:
+    data = load(text)
+    end = source_end(text)
+    names = targets(data)
+    if end is None or not names:
         print("前提確認: failed")
-        print("knowledge の行がありません", file=sys.stderr)
+        print("knowledge の行か、配布先の候補がありません", file=sys.stderr)
         return 1
     print("前提確認: ok")
 
     # 計画（--dry-run もここを通る）
-    start, end = block
-    if "\n  distribution:\n" in text[start:end]:
-        print("distribution の追加: skipped")
-        return 0
-    new = text[:end] + DISTRIBUTION + text[end:]
-    sys.stdout.writelines(
-        difflib.unified_diff(
-            text.splitlines(keepends=True),
-            new.splitlines(keepends=True),
-            fromfile=str(SETTINGS),
-            tofile=str(SETTINGS),
-        )
-    )
+    current = distribution(data)
+    if current is not None:
+        # 既にある distribution は書き換えない（配布先が違えば止めて人が確かめる）
+        if list(current.get("targets") or []) == names:
+            print("distribution の追加: skipped")
+            return 0
+        print("distribution の追加: failed")
+        print(f"既にある distribution の配布先が違います: {current.get('targets')}", file=sys.stderr)
+        return 1
+    added = block(names)
+    new = text[:end] + added + text[end:]
+    # 追加する行のみを出す（設定ファイルの他の行は出さない）
+    print(f"--- {SETTINGS}")
+    print(f"+++ {SETTINGS}")
+    sys.stdout.write("".join(f"+{line}\n" for line in added.splitlines()))
     if argv == ["--dry-run"]:
         print("distribution の追加: changed")
         return 0
 
     # 適用（検証 → 退避 → 置き換え）
-    if new.count("\n  distribution:\n") != text.count("\n  distribution:\n") + 1:
+    reread = distribution(load(new))
+    if reread is None or list(reread.get("targets") or []) != names:
         print("検証: failed")
         return 1
     print("検証: ok")
@@ -60,6 +71,7 @@ def main(argv: list[str]) -> int:
     tmp.write_text(new, encoding="utf-8")
     tmp.replace(SETTINGS)
     print("distribution の追加: changed")
+    print("続けて MCP reload_settings を呼び、戻り値の反映しなかった項目に projects[].distribution が無いことを確認する")
     return 0
 
 

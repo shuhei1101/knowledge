@@ -6,15 +6,17 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 
-from common import DISTRIBUTION, SETTINGS  # noqa: E402
+from common import SETTINGS, block, distribution, load  # noqa: E402
 
 
 def main() -> int:
     text = SETTINGS.read_text(encoding="utf-8")
-    if DISTRIBUTION not in text:
+    current = distribution(load(text))
+    added = block(list(current.get("targets") or [])) if current is not None else None
+    if added is None or added not in text:
         print("distribution の削除: skipped")
         return 0
-    SETTINGS.write_text(text.replace(DISTRIBUTION, "", 1), encoding="utf-8")
+    SETTINGS.write_text(text.replace(added, "", 1), encoding="utf-8")
     print("distribution の削除: changed")
     return 0
 
