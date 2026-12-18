@@ -39,7 +39,6 @@ DEFAULT_LINT_DIR = Path(__file__).parent / "lint"
 
 # lint フォルダ内の設定ファイル
 _MARKDOWNLINT_CONFIG = ".markdownlint-cli2.jsonc"
-_TEXTLINT_CONFIG = ".textlintrc.json"
 _YAMLLINT_CONFIG = ".yamllint.yaml"
 
 # schemas/ のスキーマに当てる yamllint の設定。brackets・braces の forbid: non-empty のみを持つ
@@ -83,6 +82,18 @@ _MAP_KIND_PREFIX = "map_"
 
 type LintTool = Literal["markdownlint", "textlint", "yamllint", "mdmark"]
 
+# textlint の文体の設定を選ぶ、文書の読み手の区分
+type LintAudience = Literal["developer", "user"]
+
+# kind がこの値の YAML 文書を、ユーザー向けの文書として .textlintrc.user.json で検査する
+_USER_DOC_KINDS = frozenset({"guide"})
+
+# lint フォルダにある、読み手ごとに適用する textlint の設定。キーの並びが textlint を呼ぶ順になる
+_TEXTLINT_CONFIGS: Mapping[LintAudience, str] = {
+    "developer": ".textlintrc.json",
+    "user": ".textlintrc.user.json",
+}
+
 
 @dataclass(frozen=True)
 class LintSource:
@@ -95,6 +106,8 @@ class LintSource:
     # 本文 1 行目がある文書の行（1 始まり）。.md の文書は 1
     start_line: int
     text: str
+    # 適用する textlint の設定を決める文書の読み手。collect_sources が文書の kind から決める
+    audience: LintAudience = "developer"
 
 
 @dataclass(frozen=True)
@@ -145,11 +158,18 @@ def collect_sources(path: PurePosixPath, text: str) -> list[LintSource]:
     except DocumentError:
         # 読めない文書の違反は文書 1 件の検査が出す
         return []
+    audience = _audience_of(doc)
     return [
-        LintSource(path, format_path(parts), line, value)
+        LintSource(path, format_path(parts), line, value, audience)
         for parts, line, value in iter_strings(doc)
         if parts and parts[-1] == MARKDOWN_KEY
     ]
+
+
+def _audience_of(doc: object) -> LintAudience:
+    """文書の kind から、適用する textlint の設定を決める読み手を返す。"""
+    kind = cast("Mapping[str, object]", doc).get("kind") if isinstance(doc, dict) else None
+    return "user" if isinstance(kind, str) and kind in _USER_DOC_KINDS else "developer"
 
 
 def collect_map_sources(path: PurePosixPath, text: str) -> list[LintSource]:
@@ -343,12 +363,16 @@ def _write_sources(sources: Sequence[LintSource], folder: Path) -> list[str]:
 
 
 def _call_textlint(
-    files: Sequence[str], sources: Sequence[LintSource], lint_dir: Path, textlint: str
+    files: Sequence[str],
+    sources: Sequence[LintSource],
+    lint_dir: Path,
+    textlint: str,
+    config: str,
 ) -> list[LintFinding]:
     """書き出した .md に textlint を 1 回呼び、JSON の出力を、元文書の行を指す違反にする。"""
     result = _run_cli(
         TEXTLINT,
-        [textlint, "--config", str(lint_dir / _TEXTLINT_CONFIG), "--format", "json", *files],
+        [textlint, "--config", str(lint_dir / config), "--format", "json", *files],
         lint_dir,
     )
     return _parse_textlint(result.stdout, sources)
@@ -368,7 +392,16 @@ def run_markdown_lints(
             [clis[MARKDOWNLINT], "--config", str(lint_dir / _MARKDOWNLINT_CONFIG), *files],
             lint_dir,
         )
-        textlint = _call_textlint(files, sources, lint_dir, clis[TEXTLINT])
+        textlint: list[LintFinding] = []
+        for audience, config in _TEXTLINT_CONFIGS.items():
+            # 読み手ごとに、その設定を適用する .md のみを選んで呼ぶ。該当が無ければ呼ばない
+            chosen = [
+                file
+                for file, source in zip(files, sources, strict=True)
+                if source.audience == audience
+            ]
+            if chosen:
+                textlint.extend(_call_textlint(chosen, sources, lint_dir, clis[TEXTLINT], config))
     return _parse_markdownlint(markdownlint.stderr, sources) + textlint
 
 

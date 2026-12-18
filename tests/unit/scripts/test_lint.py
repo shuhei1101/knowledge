@@ -144,6 +144,30 @@ def test_collect_sources() -> None:
         LintSource(PurePosixPath("docs/rule/a.yaml"), "items[0].body", 6, "本文 1。"),
         LintSource(PurePosixPath("docs/rule/a.yaml"), "items[1].body", 10, "本文 2。"),
     ]
+    assert [source.audience for source in result] == ["developer", "developer"]
+
+
+def test_collect_sources_when_user_doc() -> None:
+    """ユーザー向けの種類の文書（正常系）。"""
+    # 準備
+    guide = "id: g\nkind: guide\nitems:\n  - id: one\n    body: |-\n      本文です。\n"
+    changelog = "id: c\nkind: changelog\nitems:\n  - id: one\n    body: |-\n      本文。\n"
+    # 実行
+    guide_result = collect_sources(PurePosixPath("docs/guide/g.yaml"), guide)
+    changelog_result = collect_sources(PurePosixPath("docs/changelog.yaml"), changelog)
+    # 検証
+    assert [source.audience for source in guide_result] == ["user"]
+    assert [source.audience for source in changelog_result] == ["developer"]
+
+
+def test_collect_sources_when_kind_missing() -> None:
+    """kind を持たない文書（正常系）。"""
+    # 準備
+    text = "id: a\nitems:\n  - id: one\n    body: |-\n      本文。\n"
+    # 実行
+    result = collect_sources(PurePosixPath("docs/rule/a.yaml"), text)
+    # 検証
+    assert [source.audience for source in result] == ["developer"]
 
 
 def test_collect_sources_when_markdown_file() -> None:
@@ -154,6 +178,7 @@ def test_collect_sources_when_markdown_file() -> None:
     result = collect_sources(PurePosixPath("README.md"), text)
     # 検証
     assert result == [LintSource(PurePosixPath("README.md"), "-", 1, text)]
+    assert result[0].audience == "developer"
 
 
 def test_collect_sources_when_broken() -> None:
@@ -364,6 +389,82 @@ def test_run_markdown_lints(tmp_path: Path, fake_cli_factory: FakeCliFactory) ->
             "1 行に 2 文があります",
             warning=True,
         ),
+    ]
+
+
+# 受け取った --config の値と .md のファイル名を記録ファイルに 1 行で追記し、違反の無い JSON を出す textlint の差し替え
+_RECORDING_TEXTLINT = textwrap.dedent(
+    """\
+    #!{python}
+    import sys
+    from pathlib import Path
+
+    args = sys.argv[1:]
+    config = args[args.index("--config") + 1]
+    names = [Path(a).name for a in args if a.endswith(".md")]
+    with open({record!r}, "a", encoding="utf-8") as handle:
+        handle.write(" ".join([config, *names]) + "\\n")
+    sys.stdout.write("[]")
+    """
+)
+
+
+def _create_recording_textlint(tmp_path: Path, record: Path) -> str:
+    """呼ばれるたびに設定とファイル名を記録する textlint の差し替えを、lint フォルダの node_modules/.bin に作る。"""
+    folder = tmp_path / "lint" / "node_modules" / ".bin"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "textlint"
+    path.write_text(
+        _RECORDING_TEXTLINT.format(python=sys.executable, record=str(record)), encoding="utf-8"
+    )
+    path.chmod(0o755)
+    return str(path)
+
+
+def test_run_markdown_lints_when_audiences_mixed(
+    tmp_path: Path, fake_cli_factory: FakeCliFactory
+) -> None:
+    """読み手ごとの設定で textlint を呼び分ける（正常系）。"""
+    # 準備
+    record = tmp_path / "record.txt"
+    markdownlint = fake_cli_factory("markdownlint-cli2")
+    textlint = _create_recording_textlint(tmp_path, record)
+    lint_dir = tmp_path / "lint"
+    sources = [
+        LintSource(PurePosixPath("docs/rule/a.yaml"), "items[0].body", 6, "本文。"),
+        LintSource(PurePosixPath("docs/guide/g.yaml"), "items[0].body", 6, "本文です。", "user"),
+    ]
+    # 実行
+    result = run_markdown_lints(
+        sources, lint_dir, {"markdownlint-cli2": markdownlint, "textlint": textlint}
+    )
+    # 検証
+    assert result == []
+    assert record.read_text(encoding="utf-8").splitlines() == [
+        f"{lint_dir / '.textlintrc.json'} 00000.md",
+        f"{lint_dir / '.textlintrc.user.json'} 00001.md",
+    ]
+
+
+def test_run_markdown_lints_when_developer_only(
+    tmp_path: Path, fake_cli_factory: FakeCliFactory
+) -> None:
+    """ユーザー向けの文書が無い（正常系）。"""
+    # 準備
+    record = tmp_path / "record.txt"
+    markdownlint = fake_cli_factory("markdownlint-cli2")
+    textlint = _create_recording_textlint(tmp_path, record)
+    lint_dir = tmp_path / "lint"
+    sources = [LintSource(PurePosixPath("docs/rule/a.yaml"), "items[0].body", 6, "本文。")]
+    # 実行
+    result = run_markdown_lints(
+        sources, lint_dir, {"markdownlint-cli2": markdownlint, "textlint": textlint}
+    )
+    # 検証
+    assert result == []
+    assert not (lint_dir / ".textlintrc.user.json").exists()
+    assert record.read_text(encoding="utf-8").splitlines() == [
+        f"{lint_dir / '.textlintrc.json'} 00000.md"
     ]
 
 

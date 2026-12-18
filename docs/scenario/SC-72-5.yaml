@@ -279,6 +279,63 @@ scenarios:
       - 作業ツリーの文書が変わらない
       - 応答が `isError` で、違反の `path` が `$`、`rule` に mdmark の CLI が無いこと、`fix` に mdmark の CLI を入れることが入る
     test: test_error_when_mdmark_missing
+  - name: 正常シナリオ（使い方の文書を、敬体の本文と常体の手順で書き込む）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 作業場所
+        description: knowledge の worktree
+      - name: 書き込む内容
+        description: 本文の段落を敬体（です・ます）、手順の番号付きリストの各ステップと箇条書きを常体で記載し、他の違反が無い使い方の文書（`docs/guide/`）の YAML
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as knowledge の検査のスクリプト
+        participant W as knowledge の作業ツリー
+        E->>M: write_docs に source knowledge と使い方の文書
+        M->>V: 標準入力に文書の YAML
+        V->>V: ユーザー向けの文書の文体の基準で、項目の Markdown に textlint を適用する
+        V-->>M: 終了コード 0 と空の違反の配列
+        M->>W: 文書を書き込む
+        M-->>E: 書き込んだ文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作業ツリーの使い方の文書が指定した内容になる
+      - 応答が `isError` でない
+    test: test_normal_when_user_doc_uses_polite_body_and_plain_steps
+  - name: 異常シナリオ（使い方の文書の本文に敬体と常体が混ざる）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 書き込む内容
+        description: スキーマと検査スクリプトの他の検査には合い、項目 `body` の本文の段落に敬体の文と常体の文が混ざる使い方の文書（`docs/guide/`）の YAML
+        notes: 1 文目を「〜を説明します。」、2 文目を文末が「である。」の文にする（`no-mix-dearu-desumasu` が本文で常体として検出するのは文末が「である。」の文のみ）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as knowledge の検査のスクリプト
+        E->>M: write_docs に source knowledge と使い方の文書
+        M->>V: 標準入力に文書の YAML
+        V->>V: ユーザー向けの文書の文体の基準で、項目の Markdown に textlint を適用する
+        V-->>M: 終了コード 0 と違反の配列
+        M-->>E: isError と違反の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作業ツリーの文書が変わらない
+      - 応答が `isError` で、違反の `path` が項目 `body` のパス、`rule` に常体の文の行と textlint のルール名 `ja-technical-writing/no-mix-dearu-desumasu` が入る
+    test: test_error_when_user_doc_mixes_polite_and_plain_body
 lead: エージェントが knowledge のクローンか worktree で `write_docs` を呼び、project-index がスキーマと knowledge の検査スクリプトで検査してから文書を書き込む。
 primary_actor: エージェント
 trigger: エージェントが規約を追加・修正する

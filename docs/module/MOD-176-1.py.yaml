@@ -23,6 +23,10 @@ data_models:
       - name: text
         type: str
         description: 書き出す Markdown
+      - name: audience
+        type: LintAudience
+        default: '"developer"'
+        description: 適用する textlint の設定を決める文書の読み手。`collect_sources` が文書の `kind` から決める
   - name: LintFinding
     title: lint の違反
     container: scripts/_lint.py
@@ -74,7 +78,37 @@ data_models:
       - name: message
         type: str
         description: mdmark の終了コードと標準エラー
+enums:
+  - name: LintAudience
+    title: 文書の読み手
+    container: scripts/_lint.py
+    usecase: 全ての文書の検査
+    summary: textlint の文体の設定を選ぶ、文書の読み手の区分（`Literal` の型エイリアス）
+    values:
+      - value: developer
+        title: 開発者向け
+        description: '`.textlintrc.json` を適用する。`kind` が `_USER_DOC_KINDS` に無い文書・`kind` を読み込めない文書・`.md` の文書'
+      - value: user
+        title: ユーザー向け
+        description: '`.textlintrc.user.json` を適用する。`kind` が `_USER_DOC_KINDS` にある文書'
+    refs:
+      - to: IF-72-3
+        item: "constraints[文体の設定の切り替え]"
+        type: requires
+        when: "`LintAudience` の値か適用先を修正する際に、IF-72-3 の「文体の設定の切り替え」と突き合わせる。"
 constants:
+  - name: _USER_DOC_KINDS
+    title: ユーザー向けの文書の種類
+    container: scripts/_lint.py
+    usecase: 全ての文書の検査
+    summary: '`kind` がこの値の YAML 文書を、ユーザー向けの文書として `.textlintrc.user.json` で検査する'
+    value: 'frozenset({"guide"})'
+  - name: _TEXTLINT_CONFIGS
+    title: 読み手ごとの textlint の設定のファイル名
+    container: scripts/_lint.py
+    usecase: 全ての文書の検査
+    summary: lint フォルダにある、読み手ごとに適用する textlint の設定。キーの並びが textlint を呼ぶ順になる
+    value: '{"developer": ".textlintrc.json", "user": ".textlintrc.user.json"}'
   - name: MARKDOWNLINT
     title: markdownlint-cli2 のコマンド名
     container: scripts/_lint.py
@@ -174,20 +208,33 @@ functions:
       1. `path` の拡張子が `.md` の場合、`LintSource(path, "-", 1, text)` の 1 件を返却する
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、空を返却する（違反は文書 1 件の検査が出す）
-      3. 文字列の項目を列挙し（文字列の項目の列挙）、パスの末尾が `MARKDOWN_KEY` の項目ごとに `LintSource(path, 項目のパス, 行, 値)` を返却する（項目のパスの組み立て）
+      3. 文書の `kind` が文字列で `_USER_DOC_KINDS` にあれば読み手を `user`、それ以外（`kind` が無い・文字列でない・文書が mapping でない）は `developer` にする
+      4. 文字列の項目を列挙し（文字列の項目の列挙）、パスの末尾が `MARKDOWN_KEY` の項目ごとに `LintSource(path, 項目のパス, 行, 値, 読み手)` を返却する（項目のパスの組み立て）
     unit_tests:
       - name: test_collect_sources
         case: 正常
         summary: body の項目のみを取り出す
         condition: '`name`・`body: |-` を持つ項目が 2 つある文書'
         mock: なし
-        expected: 2 件で、`item_path` が `items[0].body`・`items[1].body`、`start_line` が `body:` の行 + 1
+        expected: 2 件で、`item_path` が `items[0].body`・`items[1].body`、`start_line` が `body:` の行 + 1、`audience` が `developer`
+      - name: test_collect_sources_when_user_doc
+        case: 正常
+        summary: ユーザー向けの種類の文書
+        condition: '`kind: guide` の文書と `kind: changelog` の文書（それぞれ `body: |-` を持つ項目が 1 つ）'
+        mock: なし
+        expected: 'どちらも 1 件で、`kind: guide` の `audience` が `user`、`kind: changelog` の `audience` が `developer`（変更履歴の要約は常体）'
+      - name: test_collect_sources_when_kind_missing
+        case: 正常
+        summary: kind を持たない文書
+        condition: '`kind` を持たず、`body: |-` を持つ項目が 1 つの文書'
+        mock: なし
+        expected: 1 件で、`audience` が `developer`
       - name: test_collect_sources_when_markdown_file
         case: 正常
         summary: .md の文書
         condition: '`README.md` と中身'
         mock: なし
-        expected: '`item_path` が `-`・`start_line` が 1 の 1 件'
+        expected: '`item_path` が `-`・`start_line` が 1・`audience` が `developer` の 1 件'
       - name: test_collect_sources_when_broken
         case: 正常
         summary: 読み込めない YAML
@@ -224,14 +271,14 @@ functions:
         description: '`find_lint_clis` が返却した絶対パス'
     returns:
       type: list[LintFinding]
-      description: markdownlint の違反に続けて textlint の違反。行は `start_line` + CLI の行 - 1
+      description: markdownlint の違反に続けて、開発者向け・ユーザー向けの順に textlint の違反。行は `start_line` + CLI の行 - 1
     process: |-
       1. `sources` が空の場合、空を返却する
       2. 一時フォルダに `_write_sources` で `.md` を書き出す
       3. markdownlint-cli2 を、作業ディレクトリを `lint_dir`、引数を `--config {lint_dir}/.markdownlint-cli2.jsonc` と全ての `.md` の絶対パスにして呼ぶ
          - 終了コードが 0・1 でない場合、`LintOutputError` を送出する
          - 標準エラーの `{ファイル}:{行}[:{列}] {error|warning} {ルール名}/{別名} {内容}` の行ごとに、ファイル名の添字が指す `LintSource` で `LintFinding` を作る。`rule` はルール名、`warning` は `warning` の行
-      4. `_call_textlint` で textlint を呼ぶ（`LintOutputError` はそのまま送出する）
+      4. `_TEXTLINT_CONFIGS` の順に、`audience` がその読み手の `sources` と書き出した `.md` を選び、1 件以上あれば `_call_textlint` にその設定のファイル名を指定して呼ぶ（`LintOutputError` はそのまま送出する）。違反は呼んだ順につなぐ
       5. 一時フォルダを削除して返却する
     unit_tests:
       - name: test_run_markdown_lints
@@ -240,6 +287,18 @@ functions:
         condition: '`start_line` が 26 の 1 件'
         mock: 'markdownlint-cli2 を、指定された 1 つ目の `.md` について 3 行目の `error MD036/no-emphasis-as-heading` を標準エラーへ出し終了コード 1 で終わるスクリプトに、textlint を、`severity` 1 の `one-sentence-per-line` を 1 行目として JSON で出し終了コード 0 で終わるスクリプトに差し替える'
         expected: '`line` が 28・`rule` が `MD036`・`warning` が `False` の 1 件の後に、`line` が 26・`rule` が `one-sentence-per-line`・`warning` が `True` の 1 件'
+      - name: test_run_markdown_lints_when_audiences_mixed
+        case: 正常
+        summary: 読み手ごとの設定で textlint を呼び分ける
+        condition: '`audience` が `developer` の 1 件と `user` の 1 件'
+        mock: textlint を、受け取った `--config` の値とファイル名を記録ファイルに 1 行ずつ追記し `[]` を出して終了コード 0 で終わるスクリプトに、markdownlint-cli2 を何も出さず終了コード 0 で終わるスクリプトに差し替える
+        expected: 記録が 2 行で、1 行目が `{lint_dir}/.textlintrc.json` と `00000.md`、2 行目が `{lint_dir}/.textlintrc.user.json` と `00001.md`
+      - name: test_run_markdown_lints_when_developer_only
+        case: 正常
+        summary: ユーザー向けの文書が無い
+        condition: '`audience` が `developer` の 1 件。lint フォルダに `.textlintrc.user.json` を置かない'
+        mock: textlint を、上のテストと同じ記録するスクリプトに差し替える
+        expected: 記録が 1 行で、`{lint_dir}/.textlintrc.json` のみ
       - name: test_run_markdown_lints_when_empty
         case: 正常
         summary: 適用する Markdown が無い
@@ -264,6 +323,10 @@ functions:
         item: "constraints[lint の行]"
         type: requires
         when: "`run_markdown_lints` を修正する際に、IF-72-3 の「lint の行」の決まりと突き合わせる。"
+      - to: IF-72-3
+        item: "constraints[文体の設定の切り替え]"
+        type: requires
+        when: "`run_markdown_lints` で textlint を呼ぶ設定を修正する際に、IF-72-3 の「文体の設定の切り替え」と突き合わせる。"
     callees:
       - '#functions[_write_sources]'
       - '#functions[_call_textlint]'
@@ -569,17 +632,22 @@ functions:
         title: lint のフォルダ
         type: Path
         required: true
-        description: '`.textlintrc.json` を持つフォルダ。CLI の作業ディレクトリにする'
+        description: textlint の設定を持つフォルダ。CLI の作業ディレクトリにする
       - name: textlint
         title: textlint の実行ファイル
         type: str
         required: true
         description: '`find_lint_clis` が返却した絶対パス'
+      - name: config
+        title: textlint の設定のファイル名
+        type: str
+        required: true
+        description: '`lint_dir` にある textlint の設定のファイル名（`_TEXTLINT_CONFIGS` の値）'
     returns:
       type: list[LintFinding]
       description: textlint の違反（warning を含む）
     process: |-
-      1. textlint を、作業ディレクトリを `lint_dir`、引数を `--config {lint_dir}/.textlintrc.json --format json` と `files` にして呼ぶ
+      1. textlint を、作業ディレクトリを `lint_dir`、引数を `--config {lint_dir}/{config} --format json` と `files` にして呼ぶ
          - 終了コードが 0・1 でないか、標準出力が JSON として読み込めない場合、`LintOutputError` を送出する
       2. `[].messages[]` ごとに、`[].filePath` のファイル名にある添字が指す `LintSource` で `LintFinding` を作る。`rule` は `ruleId`、`warning` は `severity` が 1
     refs:
@@ -619,3 +687,11 @@ functions:
         when: '`mdmark_npx_command` を修正する際に、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。'
 test_files:
   - tests/unit/scripts/test_lint.py
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `LintAudience` | 読み手・audience・向け・利用者 | なし | 別に新規作成する（同じ役割も似た役割の既存も無い） |
+    | `_USER_DOC_KINDS` | kind・種類・guide | `knowledge_checks.py` の `_WORD_LIST_KIND`（対応表の種類の 1 値） | 別に新規作成する（対応表のコピーの検査に使用する別の知識で、ユーザー向けの判定と意味が違う） |
+    | `_TEXTLINT_CONFIGS` | textlintrc・設定のファイル名 | `_lint.py` の `_TEXTLINT_CONFIG`（`.textlintrc.json` の 1 値） | 既存を広げる（同じ知識を読み手ごとの対応に広げ、`_TEXTLINT_CONFIG` は削除する） |
+    | `collect_sources` の読み手の判定 | kind・_field・get("kind") | `knowledge_checks.py` の `_field`（文書のキーの取り出し） | 別に新規作成する（`_lint.py` から `knowledge_checks.py` を import すると依存の向きが逆になる。`doc.get("kind")` の 1 行で足りる） |

@@ -1,6 +1,6 @@
 # Knowledge
 
-どのプロジェクトでも共通で使用するコーディング規約・テンプレートを配置するリポジトリ。
+どのプロジェクトでも共通で使用するコーディング規約・テンプレートを配置するリポジトリです。
 
 ドキュメント: [https://shuhei1101.github.io/knowledge/](https://shuhei1101.github.io/knowledge/)
 
@@ -13,14 +13,14 @@
 
 ## 文書の検査
 
-[project-index.yaml](./project-index.yaml) が指す全ての文書に、スキーマの検査と、スキーマで見られない決まり（ID の重複・参照の実在・対応表の `examples` が照合と合うか）の検査を適用する。
-対応表のコピー（`plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json`）が原本と一致するかも確認する。
-`.github/workflows/` の workflow ファイルがインターフェース定義と一致するかと、文書の map 図に誤りが無いかも確認する。
-検査のスクリプトは [scripts/](./scripts/) にある。
+[project-index.yaml](./project-index.yaml) が指す全ての文書に、スキーマの検査と、スキーマで見られない決まり（ID の重複・参照の実在・対応表の `examples` が照合と合うか）の検査を適用します。
+対応表のコピー（`plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json`）が原本と一致するかも確認します。
+`.github/workflows/` の workflow ファイルがインターフェース定義と一致するかと、文書の map 図に誤りが無いかも確認します。
+検査のスクリプトは [scripts/](./scripts/) にあります。
 
 ```bash
 uv sync --script scripts/check_all.py
 uv run --frozen --script scripts/check_all.py
 ```
 
-1 行目は初回のみ実行する。
+1 行目は初回のみ実行してください。

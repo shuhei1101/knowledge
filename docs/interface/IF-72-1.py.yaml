@@ -752,6 +752,68 @@ flows:
       - 終了コードが 0 で、標準出力が `[]`
       - '`XDG_CACHE_HOME` 配下の `knowledge-checks/` に、配信元 1 を指すキャッシュのファイルのみがある'
     test: test_normal_when_stale_index_cache_exists
+  - name: 正常系（使い方の文書の本文に敬体と常体が混ざる）
+    summary: '`kind` が `guide` の文書にはユーザー向けの文体の設定で textlint を呼び、本文の敬体と常体の混在を違反にして返却する'
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/guide/*.yaml` の行のみ）を持つ一時フォルダ'
+      - name: 標準入力
+        description: '`kind: guide` で、`items[0].body` の 1 文目を「設定方法を説明します。」、2 文目を「設定が必要である。」にした文書'
+        notes: '`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反の検査
+        participant T as textlint
+        D->>S: 標準入力に文書の YAML
+        S->>S: kind が guide のため、ユーザー向けの文体の設定を選ぶ
+        S->>T: 一時の .md と .textlintrc.user.json
+        T-->>S: no-mix-dearu-desumasu の error の JSON
+        S-->>D: 終了コード 0 と違反の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の配列が 1 件で、`path` が `items[0].body`
+      - '`rule` が `{行} 行目: textlint/ja-technical-writing/no-mix-dearu-desumasu: ` で始まり、行が「設定が必要である。」の行と一致する'
+    test: test_normal_when_user_doc_mixes_styles
+  - name: 正常系（規約の本文に敬体と常体が混ざる）
+    summary: '`kind` が `guide` でない文書には開発者向けの文体の設定で textlint を呼び、本文の敬体の文を違反にして返却する'
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
+      - name: 標準入力
+        description: '`kind: rule` で、`items[0].body` の 1 文目を「設定方法を説明します。」、2 文目を「設定が必要である。」にした文書'
+        notes: 使い方の文書のフローと同じ本文で、違反にする文が入れ替わることを確認する。`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反の検査
+        participant T as textlint
+        D->>S: 標準入力に文書の YAML
+        S->>S: kind が rule のため、開発者向けの文体の設定を選ぶ
+        S->>T: 一時の .md と .textlintrc.json
+        T-->>S: no-mix-dearu-desumasu の error の JSON
+        S-->>D: 終了コード 0 と違反の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の配列が 1 件で、`path` が `items[0].body`
+      - '`rule` が `{行} 行目: textlint/ja-technical-writing/no-mix-dearu-desumasu: ` で始まり、行が「設定方法を説明します。」の行と一致する'
+    test: test_normal_when_developer_doc_mixes_styles
 lead: 標準入力の文書 1 件に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内の `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、project-index の validators が定めた約束で標準出力へ返却する。
 identifier: knowledge-checks
 idempotent: true
@@ -790,7 +852,7 @@ request:
     required: false
     default: '`knowledge_checks.py` と同じフォルダの `lint/`'
     location: argument
-    description: lint の設定（`.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.yamllint.yaml`）と npm の依存（`node_modules/.bin/markdownlint-cli2`・`node_modules/.bin/textlint`）を持つフォルダ
+    description: lint の設定（`.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.textlintrc.user.json`・`.yamllint.yaml`）と npm の依存（`node_modules/.bin/markdownlint-cli2`・`node_modules/.bin/textlint`）を持つフォルダ
     notes: project-index の `validators` からは指定せず、書き込む作業ツリーの `scripts/lint/` を使用する。結合テストで設定を差し替える際に指定する
 response:
   - name: stdout
@@ -851,7 +913,7 @@ constraints:
   - item: 観点の ID の重複
     constraint: '`aspects[n].id` を前の要素 `aspects[m].id`（m < n）と比べ、一致したら `aspects[{n}].id` の違反 1 件にする。`rule` には一致した `aspects[{m}]` を記載し、`fix` は「観点の ID を文書の中で一意にする」。`items[].id` とは比べない'
   - item: textlint
-    constraint: '文書にある Markdown の項目（パスの末尾が `body` の文字列）を 1 項目 1 ファイルで一時の `.md` にし、`--lint-dir` の `.textlintrc.json` で textlint を 1 回呼ぶ。`error` で返却した違反を、項目のパスを `path`、元の文書の行と `textlint/{ルール}: {内容}` を `rule` にした違反 1 件にする。`warning` で返却した違反は返却しない。Markdown の項目が無い文書では textlint を呼ばず、textlint があるかも確認しない'
+    constraint: '文書にある Markdown の項目（パスの末尾が `body` の文字列）を 1 項目 1 ファイルで一時の `.md` にし、文書の `kind` で選んだ `--lint-dir` の textlint の設定（`.textlintrc.json` か `.textlintrc.user.json`）で textlint を 1 回呼ぶ。`error` で返却した違反を、項目のパスを `path`、元の文書の行と `textlint/{ルール}: {内容}` を `rule` にした違反 1 件にする。`warning` で返却した違反は返却しない。Markdown の項目が無い文書では textlint を呼ばず、textlint があるかも確認しない'
     decided_by: IF-72-3#constraints[lint の設定]
   - item: markdownlint-cli2
     constraint: 'textlint と同じ一時の `.md` に、`--lint-dir` の `.markdownlint-cli2.jsonc` で markdownlint-cli2 を 1 回呼ぶ。`error` で返却した違反を、項目のパスを `path`、元の文書の行と `markdownlint/{ルール}: {内容}` を `rule` にした違反 1 件にする。`warning` で返却した違反は返却しない。Markdown の項目が無い文書では markdownlint-cli2 を呼ばず、markdownlint-cli2 があるかも確認しない'

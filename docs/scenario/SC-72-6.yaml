@@ -280,6 +280,31 @@ scenarios:
       - 標準出力に、ずれたファイル（`docs/template/markdown/` にある ER 図の雛形と記載例）のパス・生成元スキーマのパス・Markdown のテンプレートの生成を実行するコマンドが出る
       - YAML テンプレートのずれは出ない
     test: test_error_when_markdown_templates_out_of_date
+  - name: 異常シナリオ（使い方の文書の本文に敬体と常体が混ざる）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: knowledge のクローン
+        description: 本文の段落に敬体の文と常体の文が混ざる使い方の文書（`docs/guide/`）を 1 つ含み、本文を常体で記載した規約はそのまま含む
+        notes: 使い方の文書の本文の 1 文目を「〜を説明します。」、2 文目を文末が「である。」の文にする（`no-mix-dearu-desumasu` が本文で常体として検出するのは文末が「である。」の文のみ）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor D as 開発者
+        participant C as 全ての文書の検査
+        D->>C: クローンの直下で起動する
+        C->>C: ユーザー向けの文書と開発者向けの文書で文体の基準を切り替えて、Markdown の項目に textlint
+        C-->>D: 使い方の文書の違反を出して終了コード 1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コード 1 で終わる
+      - 標準出力に、使い方の文書のパス・常体の文の元の YAML の行・ルール名 `ja-technical-writing/no-mix-dearu-desumasu` の違反が出る
+      - 本文を常体で記載した規約の違反は出ない
+    test: test_error_when_user_doc_mixes_polite_and_plain_body
 lead: 開発者が knowledge クローンで全ての文書の検査を実行し、全ての文書へスキーマ検査と検査スクリプトを適用して、違反があれば終了コードで失敗を返却する。
 primary_actor: 開発者
 trigger: 開発者が knowledge クローンで全ての文書の検査をコマンド（`uv run --frozen --script scripts/check_all.py`）で実行する

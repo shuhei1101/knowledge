@@ -5,7 +5,7 @@ import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from _common import MDMARK_REF
 
@@ -340,8 +340,8 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
         "items:\n"
         "  - id: p\n"
         "    body: |-\n"
-        "      概要です。\n"
-        "      これはテストのためにここにある文で、助詞が重なるかを確かめるための文です。\n"
+        "      概要を示す。\n"
+        "      これはテストのためにここにある文で、助詞が重なるかを確かめるための文である。\n"
     )
     # 実行
     result = run_script("knowledge_checks", root, stdin)
@@ -353,6 +353,86 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
         "6 行目: textlint/ja-technical-writing/no-doubled-joshi: "
     )
     assert _hashes(root) == before
+
+
+def test_normal_when_user_doc_mixes_styles(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """kind が guide の文書はユーザー向けの文体の設定で検査し、本文の常体の文を違反にする（正常系）。"""
+    # 準備
+    # 使い方の文書を配信する配信元（docs/guide/*.yaml の行のみ）
+    root = repo_factory(
+        {
+            "project-index.yaml": (
+                'version: "3"\n'
+                "name: knowledge\n"
+                "validators:\n"
+                "  - id: knowledge-checks\n"
+                "    run: [uv, run, --frozen, --script, scripts/knowledge_checks.py]\n"
+                "    on: [write]\n"
+                "documents:\n"
+                "  - id: guide\n"
+                "    paths:\n"
+                "      - docs/guide/*.yaml\n"
+                "    schema: schemas/guide.schema.yaml\n"
+                "    validators:\n"
+                "      - knowledge-checks\n"
+            ),
+            "schemas/guide.schema.yaml": (
+                "$schema: https://json-schema.org/draft/2020-12/schema\n"
+                "title: 使い方\n"
+                "allOf:\n"
+                "  - $ref: knowledge-common.schema.yaml#/$defs/metadata\n"
+                "properties:\n"
+                "  kind:\n"
+                "    const: guide\n"
+            ),
+        }
+    )
+    stdin = (
+        "id: self\n"
+        "kind: guide\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      設定方法を説明します。\n"
+        "      設定が必要である。\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    violations = cast("list[dict[str, str]]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == ["items[0].body"]
+    assert violations[0]["rule"].startswith(
+        "7 行目: textlint/ja-technical-writing/no-mix-dearu-desumasu: "
+    )
+
+
+def test_normal_when_developer_doc_mixes_styles(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """kind が guide でない文書は開発者向けの文体の設定で検査し、本文の敬体の文を違反にする（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    stdin = (
+        "id: self\n"
+        "kind: rule\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      設定方法を説明します。\n"
+        "      設定が必要である。\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    violations = cast("list[dict[str, str]]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == ["items[0].body"]
+    assert violations[0]["rule"].startswith(
+        "6 行目: textlint/ja-technical-writing/no-mix-dearu-desumasu: "
+    )
 
 
 def test_normal_when_textlint_warning_only(
@@ -441,11 +521,11 @@ def test_normal_when_markdownlint_violations(
         "items:\n"
         "  - id: p\n"
         "    body: |-\n"
-        "      本文です。\n"
+        "      本文。\n"
         "\n"
         "      ##  見出し\n"
         "\n"
-        "      本文です。\n"
+        "      本文。\n"
     )
     # 実行
     result = run_script("knowledge_checks", root, stdin)
@@ -488,7 +568,7 @@ def test_normal_when_yamllint_violations(run_script: RunScript, repo_factory: Re
     """文書 YAML の yamllint error の違反をファイル全体の違反で返す（正常系）。"""
     # 準備
     root = repo_factory({})
-    stdin = "#コメント\nid: self\nitems:\n  - id: p\n    body: 本文です。\n"
+    stdin = "#コメント\nid: self\nitems:\n  - id: p\n    body: 本文。\n"
     # 実行
     result = run_script("knowledge_checks", root, stdin)
     # 検証
