@@ -41,6 +41,7 @@ items:
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
       | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | aliases | 別名 | array | - | - | - | 検索でヒットさせたい言い換え。 | project-index の検索で、文書を名前と同じように検索できる言い換えにする。 | - |
+      | inject_when | 照合条件 | object / object / object | - | - | - | alias-inject が文書の name・aliases を照合した本文に、この条件に該当する場合のみ文書を案内する。条件 1 つか、`and`・`or`・`not` のどれか 1 つを持つ束で、束の入れ子は 3 レイヤーまで。 | alias-inject の照合で、name・aliases が本文に出ても条件に該当しない場合は文書を案内しない。 | `{field: text, op: contains, values: [React, tsx]}` / `{and: [{field: text, op: contains, values: [React, tsx]}, {field: text, op: not_contains, values: [Python]}]}` / `{or: [and: [not: {field: text, op: contains, values: [Python]}, {field: text, op: contains, values: [React]}], {field: text, op: contains, values: [tsx]}]}` |
       | title | 表示名 | string | 必須 | - | - | 観点の表示名。 | 実行で、結果一覧の見出しにする。 | `状態に合う` |
       | method | 確認の方法 | string | 必須 | `rule` / `llm` / `human` | - | `rule`（判定の関数が合否と理由を返却する）/ `llm`（採点の LLM が採点の基準で点を付ける）/ `human`（採点した LLM の点を人が確定する。採点のモデルが受け取れない形式の出力は、人のみが採点する）。 | 検査で、確認の方法ごとに、キーの要否を確認する。<br>実行で、採点の流れを決める。 | - |
       | tags | タグ | array | 必須 | - | minItems: `1` | 何を確認するかの `aspect:{語彙}` を 1 つ以上と、難しい観点の `difficulty:high`。 | 実行で、タグごとに点を集計する。<br>レビューで、対象に要る `aspect:` が全て付いた観点と、`difficulty:high` の観点が 1 つ以上あるかを確認する。 | `[aspect:状況の判断, difficulty:high]` |

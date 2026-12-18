@@ -1,0 +1,116 @@
+id: flowchart-test-run-order
+kind: flowchart
+name: テストの実行順 判定フローチャート
+description: 範囲を決めたテストを実行する順と、fail の後に再実行する範囲、並列にするかを判定し、テストを実行する際に参照する。
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      範囲を決めたテストを実行する順と、fail の後に再実行する範囲、並列にするかを判定し、テストを実行する際に参照する。
+
+      実行する範囲は、判定フローチャート [結合テストの実行範囲](id:flowchart-integration-test-scope) などで決めた範囲のまま変えない。
+      判定はテスト実行方法の層ごとに行う。
+  - id: test-run-order-flow-01
+    group: テストの実行順 判定フローチャート
+    name: 判定フロー
+    body: |-
+      <!-- map: {"title": "テストの実行順"} -->
+
+      ```mermaid
+      flowchart TB
+        start(("層のテストを実行する範囲を決定した"))
+        q1{"層にスモークテストがあるか"}
+        a1["スモークテストを実行する"]
+        q2{"スモークテストが通ったか"}
+        r1(["範囲の残りを実行せず、環境か土台の問題として調べる"])
+        q3{"全て通る前提の確認か"}
+        a2["依存される側から順に、最初の fail で止まる実行をする"]
+        q4{"fail で止まったか"}
+        a3["原因を調べ、同じ原因が影響するテストもまとめて修正する"]
+        a4["落ちたテストと影響するテストのみを再実行する"]
+        q5{"再実行が通ったか"}
+        a5["止まった箇所の続きから再開する"]
+        q6{"並列にしてよい層か"}
+        r2(["並列の実行を省いて終える"])
+        a6["範囲全体を並列で 1 回実行する"]
+        q7{"fail があるか"}
+        r3(["終える"])
+        a7["落ちたテストを単独で再実行する"]
+        q8{"単独で通ったか"}
+        r4(["順序依存か並列の取り合いとして、コードの不具合と分けて扱う"])
+        start --> q1
+        q1 -->|YES| a1
+        a1 --> q2
+        q2 -->|NO| r1
+        q2 -->|YES| q3
+        q1 -->|NO| q3
+        q3 -->|NO| a2
+        q3 -->|YES| q6
+        a2 --> q4
+        q4 -->|YES| a3
+        a3 --> a4
+        a4 --> q5
+        q5 -->|NO| a3
+        q5 -->|YES| a5
+        a5 --> q4
+        q4 -->|NO| q6
+        q6 -->|NO| r2
+        q6 -->|YES| a6
+        a6 --> q7
+        q7 -->|NO| r3
+        q7 -->|YES| a7
+        a7 --> q8
+        q8 -->|YES| r4
+        q8 -->|NO| a3
+      ```
+
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["test-run-order-n1"]}, "q2": {"annotations": ["test-run-order-n2"]}, "q3": {"annotations": ["test-run-order-n3"]}, "a2": {"annotations": ["test-run-order-n4"]}, "a3": {"annotations": ["test-run-order-n5"]}, "a5": {"annotations": ["test-run-order-n4"]}, "q6": {"annotations": ["test-run-order-n6"]}, "a6": {"annotations": ["test-run-order-n7"]}, "a7": {"annotations": ["test-run-order-n8"]}}} -->
+
+      <!-- /map -->
+
+      ※[test-run-order-n1]: スモークテスト: 層ごとに、土台（fixture・起動・DB・認証）を通る代表のテスト数件。
+          テスト実行方法がスモークテストを持たない層は NO。
+
+      ※[test-run-order-n2]: スモークテストの fail: 土台の破損は、範囲の残りを連鎖して落とす。
+          環境か土台を修正したら、スモークテストから再度実行する。
+
+      ※[test-run-order-n3]: 全て通る前提の確認: スプリントの区切りの全件と、GitHub Actions のランナー（`location: runner`）で実行する層。
+          作業 PR で変更した範囲を実行する場合は NO。
+
+      ※[test-run-order-n4]: 最初の fail で止まる実行: 共通部品・基盤のテストから、個別の機能・エントリーポイントのテストの順に実行する。
+          例: pytest は `--sw -x`、Vitest は `--bail 1` と個別実行。
+          再開は、止まったテストから続ける（pytest は `--sw`）。
+          並列にしない（最初の fail で止めることと、出力の追いやすさを優先する）。
+
+      ※[test-run-order-n5]: 同じ原因が影響するテスト: 落ちたテストと同じ fixture・モジュール・設計書を参照するテスト。
+          修正した後に範囲全体を最初から再実行しない。
+
+      ※[test-run-order-n6]: 並列にしてよい層: テスト実行方法にある層の `parallelism.enabled` が `true` の層。
+          実 LLM・外部 API を呼ぶ E2E・外部疎通テストは、料金とレート制限があるため NO。
+          共有の資源（固定のポート・同じ DB・tmux の同じセッション名）を取り合うテストは、直列のマーカーで分けて直列で実行する。
+
+      ※[test-run-order-n7]: 並列の実行: テスト間の干渉（順序依存・共有の状態）を確認する実行。
+          並列数は判定フローチャート [結合テストの並列数](id:flowchart-integration-test-parallelism) で決める。
+          直列のマーカーのテストは、続けて直列で実行する。
+
+      ※[test-run-order-n8]: 単独で再実行: 並列の実行で落ちたテストのみを、直列で実行する（pytest は `--lf`）。
+tags:
+  - name: scope:判定フローチャート
+  - name: topic:判定フローチャート
+  - name: topic:フローチャート
+  - name: topic:テスト
+    main: true
+  - name: topic:単体テスト
+  - name: topic:結合テスト
+  - name: topic:e2e
+  - name: topic:testing
+  - name: topic:失敗
+  - name: topic:concurrency
+  - name: tool:pytest
+  - name: tool:vitest
+  - name: action:判定
+  - name: action:実行
+  - name: action:並列
