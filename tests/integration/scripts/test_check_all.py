@@ -340,6 +340,47 @@ def test_normal_when_word_list_copy_stale(run_script: RunScript, repo_factory: R
     assert "scripts/build_word_list.py" in line
 
 
+def test_normal_when_style_rules_copy_stale(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """文体のルールのコピーが規約から再作成したものと違えば、違反として出す（正常系）。"""
+    # 準備
+    rule = (
+        "id: convention-writing-style\n"
+        "kind: rule\n"
+        "name: 文章の書き方\n"
+        "items:\n"
+        "  - id: style-rules-01\n"
+        "    name: 文体の 5 ルール\n"
+        "    body: |-\n"
+        "      全てに、次の 5 ルールを適用する。\n"
+        "      | 1 | 硬い文体で記載する |\n"
+    )
+    # コピーは text の 1 行を削除したもの
+    stale = (
+        "{\n"
+        '  "source": "convention-writing-style#style-rules-01",\n'
+        '  "text": "全てに、次の 5 ルールを適用する。"\n'
+        "}\n"
+    )
+    root = repo_factory(
+        {
+            "docs/rule/convention-writing-style.yaml": rule,
+            "plugins/slop-check/hooks/session-start/writing-style-rules.json": stale,
+        }
+    )
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    assert result.exit_code == 1
+    line = next(
+        line
+        for line in result.stdout.splitlines()
+        if line.startswith("plugins/slop-check/hooks/session-start/writing-style-rules.json")
+    )
+    assert "scripts/build_style_rules.py" in line
+
+
 def test_normal_when_templates_out_of_date(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:

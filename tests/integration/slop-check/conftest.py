@@ -19,6 +19,16 @@ HOOK = (
     / "slop_check.py"
 )
 
+# 文体のルールを注入するフックのスクリプト（hooks.json と同じく python3 で起動する）
+STYLE_HOOK = (
+    Path(__file__).resolve().parents[3]
+    / "plugins"
+    / "slop-check"
+    / "hooks"
+    / "session-start"
+    / "inject_style_rules.py"
+)
+
 # 子プロセスを待つ上限の秒数
 _WAIT_SEC = 30
 
@@ -38,6 +48,7 @@ class Completed:
 
 
 type RunHook = Callable[..., Completed]
+type RunStyleHook = Callable[[str, Path], Completed]
 type PluginFactory = Callable[[Sequence[Mapping[str, object]]], Path]
 
 
@@ -57,6 +68,30 @@ def run_hook() -> RunHook:
             env[_WORD_LIST_ENV] = word_list
         result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
             ["python3", str(HOOK)],  # noqa: S607 - hooks.json と同じく PATH の python3 で起動する
+            input=stdin.encode("utf-8"),
+            capture_output=True,
+            env=env,
+            timeout=_WAIT_SEC,
+            check=False,
+        )
+        return Completed(
+            exit_code=result.returncode,
+            stdout=result.stdout.decode("utf-8"),
+            stderr=result.stderr.decode("utf-8"),
+        )
+
+    return _start
+
+
+@pytest.fixture
+def run_style_hook() -> RunStyleHook:
+    """標準入力と CLAUDE_PLUGIN_ROOT の値を指定して、文体のルールを注入するフックを起動する関数を返却する。"""
+
+    def _start(stdin: str, plugin_root: Path) -> Completed:
+        env = dict(os.environ)
+        env["CLAUDE_PLUGIN_ROOT"] = str(plugin_root)
+        result = subprocess.run(  # noqa: S603 - 引数は配列で指定し、シェルを通さない
+            ["python3", str(STYLE_HOOK)],  # noqa: S607 - hooks.json と同じく PATH の python3 で起動する
             input=stdin.encode("utf-8"),
             capture_output=True,
             env=env,
