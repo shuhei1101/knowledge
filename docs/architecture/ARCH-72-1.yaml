@@ -79,10 +79,10 @@ overview:
       label: 書き込むツール
     - from: claudecode
       to: slopcheck
-      label: PostToolUse
+      label: PostToolUse・SessionStart
     - from: scripts
       to: slopcheck
-      label: 対応表のコピーの作成
+      label: 対応表・文体のルールのコピーの作成
   frame:
     label: knowledge
     nodes:
@@ -112,9 +112,9 @@ subsystems:
     runs_on: GitHub Actions
   - name: slop-check
     scope: slopcheck
-    role: 書き込むツールの実行の後に、書き込んだ中身を対応表のコピーで照合し、ヒットした単語と置き換え先の通知と、画面への表示を有効にした端末では利用者の画面に出す検知した単語の 1 行を返却する（書き込みは止めない）。対応表の原本は文書の `docs/word-list/`、コピーは検査と変換のスクリプトが作る
+    role: 書き込むツールの実行の後に、書き込んだ中身を対応表のコピーで照合し、ヒットした単語と置き換え先の通知と、画面への表示を有効にした端末では利用者の画面に出す検知した単語の 1 行を返却する（書き込みは止めない）。セッションの開始・再開・クリアとコンテキストの圧縮の後に、文体の 5 ルールを文体のルールのコピーから注入する。対応表の原本は文書の `docs/word-list/`、文体のルールの原本は規約『文章の書き方』で、コピーは検査と変換のスクリプトが作る
     runtime: Python 3.12 以上（標準ライブラリのみ）
-    runs_on: Claude Code が PostToolUse で起動する子プロセス（端末の python3）
+    runs_on: Claude Code が PostToolUse・SessionStart で起動する子プロセス（端末の python3）
 lead: |-
   knowledge は規約・テンプレートなどの文書を YAML で持ち、project-index の配信元として dev-docs の画面と文書の MCP から参照される。
   索引・検索・書き込みの MCP と検査・変換のスクリプトの起動は project-index、画面は dev-docs が持ち、knowledge は文書・スキーマ・検査と変換のスクリプト・CI と、書き込んだ中身を照合するプラグイン slop-check のみを持つ。
@@ -152,8 +152,8 @@ external_systems:
     notes:
       事前確認: 要。配信の前に `actions/configure-pages` で Pages の設定を参照し、配信元が GitHub Actions でなければ配信せずに失敗させる
   - name: Claude Code
-    purpose: 書き込むツールの実行の後に、プラグイン slop-check の PostToolUse のフックを起動し、標準出力の `additionalContext` をエージェントのコンテキストへ入れる
+    purpose: 書き込むツールの実行の後にプラグイン slop-check の PostToolUse のフックを、セッションの開始・再開・クリアとコンテキストの圧縮の後に SessionStart のフックを起動し、標準出力の `additionalContext` をエージェントのコンテキストへ入れる
     direction: 双方向
-    protocol: フック（子プロセス、標準入力に PostToolUse の入力の JSON、標準出力に `hookSpecificOutput` の JSON）
+    protocol: フック（子プロセス、標準入力に PostToolUse・SessionStart の入力の JSON、標準出力に `hookSpecificOutput` の JSON）
     notes:
       事前確認: 不要。Claude Code がフックを呼ぶ側で、slop-check から Claude Code を呼ばない
