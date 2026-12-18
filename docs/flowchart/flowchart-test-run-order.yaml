@@ -34,13 +34,16 @@ items:
         q5{"再実行が通ったか"}
         a5["止まった箇所の続きから再開する"]
         q6{"並列にしてよい層か"}
-        r2(["並列の実行を省いて終える"])
-        a6["範囲全体を並列で 1 回実行する"]
+        r2(["段階実行で範囲を実行し終えたため終える"])
+        a6["範囲全体を 1 回実行する"]
         q7{"fail があるか"}
         r3(["終える"])
         a7["落ちたテストを単独で再実行する"]
         q8{"単独で通ったか"}
         r4(["順序依存か並列の取り合いとして、コードの不具合と分けて扱う"])
+        a8["原因を調べ、同じ原因が影響するテストもまとめて修正する"]
+        a9["落ちたテストと影響するテストのみを再実行する"]
+        q9{"再実行が通ったか"}
         start --> q1
         q1 -->|YES| a1
         a1 --> q2
@@ -48,7 +51,7 @@ items:
         q2 -->|YES| q3
         q1 -->|NO| q3
         q3 -->|NO| a2
-        q3 -->|YES| q6
+        q3 -->|YES| a6
         a2 --> q4
         q4 -->|YES| a3
         a3 --> a4
@@ -64,10 +67,14 @@ items:
         q7 -->|YES| a7
         a7 --> q8
         q8 -->|YES| r4
-        q8 -->|NO| a3
+        q8 -->|NO| a8
+        a8 --> a9
+        a9 --> q9
+        q9 -->|NO| a8
+        q9 -->|YES| r3
       ```
 
-      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["test-run-order-n1"]}, "q2": {"annotations": ["test-run-order-n2"]}, "q3": {"annotations": ["test-run-order-n3"]}, "a2": {"annotations": ["test-run-order-n4"]}, "a3": {"annotations": ["test-run-order-n5"]}, "a5": {"annotations": ["test-run-order-n4"]}, "q6": {"annotations": ["test-run-order-n6"]}, "a6": {"annotations": ["test-run-order-n7"]}, "a7": {"annotations": ["test-run-order-n8"]}}} -->
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["test-run-order-n1"]}, "q2": {"annotations": ["test-run-order-n2"]}, "q3": {"annotations": ["test-run-order-n3"]}, "a2": {"annotations": ["test-run-order-n4"]}, "a3": {"annotations": ["test-run-order-n5"]}, "a5": {"annotations": ["test-run-order-n4"]}, "q6": {"annotations": ["test-run-order-n6"]}, "a6": {"annotations": ["test-run-order-n6", "test-run-order-n7"]}, "a8": {"annotations": ["test-run-order-n5"]}, "a7": {"annotations": ["test-run-order-n8"]}}} -->
 
       <!-- /map -->
 
@@ -77,7 +84,7 @@ items:
       ※[test-run-order-n2]: スモークテストの fail: 土台の破損は、範囲の残りを連鎖して落とす。
           環境か土台を修正したら、スモークテストから再度実行する。
 
-      ※[test-run-order-n3]: 全て通る前提の確認: スプリントの区切りの全件と、GitHub Actions のランナー（`location: runner`）で実行する層。
+      ※[test-run-order-n3]: 全て通る前提の確認: スプリントの区切りの全件、E2E の全件実行、ランナー（`location: runner`）で実行する層。
           作業 PR で変更した範囲を実行する場合は NO。
 
       ※[test-run-order-n4]: 最初の fail で止まる実行: 共通部品・基盤のテストから、個別の機能・エントリーポイントのテストの順に実行する。
@@ -92,11 +99,12 @@ items:
           実 LLM・外部 API を呼ぶ E2E・外部疎通テストは、料金とレート制限があるため NO。
           共有の資源（固定のポート・同じ DB・tmux の同じセッション名）を取り合うテストは、直列のマーカーで分けて直列で実行する。
 
-      ※[test-run-order-n7]: 並列の実行: テスト間の干渉（順序依存・共有の状態）を確認する実行。
+      ※[test-run-order-n7]: 範囲全体の実行: 並列にしてよい層は並列で実行し、テスト間の干渉（順序依存・共有の状態）を確認する。
+          並列にしない層は直列で実行する。
           並列数は判定フローチャート [結合テストの並列数](id:flowchart-integration-test-parallelism) で決める。
           直列のマーカーのテストは、続けて直列で実行する。
 
-      ※[test-run-order-n8]: 単独で再実行: 並列の実行で落ちたテストのみを、直列で実行する（pytest は `--lf`）。
+      ※[test-run-order-n8]: 単独で再実行: 範囲全体の実行で落ちたテストのみを、直列で実行する（pytest は `--lf`）。
 tags:
   - name: scope:判定フローチャート
   - name: topic:判定フローチャート

@@ -27,6 +27,7 @@ items:
         qn2{"題名を固有の単語に変えられるか"}
         an1["題名を固有の単語に変える"]
         an2["照合条件が要ると記録する"]
+        qa0{"判定していない aliases の候補があるか"}
         aa0["aliases の候補を 1 単語取る"]
         qa1{"その文書を指して呼ばれた実例があるか"}
         qa2{"ほかの文書・用語の name か aliases に既にあるか"}
@@ -35,7 +36,6 @@ items:
         qa5{"その文書に固有の単語か"}
         aa1["その候補を登録しない"]
         aa2["aliases に登録する"]
-        qa6{"判定していない候補が残っているか"}
         qc1{"照合条件が要ると記録したか"}
         r1(["照合条件を付けずに登録を終える"])
         ac1["照合条件の単語を選ぶ"]
@@ -43,12 +43,14 @@ items:
         qc2{"どちらも誤りが 2 件未満か"}
         r2(["照合条件を付けて登録を終える"])
         start --> qn1
-        qn1 -->|YES| aa0
+        qn1 -->|YES| qa0
         qn1 -->|NO| qn2
         qn2 -->|YES| an1
         an1 --> qn1
         qn2 -->|NO| an2
-        an2 --> aa0
+        an2 --> qa0
+        qa0 -->|YES| aa0
+        qa0 -->|NO| qc1
         aa0 --> qa1
         qa1 -->|NO| aa1
         qa1 -->|YES| qa2
@@ -60,10 +62,8 @@ items:
         qa4 -->|NO| qa5
         qa5 -->|NO| aa1
         qa5 -->|YES| aa2
-        aa1 --> qa6
-        aa2 --> qa6
-        qa6 -->|YES| aa0
-        qa6 -->|NO| qc1
+        aa1 --> qa0
+        aa2 --> qa0
         qc1 -->|NO| r1
         qc1 -->|YES| ac1
         ac1 --> ac2
@@ -72,7 +72,7 @@ items:
         qc2 -->|YES| r2
       ```
 
-      <!-- map-data: {"version": 1, "notes": {"qn1": {"annotations": ["alias-match-condition-n1"]}, "qn2": {"annotations": ["alias-match-condition-n2"]}, "aa0": {"annotations": ["alias-match-condition-n3"]}, "qa1": {"annotations": ["alias-match-condition-n4"]}, "qa2": {"annotations": ["alias-match-condition-n5"]}, "qa3": {"annotations": ["alias-match-condition-n6"]}, "qa4": {"annotations": ["alias-match-condition-n7"]}, "qa5": {"annotations": ["alias-match-condition-n1", "alias-match-condition-n8"]}, "ac1": {"annotations": ["alias-match-condition-n9"]}, "ac2": {"annotations": ["alias-match-condition-n10"]}}} -->
+      <!-- map-data: {"version": 1, "notes": {"qn1": {"annotations": ["alias-match-condition-n1"]}, "qn2": {"annotations": ["alias-match-condition-n2"]}, "qa0": {"annotations": ["alias-match-condition-n3"]}, "qa1": {"annotations": ["alias-match-condition-n4"]}, "qa2": {"annotations": ["alias-match-condition-n5"]}, "qa3": {"annotations": ["alias-match-condition-n6"]}, "qa4": {"annotations": ["alias-match-condition-n7"]}, "qa5": {"annotations": ["alias-match-condition-n1", "alias-match-condition-n8"]}, "ac1": {"annotations": ["alias-match-condition-n9"]}, "ac2": {"annotations": ["alias-match-condition-n10"]}}} -->
 
       <!-- /map -->
 
