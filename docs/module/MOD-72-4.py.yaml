@@ -1,7 +1,7 @@
 id: "MOD-72-4"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / knowledge_checks.py"
-lead: project-index の validators の `knowledge-checks`。標準入力の文書 1 件に、項目 ID の重複・`id:` 参照と `related` の `to` の実在・`aliases` の衝突・文書内の `aliases` の重複・Markdown 項目の markdownlint-cli2・textlint 違反・文書 YAML の yamllint 違反・map 点検のずれを適用し、違反の配列を返却する（IF-72-1）。
+lead: project-index の validators の `knowledge-checks`。標準入力の文書 1 件に、項目 ID の重複・`id:` 参照と `related` の `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目の markdownlint-cli2・textlint 違反・文書 YAML の yamllint 違反・map 点検のずれを適用し、違反の配列を返却する（IF-72-1）。
 constants:
   - name: ID_LINK
     title: 'id: の参照'
@@ -116,7 +116,7 @@ functions:
         description: 作った名前の索引。`None` ならこの関数で `project-index.yaml` を読み込んで作る。全文書の検査が 1 度のみ作って指定する
     returns:
       type: list[Violation]
-      description: 項目 ID の重複 → `id:` 参照 → `related` の `to` → `aliases` の衝突 → 文書内の `aliases` の重複、の順に並べた違反
+      description: 項目 ID の重複 → `id:` 参照 → `related` の `to` → `aliases` の衝突 → 文書内 `aliases` の重複、の順に並べた違反
     process: |-
       1. 文書を読み込む（文書の読み込み）
          - 読み込めない文書の場合、`path: $`・`{行} 行目: YAML として読めません: {理由}`・`YAML の文法の誤りを修正する` の 1 件を返却する
@@ -125,7 +125,7 @@ functions:
          - `ConfigError` の場合、行を空にし、名前の索引を作らずに `path: $`・`1 行目: {理由}。aliases の衝突を検査できません`・`配信元の直下に読める project-index.yaml を置く` の違反を 1 件記録する
          - 行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引キャッシュのパスで（索引キャッシュのパス作成）索引の元になる値を集める（索引元の値収集）
       3. `index` が `None` なら ID の索引を作り（ID 索引の作成）、`names` が `None` で行を読み込めたなら名前の索引を作る（名前索引の作成）
-      4. 項目 ID の重複・参照の違反を並べ、手順 2 で記録した違反を続け、`aliases` の衝突（`names` がある場合のみ）・文書内の `aliases` の重複の違反をつないで返却する（項目 ID の重複検査・参照の検査・aliases 衝突の検査・文書内 aliases の重複検査）
+      4. 項目 ID の重複・参照の違反を並べ、手順 2 で記録した違反を続け、`aliases` の衝突（`names` がある場合のみ）・文書内 `aliases` の重複の違反をつないで返却する（項目 ID の重複検査・参照の検査・aliases 衝突の検査・文書内 aliases の重複検査）
       5. 最上位の `kind` が `word-list` なら、対応表 examples の検査で出た違反を後ろにつなぐ
     unit_tests:
       - name: test_check_document
@@ -160,7 +160,7 @@ functions:
         expected: '`path` が `$` の 1 件で、`rule` が `project-index.yaml` と `aliases の衝突を検査できません` を含む'
       - name: test_check_document_when_aliases_duplicate
         case: 正常
-        summary: project-index.yaml が無くても文書内の aliases の重複を検査する
+        summary: project-index.yaml が無くても文書内 aliases の重複を検査する
         condition: '`aliases: [アルファ, ｱﾙﾌｧ]` を持つ文書。`index` に `{}`、`names` は指定しない。一時フォルダに `project-index.yaml` が無い。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
         mock: 'なし'
         expected: 2 件で、`path` が `$`・`aliases[1]` の順
@@ -432,9 +432,9 @@ functions:
       - MOD-72-2#functions[line_of]
     refs:
       - to: IF-72-1
-        item: "constraints[文書内の `aliases` の重複]"
+        item: "constraints[文書内 `aliases` の重複]"
         type: requires
-        when: "`check_alias_duplicates` を修正する際に、IF-72-1 にある「文書内の `aliases` の重複」の決まりと突き合わせる。"
+        when: "`check_alias_duplicates` を修正する際に、IF-72-1 にある「文書内 `aliases` の重複」の決まりと突き合わせる。"
   - name: check_duplicate_ids
     title: 項目 ID の重複検査
     kind: 関数
