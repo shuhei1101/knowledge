@@ -175,6 +175,54 @@ properties:
                 - 結合テストの層は、実行する結合テストのファイルかフォルダを空白で区切って並べるプレースホルダ `{結合テストのパス}` で記載する。
                 - '`parallelism` を持つ層は、`run_all` と同じく `{並列数}` で記載する。'
                 - '`limits` を持つ層は、`run_all` と同じく `limits` の値で上限を掛けて実行するコマンドで記載する。'
+        run_smoke:
+          $ref: common.schema.yaml#/$defs/markdown
+          title: スモークテスト実行
+          description: 土台（fixture・起動・DB・認証）を通る代表のテストのみを実行する 1 コマンドのコードブロック（`bash`）。
+          x-used-by:
+            - 実行で、判定フローチャート『テストの実行順』の Q1 で、層にスモークテストがあるかを決める。
+            - 実行で、範囲の残りより先にスモークテストを実行するコマンドにする。
+          x-rules:
+            - 代表のテストは、マーカー（pytest の `-m smoke`）かパスで選ぶ。
+            - スモークテストを持たない層は `未確定` にする。
+            - 直列で実行するコマンドで記載し、`{並列数}` を使用しない。
+            - '`limits` を持つ層は、`run_all` と同じく `limits` の値で上限を掛けて実行するコマンドで記載する。'
+          examples:
+            - |-
+              ```bash
+              uv run pytest -m smoke
+              ```
+        run_stepwise:
+          $ref: common.schema.yaml#/$defs/markdown
+          title: 段階実行
+          description: 最初の fail で止め、次の実行を止まったテストから再開する 1 コマンドのコードブロック（`bash`）。
+          x-used-by:
+            - 実行で、判定フローチャート『テストの実行順』の最初の fail で止まる実行と、止まった箇所からの再開に使用するコマンドにする。
+          x-rules:
+            - 実行するテストのファイルかフォルダを、依存される側から順に空白で区切って並べるプレースホルダ `{テストのパス}` で記載する。
+            - 実行器が止まったテストからの再開を持たない層は、最初の fail で止めるコマンドで記載する（Vitest の `--bail 1`）。
+            - 直列で実行するコマンドで記載し、`{並列数}` を使用しない。
+            - '`limits` を持つ層は、`run_all` と同じく `limits` の値で上限を掛けて実行するコマンドで記載する。'
+          examples:
+            - |-
+              ```bash
+              uv run pytest {テストのパス} --sw -x
+              ```
+        run_failed:
+          $ref: common.schema.yaml#/$defs/markdown
+          title: fail の再実行
+          description: 前回の実行で落ちたテストのみを直列で実行する 1 コマンドのコードブロック（`bash`）。
+          x-used-by:
+            - 実行で、判定フローチャート『テストの実行順』の範囲全体の実行で落ちたテストを単独で再実行するコマンドにする。
+          x-rules:
+            - 実行器が前回の結果を持たない層は `未確定` にし、`run_one` の `{並列数}` を `1` にして落ちたテストを並べて実行する。
+            - 直列で実行するコマンドで記載し、`{並列数}` を使用しない。
+            - '`limits` を持つ層は、`run_all` と同じく `limits` の値で上限を掛けて実行するコマンドで記載する。'
+          examples:
+            - |-
+              ```bash
+              uv run pytest {テストのパス} --lf
+              ```
         location:
           type: string
           title: 実行場所
@@ -386,14 +434,14 @@ properties:
         limits:
           type: object
           title: 実行の上限
-          description: 手元で実行する全件実行（`run_all`）と個別実行（`run_one`）に掛けるメモリと時間の上限。
+          description: 手元で実行する全件実行（`run_all`）・個別実行（`run_one`）・スモークテスト実行（`run_smoke`）・段階実行（`run_stepwise`）・fail の再実行（`run_failed`）に掛けるメモリと時間の上限。
           x-used-by:
             - 実行で、テストを実行するプロセスが端末のメモリと時間を使い切る前に止める上限にする。
-            - レビューで、`run_all`・`run_one` のコマンドが同じ値の上限を掛けているかを照合する。
+            - レビューで、`run_all`・`run_one`・`run_smoke`・`run_stepwise`・`run_failed` のコマンドが同じ値の上限を掛けているかを照合する。
           x-rules:
             - '`lint` 以外の層は記載する。'
-            - '`run_all`・`run_one` に掛け、`run_runner` には掛けない。'
-            - 上限を掛ける手段（ツール）は層にある `run_all`・`run_one` のコマンドが持ち、プロジェクトの言語と実行環境に合わせて選ぶ。
+            - '`run_all`・`run_one`・`run_smoke`・`run_stepwise`・`run_failed` に掛け、`run_runner` には掛けない。'
+            - 上限を掛ける手段（ツール）は層にある `run_all`・`run_one`・`run_smoke`・`run_stepwise`・`run_failed` のコマンドが持ち、プロジェクトの言語と実行環境に合わせて選ぶ。
             - 上限で止まったテストは fail として扱い、止まった理由（メモリ・時間のどちらか）を実行のログに出すコマンドで記載する。
             - 値は全件実行で実測した最大値に余裕を追加した値を記載する。
           additionalProperties: false
@@ -421,10 +469,10 @@ properties:
             run_timeout_sec:
               type: integer
               title: 1 回の実行時間上限
-              description: 全件実行（`run_all`）と個別実行（`run_one`）で 1 回の実行にかける時間の上限（秒）。
+              description: 全件実行（`run_all`）・個別実行（`run_one`）・スモークテスト実行（`run_smoke`）・段階実行（`run_stepwise`）・fail の再実行（`run_failed`）で 1 回の実行にかける時間の上限（秒）。
               minimum: 1
               x-used-by:
-                - 実行で、全件実行と個別実行を止める時間の上限にする。
+                - 実行で、全件実行・個別実行・スモークテスト実行・段階実行・fail の再実行を止める時間の上限にする。
           examples:
             - memory_gb: 8
               test_timeout_sec: 120
@@ -498,6 +546,18 @@ examples:
         ```bash
         uv run pytest {単体テストファイルパス}
         ```
+    run_smoke: |-
+      ```bash
+      uv run pytest tests/unit/ -m smoke
+      ```
+    run_stepwise: |-
+      ```bash
+      uv run pytest {テストのパス} --sw -x
+      ```
+    run_failed: |-
+      ```bash
+      uv run pytest {テストのパス} --lf
+      ```
     location: runner
     run_runner: |-
       ```bash
