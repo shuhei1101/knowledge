@@ -12,7 +12,7 @@ constants:
     summary: 規約『文章の書き方』のパス（リポジトリ直下から）
     value: PurePosixPath("docs/rule/convention-writing-style.yaml")
   - name: ITEM_ID
-    title: 文体のルールの項目の ID
+    title: 文体ルール項目の ID
     container: scripts/build_style_rules.py
     usecase: 文体ルールのコピー作成
     summary: コピーの `text` にする項目の ID
@@ -25,7 +25,7 @@ constants:
     value: PurePosixPath("plugins/slop-check/hooks/session-start/writing-style-rules.json")
 functions:
   - name: main
-    title: 文体ルールのコピー作成のエントリーポイント
+    title: 文体ルールコピー作成のエントリーポイント
     kind: 関数
     container: scripts/build_style_rules.py
     usecase: 文体ルールのコピー作成
@@ -47,9 +47,9 @@ functions:
       1. argparse で引数を読み込む（位置引数 `paths` は受け取って捨てる）
       2. 作業ディレクトリの `SOURCE` を UTF-8 で読み込み、文書として読み込む（文書の読み込み）
          - `OSError`・`DocumentError` の場合、標準エラーへ `規約を読み込めません: {SOURCE}: {理由}` を出し、コピーを書き換えずに `2` を返却する
-      3. 文体ルールの本文を取り出す（文体のルールの本文の取り出し）
+      3. 文体ルールの本文を取り出す（文体ルール本文の取り出し）
          - `None` の場合、標準エラーへ `規約に項目 {ITEM_ID} がありません: {SOURCE}` を出し、コピーを書き換えずに `2` を返却する
-      4. コピーの中身を作り（コピーの中身の作成）、`COPY` へ UTF-8・改行 `\n` で書き出し、`0` を返却する
+      4. コピーの中身を作り（コピー内容の作成）、`COPY` へ UTF-8・改行 `\n` で書き出し、`0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
     unit_tests:
       - name: test_main
@@ -57,7 +57,7 @@ functions:
         summary: コピーを書き出す
         condition: 項目 `style-rules-01` を持つ規約と `plugins/slop-check/hooks/session-start/` を持つ一時フォルダを作業ディレクトリにする
         mock: なし（一時ディレクトリ）
-        expected: '`0` を返却し、`COPY` がコピーの中身の作成結果と一致する'
+        expected: '`0` を返却し、`COPY` がコピー内容の作成結果と一致する'
       - name: test_main_when_source_missing
         case: 異常
         summary: 規約が無い
@@ -85,7 +85,7 @@ functions:
         type: requires
         when: '`main` を修正する際に、IF-685-2 の決まりと突き合わせる。'
   - name: find_rules_body
-    title: 文体のルールの本文の取り出し
+    title: 文体ルール本文の取り出し
     kind: 関数
     container: scripts/build_style_rules.py
     usecase: 共通
@@ -122,7 +122,7 @@ functions:
         type: requires
         when: '`find_rules_body` を修正する際に、IF-685-2 にある「原本」の決まりと突き合わせる。'
   - name: render_copy
-    title: コピーの中身の作成
+    title: コピー内容の作成
     kind: 関数
     container: scripts/build_style_rules.py
     usecase: 共通
@@ -130,7 +130,7 @@ functions:
     summary: 文体ルールの本文から、コピーの JSON 文字列を作る
     args:
       - name: body
-        title: 文体のルールの本文
+        title: 文体ルールの本文
         type: str
         required: true
         description: 文体ルールの本文を取り出した結果

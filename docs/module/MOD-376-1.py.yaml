@@ -35,7 +35,7 @@ constants:
     value: ("branches", "branches-ignore", "tags", "paths", "paths-ignore", "types")
 functions:
   - name: check_workflows
-    title: workflow のファイルの突き合わせ
+    title: workflow ファイルの突き合わせ
     kind: 関数
     container: scripts/_workflow.py
     usecase: 全文書の検査
@@ -58,10 +58,10 @@ functions:
       description: （設計書のパス、行、項目のパス、内容）。設計書のパスと行の順
     process: |-
       1. 文書ごとに、`entry.kind` が `trigger` でなければ飛ばす
-      2. workflow のパスを取り出し（workflow のパスの取り出し）、`None` なら飛ばす
+      2. workflow のパスを取り出し（workflow パスの取り出し）、`None` なら飛ばす
       3. `root / パス` を UTF-8 で読み込み、YAML として解釈する（安全な読み込み。YAML 1.2 で解釈するため `on` のキーは文字列のまま）
          - 無い・解釈できない・マッピングでない場合、`(設計書のパス, entry.value の行, "entry.value", "workflow のファイル {パス} を読み込めません")` を追加して次へ進む
-      4. 起動の条件・リクエスト・排他・step と分岐を突き合わせ（起動の条件の突き合わせ・リクエストの突き合わせ・排他の突き合わせ・step と分岐の突き合わせ）、返却された（行、項目のパス、workflow 側の値）ごとに `(設計書のパス, 行, 項目のパス, "workflow のファイル {パス} と食い違います: {値}")` を追加する
+      4. 起動の条件・リクエスト・排他・step と分岐を突き合わせ（起動条件の突き合わせ・リクエストの突き合わせ・排他の突き合わせ・step と分岐の突き合わせ）、返却された（行、項目のパス、workflow 側の値）ごとに `(設計書のパス, 行, 項目のパス, "workflow のファイル {パス} と食い違います: {値}")` を追加する
       5. 追加した違反をパスと行の順に返却する
     unit_tests:
       - name: test_check_workflows
@@ -106,7 +106,7 @@ functions:
         type: requires
         when: "`check_workflows` を修正する際に、IF-72-3 にある「workflow の突き合わせ」の決まりと突き合わせる。"
   - name: workflow_path
-    title: workflow のパスの取り出し
+    title: workflow パスの取り出し
     kind: 関数
     container: scripts/_workflow.py
     usecase: 全文書の検査
@@ -143,7 +143,7 @@ functions:
         type: requires
         when: "`workflow_path` を修正する際に、IF-72-3 にある「workflow 突き合わせの範囲」の決まりと突き合わせる。"
   - name: check_trigger
-    title: 起動の条件の突き合わせ
+    title: 起動条件の突き合わせ
     kind: 関数
     container: scripts/_workflow.py
     usecase: 全文書の検査
@@ -305,7 +305,7 @@ functions:
       description: （行、項目のパス、workflow 側の値）
     process: |-
       1. `jobs` のジョブごとに `steps` を参照し、`name` の無い step ごとに `(overall_flow の行, "overall_flow", "{ジョブの ID} の {番号} 番目の step に name がありません")` を追加する
-      2. `overall_flow` の map から Mermaid を取り出し（map の中の Mermaid の取り出し）、フローチャートを読み取る（フローチャートの読み取り）
+      2. `overall_flow` の map から Mermaid を取り出し（map 内 Mermaid の取り出し）、フローチャートを読み取る（フローチャートの読み取り）
          - `overall_flow` が無いか Mermaid を取り出せない場合、`(entry の行, "overall_flow", "全体の流れがありません")` を追加して 4 へ進む
       3. ノードラベル集合と step `name` 集合の差、`subgraph` ID とジョブ ID の差、そのジョブの step でない、`subgraph` 内のノード、`if` の式（`${{`・`}}` を除外して前後の空白を除外した文字列）を含むラベルの線が入っていない step（ジョブは `subgraph` 内のノードのどれか）ごとに `(overall_flow の行, "overall_flow", 値)` を追加する
       4. `flows[]` の `flow` ごとにフローチャートを読み取り、step の `name` に無いラベルごとに `(その flow の行, "flows[{添字}].flow", ラベル)` を追加する（`flowchart` でない flow は飛ばす）

@@ -27,7 +27,7 @@ constraints:
     constraint: '`timeout-minutes: 40`'
     notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 を手元で実測した時間（約 4 分）の 10 倍
   - item: ジョブの構成
-    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` の場合のみ step「Node を入れる」「lint 道具のキャッシュを復元する」「lint の道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
+    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` の場合のみ step「Node を入れる」「lint 道具のキャッシュを復元する」「lint 道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層の全件を回すコマンド
     constraint: テスト実行方法で層に定めた `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
   - item: ログの成果物
@@ -74,7 +74,7 @@ overall_flow: |-
       b -- 成功 --> py[Python のキャッシュを復元する]
       py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる]
       c -->|"成功（if: inputs.layer == 'integration'）"| lc[lint 道具のキャッシュを復元する]
-      lc -->|"復元できない（if: inputs.layer == 'integration' && steps.lint-cache.outputs.cache-hit != 'true'）"| d[lint の道具を入れる]
+      lc -->|"復元できない（if: inputs.layer == 'integration' && steps.lint-cache.outputs.cache-hit != 'true'）"| d[lint 道具を入れる]
       d -->|"成功（if: inputs.layer == 'integration'）"| mr[mdmark 参照先の commit を取得する]
       lc -->|"復元できた（if: inputs.layer == 'integration'）"| mr
       mr -->|"成功（if: inputs.layer == 'integration'）"| mc[mdmark のキャッシュを復元する]
@@ -88,7 +88,7 @@ overall_flow: |-
       cb -- 成功 --> cpy[Python のキャッシュを復元する]
       cpy -- 成功 --> cc[Node を入れる]
       cc -- 成功 --> clc[lint 道具のキャッシュを復元する]
-      clc -->|"復元できない（if: steps.lint-cache.outputs.cache-hit != 'true'）"| cd[lint の道具を入れる]
+      clc -->|"復元できない（if: steps.lint-cache.outputs.cache-hit != 'true'）"| cd[lint 道具を入れる]
       cd -- 成功 --> cmr[mdmark 参照先の commit を取得する]
       clc -- 復元できた --> cmr
       cmr -- 成功 --> cmc[mdmark のキャッシュを復元する]
@@ -127,7 +127,7 @@ flows:
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - step「Node を入れる」「lint 道具のキャッシュを復元する」「lint の道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `skipped`
+      - step「Node を入れる」「lint 道具のキャッシュを復元する」「lint 道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `skipped`
       - 成果物 `test-log` の `test.log` に、pytest 最終行の集計（成功・skip の件数）がある
     test: test_normal
   - name: 正常系（結合テストの層）
@@ -145,14 +145,14 @@ flows:
       flowchart TD
         s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
         py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint 道具のキャッシュを復元する]
-        lc -- 復元できない --> d[lint の道具を入れる] --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層の全件を回す]
+        lc -- 復元できない --> d[lint 道具を入れる] --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層の全件を回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - step「lint の道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `success`
+      - step「lint 道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `success`
       - 成果物 `test-log` の `test.log` に、pytest 最終行の集計がある
     test: test_normal_when_integration
   - name: 正常系（キャッシュを復元する）
@@ -177,7 +177,7 @@ flows:
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - 'step「lint の道具を入れる」の結論が `skipped`、step「mdmark のキャッシュを復元する」のログに `Cache restored from key: mdmark-npx-` の行がある。この行を確認する前に、前の実行と今回の実行で step「mdmark 参照先の commit を取得する」がログに出した `sha` を照合する（一致しない場合は前提を満たさない旨で失敗する）'
+      - 'step「lint 道具を入れる」の結論が `skipped`、step「mdmark のキャッシュを復元する」のログに `Cache restored from key: mdmark-npx-` の行がある。この行を確認する前に、前の実行と今回の実行で step「mdmark 参照先の commit を取得する」がログに出した `sha` を照合する（一致しない場合は前提を満たさない旨で失敗する）'
       - 'step「Python のキャッシュを復元する」のログに `Cache restored from key: uv-python-` の行がある'
       - 成果物 `test-log` の `test.log` に、pytest 最終行の集計がある
     test: test_normal_when_cache_restored
@@ -194,7 +194,7 @@ flows:
       ```mermaid
       flowchart TD
         p([develop への push・schedule で起動する]) --> ca[ブランチを取得する] --> cb[uv を入れる] --> cpy[Python のキャッシュを復元する] --> cc[Node を入れる] --> clc[lint 道具のキャッシュを復元する]
-        clc -- 復元できない --> cd[lint の道具を入れる] --> cmr[mdmark 参照先の commit を取得する] --> cmc[mdmark のキャッシュを復元する]
+        clc -- 復元できない --> cd[lint 道具を入れる] --> cmr[mdmark 参照先の commit を取得する] --> cmc[mdmark のキャッシュを復元する]
         cmc -- 復元できない --> cmi[mdmark を取得する] --> ce[Python の依存を入れる]
         ce -- 成功 --> cok([成功。キャッシュを保存する])
       ```
@@ -242,7 +242,7 @@ flows:
       flowchart TD
         s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
         py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint 道具のキャッシュを復元する]
-        lc -- 復元できない --> d[lint の道具を入れる]
+        lc -- 復元できない --> d[lint 道具を入れる]
         d -->|"失敗（if: always()）"| f[ログを成果物に上げる] --> ng([失敗])
       ```
 

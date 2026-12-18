@@ -10,7 +10,7 @@ constants:
     summary: '`entries` を NG・OK の表にする文書の `kind`'
     value: '"word-list"'
   - name: WORD_LIST_ROW
-    title: 対応表の文書の行
+    title: 対応表文書の行
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown 変換
     summary: 埋め込む対応表のファイルを指す行（`project-index.yaml` の `documents[]`）の `id`
@@ -39,7 +39,7 @@ constants:
         when: '`COMMON_SCHEMA` を修正する際に、IF-72-2 にある「出さないキー」の決まりと突き合わせる。'
 functions:
   - name: main
-    title: 文書の Markdown 変換のエントリーポイント
+    title: 文書 Markdown 変換のエントリーポイント
     kind: 関数
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown 変換
@@ -60,7 +60,7 @@ functions:
       1. argparse で引数を読み込み、標準入出力を UTF-8 にする
       2. 標準入力を文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、標準エラーへ `{行} 行目: YAML として読めません: {理由}` を出し `1` を返却する
-      3. `kind` のスキーマと、共通メタデータのキーを読み込む（スキーマの読み込み・共通のメタデータのキーの読み込み）
+      3. `kind` のスキーマと、共通メタデータのキーを読み込む（スキーマの読み込み・共通メタデータキーの読み込み）
          - `FileNotFoundError`・`ValueError` の場合、標準エラーへ例外のメッセージを出し、標準出力へ何も出さず `1` を返却する
       4. 項目の本文に埋め込みのマーカーがあれば（埋め込みの有無）、作業ディレクトリから対応表を読み込む（対応表の読み込み）。無ければ空の対応表にする
          - `ConfigError` の場合、標準エラーへ例外のメッセージを出し、標準出力へ何も出さず `1` を返却する
@@ -195,17 +195,17 @@ functions:
         required: true
         description: 文書の ID から、対応表にある `entries` への対応。マーカーの無い文書は空
       - name: metadata_keys
-        title: 共通のメタデータのキー
+        title: 共通メタデータのキー
         type: frozenset[str]
         required: true
-        description: 種類に固有のキーを並べるセクションにしないキー（共通のメタデータのキーの読み込みの戻り値）
+        description: 種類に固有のキーを並べるセクションにしないキー（共通メタデータキーの読み込みの戻り値）
     returns:
       type: str
       description: 末尾に改行 1 つを持つ Markdown
     process: |-
       1. `# {name}` と、`description` の段落を配置する
       2. `id` が `overview` である項目があれば、その本文にある埋め込みのマーカーを展開して（埋め込みの展開）、見出しを付けずに配置する
-      3. 残りの項目を見出しつきで並べる（項目の見出しの組み立て）
+      3. 残りの項目を見出しつきで並べる（項目見出しの組み立て）
       4. 共通メタデータのキー（`metadata_keys`）に無いキーを文書の並び順で `## {スキーマの title（無ければキー）}` のセクションにする。キーの定義はスキーマ自身を起点に定義の解決で求め、値の組み立ての引数に指定する
          - `kind` が `WORD_LIST_KIND` である文書の `entries` の場合、対応表の組み立てを使用する
       5. `related` があれば `## 関連` に、各行を `- [{to}](id:{to})（{type}）: {when}` で並べる
@@ -261,7 +261,7 @@ functions:
         mock: なし
         expected: '`owner` の値とセクションの見出しが出ない'
   - name: render_items
-    title: 項目の見出しの組み立て
+    title: 項目見出しの組み立て
     kind: 関数
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown 変換
@@ -485,7 +485,7 @@ functions:
     process: |-
       1. `project-index.yaml` にある `documents[]` の行を読み込む（project-index.yaml の読み込み）
       2. `id` が `WORD_LIST_ROW` の行が無ければ空の対応を返却する
-      3. 行のファイルを並べ（documents の行のファイルの列挙）、1 つずつ文書として読み込む（文書の読み込み）
+      3. 行のファイルを並べ（documents 行のファイル列挙）、1 つずつ文書として読み込む（文書の読み込み）
          - `DocumentError` の場合、`ConfigError` を送出する
       4. `kind` が `WORD_LIST_KIND` である文書のみを、`id` から、`entries` にあるマッピングの要素への対応にして返却する
     exceptions:
@@ -660,7 +660,7 @@ functions:
         mock: なし
         expected: どちらも `None`
   - name: load_metadata_keys
-    title: 共通のメタデータのキーの読み込み
+    title: 共通メタデータキーの読み込み
     kind: 関数
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown 変換
@@ -678,7 +678,7 @@ functions:
       description: 共通メタデータのキー
     process: |-
       1. `{root}/{COMMON_SCHEMA}` がファイルでない場合、スキーマが無い例外を送出する
-      2. 行の情報なしで読み込む（行の情報なしの読み込み）
+      2. 行の情報なしで読み込む（行情報なしの読み込み）
       3. `$defs.metadata.properties` がマッピングでない場合、`ValueError` を送出する
       4. `properties` のキーを `frozenset` にして返却する
     exceptions:

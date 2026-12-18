@@ -98,13 +98,13 @@ enums:
         when: "`LintAudience` の値か適用先を修正する際に、IF-72-3 の「文体設定の切り替え」と突き合わせる。"
 constants:
   - name: _USER_DOC_KINDS
-    title: ユーザー向けの文書の種類
+    title: ユーザー向け文書の種類
     container: scripts/_lint.py
     usecase: 全文書の検査
     summary: '`kind` がこの値の YAML 文書を、ユーザー向けの文書として `.textlintrc.user.json` で検査する'
     value: 'frozenset({"guide"})'
   - name: _TEXTLINT_CONFIGS
-    title: 読み手ごとの textlint の設定のファイル名
+    title: 読み手別 textlint 設定のファイル名
     container: scripts/_lint.py
     usecase: 全文書の検査
     summary: lint フォルダにある、読み手ごとに適用する textlint の設定。キーの並びが textlint を呼ぶ順になる
@@ -122,38 +122,38 @@ constants:
     summary: '`{lint のフォルダ}/node_modules/.bin/` で探すコマンド名'
     value: '"textlint"'
   - name: MARKDOWN_KEY
-    title: Markdown の項目のキー
+    title: Markdown 項目のキー
     container: scripts/_lint.py
     usecase: 全文書の検査
     summary: パスの末尾がこのキーである文字列を Markdown の項目として lint を適用する
     value: '"body"'
   - name: DEFAULT_LINT_DIR
-    title: lint のフォルダの既定
+    title: lint フォルダの既定
     container: scripts/_lint.py
     usecase: 全文書の検査
     summary: 設定と npm の依存を持つフォルダ
     value: Path(__file__).parent / "lint"
   - name: _YAMLLINT_CONFIG
-    title: 文書の yamllint の設定のファイル名
+    title: 文書用 yamllint 設定のファイル名
     container: scripts/_lint.py
     usecase: 全文書の検査
     summary: '`documents[]` の YAML 文書と `project-index.yaml`・`rules.yaml` に適用する、lint フォルダにある yamllint の設定'
     value: '".yamllint.yaml"'
   - name: YAMLLINT_SCHEMAS_CONFIG
-    title: スキーマの yamllint の設定のファイル名
+    title: スキーマ用 yamllint 設定のファイル名
     container: scripts/_lint.py
     usecase: 全文書の検査
     summary: '`schemas/` のスキーマに適用する、lint フォルダにある yamllint の設定。`brackets`・`braces` の `forbid: non-empty` のみを持つ'
     value: '".yamllint-schemas.yaml"'
   - name: MAP_START
-    title: map の開きのマーカー
+    title: map の開きマーカー
     container: scripts/_lint.py
     usecase: 全文書の検査
     summary: この文字列を含む文字列の項目を map の点検にかける
     value: '"<!-- map -->"'
 functions:
   - name: find_lint_clis
-    title: lint の CLI の在りかの確認
+    title: lint CLI の在りか確認
     kind: 関数
     container: scripts/_lint.py
     usecase: 全文書の検査
@@ -209,7 +209,7 @@ functions:
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、空を返却する（違反は文書 1 件の検査が出す）
       3. 文書の `kind` が文字列で `_USER_DOC_KINDS` にあれば読み手を `user`、それ以外（`kind` が無い・文字列でない・文書が mapping でない）は `developer` にする
-      4. 文字列の項目を列挙し（文字列の項目の列挙）、パスの末尾が `MARKDOWN_KEY` の項目ごとに `LintSource(path, 項目のパス, 行, 値, 読み手)` を返却する（項目のパスの組み立て）
+      4. 文字列の項目を列挙し（文字列項目の列挙）、パスの末尾が `MARKDOWN_KEY` の項目ごとに `LintSource(path, 項目のパス, 行, 値, 読み手)` を返却する（項目パスの組み立て）
     unit_tests:
       - name: test_collect_sources
         case: 正常
@@ -246,7 +246,7 @@ functions:
       - MOD-72-2#functions[iter_strings]
       - MOD-72-2#functions[format_path]
   - name: run_markdown_lints
-    title: Markdown の lint の呼び出し
+    title: Markdown lint の呼び出し
     kind: 関数
     container: scripts/_lint.py
     usecase: 全文書の検査
@@ -331,7 +331,7 @@ functions:
       - '#functions[_write_sources]'
       - '#functions[_call_textlint]'
   - name: load_yamllint_config
-    title: yamllint の設定の読み込み
+    title: yamllint 設定の読み込み
     kind: 関数
     container: scripts/_lint.py
     usecase: 全文書の検査
@@ -441,7 +441,7 @@ functions:
       1. `path` の拡張子が `.yaml`・`.yml` でない場合、空を返却する
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、空を返却する（違反は文書 1 件の検査が出す）
-      3. 文字列の項目を列挙し（文字列の項目の列挙）、値に `MAP_START` を含む項目ごとに `LintSource(path, 項目のパス, 行, 値)` を返却する（項目のパスの組み立て）
+      3. 文字列の項目を列挙し（文字列項目の列挙）、値に `MAP_START` を含む項目ごとに `LintSource(path, 項目のパス, 行, 値)` を返却する（項目パスの組み立て）
     unit_tests:
       - name: test_collect_map_sources
         case: 正常
@@ -543,7 +543,7 @@ functions:
         type: requires
         when: "`run_map_check` を修正する際に、IF-72-3 の「map 違反の行」の決まりと突き合わせる。"
   - name: extract_map_mermaid
-    title: map の中の Mermaid の取り出し
+    title: map 内 Mermaid の取り出し
     kind: 関数
     container: scripts/_lint.py
     usecase: 全文書の検査
@@ -588,7 +588,7 @@ functions:
     callees:
       - MOD-72-2#functions[code_blocks]
   - name: _write_sources
-    title: 一時の .md の書き出し
+    title: 一時 .md の書き出し
     kind: 関数
     container: scripts/_lint.py
     usecase: 共通
@@ -639,10 +639,10 @@ functions:
         required: true
         description: '`find_lint_clis` が返却した絶対パス'
       - name: config
-        title: textlint の設定のファイル名
+        title: textlint 設定のファイル名
         type: str
         required: true
-        description: '`lint_dir` にある textlint の設定のファイル名（`_TEXTLINT_CONFIGS` の値）'
+        description: '`lint_dir` にある textlint 設定のファイル名（`_TEXTLINT_CONFIGS` の値）'
     returns:
       type: list[LintFinding]
       description: textlint の違反（warning を含む）
@@ -655,7 +655,7 @@ functions:
         type: references
         when: '`_call_textlint` で外部ライブラリの呼び出し方を修正する際に、LIB-176-2 で使用する部分を確認する。'
   - name: mdmark_npx_command
-    title: npx の mdmark のコマンドの組み立て
+    title: npx 用 mdmark コマンドの組み立て
     kind: 関数
     container: scripts/_lint.py
     usecase: 全文書の検査
@@ -692,6 +692,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `LintAudience` | 読み手・audience・向け・利用者 | なし | 別に新規作成する（同じ役割も似た役割の既存も無い） |
-    | `_USER_DOC_KINDS` | kind・種類・guide | `knowledge_checks.py` の `_WORD_LIST_KIND`（対応表の種類の 1 値） | 別に新規作成する（対応表のコピーの検査に使用する別の知識で、ユーザー向けの判定と意味が違う） |
+    | `_USER_DOC_KINDS` | kind・種類・guide | `knowledge_checks.py` の `_WORD_LIST_KIND`（対応表の種類の 1 値） | 別に新規作成する（対応表コピーの検査に使用する別の知識で、ユーザー向けの判定と意味が違う） |
     | `_TEXTLINT_CONFIGS` | textlintrc・設定のファイル名 | `_lint.py` の `_TEXTLINT_CONFIG`（`.textlintrc.json` の 1 値） | 既存を広げる（同じ知識を読み手ごとの対応に広げ、`_TEXTLINT_CONFIG` は削除する） |
     | `collect_sources` の読み手の判定 | kind・_field・get("kind") | `knowledge_checks.py` の `_field`（文書のキーの取り出し） | 別に新規作成する（`_lint.py` から `knowledge_checks.py` を import すると依存の向きが逆になる。`doc.get("kind")` の 1 行で足りる） |

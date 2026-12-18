@@ -4,7 +4,7 @@ title: "検査と変換のスクリプト / scripts / build_pages.py"
 lead: 公開文書の配信ワークフローと手元から呼ぶ「Pages 成果物の作成」。公開の文書を変換のスクリプトで Markdown にし、参照をリンクに書き換えて mdmark の `build` で 1 枚の HTML にまとめる（IF-137-1）。
 data_models:
   - name: Source
-    title: 公開の候補の文書
+    title: 公開候補の文書
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
     role: DTO
@@ -39,20 +39,20 @@ data_models:
         description: 標準エラーへ出す理由。失敗した子プロセスの標準エラーを続ける
 constants:
   - name: DEVELOP_BLOB_URL
-    title: develop のファイルの URL
+    title: develop ファイルの URL
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
     summary: 公開しない文書を参照するリンクの頭
     value: '"https://github.com/shuhei1101/knowledge/blob/develop/"'
   - name: OUTPUT_HTML
-    title: 出力の HTML の名前
+    title: 出力 HTML の名前
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
     summary: Pages のトップになる HTML
     value: '"index.html"'
 functions:
   - name: main
-    title: Pages 成果物の作成のエントリーポイント
+    title: Pages 成果物作成のエントリーポイント
     kind: 関数
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
@@ -71,14 +71,14 @@ functions:
       description: 終了コード。`0` = 作った、`1` = 作れない成果物か想定していない例外、`2` = 作り始めなかった
     process: |-
       1. argparse で `--out` を読み込み、標準出力と標準エラーを UTF-8 にする
-      2. 作業ディレクトリの `documents[]` を読み込み（project-index.yaml の読み込み）、`converters[]` を読み込む（変換のコマンドの読み込み）
+      2. 作業ディレクトリの `documents[]` を読み込み（project-index.yaml の読み込み）、`converters[]` を読み込む（変換コマンドの読み込み）
          - 読み込めない project-index.yaml の場合、標準エラーへ理由を出し `2` を返却する
-      3. 公開の候補の文書を取得する（公開の候補の文書の列挙）
+      3. 公開候補の文書を取得する（公開候補文書の列挙）
          - `public` が無い場合、標準エラーへ `visibility: public の文書がありません` を出し `2` を返却する
       4. 出力のフォルダを空にして再作成する
-      5. 一時フォルダで、公開の文書を全て変換し（文書 1 件の変換）、文書ごとに項目見出しの ID を取得する（項目の見出しの ID の対応）
+      5. 一時フォルダで、公開の文書を全て変換し（文書 1 件の変換）、文書ごとに項目見出しの ID を取得する（項目見出し ID の対応）
       6. 参照を書き換えて（参照の書き換え）、`{一時フォルダ}/{id}.md` に配置する
-      7. mdmark の設定を書き出し（mdmark の設定の書き出し）、`build` を呼ぶ（mdmark の build の呼び出し）。返った標準出力を出し、記載された HTML を `{--out}/index.html` にコピーして `0` を返却する
+      7. mdmark の設定を書き出し（mdmark 設定の書き出し）、`build` を呼ぶ（mdmark build の呼び出し）。返った標準出力を出し、記載された HTML を `{--out}/index.html` にコピーして `0` を返却する
          - 作れない成果物の場合、標準エラーへ理由を出し `1` を返却する（出力のフォルダは空のまま）
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
     unit_tests:
@@ -86,7 +86,7 @@ functions:
         case: 正常
         summary: 公開の文書のみをまとめる
         condition: '`visibility: public` の文書 2 件と `internal` の文書 1 件を持つ一時フォルダ。出力のフォルダに前回のファイルを 1 つ配置する'
-        mock: 文書 1 件の変換を「`# {id}`」を返却するものに、mdmark の build の呼び出しを設定の `build.out` に HTML を記載するものに差し替える
+        mock: 文書 1 件の変換を「`# {id}`」を返却するものに、mdmark build の呼び出しを設定の `build.out` に HTML を記載するものに差し替える
         expected: '`0` を返却し、出力のフォルダには `index.html` のみがある。mdmark に指定した `build.include` は公開の 2 件'
       - name: test_main_when_build_fails
         case: 正常
@@ -113,7 +113,7 @@ functions:
         type: requires
         when: "`main` を修正する際に、IF-137-1 の決まりと突き合わせる。"
   - name: load_converters
-    title: 変換のコマンドの読み込み
+    title: 変換コマンドの読み込み
     kind: 関数
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
@@ -147,7 +147,7 @@ functions:
     callees:
       - MOD-72-2#functions[load_document]
   - name: list_sources
-    title: 公開の候補の文書の列挙
+    title: 公開候補文書の列挙
     kind: 関数
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
@@ -175,7 +175,7 @@ functions:
       description: '`documents[]` の行順、行内はパス順に並べた文書。公開しない文書も含む（参照先のパスを取得するため）'
     process: |-
       1. `records` を持つ行と、`converter` が `converters` に無い行を飛ばす
-      2. 行のファイルを列挙し（documents の行のファイルの列挙）、`YAML(typ="safe")` で読み込む（YAML の安全な読み込み）
+      2. 行のファイルを列挙し（documents 行のファイル列挙）、`YAML(typ="safe")` で読み込む（YAML の安全な読み込み）
          - 読み込めない、`id` が文字列でない場合、`{パス}: 文書の id を読めません` の作れない成果物を送出する
       3. `visibility` が `public` か、`overview` を除いた `items[]` の `id`・`name`・見出しの深さと、行の `run` を並べる
       4. 同じパスは最初に該当した行で 1 件にして返却する
@@ -260,7 +260,7 @@ functions:
         expected: '`BuildError` で、メッセージにコマンドの名前'
         exception: 変換のコマンドが無い
   - name: github_slug
-    title: 見出しの ID の作成
+    title: 見出し ID の作成
     kind: 関数
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
@@ -291,7 +291,7 @@ functions:
         type: references
         when: "`github_slug` で外部ライブラリの呼び出し方を修正する際に、LIB-137-1 で使用する部分を確認する。"
   - name: item_anchors
-    title: 項目の見出しの ID の対応
+    title: 項目見出し ID の対応
     kind: 関数
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
@@ -314,7 +314,7 @@ functions:
       description: 項目の `id` → 見出しの ID。見出しを見つけられない項目は入れない
     process: |-
       1. コードブロック行の位置（MOD-72-2 の `fenced_positions`）以外にある ATX 見出しの行（`^#{1,6}(\s|$)`。mdmark が見出しにする行と同じ）を、上から順に見出しとして取得する
-      2. 見出しごとに ID を作り（見出しの ID の作成）、同じ ID の 2 つ目からは `-1`・`-2` を付ける
+      2. 見出しごとに ID を作り（見出し ID の作成）、同じ ID の 2 つ目からは `-1`・`-2` を付ける
       3. `items` を順に、直前に対応づけた見出しより後で、文字が項目の `name` と同じで、`#` の数が項目見出しの深さと同じ最初の見出しに対応づける（変換スクリプトは項目を文書の並びで `name` の見出しにする。MOD-72-5）
     unit_tests:
       - name: test_item_anchors
@@ -357,7 +357,7 @@ functions:
         required: true
         description: '`id` → `list_sources` の文書（公開しない文書を含む）'
       - name: anchors
-        title: 項目の見出しの ID
+        title: 項目見出しの ID
         type: Mapping[str, Mapping[str, str]]
         required: true
         description: 公開文書の `id` → `item_anchors` の値
@@ -388,7 +388,7 @@ functions:
         expected: '`BuildError` で、メッセージに参照元のパスと `missing`'
         exception: 参照先の ID が `sources` に無い
   - name: write_bundle_config
-    title: mdmark の設定の書き出し
+    title: mdmark 設定の書き出し
     kind: 関数
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
@@ -420,7 +420,7 @@ functions:
         mock: なし（一時ディレクトリ）
         expected: 読み込んだ設定の `build.include` が `["b.md", "a.md"]`、`build.entry` が `b.md`、`build.out` が `index.html` で、`version` のキーを持たない
   - name: run_mdmark
-    title: mdmark の build の呼び出し
+    title: mdmark build の呼び出し
     kind: 関数
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
