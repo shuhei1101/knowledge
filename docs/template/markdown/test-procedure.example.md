@@ -36,12 +36,39 @@ uv run pytest {単体テストファイルパス}
 <!-- table: {"kind": "plain"} -->
 | 項目 | 値 |
 | --- | --- |
+| スモークテスト実行 | ```bash… |
+| 段階実行 | ```bash… |
+| fail の再実行 | ```bash… |
 | 実行場所 | runner |
 | ランナーでの実行 | ```bash… |
 | 並列にできる | ✓ |
 <!-- /table -->
 
+<!-- row-detail: {"at": 1} -->
+
+```bash
+uv run pytest tests/unit/ -m smoke
+```
+
+<!-- /row-detail -->
+
 <!-- row-detail: {"at": 2} -->
+
+```bash
+uv run pytest {テストのパス} --sw -x
+```
+
+<!-- /row-detail -->
+
+<!-- row-detail: {"at": 3} -->
+
+```bash
+uv run pytest {テストのパス} --lf
+```
+
+<!-- /row-detail -->
+
+<!-- row-detail: {"at": 5} -->
 
 ```bash
 run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (rc=0; gh run watch "$run_id" --exit-status > /dev/null || rc=1; gh run view "$run_id" --log; exit $rc)
