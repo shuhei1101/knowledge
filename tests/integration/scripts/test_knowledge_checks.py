@@ -340,8 +340,8 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
         "items:\n"
         "  - id: p\n"
         "    body: |-\n"
-        "      概要です。\n"
-        "      これはテストのためにここにある文で、助詞が重なるかを確かめるための文です。\n"
+        "      概要を示す。\n"
+        "      これはテストのためにここにある文で、助詞が重なるかを確かめるための文である。\n"
     )
     # 実行
     result = run_script("knowledge_checks", root, stdin)
@@ -521,11 +521,11 @@ def test_normal_when_markdownlint_violations(
         "items:\n"
         "  - id: p\n"
         "    body: |-\n"
-        "      本文です。\n"
+        "      本文。\n"
         "\n"
         "      ##  見出し\n"
         "\n"
-        "      本文です。\n"
+        "      本文。\n"
     )
     # 実行
     result = run_script("knowledge_checks", root, stdin)
@@ -568,7 +568,7 @@ def test_normal_when_yamllint_violations(run_script: RunScript, repo_factory: Re
     """文書 YAML の yamllint error の違反をファイル全体の違反で返す（正常系）。"""
     # 準備
     root = repo_factory({})
-    stdin = "#コメント\nid: self\nitems:\n  - id: p\n    body: 本文です。\n"
+    stdin = "#コメント\nid: self\nitems:\n  - id: p\n    body: 本文。\n"
     # 実行
     result = run_script("knowledge_checks", root, stdin)
     # 検証
