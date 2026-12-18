@@ -49,6 +49,7 @@ from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry, SchemaResource
 from ruamel.yaml.error import YAMLError
 
+import build_style_rules
 from _common import (
     ConfigError,
     DocumentError,
@@ -225,7 +226,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ):
                 print(f"{target.path}:{line}: {path}: {message}")
                 count += 1
-        # スキーマが自身の検査を通るかと、対応表のコピーと設計書のテンプレートが正本と一致するか
+        # スキーマが自身の検査を通るかと、対応表・文体のルールのコピーと設計書のテンプレートが正本と一致するか
         design_schemas = check_design_schemas(root, meta)
         design_templates = check_design_templates(root)
         markdown_templates, markdown_error = _check_markdown_templates_after(
@@ -235,6 +236,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             *design_schemas,
             *check_document_schemas(root, meta),
             *check_word_list_copy(root),
+            *check_style_rules_copy(root),
             *design_templates,
             *markdown_templates,
             *check_workflows(root, _interface_docs(targets, texts, root)),
@@ -657,6 +659,44 @@ def check_word_list_copy(root: Path) -> list[tuple[str, int, str, str]]:
             1,
             "$",
             "対応表のコピーが正本と一致しません。uv run --frozen --script scripts/build_word_list.py で作り直してください",
+        )
+    ]
+
+
+def check_style_rules_copy(root: Path) -> list[tuple[str, int, str, str]]:
+    """規約『文章の書き方』から再作成したコピーの中身が、配置してあるコピーと一致するかを確認する。"""
+    source = build_style_rules.SOURCE
+    copy = build_style_rules.COPY
+    # 規約が無い・読み込めない場合の違反は文書の検査で出る
+    try:
+        doc = load_document((root / source).read_text(encoding="utf-8"))
+    except OSError, UnicodeDecodeError, DocumentError:
+        return []
+    body = build_style_rules.find_rules_body(doc)
+    # 文体のルールの項目が無い場合は、フックが注入する原本が無い
+    if body is None:
+        return [
+            (
+                str(source),
+                1,
+                "$",
+                f"規約に項目 {build_style_rules.ITEM_ID} がありません。"
+                "SessionStart のフックが注入する文体のルールの原本です",
+            )
+        ]
+    try:
+        current = (root / copy).read_text(encoding="utf-8")
+    except OSError, UnicodeDecodeError:
+        current = None
+    if current == build_style_rules.render_copy(body):
+        return []
+    return [
+        (
+            str(copy),
+            1,
+            "$",
+            "文体のルールのコピーが規約と一致しません。"
+            "uv run --frozen --script scripts/build_style_rules.py で再作成してください",
         )
     ]
 

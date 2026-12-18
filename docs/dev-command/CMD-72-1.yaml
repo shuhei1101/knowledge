@@ -12,6 +12,7 @@ categories:
       uv sync --script scripts/check_all.py
       uv sync --script scripts/build_pages.py
       uv sync --script scripts/build_word_list.py
+      uv sync --script scripts/build_style_rules.py
       uv sync --script scripts/build_templates.py
       uv sync --script scripts/build_markdown_templates.py
       ```
@@ -38,6 +39,7 @@ categories:
       uv sync --script scripts/check_all.py
       uv sync --script scripts/build_pages.py
       uv sync --script scripts/build_word_list.py
+      uv sync --script scripts/build_style_rules.py
       uv sync --script scripts/build_templates.py
       uv sync --script scripts/build_markdown_templates.py
       ```
@@ -135,6 +137,12 @@ categories:
       ```bash
       uv run --frozen --script scripts/build_markdown_templates.py
       ```
+
+      7. 規約『文章の書き方』（`docs/rule/convention-writing-style.yaml`）の文体のルールを変えたら、slop-check の SessionStart フックが読み込むコピーを再作成し、規約と一緒に commit する（IF『文体のルールのコピーの作成』）
+
+      ```bash
+      uv run --frozen --script scripts/build_style_rules.py
+      ```
     refs:
       - to: IF-137-1
         type: references
@@ -155,11 +163,14 @@ categories:
       - to: IF-574-1
         type: references
         when: Markdown のテンプレートを生成し直すコマンド（`scripts/build_markdown_templates.py`）の入出力を確認・修正する場合。
+      - to: IF-685-2
+        type: references
+        when: 文体のルールのコピーを作成するコマンド（`scripts/build_style_rules.py`）の入出力を確認・修正する場合。
     verification:
       state: 済
-      date: '2026-11-20'
-      detail: WSL2 の Ubuntu（Node 24.14.0）で 1・2 のコマンドを実行した。公開の 5 文書が `_site/index.html` にまとまり（約 11 秒、終了コード 0）、YAML の検査は何も出さず終了コード 0 を返却した（2026-10-31）。3 のコマンドは worktree で実行し、終了コード 0 で、原本から再作成したコピーが commit 済みのコピーと一致した（2026-11-03）。4 のコマンドは worktree で実行し、終了コード 0 で 15 件のテンプレートを書き出し、続けて全ての文書の検査が違反 0 件で終わった（2026-11-06）。5 のコマンドは worktree で `--only docs/scenario/index` を指定して実行し、終了コード 0 で `docs/scenario/README.md` のみを書き換えた（約 47 秒）。ただし、行にあるリンクの表示名が文書のタイトルではなくファイル名（`SC-72-1` など）になる。AI Monitor の README 生成が knowledge の `schemas/design/` にある種類を読み込まないためで、shuhei1101/ai-monitor#3424 で修正する（2026-11-14）。5 のコマンドを `--only` を指定せずに AI Monitor の develop（`88e73e9e`）で実行し、終了コード 0 で `docs/` と 9 つのフォルダの `README.mark.md` を書き出して `README.md` を削除した。書き出した中身は削除した `README.md` と一致し、行の表示名は文書のタイトルだった（2026-11-20）。6 のコマンドは worktree で実行し、終了コード 0 で 28 種類の雛形と記載例、計 56 件と `files.yaml` を書き出した（約 9 秒）。続けて `--check` を付けて実行し、終了コード 0 で何も出さなかった（2026-11-27）
-    effects: 1 は約 11 秒（初回は `npx` が mdmark と依存を取る）。`_site` は中身を削除してから書き込む。3 は `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` を上書きする。4 は `docs/template/` にある種類ごとの設計書テンプレートのうち、スキーマから組み立てた `items` と違うものの `items` のみを上書きする。5 は `--only` に指定したフォルダの `README.mark.md` を上書きし、そのフォルダの `README.md` を削除する。6 は `docs/template/markdown/` の Markdown と `files.yaml` のうち中身の違うものを上書きし、生成の対象に無い Markdown を削除する
+      date: '2026-12-18'
+      detail: WSL2 の Ubuntu（Node 24.14.0）で 1・2 のコマンドを実行した。公開の 5 文書が `_site/index.html` にまとまり（約 11 秒、終了コード 0）、YAML の検査は何も出さず終了コード 0 を返却した（2026-10-31）。3 のコマンドは worktree で実行し、終了コード 0 で、原本から再作成したコピーが commit 済みのコピーと一致した（2026-11-03）。4 のコマンドは worktree で実行し、終了コード 0 で 15 件のテンプレートを書き出し、続けて全ての文書の検査が違反 0 件で終わった（2026-11-06）。5 のコマンドは worktree で `--only docs/scenario/index` を指定して実行し、終了コード 0 で `docs/scenario/README.md` のみを書き換えた（約 47 秒）。ただし、行にあるリンクの表示名が文書のタイトルではなくファイル名（`SC-72-1` など）になる。AI Monitor の README 生成が knowledge の `schemas/design/` にある種類を読み込まないためで、shuhei1101/ai-monitor#3424 で修正する（2026-11-14）。5 のコマンドを `--only` を指定せずに AI Monitor の develop（`88e73e9e`）で実行し、終了コード 0 で `docs/` と 9 つのフォルダの `README.mark.md` を書き出して `README.md` を削除した。書き出した中身は削除した `README.md` と一致し、行の表示名は文書のタイトルだった（2026-11-20）。6 のコマンドは worktree で実行し、終了コード 0 で 28 種類の雛形と記載例、計 56 件と `files.yaml` を書き出した（約 9 秒）。続けて `--check` を付けて実行し、終了コード 0 で何も出さなかった（2026-11-27）。7 のコマンドは worktree で実行し、終了コード 0 で規約の項目 `style-rules-01` を `text` に持つコピーを書き出した（2026-12-18）
+    effects: 1 は約 11 秒（初回は `npx` が mdmark と依存を取る）。`_site` は中身を削除してから書き込む。3 は `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` を上書きする。4 は `docs/template/` にある種類ごとの設計書テンプレートのうち、スキーマから組み立てた `items` と違うものの `items` のみを上書きする。5 は `--only` に指定したフォルダの `README.mark.md` を上書きし、そのフォルダの `README.md` を削除する。7 は `plugins/slop-check/hooks/session-start/writing-style-rules.json` を上書きする。6 は `docs/template/markdown/` の Markdown と `files.yaml` のうち中身の違うものを上書きし、生成の対象に無い Markdown を削除する
   - name: 取り込み前の検査
     prerequisites:
       - 環境構築（クローン直後）を実行してある
