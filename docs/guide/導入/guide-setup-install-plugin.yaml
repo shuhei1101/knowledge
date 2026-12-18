@@ -1,0 +1,128 @@
+# yaml-language-server: $schema=../../../schemas/guide.schema.yaml
+id: guide-setup-install-plugin
+kind: guide
+name: knowledge のプラグインを入れる
+description: マーケットプレイスを登録して knowledge と slop-check のプラグインを入れる手順を示し、knowledge のスキルを Claude Code で使用したい場合や、書き込んだ中身にある AI slop の単語を通知させたい際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:スキル
+  - name: topic:プラグイン
+    main: true
+  - name: topic:マーケットプレイス
+  - name: topic:手順
+  - name: tool:claude
+  - name: tool:claude-code
+  - name: action:インストール
+  - name: action:再読み込み
+  - name: action:導入
+  - name: action:通知
+  - name: action:登録
+status: current
+visibility: public
+rev: 7
+last_reviewed: '2026-12-18'
+lead: |-
+  Claude Code に knowledge のプラグインを入れ、文章を点検して修正するスキル `/knowledge:text-review` を使用できるようにします。
+  プラグイン slop-check も入れると、書き込んだ中身にある AI slop の単語と置き換え先が Claude へ通知されます。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "プラグインの導入で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code]
+        knowledge[プラグイン knowledge<br>スキル text-review]
+        slop[プラグイン slop-check<br>単語の通知・文体の注入]
+      end
+
+      github[(GitHub<br>knowledge のリポジトリ)]
+      admin([knowledge の管理者])
+
+      user -->|マーケットプレイスを登録し、プラグインを入れる| cc
+      cc -->|プラグインを取得する| github
+      cc --> knowledge
+      cc -->|書き込むたび・セッションの開始時| slop
+      admin -->|スキルと対応表を更新する| github
+    ```
+
+    <!-- /map -->
+  body: |-
+    - slop-check は、書き込むツールの実行後に書き込んだ中身を対応表で照合し、ヒットした単語と置き換え先を Claude へ通知する（書き込みは止めない）
+    - セッションの開始時とコンテキストの圧縮後には、規約『文章の書き方』の文体の 5 ルールを Claude へ注入する
+prerequisites:
+  - item: Claude Code
+    description: 端末に入っている
+  - item: python3
+    description: slop-check を入れる場合は、3.12 以上が PATH にある。無いと書き込むたびにフックが失敗し、通知が出ない
+steps:
+  - body: |-
+      マーケットプレイスを登録する。
+
+      ```bash
+      claude plugin marketplace add shuhei1101/knowledge
+      ```
+  - body: |-
+      プラグイン knowledge を入れる。
+
+      ```bash
+      claude plugin install knowledge@knowledge
+      ```
+
+      既定はユーザースコープで、どのプロジェクトでも使用できます。
+      特定のプロジェクトのみで使用する場合は、そのプロジェクトの直下で `--scope project` を付けてください。
+  - body: |-
+      AI slop の単語の通知も使用する場合は、プラグイン slop-check を入れる。
+
+      ```bash
+      claude plugin install slop-check@knowledge
+      ```
+  - body: |-
+      開いている Claude Code のセッションで `/reload-plugins` を実行する。
+  - body: |-
+      プラグインが有効になったことを確認する。
+
+      ```bash
+      claude plugin list
+      ```
+
+      `knowledge@knowledge` と、入れた場合は `slop-check@knowledge` が `enabled` で並びます。
+      Claude Code のセッションで `/knowledge:text-review` と入力すると、スキルが候補に出ます。
+tips:
+  - title: 検知した単語を画面にも表示する
+    body: |-
+      ユーザースコープの `~/.claude/settings.json` の `env` に `SLOP_CHECK_SHOW_ADDED` を `"1"` で記載してください。
+
+      ```json
+      {
+        "env": {
+          "SLOP_CHECK_SHOW_ADDED": "1"
+        }
+      }
+      ```
+
+      画面に `AI slop を検知: 直す（Write）` のような 1 行が出ます。
+      表示するのは値が `"1"` の場合のみで、`"true"` など他の値では表示しません。
+  - title: 通知と文体の注入を確認する
+    body: |-
+      一時ファイルに「設定を直す。」と書き込むよう Claude に依頼すると、Claude が `直す` を `修正` へ置き換えるよう通知を受けたと回答します。
+      新規のセッションで、開始時に受け取った文体のルールを尋ねると、Claude が文体の 5 ルールを回答します。
+  - title: プラグインを削除する
+    body: |-
+      ```bash
+      claude plugin uninstall slop-check@knowledge
+      claude plugin uninstall knowledge@knowledge
+      claude plugin marketplace remove knowledge
+      ```
+
+      マーケットプレイスを削除すると、そこから入れたプラグインもアンインストールされます。
+      AI slop の単語の通知のみを止める場合は、1 行目のみを実行してください。
+troubleshooting:
+  - problem: '`knowledge@knowledge` が見つからずにインストールが失敗する'
+    solution: マーケットプレイスが登録されていない。手順 1 を実行してから入れ直す
+  - problem: 書き込むたびにフックの失敗が出て、通知が出ない
+    solution: '`python3`（3.12 以上）が PATH に無い。入れてから Claude Code を起動し直す'
+  - problem: '`/knowledge:text-review` が候補に出ない'
+    solution: プラグインを読み込み直していない。`/reload-plugins` を実行するか、Claude Code を起動し直す

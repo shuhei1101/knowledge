@@ -1,6 +1,9 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: 手順
-description: 利用者向けの使い方の手順。
+description: 利用者向けの使い方の手順。1 ページに 1 手順を持つ。
+x-rules:
+  - セクションは冒頭リード・仕組み・前提・手順・Tips・トラブルシューティングの順に並べる。
+  - 本文は `items` で持たず、手順書のキーで持つ。
 allOf:
   - $ref: knowledge-common.schema.yaml#/$defs/metadata
 properties:
@@ -8,6 +11,123 @@ properties:
     title: 種類
     description: 文書の種類。この種類では `guide` に固定する。
     const: guide
+  lead:
+    title: 冒頭リード
+    description: 何をする手順かを 1〜2 行で記載する。
+    type: string
+    minLength: 1
+  mechanism:
+    title: 仕組み
+    description: 手順で関わるものの構成図と補足。
+    type: object
+    additionalProperties: false
+    required:
+      - diagram
+    properties:
+      diagram:
+        title: 構成図
+        description: mdmark の map で包んだ Mermaid の `flowchart LR`。
+        type: string
+        minLength: 1
+        x-rules:
+          - 左に利用者、中央に利用者が意識するシステム（DB・Claude Code・MindStella などを含む）、右に管理者を配置する。
+          - 端末などでグループを切る。
+          - 内部の構造は描かず、設計書に任せる。
+      body:
+        title: 補足
+        description: 構成図の補足（Markdown）。
+        type: string
+        minLength: 1
+  prerequisites:
+    title: 前提
+    description: 手順を始める前に済んでいる必要があるもの。
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required:
+        - item
+        - description
+      properties:
+        item:
+          title: 項目
+          description: 前提の名前。
+          type: string
+          minLength: 1
+        description:
+          title: 説明
+          description: 満たしている状態。
+          type: string
+          minLength: 1
+          x-rules:
+            - 先に済ませる手順はリンクする。
+  steps:
+    title: 手順
+    description: 実行する順に並べた手順。配列の順に番号を振る。
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required:
+        - body
+      properties:
+        body:
+          title: 本文
+          description: 1 歩分の操作（Markdown）。
+          type: string
+          minLength: 1
+          x-rules:
+            - 手順を入れ子にしない。
+            - 画面の操作は、押す場所を赤枠で囲んだスクリーンショットを付ける。
+  tips:
+    title: Tips
+    description: 知っていると楽になること。1 件を 1 つの見出しにする。
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required:
+        - title
+        - body
+      properties:
+        title:
+          title: 見出し
+          description: Tip の見出し。
+          type: string
+          minLength: 1
+        body:
+          title: 本文
+          description: Tip の本文（Markdown）。
+          type: string
+          minLength: 1
+  troubleshooting:
+    title: トラブルシューティング
+    description: 起こりうる問題と対処。
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required:
+        - problem
+        - solution
+      properties:
+        problem:
+          title: 問題
+          description: 利用者が観測する症状。
+          type: string
+          minLength: 1
+        solution:
+          title: 対処
+          description: 原因と、解消する操作。
+          type: string
+          minLength: 1
 required:
   - last_reviewed
+  - lead
+  - mechanism
+  - steps
+not:
+  required:
+    - items
 unevaluatedProperties: false

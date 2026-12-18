@@ -1,0 +1,167 @@
+# yaml-language-server: $schema=../../../schemas/guide.schema.yaml
+id: guide-setup-docs-mcp
+kind: guide
+name: knowledge を project-index の配信元に登録する
+description: knowledge を project-index の配信元に登録し、dev-docs の画面と文書の MCP で文書を検索・取得できるようにする手順を示し、どの端末・作業場所からでも規約を検索・取得したい際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:配信元
+  - name: topic:端末
+  - name: topic:設定
+  - name: topic:規約
+  - name: topic:画面
+  - name: topic:文書
+    main: true
+  - name: topic:手順
+  - name: topic:権限
+  - name: tool:dev-docs
+  - name: tool:mcp
+  - name: tool:git
+  - name: action:登録
+  - name: action:配信
+  - name: action:検索
+  - name: action:取得
+  - name: action:書き込み
+  - name: action:クローン
+  - name: action:接続
+  - name: tool:project-index
+status: current
+visibility: public
+rev: 2
+last_reviewed: '2026-12-18'
+lead: |-
+  knowledge を project-index の配信元に登録し、どの端末・作業場所からでも dev-docs の画面と文書の MCP で knowledge の規約を検索・取得できるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "配信元の登録で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code<br>文書の MCP]
+        browser[ブラウザ<br>dev-docs の画面]
+        pi[project-index<br>文書の検索・読み書き]
+        src[(knowledge のクローン)]
+      end
+
+      github[(GitHub<br>knowledge のリポジトリ)]
+      admin([knowledge の管理者])
+
+      user -->|setup を実行し、文書を検索する| cc
+      user -->|文書を開く| browser
+      cc --> pi
+      browser --> pi
+      pi -->|参照する・書き込む| src
+      src -->|clone・pull| github
+      admin -->|規約を更新する| github
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 配信元の ID は、knowledge にある `project-index.yaml` の `name`（`knowledge`）になる
+    - 端末の設定の `scope.read` にヒットしない作業場所からは、knowledge の文書を参照できない
+prerequisites:
+  - item: uv・git・Claude Code
+    description: 端末に入っている
+  - item: project-index
+    description: リポジトリをクローンし、プラグイン `project-index` をユーザースコープで入れてある（project-index の [project-indexを入れる](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/project-index%E3%82%92%E5%85%A5%E3%82%8C%E3%82%8B.md) の手順 1〜2）
+  - item: dev-docs
+    description: 画面で参照する場合は、プラグイン `dev-docs` を入れてある（dev-docs の [dev-docsを入れる](https://github.com/shuhei1101/dev-docs/blob/develop/docs/guide/dev-docs%E3%82%92%E5%85%A5%E3%82%8C%E3%82%8B.md) の手順 1〜2）
+steps:
+  - body: |-
+      project-index の global-setup を実行する。
+
+      ```text
+      /project-index:global-setup {project-index のクローンの絶対パス}
+      ```
+
+      端末の設定の場所を聞かれたら、既定の `~/.config/project-index/settings.yaml` を選んでください。
+      既に端末の設定がある端末でも同じコマンドを実行してください。
+      既にある `sources[]` の行は削除されません。
+  - body: |-
+      Claude Code で `/mcp` を開き、`project-index` に再接続する。
+  - body: |-
+      knowledge をクローンする（既にクローンしてある端末では、その場所を使用する）。
+
+      ```bash
+      git clone https://github.com/shuhei1101/knowledge.git {clone する先}
+      ```
+  - body: |-
+      knowledge を配信元に登録する。
+
+      ```text
+      /project-index:setup {knowledge のクローンの絶対パス}
+      ```
+
+      聞かれた `scope.read` には全ての作業場所を配置するフォルダの glob、`scope.write` には knowledge のクローンのパスを回答してください。
+      記載する内容の表を了承すると、端末の設定の `sources[]` に次の行が追加されます。
+
+      ```yaml
+      sources:
+        - config: {knowledge のクローンの絶対パス}/project-index.yaml
+          scope:
+            read: ["{作業場所を配置するフォルダ}/**"]
+            write: ["{knowledge のクローンの絶対パス}"]
+      ```
+  - body: |-
+      ブラウザで `http://127.0.0.1:8781/_settings` を開き、knowledge の行の状態が `配信中` と出ることを確認する。
+  - body: |-
+      knowledge のクローンの外にある作業場所で Claude Code を起動し、`search_docs` に `source: knowledge` と単語を指定して検索する。
+
+      knowledge の規約が、名前・説明・タグつきで返ります。
+      ツールの引数は project-index の [文書のMCP](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E6%96%87%E6%9B%B8%E3%81%AEMCP.md) にあります。
+tips:
+  - title: 画面で参照する
+    body: |-
+      ブラウザで `http://127.0.0.1:8781/knowledge` を開き、タブとサイドバーのグループから文書を選んでください。
+      ポートを `DEV_DOCS_PORT` で変えた端末では、その番号にしてください。
+      画面の操作は dev-docs の [画面で読む](https://github.com/shuhei1101/dev-docs/blob/develop/docs/guide/%E7%94%BB%E9%9D%A2%E3%81%A7%E8%AA%AD%E3%82%80.md) にあります。
+  - title: knowledge へ直コミットできるようにする
+    body: |-
+      ノウハウ・単語の対応表・用語集・規約などの文書と、管理用 YAML にある行のメタデータを、knowledge のクローンの外にある作業場所から登録する際に実行します。
+      端末の設定にある `knowledge` の行に `direct_commit.scope` を追加し、管理 MCP の `reload` を呼んでください。
+
+      ```yaml
+      sources:
+        - config: {knowledge のクローンの絶対パス}/project-index.yaml
+          direct_commit:
+            scope: ["{直コミットを呼ぶ作業場所を配置するフォルダ}/**"]
+      ```
+
+      直コミットできるのは、`project-index.yaml` にある `direct_commit.kinds[]` の種類のみです。
+      `direct_commit.scope` にヒットする作業場所で引数なしの `describe` を呼ぶと、`knowledge` の行の直コミットの列に種類が出ます。
+  - title: 直コミットした単語の対応表を slop-check の照合に使用する
+    body: |-
+      ユーザースコープの `~/.claude/settings.json` の `env` に `SLOP_CHECK_WORD_LIST` を追加してください。
+      値は、knowledge の develop の worktree にある対応表のコピーのパスにします。
+
+      ```json
+      {
+        "env": {
+          "SLOP_CHECK_WORD_LIST": "{knowledge のクローンの絶対パス}/.claude/worktrees/develop/plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json"
+        }
+      }
+      ```
+
+      次に起動したセッションから有効になります。
+      記載しないか、指したファイルが無い場合は、プラグインのフォルダにある対応表のコピーで照合します。
+  - title: 配信から除外する
+    body: |-
+      設定画面（`/_settings`）で、knowledge の行の削除ボタンを押してください。
+      行を残したまま配信を止める場合は、鉛筆のボタンで `配信` のスイッチをオフにしてください。
+      knowledge のクローンは残るため、要らなければ削除してください。
+troubleshooting:
+  - problem: '`/project-index:setup` が、キーのパスと理由を示して止まる'
+    solution: knowledge の `project-index.yaml`・スキーマ・`scripts/` に違反がある。knowledge を最新にしてから再実行する
+  - problem: Claude Code から文書の MCP のツールを呼べない
+    solution: '`/mcp` で `project-index` に再接続していない。手順 2 を実行する'
+  - problem: クローンの外で `search_docs` を呼ぶと knowledge の文書が返らない
+    solution: '`source` を省くと作業中の配信元を指す。`source: knowledge` を指定する。それでも返らない場合は、作業場所が `scope.read` にヒットしていない'
+  - problem: '`write_docs`・`delete_docs` が書き込まずに断られる'
+    solution: knowledge のクローンか worktree の外から呼んでいる。クローンか worktree の中から呼ぶ。スキーマと検査のスクリプトに合格しない内容も `isError` で返る
+  - problem: '`commit` を指定した `write_docs` が `DirectCommitNotPermittedError` で断られる'
+    solution: 端末の設定に `direct_commit.scope` が無いか、作業場所がヒットしていない。Tips の「knowledge へ直コミットできるようにする」を実行する
+  - problem: knowledge の `project-index.yaml`・スキーマ・`scripts/` を変えても、配信が変わらない
+    solution: 管理 MCP の `reload` を呼ぶまで、変える前の設定で配信する。`reload` を呼ぶ
