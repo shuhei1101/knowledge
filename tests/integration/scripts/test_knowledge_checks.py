@@ -355,7 +355,9 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
     assert _hashes(root) == before
 
 
-def test_normal_when_user_doc_mixes_styles(run_script: RunScript, repo_factory: RepoFactory) -> None:
+def test_normal_when_user_doc_mixes_styles(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
     """kind が guide の文書はユーザー向けの文体の設定で検査し、本文の常体の文を違反にする（正常系）。"""
     # 準備
     root = repo_factory({})

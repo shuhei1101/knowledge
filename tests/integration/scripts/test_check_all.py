@@ -219,7 +219,9 @@ def test_normal_when_lint_violations(run_script: RunScript, repo_factory: RepoFa
     assert any(line.startswith("docs/rule/b.yaml:4: -: yamllint/comments: ") for line in lines)
 
 
-def test_normal_when_user_doc_mixes_styles(run_script: RunScript, repo_factory: RepoFactory) -> None:
+def test_normal_when_user_doc_mixes_styles(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
     """使い方の文書はユーザー向けの文体の設定で本文の常体の文を違反にし、常体の規約は違反にしない（正常系）。"""
     # 準備
     body = "    body: |-\n      設定方法を説明{ending}。\n      設定が必要である。\n"
