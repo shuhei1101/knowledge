@@ -164,7 +164,9 @@ def test_collect_sources_when_guide_lead() -> None:
     """手順書の冒頭リード（正常系）。"""
     # 準備
     guide = "id: g\nkind: guide\nlead: 冒頭リードです。\nsteps:\n  - body: |-\n      手順。\n"
-    rule = "id: r\nkind: rule\nlead: 冒頭リード。\nitems:\n  - id: one\n    body: |-\n      本文。\n"
+    rule = (
+        "id: r\nkind: rule\nlead: 冒頭リード。\nitems:\n  - id: one\n    body: |-\n      本文。\n"
+    )
     # 実行
     guide_result = collect_sources(PurePosixPath("docs/guide/a/g.yaml"), guide)
     rule_result = collect_sources(PurePosixPath("docs/rule/r.yaml"), rule)

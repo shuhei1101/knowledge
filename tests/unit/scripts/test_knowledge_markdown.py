@@ -860,9 +860,7 @@ _GUIDE_SCHEMA = {
         },
         "prerequisites": {
             "title": "前提",
-            "items": {
-                "properties": {"item": {"title": "項目"}, "description": {"title": "説明"}}
-            },
+            "items": {"properties": {"item": {"title": "項目"}, "description": {"title": "説明"}}},
         },
         "steps": {"title": "手順", "items": {"properties": {"body": {"title": "本文"}}}},
         "tips": {
@@ -871,9 +869,7 @@ _GUIDE_SCHEMA = {
         },
         "troubleshooting": {
             "title": "トラブルシューティング",
-            "items": {
-                "properties": {"problem": {"title": "問題"}, "solution": {"title": "対処"}}
-            },
+            "items": {"properties": {"problem": {"title": "問題"}, "solution": {"title": "対処"}}},
         },
     },
 }
