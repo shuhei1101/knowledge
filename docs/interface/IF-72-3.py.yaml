@@ -576,6 +576,37 @@ flows:
       - 終了コードが 1
       - 標準出力に、コピーのパスと、「文体のルールのコピーの作成」を実行する案内の行が出る
     test: test_normal_when_style_rules_copy_stale
+  - name: 正常系（使い方の文書の本文に敬体と常体が混ざる・終了コード 1）
+    summary: 使い方の文書にはユーザー向けの文体の設定を適用して本文の混在を違反にし、本文を常体で記載した規約には開発者向けの設定を適用して違反にしない
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`project-index.yaml`（`docs/guide/*.yaml` と `docs/rule/*.yaml` の行）と、`kind: guide` の文書 1 件・`kind: rule` の文書 1 件・`schemas/meta.schema.yaml` を持つ一時フォルダ'
+        notes: 使い方の文書の `items[0].body` は 1 文目を「設定方法を説明します。」、2 文目を「設定が必要である。」にする。規約の `items[0].body` は「設定方法を説明する。」と「設定が必要である。」の 2 文にする。`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全ての文書の検査
+        participant T as textlint
+        C->>S: リポジトリの直下で起動する
+        S->>S: 文書の kind で Markdown の項目を開発者向けとユーザー向けに分ける
+        S->>T: 規約の一時の .md と .textlintrc.json
+        T-->>S: 違反なし
+        S->>T: 使い方の一時の .md と .textlintrc.user.json
+        T-->>S: no-mix-dearu-desumasu の error
+        S-->>C: 終了コード 1 と違反の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - '標準出力に `docs/guide/{文書}.yaml:{行}: items[0].body: textlint/ja-technical-writing/no-mix-dearu-desumasu: {内容}` の行が出て、行は「設定が必要である。」の行'
+      - 標準出力に `docs/rule/` にある文書の textlint の違反の行が出ない
+    test: test_normal_when_user_doc_mixes_styles
 lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反の検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
@@ -644,9 +675,9 @@ constraints:
   - item: lint の行
     constraint: 一時の `.md` で出た違反の行は、CLI の行に `iter_strings` が返却する項目の開始行を加算して 1 を減算した、元の文書にある YAML の行で出す
   - item: lint の CLI の呼び出し
-    constraint: markdownlint-cli2・textlint は全ての一時の `.md` をまとめて 1 回ずつ呼ぶ。yamllint は Python のライブラリとして同じプロセスで呼ぶ
+    constraint: markdownlint-cli2 は全ての一時の `.md` をまとめて 1 回呼び、textlint は文体の設定ごとに、その設定を適用する一時の `.md` をまとめて 1 回ずつ呼ぶ（[文体の設定の切り替え](id:IF-72-3#constraints[文体の設定の切り替え])）。yamllint は Python のライブラリとして同じプロセスで呼ぶ
   - item: lint の設定
-    constraint: '設定は `--lint-dir` の `.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.yamllint.yaml` を CLI に指定する。CLI が `warning` で返却した違反を警告、`error` で返却した違反を違反にする。`.yamllint.yaml` は `extends: default` に、`comments` を `level: error`、`document-start`・`line-length` を無効、`truthy` の `check-keys` を `false`（rule-inject 索引にある `on` キーを違反にしない）にする。`schemas/` のスキーマには `.yamllint.yaml` の代わりに `.yamllint-schemas.yaml` を適用し、`.yamllint-schemas.yaml` は `brackets`・`braces` の `forbid: non-empty` のみを持つ（`default` を継がない）'
+    constraint: '設定は `--lint-dir` の `.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.textlintrc.user.json`・`.yamllint.yaml` を CLI に指定する（textlint の 2 つの設定の適用先は [文体の設定の切り替え](id:IF-72-3#constraints[文体の設定の切り替え])）。CLI が `warning` で返却した違反を警告、`error` で返却した違反を違反にする。`.yamllint.yaml` は `extends: default` に、`comments` を `level: error`、`document-start`・`line-length` を無効、`truthy` の `check-keys` を `false`（rule-inject 索引にある `on` キーを違反にしない）にする。`schemas/` のスキーマには `.yamllint.yaml` の代わりに `.yamllint-schemas.yaml` を適用し、`.yamllint-schemas.yaml` は `brackets`・`braces` の `forbid: non-empty` のみを持つ（`default` を継がない）'
   - item: 警告にするルール
     constraint: '既定の設定（`scripts/lint/`）は警告にするルールを持たず、全てのルールを `error` にする。新規のルールを追加して既存の文書に違反が残る場合のみ、そのルールを設定で `warning` にし、違反を修正した後に `error` へ戻す'
   - item: 対応表のコピー
@@ -692,4 +723,6 @@ constraints:
   - item: 文体のルールのコピー
     constraint: '`docs/rule/convention-writing-style.yaml` から「文体のルールのコピーの作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/session-start/writing-style-rules.json` と一致する。違えばコピーのパスで違反 1 件にする'
     decided_by: IF-685-2#constraints[コピーの書式]
+  - item: 文体の設定の切り替え
+    constraint: 'textlint の設定は、`kind` が `guide`（使い方）・`changelog`（変更履歴）の YAML 文書の Markdown 項目にユーザー向けの `.textlintrc.user.json`、それ以外の文書（`kind` を読み込めない文書と `.md` の文書を含む）に開発者向けの `.textlintrc.json` を適用する。2 つの設定は `preset-ja-technical-writing` の `no-mix-dearu-desumasu` のみが異なり、開発者向けは `preferInBody: である`、ユーザー向けは `preferInBody: ですます` にし、どちらも `preferInHeader: ""`・`preferInList: である`・`strict: false` にする。ユーザー向けの文書が無ければ `.textlintrc.user.json` を指定せず、在るかも確認しない'
 test_file: tests/integration/scripts/test_check_all.py
