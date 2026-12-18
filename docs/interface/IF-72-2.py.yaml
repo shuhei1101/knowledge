@@ -259,6 +259,64 @@ flows:
       - 標準出力が空
       - 標準エラーに `schemas/knowledge-common.schema.yaml` が出る
     test: test_error_when_common_schema_unreadable
+  - name: 正常系（手順書）
+    summary: 使い方の手順書を、見出しの無い冒頭リードと仕組み・前提・手順・Tips・トラブルシューティングの順のセクションにする
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 標準入力
+        description: '`kind: guide` で、`description`・`lead`・`mechanism`（`diagram`・`body`）・`prerequisites`（2 件）・`steps`（3 件。2 件目の `body` は 2 行の文とコードブロックを持つ）・`tips`（2 件）・`troubleshooting`（2 件）・`related` を持つ手順書'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の Markdown 変換
+        participant F as 配信元の schemas
+        D->>S: 標準入力に手順書の YAML
+        S->>F: guide のスキーマを読み込む
+        S->>S: 手順書のキーをスキーマの title の見出しのセクションにする
+        S-->>D: 終了コード 0 と Markdown
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力が `# {name}` で始まり、次の段落が `lead` で、`description` が出ない
+      - 見出しが `## {mechanism の title}`・`## {prerequisites の title}`・`## {steps の title}`・`## {tips の title}`・`## {troubleshooting の title}`・`## 関連` の順に 1 回ずつ出る
+      - '`mechanism.diagram` の後に `mechanism.body` が、元の Markdown と 1 字も違わずに続く'
+      - 前提が `| {item の title} | {description の title} |`、トラブルシューティングが `| {problem の title} | {solution の title} |` の表になり、行が配列の順に並ぶ
+      - 手順が `1.`・`2.`・`3.` の番号付きリストになり、2 件目の 2 行目とコードブロックが番号の本文の位置まで字下げされてリストの中に入る
+      - Tips が `tips[]` ごとに `### {title}` と `body` になる
+    test: test_normal_when_guide
+  - name: 正常系（手順書の任意のセクションが無い）
+    summary: 手順書の任意のキーが無いか 0 件なら、そのセクションを描かない
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 標準入力
+        description: '`kind: guide` で、`lead`・`mechanism.diagram`・`steps`（1 件）のみを持ち、`prerequisites` が空の配列で、`mechanism.body`・`tips`・`troubleshooting` を持たない手順書'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の Markdown 変換
+        participant F as 配信元の schemas
+        D->>S: 標準入力に手順書の YAML
+        S->>F: guide のスキーマを読み込む
+        S->>S: 値の無いキーのセクションを除く
+        S-->>D: 終了コード 0 と Markdown
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 見出しが `## {mechanism の title}`・`## {steps の title}` の 2 つのみ出る
+      - '`## {mechanism の title}` の下が `mechanism.diagram` のみで、空の段落が出ない'
+    test: test_normal_when_guide_optional_sections_empty
 lead: 標準入力の文書 1 件を、項目の `group` 階層を見出しにした mdmark 記法の Markdown にして標準出力へ返却する。
 identifier: knowledge-markdown
 idempotent: true
@@ -283,7 +341,7 @@ request:
 response:
   - name: stdout
     type: str
-    description: mdmark 記法の Markdown。並びは「`# {name}`・`description`・`overview` 項目の本文・項目のセクション・種類に固有なキーのセクション・`## 関連`・`## 出典`」
+    description: mdmark 記法の Markdown。並びは「`# {name}`・`description`・`overview` 項目の本文・項目のセクション・種類に固有なキーのセクション・`## 関連`・`## 出典`」。`kind` が `guide` の手順書は「`# {name}`・`lead`・仕組み（`mechanism.diagram`・`mechanism.body`）・前提の表・番号付きの手順・Tip ごとの `###`・トラブルシューティングの表・`## 関連`・`## 出典`」で、`description` を出さず、値の無いキーと 0 件の配列のセクションを描かない
   - name: exit_code
     type: Literal[0, 1]
     description: 0 = 変換できた。1 = YAML として読み込めないか、`kind` のスキーマが `schemas/` に無いか、`schemas/knowledge-common.schema.yaml` が読み込めないか、埋め込みのマーカーがある文書で対応表を読み込めない
