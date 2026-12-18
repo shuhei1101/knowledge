@@ -847,3 +847,139 @@ def test_load_metadata_keys_when_no_properties(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(ValueError, match=r"\$defs\.metadata\.properties"):
         load_metadata_keys(tmp_path)
+
+
+# 手順書のスキーマ（各キーと要素のキーの title を持つ）
+_GUIDE_SCHEMA = {
+    "title": "手順",
+    "properties": {
+        "lead": {"title": "冒頭リード"},
+        "mechanism": {
+            "title": "仕組み",
+            "properties": {"diagram": {"title": "構成図"}, "body": {"title": "補足"}},
+        },
+        "prerequisites": {
+            "title": "前提",
+            "items": {
+                "properties": {"item": {"title": "項目"}, "description": {"title": "説明"}}
+            },
+        },
+        "steps": {"title": "手順", "items": {"properties": {"body": {"title": "本文"}}}},
+        "tips": {
+            "title": "Tips",
+            "items": {"properties": {"title": {"title": "見出し"}, "body": {"title": "本文"}}},
+        },
+        "troubleshooting": {
+            "title": "トラブルシューティング",
+            "items": {
+                "properties": {"problem": {"title": "問題"}, "solution": {"title": "対処"}}
+            },
+        },
+    },
+}
+
+# 構成図（map で包んだ Mermaid）
+_DIAGRAM = "<!-- map -->\n\n```mermaid\nflowchart LR\n  user([利用者])\n```\n\n<!-- /map -->"
+
+
+def test_render_guide() -> None:
+    """全セクションを並べる（正常系）。"""
+    # 準備
+    doc = {
+        "kind": "guide",
+        "lead": "冒頭リードの文。",
+        "mechanism": {"diagram": _DIAGRAM, "body": "- 補足の行"},
+        "prerequisites": [
+            {"item": "uv", "description": "入っている"},
+            {"item": "git", "description": "入っている"},
+        ],
+        "steps": [{"body": "1 つ目の手順。"}, {"body": "2 つ目の手順。"}],
+        "tips": [
+            {"title": "1 つ目の Tip", "body": "Tip の本文 1。"},
+            {"title": "2 つ目の Tip", "body": "Tip の本文 2。"},
+        ],
+        "troubleshooting": [{"problem": "動かない", "solution": "起動する"}],
+    }
+    # 実行
+    blocks = knowledge_markdown.render_guide(doc, _GUIDE_SCHEMA, {})
+    result = "\n\n".join(blocks)
+    # 検証
+    assert blocks[0] == "冒頭リードの文。"
+    assert _HEADING.findall(result) == [
+        "## 仕組み",
+        "## 前提",
+        "## 手順",
+        "## Tips",
+        "### 1 つ目の Tip",
+        "### 2 つ目の Tip",
+        "## トラブルシューティング",
+    ]
+    assert result.index(_DIAGRAM) < result.index("- 補足の行")
+    assert "| 項目 | 説明 |" in result
+    assert "| 問題 | 対処 |" in result
+    assert "1. 1 つ目の手順。" in result
+    assert "2. 2 つ目の手順。" in result
+
+
+def test_render_guide_when_optional_empty() -> None:
+    """任意のセクションを描かない（正常系）。"""
+    # 準備
+    doc = {
+        "kind": "guide",
+        "lead": "冒頭リードの文。",
+        "mechanism": {"diagram": _DIAGRAM},
+        "prerequisites": [],
+        "steps": [{"body": "手順。"}],
+    }
+    # 実行
+    blocks = knowledge_markdown.render_guide(doc, _GUIDE_SCHEMA, {})
+    # 検証
+    assert _HEADING.findall("\n\n".join(blocks)) == ["## 仕組み", "## 手順"]
+    assert all(block.strip() for block in blocks)
+
+
+def test_render_guide_when_table_cell() -> None:
+    """表のセルを壊さない（正常系）。"""
+    # 準備
+    doc = {
+        "kind": "guide",
+        "lead": "冒頭リードの文。",
+        "mechanism": {"diagram": _DIAGRAM},
+        "steps": [{"body": "手順。"}],
+        "troubleshooting": [{"problem": "動かない", "solution": "a | b\n再起動する"}],
+    }
+    # 実行
+    result = "\n\n".join(knowledge_markdown.render_guide(doc, _GUIDE_SCHEMA, {}))
+    # 検証
+    assert "| 動かない | a \\| b<br>再起動する |" in result
+
+
+def test_render_steps() -> None:
+    """番号を振る（正常系）。"""
+    # 準備
+    steps = [{"body": "一つ目。"}, {"body": "二つ目。"}, {"body": "三つ目。"}]
+    # 実行
+    result = knowledge_markdown.render_steps(steps, {})
+    # 検証
+    assert result.split("\n\n") == ["1. 一つ目。", "2. 二つ目。", "3. 三つ目。"]
+
+
+def test_render_steps_when_multiline() -> None:
+    """続きの行とコードブロックを字下げする（正常系）。"""
+    # 準備
+    steps = [{"body": "コマンドを実行する。\n\n```bash\nuv sync\nuv run x\n```"}]
+    # 実行
+    result = knowledge_markdown.render_steps(steps, {})
+    # 検証
+    assert result == "1. コマンドを実行する。\n\n   ```bash\n   uv sync\n   uv run x\n   ```"
+
+
+def test_render_steps_when_ten_or_more() -> None:
+    """2 桁の番号の字下げ（正常系）。"""
+    # 準備
+    steps = [{"body": f"手順 {number}。"} for number in range(1, 10)]
+    steps.append({"body": "手順 10。\n続きの行。"})
+    # 実行
+    result = knowledge_markdown.render_steps(steps, {})
+    # 検証
+    assert result.endswith("10. 手順 10。\n    続きの行。")
