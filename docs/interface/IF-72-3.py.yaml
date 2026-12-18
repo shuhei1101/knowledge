@@ -1,6 +1,6 @@
 id: "IF-72-3"
 visibility: internal
-title: "全ての文書の検査"
+title: "全文書の検査"
 entry:
   kind: operation
   value: リポジトリの直下で起動するコマンド（CLI）。開発者の手元から呼ぶ
@@ -18,13 +18,13 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>S: markdownlint-cli2・textlint・npx があるかを確認する
         S->>F: project-index.yaml の documents を読み込む
         loop 全ての文書
-          S->>S: スキーマの検査と文書の違反の検査
+          S->>S: スキーマの検査と文書の違反検査
         end
         S->>F: schemas/design/ の設計書のスキーマを読み込む
         loop 全ての設計書のスキーマ
@@ -58,7 +58,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
@@ -92,7 +92,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
@@ -100,7 +100,7 @@ flows:
         loop 全ての文書
           S->>S: スキーマの検査
           opt 行が validators に knowledge-checks を持つ
-            S->>S: 文書の違反の検査
+            S->>S: 文書の違反検査
           end
         end
         S->>S: 設計書を含む文書の Markdown の項目と YAML に lint を適用する
@@ -126,7 +126,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: schemas/design/ と schemas/ の直下のスキーマを読み込む
@@ -136,7 +136,7 @@ flows:
         loop テンプレートの対応表に行がある種類のスキーマ
           S->>S: 組み立てた items とテンプレートの items を比べる
         end
-        S->>S: 「Markdown のテンプレートの生成」を --check で起動し、ずれが無いことを確かめる
+        S->>S: 「Markdown テンプレートの生成」を --check で起動し、ずれが無いことを確かめる
         S-->>C: スキーマの違反なし
       ```
 
@@ -158,12 +158,12 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
         loop 全ての文書
-          S->>S: スキーマの検査と文書の違反の検査
+          S->>S: スキーマの検査と文書の違反検査
         end
         S-->>C: 終了コード 1 と全ての違反の行
       ```
@@ -186,12 +186,12 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
         loop 全ての文書
-          S->>S: スキーマの検査と文書の違反の検査
+          S->>S: スキーマの検査と文書の違反検査
         end
         S->>F: 原本と対応表のコピーを読み込む
         S->>S: 原本から再作成したコピーと比べる
@@ -201,7 +201,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - 標準出力に、コピーのパスと、「対応表のコピーの作成」を実行する案内の行が出る
+      - 標準出力に、コピーのパスと、「対応表のコピー作成」を実行する案内の行が出る
     test: test_normal_when_word_list_copy_stale
   - name: 正常系（テンプレートがスキーマとずれている・終了コード 1）
     summary: 設計書テンプレートの items がスキーマから組み立てたものと違えば、違反として出す
@@ -216,19 +216,19 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
         loop 全ての文書
-          S->>S: スキーマの検査と文書の違反の検査
+          S->>S: スキーマの検査と文書の違反検査
         end
         S->>F: schemas/design/ の設計書のスキーマを読み込む
         loop 全ての設計書のスキーマ
           S->>S: 拡張したメタスキーマ・$ref・examples・x-used-by の検査
         end
         loop テンプレートの対応表に行がある種類のスキーマ
-          S->>S: 「設計書のテンプレートの生成」と同じ組み立てで items を作り、テンプレートの items と比べる
+          S->>S: 「設計書テンプレートの生成」と同じ組み立てで items を作り、テンプレートの items と比べる
         end
         S-->>C: 終了コード 1 とテンプレートの違反の行
       ```
@@ -236,13 +236,13 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - 標準出力に、`docs/template/template-er.yaml` のパスと、生成元の `schemas/design/er.schema.yaml` と、「設計書のテンプレートの生成」を実行する案内の行が出る
+      - 標準出力に、`docs/template/template-er.yaml` のパスと、生成元の `schemas/design/er.schema.yaml` と、「設計書テンプレートの生成」を実行する案内の行が出る
     test: test_normal_when_templates_out_of_date
   - name: 正常系（Markdown のテンプレートがスキーマとずれている・終了コード 1）
-    summary: Markdown のテンプレートが「Markdown のテンプレートの生成」の --check でずれていれば、違反として出す
+    summary: Markdown のテンプレートが「Markdown テンプレートの生成」の --check でずれていれば、違反として出す
     setup:
       - name: Mock
-        description: 「Markdown のテンプレートの生成」を、`docs/template/markdown/er.md\tschemas/design/er.schema.yaml` の 1 行を出して終了コード 1 で終わるものに差し替える
+        description: 「Markdown テンプレートの生成」を、`docs/template/markdown/er.md\tschemas/design/er.schema.yaml` の 1 行を出して終了コード 1 で終わるものに差し替える
       - name: リポジトリ
         description: 正常系（テンプレートがスキーマとずれている）の一時フォルダで、`docs/template/template-er.yaml` を今のスキーマから生成し、`docs/template/markdown/` を持つもの
     flow: |-
@@ -251,8 +251,8 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
-        participant M as Markdown のテンプレートの生成
+        participant S as 全文書の検査
+        participant M as Markdown テンプレートの生成
         C->>S: リポジトリの直下で起動する
         S->>M: --check を付けて子プロセスで起動する
         M-->>S: ずれたファイルと生成元のスキーマと終了コード 1
@@ -262,10 +262,10 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - 標準出力に、`docs/template/markdown/er.md` のパスと、生成元の `schemas/design/er.schema.yaml` と、「Markdown のテンプレートの生成」を実行する案内の行が出る
+      - 標準出力に、`docs/template/markdown/er.md` のパスと、生成元の `schemas/design/er.schema.yaml` と、「Markdown テンプレートの生成」を実行する案内の行が出る
       - 標準出力に、`docs/template/template-er.yaml` の違反行が出ない
     test: test_normal_when_markdown_templates_out_of_date
-  - name: 正常系（Markdown・YAML の書式の違反がある・終了コード 1）
+  - name: 正常系（Markdown・YAML の書式違反がある・終了コード 1）
     summary: 失敗させるルールで出た lint 違反を、元の文書にある YAML の行で出して終了コード 1 で終わる
     setup:
       - name: Mock
@@ -279,12 +279,12 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
         loop 全ての文書
-          S->>S: スキーマの検査と文書の違反の検査
+          S->>S: スキーマの検査と文書の違反検査
         end
         S->>S: 文書の Markdown の項目を 1 項目ずつ一時の .md に書き出す
         S->>S: markdownlint-cli2・textlint を 1 回ずつ呼び、yamllint を適用する
@@ -312,13 +312,13 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
         S->>F: schemas/ のスキーマを読み込む
         S->>S: 文書に .yamllint.yaml、スキーマに .yamllint-schemas.yaml で yamllint を適用する
-        S-->>C: 終了コード 1 とスキーマの違反の行
+        S-->>C: 終了コード 1 とスキーマ違反の行
       ```
 
       <!-- /map -->
@@ -327,7 +327,7 @@ flows:
       - '標準出力に `schemas/rule.schema.yaml:{行}: -: yamllint/brackets: {内容}` の行が出て、行は `required: [id, title]` の行'
       - 標準出力に `docs/rule/` にある文書の yamllint 違反の行が出ない
     test: test_normal_when_schemas_use_flow_style
-  - name: 正常系（警告のルールの違反のみがある・終了コード 0）
+  - name: 正常系（警告ルールの違反のみがある・終了コード 0）
     summary: 警告にしたルールの違反は警告の行として出し、終了コードには数えない
     setup:
       - name: Mock
@@ -341,7 +341,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
@@ -369,14 +369,14 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant M as mdmark
         C->>S: リポジトリの直下で起動する
         S->>S: map を含む文書の Markdown の項目を、空行を挟んでつなぐ
         S->>M: つないだ Markdown を check --text - の標準入力で点検する
         M-->>S: 終了コード 1 とずれの行
         S->>S: map_ で始まる種類のずれのみを、元の文書の YAML の行にする
-        S-->>C: 終了コード 1 と map の違反の行
+        S-->>C: 終了コード 1 と map 違反の行
       ```
 
       <!-- /map -->
@@ -398,7 +398,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
@@ -425,7 +425,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         C->>S: リポジトリの直下で起動する
         S->>S: 検査の CLI が無い
         S-->>C: 終了コード 2 と標準エラーの理由
@@ -449,7 +449,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: schemas/meta.schema.yaml を読み込む
@@ -475,7 +475,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml を読み込む
@@ -501,10 +501,10 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant M as mdmark
         C->>S: リポジトリの直下で起動する
-        S->>S: スキーマの検査と文書の違反の検査
+        S->>S: スキーマの検査と文書の違反検査
         S->>M: つないだ Markdown を check --text - の標準入力で点検する
         M-->>S: 終了コード 1 と空の標準出力
         S-->>C: 他の違反の行と標準エラーの理由と終了コード 2
@@ -513,14 +513,14 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 2
-      - 標準出力に、`description` が無い文書のスキーマの違反の行が出る
+      - 標準出力に、`description` が無い文書のスキーマ違反の行が出る
       - 標準エラーに、mdmark の点検が失敗したことと mdmark の終了コードが出る
     test: test_error_when_mdmark_check_fails
-  - name: 異常系（Markdown のテンプレートの生成が失敗する・終了コード 2）
-    summary: 「Markdown のテンプレートの生成」が終了コード 2 で終わったら、他の検査を終えてから終了コード 2 で終わる
+  - name: 異常系（Markdown テンプレートの生成が失敗する・終了コード 2）
+    summary: 「Markdown テンプレートの生成」が終了コード 2 で終わったら、他の検査を終えてから終了コード 2 で終わる
     setup:
       - name: Mock
-        description: 「Markdown のテンプレートの生成」を、標準エラーに `dev-docs を取得できません` を出して終了コード 2 で終わるものに差し替える
+        description: 「Markdown テンプレートの生成」を、標準エラーに `dev-docs を取得できません` を出して終了コード 2 で終わるものに差し替える
       - name: リポジトリ
         description: 正常系（違反がある）の一時フォルダに、`schemas/design/er.schema.yaml`・`common.schema.yaml`・`docs/template/template-er.yaml`・`docs/template/markdown/` を加えたもの
     flow: |-
@@ -529,11 +529,11 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
-        participant M as Markdown のテンプレートの生成
+        participant S as 全文書の検査
+        participant M as Markdown テンプレートの生成
         C->>S: リポジトリの直下で起動する
         loop 全ての文書
-          S->>S: スキーマの検査と文書の違反の検査
+          S->>S: スキーマの検査と文書の違反検査
         end
         S->>M: --check を付けて子プロセスで起動する
         M-->>S: 終了コード 2 と標準エラー
@@ -546,7 +546,7 @@ flows:
       - 標準出力に、正常系（違反がある）と同じ、文書の違反行が出る
       - 標準エラーに `dev-docs を取得できません` が出る
     test: test_error_when_markdown_template_generation_fails
-  - name: 正常系（文体のルールのコピーが原本と違う・終了コード 1）
+  - name: 正常系（文体ルールのコピーが原本と違う・終了コード 1）
     summary: 文体ルールのコピーが規約『文章の書き方』から再作成したものと違えば、違反として出す
     setup:
       - name: Mock
@@ -559,14 +559,14 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant F as リポジトリ
         C->>S: リポジトリの直下で起動する
         S->>F: project-index.yaml の documents を読み込む
         loop 全ての文書
-          S->>S: スキーマの検査と文書の違反の検査
+          S->>S: スキーマの検査と文書の違反検査
         end
-        S->>F: 規約と文体のルールのコピーを読み込む
+        S->>F: 規約と文体ルールのコピーを読み込む
         S->>S: 規約から再作成したコピーと比べる
         S-->>C: 終了コード 1 とコピーの違反の行
       ```
@@ -574,9 +574,9 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - 標準出力に、コピーのパスと、「文体のルールのコピーの作成」を実行する案内の行が出る
+      - 標準出力に、コピーのパスと、「文体ルールのコピー作成」を実行する案内の行が出る
     test: test_normal_when_style_rules_copy_stale
-  - name: 正常系（使い方の文書の本文に敬体と常体が混ざる・終了コード 1）
+  - name: 正常系（使い方文書の本文に敬体と常体が混ざる・終了コード 1）
     summary: 使い方の文書にはユーザー向けの文体の設定を適用して本文の混在を違反にし、本文を常体で記載した規約には開発者向けの設定を適用して違反にしない
     setup:
       - name: Mock
@@ -590,7 +590,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant S as 全ての文書の検査
+        participant S as 全文書の検査
         participant T as textlint
         C->>S: リポジトリの直下で起動する
         S->>S: 文書の kind で Markdown の項目を開発者向けとユーザー向けに分ける
@@ -607,7 +607,7 @@ flows:
       - '標準出力に `docs/guide/{文書}.yaml:{行}: items[0].body: textlint/ja-technical-writing/no-mix-dearu-desumasu: {内容}` の行が出て、行は「設定が必要である。」の行'
       - 標準出力に `docs/rule/` にある文書の textlint の違反の行が出ない
     test: test_normal_when_user_doc_mixes_styles
-lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反の検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
+lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
 side_effects: なし（ファイルを書き換えない）
@@ -645,15 +645,15 @@ exceptions:
   - name: 終了コード 1
     condition: 違反（設計書スキーマの誤りを含む）が 1 件以上ある。全ての文書と設計書のスキーマを検査し終えてから返却する
   - name: 終了コード 2
-    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown のテンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる
+    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown テンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる
 constraints:
   - item: 検査の範囲
     constraint: '`project-index.yaml` にある `documents[]` の全ての行（`docs/` の種類と files.yaml の行）。行ごとに `schema` が指すスキーマで検査し、`validators[]` に `knowledge-checks` を持つ行はその検査も適用する。
 
       行の `schema` にある `$ref` は、そのスキーマと同じフォルダの `*.schema.yaml` をファイル名で登録して解く（`schemas/design/` にある設計書スキーマが指す `common.schema.yaml` は `schemas/design/common.schema.yaml`）'
-  - item: 設計書のスキーマの検査の範囲
+  - item: 設計書スキーマの検査範囲
     constraint: '`schemas/design/*.schema.yaml` の全てのファイル（knowledge の原本）。`schemas/design/` が無ければ検査しない'
-  - item: 設計書のスキーマの検査
+  - item: 設計書スキーマの検査
     constraint: |-
       ファイルごとに次の 4 つを適用し、誤り 1 件を違反 1 件にする。
       メタスキーマ: `schemas/meta.schema.yaml`（JSON Schema 2020-12 のメタスキーマを `allOf` で指して `x-rules`・`x-bad-examples` の形式を追加した拡張したメタスキーマ）に合うか。
@@ -661,55 +661,55 @@ constraints:
       `examples`: 全ての深さにある `examples` の要素が、その `examples` を持つスキーマに合うか（`$ref` は同じ登録から解く）。
       `x-used-by`: 全ての深さにある `properties` 配下のキーが `x-used-by` を持つか。`$ref` を持つキーは、キーの側か、`$ref` の検査と同じ登録から解いた型のどちらかが `x-used-by` を持てば合格にする（解決できない `$ref` は `$ref` の違反のみを出す）。`$defs` 直下の型と、`if` 条件内のキーには適用しない。メタスキーマの違反があるスキーマには、`$ref`・`examples` と同じく適用しない。
       `schemas/*.schema.yaml`（knowledge で文書の種類ごとに持つスキーマ）とは別に登録する
-  - item: 文書の種類のスキーマの検査
+  - item: 文書種類スキーマの検査
     constraint: '`schemas/*.schema.yaml`（`schemas/meta.schema.yaml` を含む）にも拡張したメタスキーマを適用する。`$ref`・`examples` の検査は適用しない'
   - item: '`x-rules`・`x-bad-examples` の形式'
     constraint: |-
       スキーマにある全ての深さのキーに適用する。`examples`・`x-bad-examples` の値の中と、`properties` 内の同じ名前の項目には適用しない。
       `x-rules`: 空でない文字列の、1 件以上の配列。
       `x-bad-examples`: `value`（悪い例の値。型を問わない）と `reason`（空でない文字列）のみを持つオブジェクトの、1 件以上の配列
-  - item: スキーマの違反の行
+  - item: スキーマ違反の行
     constraint: '設計書スキーマと `schemas/*.schema.yaml` の違反行は、スキーマの YAML 内で誤りのある位置の行。メタスキーマの違反は誤りのあるキー、`$ref` の違反は `$ref` のキー、`examples` の違反は誤りのある要素（要素内の項目が誤りなら、その項目）の行、`x-used-by` の違反は `x-used-by` の無いキー（`$ref` 先の型にも無い場合もキー）の行。項目のパスは同じ位置を `format_path` の記載方法で出す'
   - item: lint の適用先
     constraint: 'markdownlint-cli2・textlint は、`documents[]` にある YAML 文書の Markdown 項目（パスの末尾が `body` の文字列）を 1 項目 1 ファイルで一時の `.md` にして適用し、`.md` の文書にはそのまま適用する。yamllint は `documents[]` にある YAML 文書と、直下の `project-index.yaml`・`rules.yaml` と、`schemas/*.schema.yaml`・`schemas/design/*.schema.yaml` に適用する'
   - item: lint の行
     constraint: 一時の `.md` で出た違反の行は、CLI の行に `iter_strings` が返却する項目の開始行を加算して 1 を減算した、元の文書にある YAML の行で出す
-  - item: lint の CLI の呼び出し
-    constraint: markdownlint-cli2 は全ての一時の `.md` をまとめて 1 回呼び、textlint は文体の設定ごとに、その設定を適用する一時の `.md` をまとめて 1 回ずつ呼ぶ（[文体の設定の切り替え](id:IF-72-3#constraints[文体の設定の切り替え])）。yamllint は Python のライブラリとして同じプロセスで呼ぶ
+  - item: lint CLI の呼び出し
+    constraint: markdownlint-cli2 は全ての一時の `.md` をまとめて 1 回呼び、textlint は文体の設定ごとに、その設定を適用する一時の `.md` をまとめて 1 回ずつ呼ぶ（[文体設定の切り替え](id:IF-72-3#constraints[文体設定の切り替え])）。yamllint は Python のライブラリとして同じプロセスで呼ぶ
   - item: lint の設定
-    constraint: '設定は `--lint-dir` の `.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.textlintrc.user.json`・`.yamllint.yaml` を CLI に指定する（textlint の 2 つの設定の適用先は [文体の設定の切り替え](id:IF-72-3#constraints[文体の設定の切り替え])）。CLI が `warning` で返却した違反を警告、`error` で返却した違反を違反にする。`.yamllint.yaml` は `extends: default` に、`comments` を `level: error`、`document-start`・`line-length` を無効、`truthy` の `check-keys` を `false`（rule-inject 索引にある `on` キーを違反にしない）にする。`schemas/` のスキーマには `.yamllint.yaml` の代わりに `.yamllint-schemas.yaml` を適用し、`.yamllint-schemas.yaml` は `brackets`・`braces` の `forbid: non-empty` のみを持つ（`default` を継がない）'
+    constraint: '設定は `--lint-dir` の `.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.textlintrc.user.json`・`.yamllint.yaml` を CLI に指定する（textlint の 2 つの設定の適用先は [文体設定の切り替え](id:IF-72-3#constraints[文体設定の切り替え])）。CLI が `warning` で返却した違反を警告、`error` で返却した違反を違反にする。`.yamllint.yaml` は `extends: default` に、`comments` を `level: error`、`document-start`・`line-length` を無効、`truthy` の `check-keys` を `false`（rule-inject 索引にある `on` キーを違反にしない）にする。`schemas/` のスキーマには `.yamllint.yaml` の代わりに `.yamllint-schemas.yaml` を適用し、`.yamllint-schemas.yaml` は `brackets`・`braces` の `forbid: non-empty` のみを持つ（`default` を継がない）'
   - item: 警告にするルール
     constraint: '既定の設定（`scripts/lint/`）は警告にするルールを持たず、全てのルールを `error` にする。新規のルールを追加して既存の文書に違反が残る場合のみ、そのルールを設定で `warning` にし、違反を修正した後に `error` へ戻す'
   - item: 対応表のコピー
-    constraint: '`docs/word-list/word-list-ai-slop.yaml` から「対応表のコピーの作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` と一致する。違えばコピーのパスで違反 1 件にする'
+    constraint: '`docs/word-list/word-list-ai-slop.yaml` から「対応表のコピー作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` と一致する。違えばコピーのパスで違反 1 件にする'
     decided_by: IF-148-2#constraints[コピーの書式]
   - item: 設計書のテンプレート
     constraint: |-
-      テンプレートの対応表に行がある種類のスキーマごとに、「設計書のテンプレートの生成」と同じ組み立てで作った `items` が、`docs/template/{テンプレートの ID}.yaml` の `items` と一致する。
+      テンプレートの対応表に行がある種類のスキーマごとに、「設計書テンプレートの生成」と同じ組み立てで作った `items` が、`docs/template/{テンプレートの ID}.yaml` の `items` と一致する。
       違えば、テンプレートのパスで違反 1 件にし、行は `items` キーの行、内容に生成元スキーマのパスと生成のコマンドを出す。
       テンプレートの文書が無ければ、テンプレートのパスで違反 1 件にする。
-      `$ref` を解決できないスキーマは「設計書のスキーマの検査」が違反にするので、そのスキーマのテンプレートは比べない
+      `$ref` を解決できないスキーマは「設計書スキーマの検査」が違反にするので、そのスキーマのテンプレートは比べない
     decided_by: IF-201-1#constraints[組み立てる items]
   - item: Markdown のテンプレート
     constraint: |-
-      検査するリポジトリに `docs/template/markdown/` があり、「設計書のスキーマの検査」に違反が無く、テンプレートの対応表に行がある全ての種類で YAML のテンプレート文書がある場合のみ比べる（それ以外の場合は、比べずに他の違反のみを出す）。
-      比べる場合は、`check_all.py` と同じフォルダの `build_markdown_templates.py` を `uv run --frozen --script {そのパス} --check` で、検査するリポジトリの直下を作業ディレクトリにして子プロセスとして起動し、「Markdown のテンプレートの生成の所要時間」で打ち切る。
-      終了コード 1 の場合、標準出力の行ごとに、ずれたファイルのパスで違反 1 件にし、行は 1、内容に生成元スキーマのパスと「Markdown のテンプレートの生成」のコマンドを出す。タブを持たない行は、内容に生成の対象に無いこととコマンドを出す。
+      検査するリポジトリに `docs/template/markdown/` があり、「設計書スキーマの検査」に違反が無く、テンプレートの対応表に行がある全ての種類で YAML のテンプレート文書がある場合のみ比べる（それ以外の場合は、比べずに他の違反のみを出す）。
+      比べる場合は、`check_all.py` と同じフォルダの `build_markdown_templates.py` を `uv run --frozen --script {そのパス} --check` で、検査するリポジトリの直下を作業ディレクトリにして子プロセスとして起動し、「Markdown テンプレートの生成の所要時間」で打ち切る。
+      終了コード 1 の場合、標準出力の行ごとに、ずれたファイルのパスで違反 1 件にし、行は 1、内容に生成元スキーマのパスと「Markdown テンプレートの生成」のコマンドを出す。タブを持たない行は、内容に生成の対象に無いこととコマンドを出す。
       終了コード 2 で終わった、起動できない、打ち切った場合は、他の検査を終えてから標準エラーに子プロセスの標準エラー（打ち切った場合は打ち切った旨）を出して終了コード 2 で終わる
-    decided_by: NFR-72-1#requirements[Markdown のテンプレートの生成の所要時間]
+    decided_by: NFR-72-1#requirements[Markdown テンプレートの生成の所要時間]
   - item: 1 文書あたりの処理時間
-    constraint: 「文書の違反の検査」と同じ 20 秒
+    constraint: 「文書の違反検査」と同じ 20 秒
     decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
-  - item: map の点検の範囲
+  - item: map 点検の範囲
     constraint: '`documents[]` にある YAML 文書の、値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）。該当する項目が 0 件なら mdmark を呼ばない'
-  - item: map の点検の呼び出し
-    constraint: 該当する全ての項目を、項目の間に空行 2 行を挟んで 1 つの Markdown につなぎ、`npx -y github:shuhei1101/mdmark#{参照} check --text -` を一時のフォルダで 1 回呼び、標準入力へ書き込む。参照は「Pages の成果物の作成」と同じ値を使用する
+  - item: map 点検の呼び出し
+    constraint: 該当する全ての項目を、項目の間に空行 2 行を挟んで 1 つの Markdown につなぎ、`npx -y github:shuhei1101/mdmark#{参照} check --text -` を一時のフォルダで 1 回呼び、標準入力へ書き込む。参照は「Pages 成果物の作成」と同じ値を使用する
     decided_by: LIB-137-1#
   - item: map の違反にするずれ
     constraint: 'mdmark が出した `-:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まるもののみを違反にし、内容は `mdmark/{種類}: {内容}` で出す。`legacy_mark` など他の種類と、最後の `ずれ {件数} 件` の行は捨てる。終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でなければ点検の失敗とし、終了コード 2 の理由にする（終了コード 1 は、点検せずに標準エラーへ原因を出した際にも返る）'
-  - item: map の違反の行
+  - item: map 違反の行
     constraint: つないだ Markdown の行から、その行を含む項目の、つないだ Markdown 内での開始行を減算して `iter_strings` が返却する項目の開始行を加算した、元の文書にある YAML の行で出す。項目のパスはその項目のパス
-  - item: workflow の突き合わせの範囲
+  - item: workflow 突き合わせの範囲
     constraint: '`entry.kind` が `trigger` で、`entry.value` の最初のコードスパンが `.github/workflows/` の `.yml`・`.yaml` を指すインターフェース定義。指すファイルが無いか YAML として読み込めなければ、`entry.value` の行で違反 1 件にする'
   - item: workflow の突き合わせ
     constraint: |-
@@ -720,9 +720,11 @@ constraints:
       step: `overall_flow` にある `flowchart` の開始・終了（`([...])`）を除くノードのラベルを集めたものが、全てのジョブで step の `name` を集めたものと同じで、`subgraph` の ID がジョブの ID で、`subgraph` 内のノードがそのジョブの step である。`flows[].flow` で開始・終了を除くノードのラベルは、全て step の `name` にある。`name` の無い step は、`overall_flow` の行でジョブの ID と step の番号を出す違反 1 件にする。
       分岐: `if` を持つ step・ジョブは、`overall_flow` でその step（ジョブは `subgraph`）へ入る線のうち、どれかのラベルが、`if` の式（式を囲む `${{`・`}}` を除外した文字列）を含む
     decided_by: IF-137-2#
-  - item: 文体のルールのコピー
-    constraint: '`docs/rule/convention-writing-style.yaml` から「文体のルールのコピーの作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/session-start/writing-style-rules.json` と一致する。違えばコピーのパスで違反 1 件にする'
+  - item: 文体ルールのコピー
+    constraint: '`docs/rule/convention-writing-style.yaml` から「文体ルールのコピー作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/session-start/writing-style-rules.json` と一致する。違えばコピーのパスで違反 1 件にする'
     decided_by: IF-685-2#constraints[コピーの書式]
-  - item: 文体の設定の切り替え
+  - item: 文体設定の切り替え
     constraint: 'textlint の設定は、`kind` が `guide`（使い方）の YAML 文書の Markdown 項目にユーザー向けの `.textlintrc.user.json`、それ以外の文書（変更履歴・`kind` を読み込めない文書・`.md` の文書を含む）に開発者向けの `.textlintrc.json` を適用する。2 つの設定は `preset-ja-technical-writing` の `no-mix-dearu-desumasu` のみが異なり、開発者向けは `preferInBody: である`、ユーザー向けは `preferInBody: ですます` にし、どちらも `preferInHeader: ""`・`preferInList: である`・`strict: false` にする。ユーザー向けの文書が無ければ `.textlintrc.user.json` を指定せず、在るかも確認しない'
 test_file: tests/integration/scripts/test_check_all.py
+aliases:
+  - 全ての文書の検査

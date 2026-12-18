@@ -1,7 +1,7 @@
 id: MOD-574-1
 visibility: internal
 title: 検査と変換のスクリプト / scripts / build_markdown_templates.py
-lead: 手元と「全ての文書の検査」から呼ぶ「Markdown のテンプレートの生成」。設計書の種類別スキーマから dev-docs の変換で雛形と記載例の Markdown と管理用 YAML を作り、書き出すか今のファイルと比べる（IF-574-1）。
+lead: 手元と「全文書の検査」から呼ぶ「Markdown テンプレートの生成」。設計書の種類別スキーマから dev-docs の変換で雛形と記載例の Markdown と管理用 YAML を作り、書き出すか今のファイルと比べる（IF-574-1）。
 data_models:
   - name: Output
     title: 生成するファイル
@@ -52,14 +52,14 @@ constants:
     title: 生成のコマンド
     container: scripts/build_markdown_templates.py
     usecase: 共通
-    summary: 「全ての文書の検査」の違反に出す、再生成するコマンド
+    summary: 「全文書の検査」の違反に出す、再生成するコマンド
     value: '"uv run --frozen --script scripts/build_markdown_templates.py"'
 functions:
   - name: main
-    title: Markdown のテンプレートの生成のエントリーポイント
+    title: Markdown テンプレートの生成のエントリーポイント
     kind: 関数
     container: scripts/build_markdown_templates.py
-    usecase: Markdown のテンプレートの生成
+    usecase: Markdown テンプレートの生成
     role: エントリーポイント
     scope: public
     summary: 全ての種類の雛形・記載例・管理用 YAML を作ってから、書き出すか、`--check` ならずれを出す
@@ -139,7 +139,7 @@ functions:
         title: 読み込んだ設計書のスキーマ
         type: SchemaSet
         required: true
-        description: 「設計書のテンプレートの生成」にある `load_schemas` の戻り値
+        description: 「設計書テンプレートの生成」にある `load_schemas` の戻り値
       - name: convert
         title: 変換
         type: Callable[[str, PurePosixPath, Mapping[str, object], Mapping[str, object]], str]
@@ -151,7 +151,7 @@ functions:
       type: list[Output]
       description: 生成するファイル（パスの昇順。最後は `files.yaml`）
     process: |-
-      1. 「設計書のテンプレートの生成」の `TEMPLATE_IDS` に行がある種類のスキーマごとに、`docs/template/{テンプレートの ID}.yaml` を読み込み、メタデータを取り出す（文書の読み込み）
+      1. 「設計書テンプレートの生成」の `TEMPLATE_IDS` に行がある種類のスキーマごとに、`docs/template/{テンプレートの ID}.yaml` を読み込み、メタデータを取り出す（文書の読み込み）
       2. 種類ごとに、雛形の文書を組み立て（雛形の文書の組み立て）、`convert` で `{名前}.md` を作る。トップの `examples` があれば、最初の要素を `convert` で `{名前}.example.md` にする
          - `convert` が例外を送出した場合、`BuildError(スキーマのパス, "変換に失敗しました: {例外}")` を送出する
       3. 作った Markdown の行をパスの昇順に並べ、管理用の YAML を作る（管理用の YAML の組み立て）

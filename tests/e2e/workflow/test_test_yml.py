@@ -17,16 +17,16 @@ STEPS = (
     "uv を入れる",
     "Python のキャッシュを復元する",
     "Node を入れる",
-    "lint の道具のキャッシュを復元する",
+    "lint 道具のキャッシュを復元する",
     "lint の道具を入れる",
-    "mdmark の参照先の commit を取得する",
+    "mdmark 参照先の commit を取得する",
     "mdmark のキャッシュを復元する",
     "層の全件を回す",
     "ログを成果物に上げる",
 )
 
-# step「mdmark の参照先の commit を取得する」がログに出す参照先の commit と、step「mdmark のキャッシュを復元する」が復元した際に出す行
-_MDMARK_REF_STEP = "mdmark の参照先の commit を取得する"
+# step「mdmark 参照先の commit を取得する」がログに出す参照先の commit と、step「mdmark のキャッシュを復元する」が復元した際に出す行
+_MDMARK_REF_STEP = "mdmark 参照先の commit を取得する"
 _MDMARK_CACHE_STEP = "mdmark のキャッシュを復元する"
 _MDMARK_SHA = re.compile(r"^sha=([0-9a-f]{40})$")
 _MDMARK_RESTORED = "Cache restored from key: mdmark-npx-"
@@ -72,7 +72,7 @@ def _step_lines(log: str, step: str) -> list[str]:
 
 
 def _mdmark_sha(log: str) -> str:
-    """step「mdmark の参照先の commit を取得する」がログに出した参照先の commit の SHA を返却する。"""
+    """step「mdmark 参照先の commit を取得する」がログに出した参照先の commit の SHA を返却する。"""
     for line in _step_lines(log, _MDMARK_REF_STEP):
         match = _MDMARK_SHA.match(line)
         if match is not None:
@@ -132,7 +132,7 @@ def test_normal(
 def test_normal_when_integration(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
 ) -> None:
-    """lint の道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層を全件回し、成功で終わる（正常系）。"""
+    """lint 道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層を全件回し、成功で終わる（正常系）。"""
     # 準備
     branch = branch_factory(_change_lint_lock_hash)
 
@@ -148,9 +148,9 @@ def test_normal_when_integration(
             "uv を入れる": "success",
             "Python のキャッシュを復元する": "success",
             "Node を入れる": "success",
-            "lint の道具のキャッシュを復元する": "success",
+            "lint 道具のキャッシュを復元する": "success",
             "lint の道具を入れる": "success",
-            "mdmark の参照先の commit を取得する": "success",
+            "mdmark 参照先の commit を取得する": "success",
             "mdmark のキャッシュを復元する": "success",
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
@@ -184,8 +184,8 @@ def test_normal_when_cache_restored(
             "uv を入れる": "success",
             "Python のキャッシュを復元する": "success",
             "Node を入れる": "success",
-            "lint の道具のキャッシュを復元する": "success",
-            "mdmark の参照先の commit を取得する": "success",
+            "lint 道具のキャッシュを復元する": "success",
+            "mdmark 参照先の commit を取得する": "success",
             "mdmark のキャッシュを復元する": "success",
             "層の全件を回す": "success",
             "ログを成果物に上げる": "success",
@@ -239,7 +239,7 @@ def test_error_when_tests_fail(
 def test_error_when_setup_fails(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner
 ) -> None:
-    """lint の道具のキャッシュを復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
+    """lint 道具のキャッシュを復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
     # 準備
     branch = branch_factory(_remove_lint_lock)
 
@@ -255,7 +255,7 @@ def test_error_when_setup_fails(
             "uv を入れる": "success",
             "Python のキャッシュを復元する": "success",
             "Node を入れる": "success",
-            "lint の道具のキャッシュを復元する": "success",
+            "lint 道具のキャッシュを復元する": "success",
             "lint の道具を入れる": "failure",
             "ログを成果物に上げる": "success",
         },

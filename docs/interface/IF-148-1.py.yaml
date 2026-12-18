@@ -597,7 +597,7 @@ constraints:
     constraint: '対応表の各行を、`pattern` があればその正規表現（Python の `re`）、無ければ `ng` の文字列で中身と照合する。ヒットした位置を含む、`allow` のいずれかの文字列が出現すれば、そのヒットは除く。1 行が複数ヒットしても表には 1 行のみ出す'
   - item: 対応表のコピー
     constraint: '環境変数 `SLOP_CHECK_WORD_LIST` があり、指すファイルがあればそのファイル。無ければ `${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/word-list-ai-slop.json`。`pattern` が正規表現として読み込めない行は、その行のみを飛ばして標準エラーに行の `id` を出す'
-    notes: コピーは「対応表のコピーの作成」が原本の YAML から作る
+    notes: コピーは「対応表のコピー作成」が原本の YAML から作る
   - item: 処理時間
     constraint: 制限なし（`hooks.json` に `timeout` を配置せず、Claude Code の既定の打ち切りに任せる。打ち切られても書き込みの結果は変わらない）
   - item: 中身の大きさ
@@ -605,10 +605,10 @@ constraints:
   - item: 書き込みの名前
     constraint: '`systemMessage` の括弧内。組み込みのツールは `tool_name` のまま。MCP ツールは、サーバーの部分が `plugin_` で始まれば `plugin_` の後ろから最初の `_` までを、始まらなければサーバーの部分を名前にして `{名前} の {ツール名}` にする'
     notes: '`mcp__plugin_mindstella_mindstella__reply` は `mindstella の reply`、`mcp__plugin_ai-monitor_ai-monitor-tools__comment` は `ai-monitor の comment`'
-  - item: 画面への表示の設定
+  - item: 画面表示の設定
     constraint: 環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` の場合のみ `systemMessage` を出す。無い場合・`1` 以外の値の場合は出さず、標準エラーにも何も出さない
     notes: '`additionalContext` は設定に関係なく出す。規約『Claude プラグインルール』の `settings-file-02`（`env` に記載するのは `{ツール名}_CONFIG` のパスのみ）から逸脱する。常駐のサーバーが無く、フックの子プロセスに `env` が渡るため、利用者が決めた（PR #505 の確認ログ）'
-  - item: 対応表の場所の設定
+  - item: 対応表の場所設定
     constraint: 環境変数 `SLOP_CHECK_WORD_LIST` で受け取る。指すファイルが無い場合は、標準エラーに何も出さずにプラグインのフォルダにあるコピーを読み込む。指すファイルがあるが JSON として読み込めない場合は、異常系（対応表が読み込めない）と同じく扱う
     notes: '直コミットで knowledge の develop ワークツリーへ入った行を、プラグインを更新せずに照合へ反映するため。`SLOP_CHECK_SHOW_ADDED` と同じく規約『Claude プラグインルール』の `settings-file-02`・`settings-file-06` から逸脱する。値は端末に 1 つ決めればよく、フックを Python の標準ライブラリのみで動かすため、利用者が決めた（PR #538 の確認ログ）'
 test_file: tests/integration/slop-check/test_slop_check.py

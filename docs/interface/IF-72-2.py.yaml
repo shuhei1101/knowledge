@@ -1,6 +1,6 @@
 id: "IF-72-2"
 visibility: internal
-title: "文書の Markdown への変換"
+title: "文書の Markdown 変換"
 entry:
   kind: operation
   value: '`project-index.yaml` の `converters[]` の `knowledge-markdown`（`documents[]` にある `docs/` の種類（`rule`・`template`・`flowchart`・`guide`・`changelog`・`skill`・`word-list`）の行が `converter` で指す。files.yaml の行は `converter` を持たない。project-index が配信元の直下で子プロセスとして起動する。`cache: false` で、project-index は変換結果を記録せずに文書を開くたびに起動する）'
@@ -19,7 +19,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元の schemas
         D->>S: 標準入力に文書の YAML
         S->>F: kind のスキーマを読み込む
@@ -47,7 +47,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元の schemas
         D->>S: 標準入力に固有のキーを持つ文書の YAML
         S->>F: kind のスキーマを読み込む
@@ -81,7 +81,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元のファイル
         D->>S: 標準入力に文書の YAML
         S->>F: kind のスキーマを読み込む
@@ -110,7 +110,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元のファイル
         D->>S: 標準入力に文書の YAML
         S->>F: project-index.yaml の word-list の行の対応表を読み込む
@@ -136,7 +136,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元の schemas
         D->>S: 標準入力に文書の YAML
         S->>F: kind のスキーマを読み込む
@@ -163,7 +163,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         D->>S: 標準入力に壊れた YAML
         S-->>D: 終了コード 1 と標準エラーの理由
       ```
@@ -188,7 +188,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元のファイル
         D->>S: 標準入力に文書の YAML
         S->>F: project-index.yaml の word-list の行の対応表を読み込む
@@ -217,10 +217,10 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元のファイル
         D->>S: 標準入力に文書の YAML
-        S->>F: 種類のスキーマと共通のメタデータのスキーマを読み込む
+        S->>F: 種類のスキーマと共通メタデータのスキーマを読み込む
         F-->>S: owner を持つ共通のメタデータ
         S-->>D: 終了コード 0 と Markdown
       ```
@@ -230,7 +230,7 @@ flows:
       - 終了コードが 0
       - 標準出力に `owner` のセクションと値が無い
     test: test_normal_when_common_key_added
-  - name: 異常系（共通のメタデータのスキーマが読み込めない・終了コード 1）
+  - name: 異常系（共通メタデータのスキーマが読み込めない・終了コード 1）
     summary: 共通メタデータのスキーマが読み込めなければ、何も出力せずに理由を標準エラーへ出す
     setup:
       - name: Mock
@@ -245,10 +245,10 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の Markdown への変換
+        participant S as 文書の Markdown 変換
         participant F as 配信元のファイル
         D->>S: 標準入力に文書の YAML
-        S->>F: 共通のメタデータのスキーマを読み込む
+        S->>F: 共通メタデータのスキーマを読み込む
         F-->>S: ファイルが無い
         S-->>D: 終了コード 1 と標準エラーの理由
       ```
@@ -333,3 +333,5 @@ constraints:
   - item: 種類に固有のキー
     constraint: '共通メタデータ以外のキー（スキルの `arguments` など）は `## {スキーマの title}` のセクションにし、文字列は段落、文字列の配列は箇条書き、オブジェクトの配列は `<!-- table: {"kind": "data"} -->` の表で出す。オブジェクトは、キーごとに `- {title}` の行を出し、値が文字列・数・真偽値ならその行の `: ` の後に、配列・オブジェクトならその行の下に 1 段下げた箇条書きで出す。表の列名は要素スキーマの `title` にし、セルの値が配列なら要素を、オブジェクトなら `{title}: {値}` を `<br>` でつなぐ。`title` はスキーマの `properties`（オブジェクト）・`items`（配列）・同じスキーマ内を指す `$ref`（`#/` で始まるもの）をたどって参照し、`title` が無いキーはキー名のまま出す。一部の要素のみがオブジェクトである配列・入れ子の配列の要素と、セル内の `{title}: {値}` の値がさらに配列・オブジェクトのものは、1 段下げた箇条書きで出し、セル内では `<br>` でつなぐ。列挙の値は値のまま出す。どの値も JSON の文字列にしない'
 test_file: tests/integration/scripts/test_knowledge_markdown.py
+aliases:
+  - 文書の Markdown への変換

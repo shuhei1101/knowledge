@@ -1,13 +1,13 @@
 id: "MOD-201-1"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / build_templates.py"
-lead: 手元から呼ぶ「設計書のテンプレートの生成」。`schemas/design/` にある設計書の種類別スキーマから、`docs/template/` で対応するテンプレート文書の `items` を組み立てて書き出す（IF-201-1）。
+lead: 手元から呼ぶ「設計書テンプレートの生成」。`schemas/design/` にある設計書の種類別スキーマから、`docs/template/` で対応するテンプレート文書の `items` を組み立てて書き出す（IF-201-1）。
 data_models:
   - name: KeyRow
     title: キーの行
     container: scripts/build_templates.py
     usecase: 共通
-    summary: キーの表と、キーごとの決まりの表で 1 行になる、`$ref` を解決したキー 1 つ
+    summary: キーの表と、キーごとの決まり表で 1 行になる、`$ref` を解決したキー 1 つ
     description: '`@dataclass(frozen=True, slots=True)`。'
     properties:
       - name: name
@@ -135,20 +135,20 @@ constants:
     title: 生成のコマンド
     container: scripts/build_templates.py
     usecase: 共通
-    summary: 標準エラーと「全ての文書の検査」の違反に出す、再生成するコマンド
+    summary: 標準エラーと「全文書の検査」の違反に出す、再生成するコマンド
     value: '"uv run --frozen --script scripts/build_templates.py"'
   - name: DATA_KEYWORDS
     title: データの値を持つキーワード
     container: scripts/build_templates.py
     usecase: 共通
-    summary: 値の中がスキーマではないキーワード。`$ref` を辿らず、展開しない。「全ての文書の検査」と「Markdown のテンプレートの生成」も import して使用する
+    summary: 値の中がスキーマではないキーワード。`$ref` を辿らず、展開しない。「全文書の検査」と「Markdown テンプレートの生成」も import して使用する
     value: frozenset({"examples", "enum", "const", "default", "x-bad-examples"})
 functions:
   - name: main
-    title: 設計書のテンプレートの生成のエントリーポイント
+    title: 設計書テンプレートの生成のエントリーポイント
     kind: 関数
     container: scripts/build_templates.py
-    usecase: 設計書のテンプレートの生成
+    usecase: 設計書テンプレートの生成
     role: エントリーポイント
     scope: public
     summary: 全てのスキーマとテンプレートを読み込み、全件の items を組み立ててから、違うもののみ書き出す
@@ -224,7 +224,7 @@ functions:
         type: bool
         required: false
         default: 'True'
-        description: '`False` の場合は解決できない `$ref` を `BuildError` にしない（「全ての文書の検査」は `$ref` の誤りを別の検査で出す）'
+        description: '`False` の場合は解決できない `$ref` を `BuildError` にしない（「全文書の検査」は `$ref` の誤りを別の検査で出す）'
     returns:
       type: SchemaSet
       description: 読み込んだ設計書のスキーマ
@@ -429,7 +429,7 @@ functions:
         type: requires
         when: "`_render_key_table` を修正する際に、IF-201-1 の「キーの表」の決まりと突き合わせる。"
   - name: _render_key_rules
-    title: キーごとの決まりの表の作成
+    title: キーごとの決まり表の作成
     kind: 関数
     container: scripts/build_templates.py
     usecase: 共通
@@ -463,9 +463,9 @@ functions:
         expected: '`None`'
     refs:
       - to: IF-201-1
-        item: "constraints[キーごとの決まりの表]"
+        item: "constraints[キーごとの決まり表]"
         type: requires
-        when: "`_render_key_rules` を修正する際に、IF-201-1 の「キーごとの決まりの表」の決まりと突き合わせる。"
+        when: "`_render_key_rules` を修正する際に、IF-201-1 の「キーごとの決まり表」の決まりと突き合わせる。"
   - name: _format_cell
     title: セルの記載方法
     kind: 関数
@@ -495,14 +495,14 @@ functions:
         expected: '`-`・`a\|b<br>c`・`` `{k: 1}` ``・`` `true` ``'
     refs:
       - to: IF-201-1
-        item: "constraints[表のセルの記載方法]"
+        item: "constraints[表セルの記載方法]"
         type: requires
-        when: "`_format_cell` を修正する際に、IF-201-1 の「表のセルの記載方法」の決まりと突き合わせる。"
+        when: "`_format_cell` を修正する際に、IF-201-1 の「表セルの記載方法」の決まりと突き合わせる。"
   - name: replace_items
     title: items の置き換え
     kind: 関数
     container: scripts/build_templates.py
-    usecase: 設計書のテンプレートの生成
+    usecase: 設計書テンプレートの生成
     scope: public
     summary: テンプレート文書の `items` が組み立てた items と違えば置き換えて書き出す
     side_effects: '`path` のファイルを書き換える（違いが無ければ書き換えない）'
@@ -552,7 +552,7 @@ functions:
     container: scripts/build_templates.py
     usecase: 共通
     scope: public
-    summary: '`$ref` を辿った先にキー側の値を重ねたスキーマと、その先の解決器と、辿った先にある値の `id()` の集合を返却する。「Markdown のテンプレートの生成」も import して使用する'
+    summary: '`$ref` を辿った先にキー側の値を重ねたスキーマと、その先の解決器と、辿った先にある値の `id()` の集合を返却する。「Markdown テンプレートの生成」も import して使用する'
     args:
       - name: schema
         title: スキーマ

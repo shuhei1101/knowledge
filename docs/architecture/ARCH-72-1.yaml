@@ -58,7 +58,7 @@ overview:
       label: 子プロセス
     - from: agent
       to: scripts
-      label: 全ての文書の検査
+      label: 全文書の検査
     - from: actions
       to: ci
       label: develop への push
@@ -82,7 +82,7 @@ overview:
       label: PostToolUse・SessionStart
     - from: scripts
       to: slopcheck
-      label: 対応表・文体のルールのコピーの作成
+      label: 対応表・文体ルールのコピー作成
   frame:
     label: knowledge
     nodes:
@@ -126,25 +126,25 @@ external_systems:
     notes:
       事前確認: 不要。project-index が knowledge のスクリプトを呼ぶ側で、knowledge から project-index を呼ばない
   - name: dev-docs
-    purpose: project-index の読み取り API で取得した knowledge の文書を画面に表示する。「Markdown のテンプレートの生成」が、設計書の YAML を Markdown にする変換を Python のパッケージとして取り込んで呼ぶ
+    purpose: project-index の読み取り API で取得した knowledge の文書を画面に表示する。「Markdown テンプレートの生成」が、設計書の YAML を Markdown にする変換を Python のパッケージとして取り込んで呼ぶ
     direction: 送信のみ
     protocol: 画面は project-index の読み取り API。変換は Python の import（スクリプトの依存宣言でコミットを固定する）
     notes:
-      事前確認: 不要。画面は knowledge から呼ばない。変換は、uv が固定したコミットを取得できなければ「Markdown のテンプレートの生成」が起動しない。全ての文書の検査は、その場合他の検査を終えてから終了コード 2 で終わる
+      事前確認: 不要。画面は knowledge から呼ばない。変換は、uv が固定したコミットを取得できなければ「Markdown テンプレートの生成」が起動しない。全文書の検査は、その場合他の検査を終えてから終了コード 2 で終わる
     detail: LIB-574-1#
   - name: GitHub Actions
-    purpose: develop への push で公開文書の配信のワークフローを、手動の起動でテストの全件実行のワークフローを動かす。develop への push（依存を固定したファイルの変更）と定期の起動で、テストの全件実行のワークフローが依存のキャッシュを作る
+    purpose: develop への push で公開文書の配信ワークフローを、手動の起動でテスト全件実行のワークフローを動かす。develop への push（依存を固定したファイルの変更）と定期の起動で、テスト全件実行のワークフローが依存のキャッシュを作る
     direction: 受信のみ
     protocol: ワークフローの YAML
     notes:
       事前確認: 要。ワークフローの最初のステップで、成果物の作成・テストの実行に要るランタイム（Node 24・uv）を入れ、入らなければ配信・テストの実行をせずに失敗させる
   - name: mdmark
-    purpose: 公開文書の Markdown を 1 枚の HTML にまとめる（`build`）。全ての文書の検査で、文書の map を点検する（`check --text`）
+    purpose: 公開文書の Markdown を 1 枚の HTML にまとめる（`build`）。全文書の検査で、文書の map を点検する（`check --text`）
     direction: 双方向
     protocol: CLI（子プロセス、`npx` でタグを指定して起動）
     detail: LIB-137-1#
     notes:
-      事前確認: 不要。`build` が 0 以外で終われば、Pages の成果物の作成がその標準エラーを出して失敗する。全ての文書の検査は、検査を始める前に `npx` が `PATH` にあるかを確認し、`check --text` が失敗すれば他の検査を終えてから終了コード 2 で終わる
+      事前確認: 不要。`build` が 0 以外で終われば、Pages 成果物の作成がその標準エラーを出して失敗する。全文書の検査は、検査を始める前に `npx` が `PATH` にあるかを確認し、`check --text` が失敗すれば他の検査を終えてから終了コード 2 で終わる
   - name: GitHub Pages
     purpose: 公開文書の HTML を利用者へ配信する
     direction: 送信のみ

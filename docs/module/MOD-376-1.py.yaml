@@ -1,12 +1,12 @@
 id: MOD-376-1
 visibility: internal
 title: 検査と変換のスクリプト / scripts / _workflow.py
-lead: 全ての文書の検査で、エントリーポイントが `trigger` である GitHub Actions workflow のインターフェース定義と workflow ファイルの、起動条件・リクエスト・排他・step・分岐を突き合わせる（IF-72-3）。
+lead: 全文書の検査で、エントリーポイントが `trigger` である GitHub Actions workflow のインターフェース定義と workflow ファイルの、起動条件・リクエスト・排他・step・分岐を突き合わせる（IF-72-3）。
 data_models:
   - name: Flowchart
     title: 読み取ったフローチャート
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: DTO
     summary: map の Mermaid `flowchart` 1 つから取り出したノード・`subgraph`・線
     description: '`dataclass(frozen=True, slots=True)`。'
@@ -24,13 +24,13 @@ constants:
   - name: WORKFLOWS_DIR
     title: workflow のフォルダ
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     summary: 突き合わせる workflow ファイルを配置するフォルダのパス（リポジトリ直下から）
     value: PurePosixPath(".github/workflows")
   - name: TRIGGER_FILTERS
     title: 起動を絞る条件のキー
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     summary: '`on` のイベント配下にあり、値を `entry.value` が含むかを比べるキー'
     value: ("branches", "branches-ignore", "tags", "paths", "paths-ignore", "types")
 functions:
@@ -38,7 +38,7 @@ functions:
     title: workflow のファイルの突き合わせ
     kind: 関数
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: サービス
     scope: public
     summary: エントリーポイントが `trigger` のインターフェース定義ごとに、`entry.value` が指す workflow のファイルと突き合わせ、食い違いを違反として返却する
@@ -98,9 +98,9 @@ functions:
       - MOD-72-2#functions[line_of]
     refs:
       - to: IF-72-3
-        item: "constraints[workflow の突き合わせの範囲]"
+        item: "constraints[workflow 突き合わせの範囲]"
         type: requires
-        when: "`check_workflows` を修正する際に、IF-72-3 にある「workflow の突き合わせの範囲」の決まりと突き合わせる。"
+        when: "`check_workflows` を修正する際に、IF-72-3 にある「workflow 突き合わせの範囲」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[workflow の突き合わせ]"
         type: requires
@@ -109,7 +109,7 @@ functions:
     title: workflow のパスの取り出し
     kind: 関数
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: '`entry.value` の最初のコードスパンが `WORKFLOWS_DIR` の `.yml`・`.yaml` を指す場合、そのパスを返却する'
     args:
@@ -139,14 +139,14 @@ functions:
         expected: どちらも `None`
     refs:
       - to: IF-72-3
-        item: "constraints[workflow の突き合わせの範囲]"
+        item: "constraints[workflow 突き合わせの範囲]"
         type: requires
-        when: "`workflow_path` を修正する際に、IF-72-3 にある「workflow の突き合わせの範囲」の決まりと突き合わせる。"
+        when: "`workflow_path` を修正する際に、IF-72-3 にある「workflow 突き合わせの範囲」の決まりと突き合わせる。"
   - name: check_trigger
     title: 起動の条件の突き合わせ
     kind: 関数
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: '`on` のイベント名と起動を絞る条件の値を、`entry.value` が含むかを比べる'
     args:
@@ -189,7 +189,7 @@ functions:
     title: リクエストの突き合わせ
     kind: 関数
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: '`request` を `on.workflow_dispatch.inputs` と、名前の並び・型・必須・既定値で比べる'
     args:
@@ -237,7 +237,7 @@ functions:
     title: 排他の突き合わせ
     kind: 関数
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: '`exclusivity` が `concurrency` にある `group` の値と `cancel-in-progress: {値}` を含むかを比べる'
     args:
@@ -286,7 +286,7 @@ functions:
     title: step と分岐の突き合わせ
     kind: 関数
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: '`overall_flow`・`flows[].flow` のノード・`subgraph`・線のラベルを、ジョブにある step の `name`・ジョブの ID・`if` と比べる'
     args:
@@ -354,7 +354,7 @@ functions:
     title: フローチャートの読み取り
     kind: 関数
     container: scripts/_workflow.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: Mermaid の `flowchart` から、ノードの ID とラベル・`subgraph`・線を取り出す
     args:

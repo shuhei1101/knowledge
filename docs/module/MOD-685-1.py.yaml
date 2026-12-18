@@ -6,17 +6,17 @@ test_files:
   - tests/unit/slop-check/test_inject_style_rules.py
 constants:
   - name: COPY_NAME
-    title: 文体のルールのコピーのファイル名
+    title: 文体ルールのコピーのファイル名
     container: plugins/slop-check/hooks/session-start/inject_style_rules.py
-    usecase: 文体のルールの注入
+    usecase: 文体ルールの注入
     summary: '`hooks/session-start/` に配置するコピーのファイル名'
     value: '"writing-style-rules.json"'
 functions:
   - name: main
-    title: 文体のルールの注入のエントリーポイント
+    title: 文体ルールの注入のエントリーポイント
     kind: 関数
     container: plugins/slop-check/hooks/session-start/inject_style_rules.py
-    usecase: 文体のルールの注入
+    usecase: 文体ルールの注入
     role: エントリーポイント
     scope: public
     summary: 標準入力を読み捨て、コピーの注入文を SessionStart の JSON で標準出力へ出す
@@ -28,7 +28,7 @@ functions:
         default: None
         description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` のみ）
       - name: copy_path
-        title: 文体のルールのコピーのパス
+        title: 文体ルールのコピーのパス
         type: Path | None
         required: false
         default: None
@@ -45,7 +45,7 @@ functions:
          - 環境変数 `CLAUDE_PLUGIN_ROOT` が空でない場合: `{CLAUDE_PLUGIN_ROOT}/hooks/session-start/{COPY_NAME}`
          - それ以外: `Path(__file__).with_name(COPY_NAME)`
       4. 注入文を読み込む（注入文の読み込み）
-         - `OSError`・`ValueError` の場合、標準エラーへ `文体のルールのコピーを読み込めません: {パス}: {理由}` を出し `0` を返却する
+         - `OSError`・`ValueError` の場合、標準エラーへ `文体ルールのコピーを読み込めません: {パス}: {理由}` を出し `0` を返却する
       5. `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": 注入文}}` を `ensure_ascii=False` で標準出力へ出し、`0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `0` を返却する
     unit_tests:
@@ -89,7 +89,7 @@ functions:
     title: 注入文の読み込み
     kind: 関数
     container: plugins/slop-check/hooks/session-start/inject_style_rules.py
-    usecase: 文体のルールの注入
+    usecase: 文体ルールの注入
     scope: public
     summary: 文体ルールのコピーから `text` を読み込む
     args:
@@ -143,4 +143,4 @@ notes:
     | --- | --- | --- | --- |
     | `main` | SessionStart・session-start・注入・inject・additionalContext | slop-check にある `slop_check.py` の `main`（PostToolUse） | 別に新規作成する。入力・出力・契機が違うエントリーポイントで、共通化すると契機で分岐する引数が増える |
     | `load_style_text` | コピー・copy・load・読み込み・json | `slop_check.py` にある対応表の読み込み（`entries` を `Entry` にする） | 別に新規作成する。読み込むコピーの書式と戻り値が違う |
-    | `COPY_NAME` | writing-style・文体・コピー | `scripts/build_style_rules.py` の `COPY`（MOD-685-2） | 別に新規作成する。フックは標準ライブラリのみで `scripts/` を import しない。一致は結合テストと全ての文書の検査で確認する |
+    | `COPY_NAME` | writing-style・文体・コピー | `scripts/build_style_rules.py` の `COPY`（MOD-685-2） | 別に新規作成する。フックは標準ライブラリのみで `scripts/` を import しない。一致は結合テストと全文書の検査で確認する |
