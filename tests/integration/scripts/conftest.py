@@ -62,7 +62,7 @@ RULE_SCHEMA = textwrap.dedent(
     """
 )
 
-# 規約文書を docs/rule/ から引き、文書の違反の検査も当てる project-index.yaml
+# 規約文書を docs/rule/ から引き、文書の違反検査も当てる project-index.yaml
 CONFIG_YAML = textwrap.dedent(
     """\
     version: "3"

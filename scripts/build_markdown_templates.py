@@ -55,7 +55,7 @@ MARKDOWN_DIR = PurePosixPath("docs/template/markdown")
 # 管理用 YAML のファイル名（MARKDOWN_DIR 直下）
 FILES_INDEX = "files.yaml"
 
-# 「全ての文書の検査」の違反に出す、再生成するコマンド
+# 「全文書の検査」の違反に出す、再生成するコマンド
 COMMAND = "uv run --frozen --script scripts/build_markdown_templates.py"
 
 # 管理用 YAML の先頭行（MARKDOWN_DIR から schemas/ を指す）

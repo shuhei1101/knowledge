@@ -8,7 +8,7 @@ lead: 入力 `layer` で選んだテスト実行方法の層を GitHub Actions �
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
 idempotent: true
-side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv のキャッシュ・uv が入れた Python・lint の道具・npx が取得した mdmark）を Actions のキャッシュに保存する（リポジトリには書き込まない）
+side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv のキャッシュ・uv が入れた Python・lint 道具・npx が取得した mdmark）を Actions のキャッシュに保存する（リポジトリには書き込まない）
 callers:
   - SC-352-1#scenarios[正常シナリオ]
   - SC-352-1#scenarios[異常シナリオ（テストが失敗する）]
@@ -34,7 +34,7 @@ constraints:
     constraint: 'step「ログを成果物に上げる」は `if: always()` で、前の step が成功したか否かによらず `test.log` を成果物 `test-log` に上げる。`test.log` が無い場合も失敗にしない（`if-no-files-found: ignore`）'
   - item: 使用する Action
     constraint: '`actions/checkout`・`astral-sh/setup-uv`・`actions/cache`・`actions/setup-node`（Node 24）・`actions/upload-artifact`'
-  - item: lint の道具
+  - item: lint 道具
     constraint: "`npm ci --prefix scripts/lint`（開発コマンドの環境構築と同じ）。step「lint 道具のキャッシュを復元する」（`id: lint-cache`）が復元できた場合は動かさない（`steps.lint-cache.outputs.cache-hit != 'true'`）"
   - item: python3
     constraint: ランナーの `python3`（3.12 以上）を使用し、入れ直さない
@@ -131,12 +131,12 @@ flows:
       - 成果物 `test-log` の `test.log` に、pytest 最終行の集計（成功・skip の件数）がある
     test: test_normal
   - name: 正常系（結合テストの層）
-    summary: lint の道具をキャッシュから復元できず、lint の道具を入れてから結合テストの層を全件回し、成功で終わる
+    summary: lint 道具をキャッシュから復元できず、lint 道具を入れてから結合テストの層を全件回し、成功で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: 層のテストが全て成功し、`scripts/lint/package-lock.json` の末尾に改行を追加して（依存の解決を変えずに `hashFiles` の値のみを変える）、lint の道具をキャッシュから復元できない検証用のブランチ
+        description: 層のテストが全て成功し、`scripts/lint/package-lock.json` の末尾に改行を追加して（依存の解決を変えずに `hashFiles` の値のみを変える）、lint 道具をキャッシュから復元できない検証用のブランチ
         notes: '`layer: integration`'
     flow: |-
       <!-- map -->
@@ -156,7 +156,7 @@ flows:
       - 成果物 `test-log` の `test.log` に、pytest 最終行の集計がある
     test: test_normal_when_integration
   - name: 正常系（キャッシュを復元する）
-    summary: 前の実行が保存した lint の道具と mdmark のキャッシュを復元し、lint の道具を入れずに結合テストの層を全件回して成功で終わる
+    summary: 前の実行が保存した lint 道具と mdmark のキャッシュを復元し、lint 道具を入れずに結合テストの層を全件回して成功で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
@@ -228,7 +228,7 @@ flows:
       - 成果物 `test-log` の `test.log` に、失敗したテストの名前と pytest 最終行の集計がある
     test: test_error_when_tests_fail
   - name: 異常系（道具導入の失敗・failure）
-    summary: lint の道具をキャッシュから復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる
+    summary: lint 道具をキャッシュから復元できず、lint 道具も入れられず、層の全件を回さずに失敗で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）

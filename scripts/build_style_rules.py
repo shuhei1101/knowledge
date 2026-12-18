@@ -9,7 +9,7 @@
 リポジトリ直下で起動する。規約の文体のルールを変えたら実行し、コピーを一緒に commit する。
 
 Usage:
-# 文体のルールのコピーを作り直す
+# 文体ルールのコピーを作り直す
 uv run --frozen --script scripts/build_style_rules.py
 # project-index の生成として、書き込んだ規約のパスを受けて作り直す（パスは使用しない）
 uv run --frozen --script scripts/build_style_rules.py [docs/rule/convention-writing-style.yaml]
@@ -44,7 +44,7 @@ _EXIT_UNEXPECTED = 1
 def main(argv: Sequence[str] | None = None) -> int:
     """規約を読み込み、コピーを書き出して終了コードを返却する。"""
     parser = argparse.ArgumentParser(
-        description="規約『文章の書き方』から文体のルールのコピーを作る"
+        description="規約『文章の書き方』から文体ルールのコピーを作る"
     )
     # project-index の生成が書き込んだ規約のパスを指定する。コピーは原本から作るため使用しない
     parser.add_argument("paths", nargs="*", help="書き込んだ規約のパス（使用しない）")
@@ -59,7 +59,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"規約を読み込めません: {SOURCE}: {error}", file=sys.stderr)
             return _EXIT_SOURCE_UNREADABLE
         body = find_rules_body(doc)
-        # 文体のルールの項目が無い場合も、前回のコピーを残す
+        # 文体ルールの項目が無い場合も、前回のコピーを残す
         if body is None:
             print(f"規約に項目 {ITEM_ID} がありません: {SOURCE}", file=sys.stderr)
             return _EXIT_SOURCE_UNREADABLE
@@ -90,7 +90,7 @@ def find_rules_body(doc: CommentedMap) -> str | None:
 
 
 def render_copy(body: str) -> str:
-    """文体のルールの本文から、コピーする JSON の文字列を作る。"""
+    """文体ルールの本文から、コピーする JSON の文字列を作る。"""
     copy = {"source": f"convention-writing-style#{ITEM_ID}", "text": body}
     return json.dumps(copy, ensure_ascii=False, indent=2) + "\n"
 

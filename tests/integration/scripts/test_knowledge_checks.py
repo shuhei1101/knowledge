@@ -1,4 +1,4 @@
-"""文書の違反の検査（scripts/knowledge_checks.py）の結合テスト。"""
+"""文書の違反検査（scripts/knowledge_checks.py）の結合テスト。"""
 
 import hashlib
 import json

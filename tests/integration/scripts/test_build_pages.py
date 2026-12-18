@@ -1,4 +1,4 @@
-"""Pages の成果物の作成（scripts/build_pages.py）を対象にした結合テスト。"""
+"""Pages 成果物の作成（scripts/build_pages.py）を対象にした結合テスト。"""
 
 import json
 import sys

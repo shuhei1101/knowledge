@@ -145,7 +145,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         text = sys.stdin.read()
         violations = check_document(text, Path.cwd())
-        # lint と map の点検は文書の検査に続けてつなぐ（全ての文書の検査は check_document のみを文書ごとに呼ぶ）
+        # lint と map の点検は文書の検査に続けてつなぐ（全文書の検査は check_document のみを文書ごとに呼ぶ）
         violations.extend(check_markdown_lints(text, lint_dir))
         violations.extend(check_yamllint(text, lint_dir))
         violations.extend(check_map(text))

@@ -1,4 +1,4 @@
-"""対応表のコピーの作成（scripts/build_word_list.py）を対象にした結合テスト。"""
+"""対応表のコピー作成（scripts/build_word_list.py）を対象にした結合テスト。"""
 
 import json
 from collections.abc import Callable

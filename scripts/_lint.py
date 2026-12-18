@@ -1,4 +1,4 @@
-"""全ての文書の検査と書き込みの検査で当てる markdownlint-cli2・textlint・yamllint と mdmark による map の点検について、在りかの確認と呼び出しと違反行の対応。
+"""全文書の検査と書き込みの検査で当てる markdownlint-cli2・textlint・yamllint と mdmark による map の点検について、在りかの確認と呼び出しと違反行の対応。
 
 check_all.py・knowledge_checks.py が同じフォルダから import する。
 """

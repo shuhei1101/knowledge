@@ -1,4 +1,4 @@
-"""全ての文書の検査（scripts/check_all.py）を対象にした結合テスト。"""
+"""全文書の検査（scripts/check_all.py）を対象にした結合テスト。"""
 
 import shutil
 from collections.abc import Callable
@@ -398,7 +398,7 @@ def test_normal_when_word_list_copy_stale(run_script: RunScript, repo_factory: R
 def test_normal_when_style_rules_copy_stale(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:
-    """文体のルールのコピーが規約から再作成したものと違えば、違反として出す（正常系）。"""
+    """文体ルールのコピーが規約から再作成したものと違えば、違反として出す（正常系）。"""
     # 準備
     rule = (
         "id: convention-writing-style\n"
@@ -502,7 +502,7 @@ def test_normal_when_templates_out_of_date(
     assert "scripts/build_templates.py" in line
 
 
-# 「Markdown のテンプレートの生成」を差し替えるテストの、設計書スキーマの検査に違反しない共通と ER 図のスキーマ
+# 「Markdown テンプレートの生成」を差し替えるテストの、設計書スキーマの検査に違反しない共通と ER 図のスキーマ
 _MARKDOWN_COMMON = (
     "$schema: https://json-schema.org/draft/2020-12/schema\n"
     "title: 共通\n"
@@ -547,7 +547,7 @@ def _fake_markdown_generation(bin_dir: Path, body: str) -> Path:
 def test_normal_when_markdown_templates_out_of_date(
     run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
 ) -> None:
-    """Markdown のテンプレートが「Markdown のテンプレートの生成」の --check でずれていれば、違反として出す（正常系）。"""
+    """Markdown のテンプレートが「Markdown テンプレートの生成」の --check でずれていれば、違反として出す（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -580,7 +580,7 @@ def test_normal_when_markdown_templates_out_of_date(
 def test_error_when_markdown_template_generation_fails(
     run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
 ) -> None:
-    """「Markdown のテンプレートの生成」が終了コード 2 で終わったら、他の検査を終えてから終了コード 2 で終わる（異常系）。"""
+    """「Markdown テンプレートの生成」が終了コード 2 で終わったら、他の検査を終えてから終了コード 2 で終わる（異常系）。"""
     # 準備
     root = repo_factory(
         {

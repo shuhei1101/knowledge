@@ -7,7 +7,7 @@
 #     "yamllint==1.38.0",
 # ]
 # ///
-"""project-index.yaml の documents[] が指す全ての文書にスキーマの検査と文書の違反の検査を当て、終了コードで合否を返す。
+"""project-index.yaml の documents[] が指す全ての文書にスキーマの検査と文書の違反検査を当て、終了コードで合否を返す。
 
 手元から、リポジトリの直下で起動する。違反は 1 件 1 行で「{ファイルのパス}:{行}: {項目のパス}: {内容}」と出す。
 対応表のコピーが正本と一致するか、設計書と Markdown のテンプレートがスキーマと一致するかも確かめ、文書に markdownlint-cli2・textlint・yamllint を当てる。
@@ -96,7 +96,7 @@ if TYPE_CHECKING:
 
     from _common import PathPart
 
-# 文書の違反の検査を指す validators[] の id
+# 文書の違反検査を指す validators[] の id
 CHECKS_ID = "knowledge-checks"
 
 # documents[] に無く、yamllint を当てるリポジトリ直下のファイル
@@ -129,17 +129,17 @@ _SCHEMAS_GLOB = "schemas/*.schema.yaml"
 # safe で読み込んだ YAML の値（examples の要素）。jsonschema が検査する対象の型に合わせる
 type JsonValue = str | int | float | bool | Mapping[str, JsonValue] | Sequence[JsonValue] | None
 
-# 文書の違反の検査が返す rule の先頭にある「{行} 行目: 」
+# 文書の違反検査が返す rule の先頭にある「{行} 行目: 」
 _RULE_LINE = re.compile(r"^(\d+) 行目: (.*)$", re.DOTALL)
 
 # 検査の CLI が引けない際に標準エラーへ出す理由
 _CLI_MISSING = "{name} がありません。開発コマンドの『環境構築（クローン直後）』で入れてください"
 
-# Markdown のテンプレートの生成を担うスクリプト名と、作り直すコマンド
+# Markdown テンプレートの生成を担うスクリプト名と、作り直すコマンド
 _MARKDOWN_SCRIPT = "build_markdown_templates.py"
 _MARKDOWN_COMMAND = f"uv run --frozen --script scripts/{_MARKDOWN_SCRIPT}"
 
-# Markdown のテンプレートの生成を打ち切るまでの秒数
+# Markdown テンプレートの生成を打ち切るまでの秒数
 MARKDOWN_TEMPLATES_TIMEOUT_SEC = 180
 
 # 設計書のテンプレートが無い違反が持つ内容の頭
@@ -160,7 +160,7 @@ class MetaSchemaError(Exception):
 
 
 class MarkdownTemplateError(Exception):
-    """Markdown のテンプレートの生成が終了コード 2 で終わった・起動できない・打ち切った。"""
+    """Markdown テンプレートの生成が終了コード 2 で終わった・起動できない・打ち切った。"""
 
 
 @dataclass(frozen=True)
@@ -226,7 +226,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ):
                 print(f"{target.path}:{line}: {path}: {message}")
                 count += 1
-        # スキーマが自身の検査を通るかと、対応表・文体のルールのコピーと設計書のテンプレートが正本と一致するか
+        # スキーマが自身の検査を通るかと、対応表・文体ルールのコピーと設計書のテンプレートが正本と一致するか
         design_schemas = check_design_schemas(root, meta)
         design_templates = check_design_templates(root)
         markdown_templates, markdown_error = _check_markdown_templates_after(
@@ -363,7 +363,7 @@ def check_target(
     index: Mapping[str, frozenset[str]],
     names: Mapping[str, Sequence[tuple[str, str]]],
 ) -> list[tuple[int, str, str]]:
-    """文書 1 件にスキーマの検査と文書の違反の検査を当て、（行、項目のパス、内容）で返す。"""
+    """文書 1 件にスキーマの検査と文書の違反検査を当て、（行、項目のパス、内容）で返す。"""
     if text is None:
         return [(1, "$", "ファイルを UTF-8 で読めません")]
     try:
@@ -381,7 +381,7 @@ def check_target(
             parts = list(error.absolute_path)
             results.append((line_of(doc, parts), format_path(parts), f"schema: {error.message}"))
 
-    # 文書の違反の検査は、validators に knowledge-checks を持つ行の文書のみに当てる
+    # 文書の違反検査は、validators に knowledge-checks を持つ行の文書のみに当てる
     if target.checks:
         for violation in check_document(text, root, index=index, names=names):
             line, rule = _split_line(violation["rule"])
@@ -673,7 +673,7 @@ def check_style_rules_copy(root: Path) -> list[tuple[str, int, str, str]]:
     except OSError, UnicodeDecodeError, DocumentError:
         return []
     body = build_style_rules.find_rules_body(doc)
-    # 文体のルールの項目が無い場合は、フックが注入する原本が無い
+    # 文体ルールの項目が無い場合は、フックが注入する原本が無い
     if body is None:
         return [
             (
@@ -695,7 +695,7 @@ def check_style_rules_copy(root: Path) -> list[tuple[str, int, str, str]]:
             str(copy),
             1,
             "$",
-            "文体のルールのコピーが規約と一致しません。"
+            "文体ルールのコピーが規約と一致しません。"
             "uv run --frozen --script scripts/build_style_rules.py で再作成してください",
         )
     ]
@@ -762,7 +762,7 @@ def check_markdown_templates(
     *,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> list[tuple[str, int, str, str]]:
-    """Markdown のテンプレートの生成を --check で起動し、ずれを違反にする。"""
+    """Markdown テンプレートの生成を --check で起動し、ずれを違反にする。"""
     if not (root / MARKDOWN_TEMPLATES_DIR).is_dir():
         return []
     script = Path(__file__).resolve().parent / _MARKDOWN_SCRIPT
@@ -777,10 +777,10 @@ def check_markdown_templates(
             check=False,
         )
     except subprocess.TimeoutExpired as error:
-        msg = f"Markdown のテンプレートの生成が {MARKDOWN_TEMPLATES_TIMEOUT_SEC} 秒で終わりませんでした"
+        msg = f"Markdown テンプレートの生成が {MARKDOWN_TEMPLATES_TIMEOUT_SEC} 秒で終わりませんでした"
         raise MarkdownTemplateError(msg) from error
     except OSError as error:
-        msg = f"Markdown のテンプレートの生成を起動できません: {error}"
+        msg = f"Markdown テンプレートの生成を起動できません: {error}"
         raise MarkdownTemplateError(msg) from error
 
     # 0 = ずれが無い、1 = ずれがある、それ以外 = 比べられなかった

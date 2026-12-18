@@ -1,4 +1,4 @@
-"""テストの全件実行のワークフロー（.github/workflows/test.yml）を対象にした結合テスト。本物の GitHub Actions で起動して確認する。"""
+"""テスト全件実行のワークフロー（.github/workflows/test.yml）を対象にした結合テスト。本物の GitHub Actions で起動して確認する。"""
 
 import re
 from collections.abc import Callable, Mapping
@@ -132,7 +132,7 @@ def test_normal(
 def test_normal_when_integration(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
 ) -> None:
-    """lint 道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層を全件回し、成功で終わる（正常系）。"""
+    """lint 道具のキャッシュを復元できず、lint 道具を入れてから結合テストの層を全件回し、成功で終わる（正常系）。"""
     # 準備
     branch = branch_factory(_change_lint_lock_hash)
 
@@ -166,7 +166,7 @@ def test_normal_when_cache_restored(
     artifact_reader: ArtifactReader,
     run_log_reader: RunLogReader,
 ) -> None:
-    """前の実行が保存した lint の道具・mdmark・uv が入れた Python のキャッシュを復元し、lint の道具を入れずに結合テストの層を全件回して成功で終わる（正常系）。"""
+    """前の実行が保存した lint 道具・mdmark・uv が入れた Python のキャッシュを復元し、lint 道具を入れずに結合テストの層を全件回して成功で終わる（正常系）。"""
     # 準備: 同じブランチで、1 回目の実行がキャッシュを保存する
     branch = branch_factory(_change_lint_lock_hash)
     first_id, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
@@ -239,7 +239,7 @@ def test_error_when_tests_fail(
 def test_error_when_setup_fails(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner
 ) -> None:
-    """lint 道具のキャッシュを復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
+    """lint 道具のキャッシュを復元できず、lint 道具も入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
     # 準備
     branch = branch_factory(_remove_lint_lock)
 

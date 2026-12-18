@@ -1,4 +1,4 @@
-"""文書の Markdown への変換（scripts/knowledge_markdown.py）の結合テスト。"""
+"""文書の Markdown 変換（scripts/knowledge_markdown.py）の結合テスト。"""
 
 import json
 import shutil

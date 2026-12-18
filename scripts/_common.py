@@ -28,7 +28,7 @@ READ_WORKERS = 16
 # リポジトリ直下にある dev-docs の配信設定
 CONFIG = "project-index.yaml"
 
-# 「Pages の成果物の作成」と「全ての文書の検査」が npx で呼ぶ mdmark の参照
+# 「Pages 成果物の作成」と「全文書の検査」が npx で呼ぶ mdmark の参照
 # 既定は develop の最新。固定する場合はタグか、develop の配布物を作り直した commit の SHA にする
 MDMARK_REF = "develop"
 
