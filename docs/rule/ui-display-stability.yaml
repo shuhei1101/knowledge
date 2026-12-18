@@ -27,7 +27,7 @@ tags:
 status: current
 visibility: internal
 rev: 5
-last_reviewed: '2026-11-10'
+last_reviewed: '2026-12-18'
 sources:
   - id: I
     title: pbakaus/impeccable
@@ -87,8 +87,9 @@ items:
       | 種類 | 外側のクリック | Esc |
       | --- | --- | --- |
       | ポップオーバー・メニュー | 閉じる | 閉じる |
-      | 入力を持つダイアログ | 閉じない | 確認を挟んでから閉じる |
-      | 確認ダイアログ | 閉じない | 閉じる |
+      | 入力を持つダイアログ | 未入力なら閉じる。入力済みなら破棄の確認を挟んでから閉じる | 未入力なら閉じる。入力済みなら破棄の確認を挟んでから閉じる |
+      | 確認ダイアログ | 閉じる（キャンセルと同じ） | 閉じる（キャンセルと同じ） |
+      | 処理中（送信中・書き込み中）のダイアログ | 閉じない | 閉じない |
 
       <!-- /table -->
   - id: close-behavior-02
@@ -96,5 +97,8 @@ items:
     name: 閉じ方の実装
     body: |-
       - 単体 HTML は、`<dialog closedby>`・`popover`・`commandfor` で実装する。
-        外側のクリックで閉じないダイアログは、`closedby="closerequest"` にする。
+        入力を持つダイアログと確認ダイアログは `closedby="any"`、処理中のダイアログは `closedby="none"` にする。
+        入力を持つダイアログは、`cancel` イベントで入力済みかを判定し、入力済みなら `preventDefault()` して破棄の確認を出す。
       - React は、Mantine の部品（`Modal`・`Drawer`・`Popover`・`Menu`）で実装する。
+        処理中のダイアログは `closeOnClickOutside`・`closeOnEscape` を `false` にする。
+        入力を持つダイアログは、`onClose` で入力済みかを判定し、入力済みなら閉じずに破棄の確認を出す。

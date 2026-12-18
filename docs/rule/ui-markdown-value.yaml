@@ -1,0 +1,78 @@
+id: ui-markdown-value
+kind: rule
+name: Markdown を含み得る値の出し方
+description: Markdown を含み得る値を画面に出す際に、値の用途ごとに描くか文字のまま出すかと、描く際の決まりを定め、本文・コメント・AI が記載した文を画面に出す要素を設計・実装する際に参照する。
+inject_when:
+  field: text
+  op: contains
+  values:
+    - 画面
+    - UI
+    - フロントエンド
+    - tsx
+    - HTML
+    - コンポーネント
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-12-18'
+related:
+  - to: react-shared-security
+    type: references
+    when: 描いた HTML を自前で差し込む場合
+  - to: ui-layout
+    type: references
+    when: 表・コードブロックの横スクロールを実装する場合
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      対象は共通（単体 HTML・React）。
+      Markdown を含み得る値（Issue / PR の本文とコメント・AI が記載した文・文書の本文・利用者の自由記述）を画面に出す際の出し方。
+  - id: display-01
+    group: 出し方
+    name: 値の用途ごとの出し方
+    body: |-
+      | 値の用途 | 出し方 | 画面設計の `markdown` |
+      | --- | --- | --- |
+      | 参照するための表示（本文・コメント・説明） | Markdown として描く | `render` |
+      | 書き込む前の確認（起票・投稿の本文） | 書き込み先と同じ見た目で描き、元の文字との切り替えを持つ | `render_with_source` |
+      | 編集する欄・差分・ログ | 文字のまま出す | `raw` |
+      | 一覧のセル・1 行の要約 | 記号を除いた文字にする（描かない） | `strip` |
+
+      画面設計では、Markdown を含み得る値を出す要素の `markdown` に表の値を記載する。
+  - id: render-01
+    group: 描く際の決まり
+    name: 描く際の決まり
+    body: |-
+      - 生の HTML はサニタイズしてから描く
+      - リンクは別のタブで開く
+      - 本文の見出しは、画面の見出しより小さくし、画面の階層を崩さない
+      - 表とコードブロックは横にスクロールさせる（[長さが変わる値を折り返すか省略するかの既定](id:ui-layout#pitfall-text-code-05)）
+  - id: render-02
+    group: 描く際の決まり
+    name: 描く手段
+    body: |-
+      - Markdown は mdmark の `mount` で描く。
+        `mount` は描く際に生の HTML をサニタイズする
+      - `mount` はリンクを別のタブで開かない。
+        描いた後に、描いた要素の `a[href]` のうち外部の URL へ `target="_blank"` と `rel="noopener noreferrer"` を付ける
+      - 自前で HTML にして差し込む場合は、[dangerouslySetInnerHTML は sanitize したもののみ](id:react-shared-security#xss-01) に従う
+sources:
+  - title: 'mdmark: API'
+    url: https://github.com/shuhei1101/mdmark/blob/develop/docs/guide/API.mark.md
+tags:
+  - name: scope:ui
+  - name: topic:markdown
+    main: true
+  - name: topic:画面
+  - name: topic:本文
+  - name: topic:コメント
+  - name: topic:xss
+  - name: topic:リンク
+  - name: topic:見出し
+  - name: topic:横スクロール
+  - name: tool:mdmark
+  - name: action:表示
+  - name: action:描画
+  - name: action:サニタイズ

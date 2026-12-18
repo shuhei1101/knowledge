@@ -96,6 +96,7 @@ items:
       | elements[].count_limit.type | 上限を超えた場合の扱い | string | 必須 | `wrap` / `summarize` / `paginate` / `collapse` | - | 上限を超えた際に、折り返して全て出す（`wrap`）・超えた分を件数でまとめる（`summarize`、「+3」と出す）・読み込みを分ける（`paginate`、ページネーション・続きの読み込み）・折り返した並びを決めた行数で折りたたみ「続きを表示」で全てを開く（`collapse`）のどれにするか。 | 実装で、上限を超えた分の出し方にする。 | - |
       | elements[].count_limit.lines | 表示する行数 | integer | - | - | minimum: `1` | `collapse` で、折り返した並びを折りたたむまでに表示する行数。 | 実装で、並びを折りたたむ前に表示する行数にする。<br>テストで、行数を超える件数の値を入れた場面にする。 | - |
       | elements[].display_format | 表示形式 | string | - | - | - | 日付・時刻・数値の表示形式と、表示例。 | 実装で、日付・時刻・数値の書式にする。 | - |
+      | elements[].markdown | Markdown の出し方 | string | - | `render` / `render_with_source` / `raw` / `strip` | - | Markdown を含み得る値を描くか、文字のまま出すか。 | 実装で、値を Markdown として描くか、文字のまま出すか、記号を除くかにする。<br>レビューで、Markdown を含み得る値の出し方が値の用途に合っているかを確認する。 | - |
       | elements[].align | 文字揃え | string | - | `left` / `center` / `right` | - | 文字揃え（左 `left`・中央 `center`・右 `right`）。 | 実装で、文字揃えにする。 | - |
       | elements[].tab_order | タブ順 | integer | - | - | - | Tab キーで移る順番。 | 実装で、キー操作の順にする。 | - |
       | elements[].autofocus | 初期フォーカス | boolean | - | - | - | 画面を開いた際にフォーカスを設定する要素なら `true`。 | 実装で、画面を開いた際にフォーカスを設定する要素にする。 | - |
@@ -156,7 +157,7 @@ items:
       | elements[].pinnable | 固定 | boolean | - | - | - | 横にスクロールしても列を残せるなら `true`。 | 実装で、列を固定するボタンにする。 | - |
       | elements[].hideable | 非表示 | boolean | - | - | - | 利用者が列を隠せるなら `true`。 | 実装で、列設定のパネルに列を並べるかにする。 | - |
       | elements[].close | 閉じ方 | object | - | - | - | ダイアログ・ポップオーバーを外側のクリックと Esc で閉じるか。 | 実装で、外側のクリックと Esc の扱いにする。<br>テストで、閉じる・閉じないケースにする。 | - |
-      | elements[].close.outside_click | 外側のクリック | boolean | 必須 | - | - | 外側をクリックしたら閉じるなら `true`。 | 実装で、外側のクリックで閉じるかにする。 | - |
+      | elements[].close.outside_click | 外側のクリック | string | 必須 | `close` / `confirm` / `none` | - | 外側をクリックした場合の扱い。 | 実装で、外側のクリックの扱いにする。 | - |
       | elements[].close.escape | Esc | string | 必須 | `close` / `confirm` / `none` | - | Esc を押した場合の扱い。 | 実装で、Esc を押した場合の扱いにする。 | - |
       | elements[].modal | 後ろの操作を止める | boolean | - | - | - | 開いている間、後ろの画面を操作させないなら `true`。 | 実装で、モーダルにするかにする。 | - |
       | elements[].initial_focus | 開いた場合のフォーカス | string | - | - | - | 開いた際にフォーカスを移す要素の名前。 | 実装で、開いた際にフォーカスを移す要素にする。<br>テストで、開いた直後のフォーカスを確認する。 | `タイトル入力欄` |
@@ -252,6 +253,7 @@ items:
       | elements[].count_limit | 並べる値の件数が変わる要素に記載し、件数が固定の要素には記載しない。 | - | - |
       | elements[].count_limit.type | `summarize` にする要素は、まとめた値の全てを出す方法を `description` に記載する。<br>`collapse` にする要素は、並びが `lines` の行数に収まる場合は「続きを表示」を出さない。 | - | - |
       | elements[].count_limit.lines | `collapse` の要素には必ず記載し、`max_count` を記載しない。<br>`wrap`・`summarize`・`paginate` の要素には記載せず、`max_count` を必ず記載する。 | - | - |
+      | elements[].markdown | 規約『Markdown を含み得る値の出し方』の `display-01` にある表で選ぶ。<br>Markdown を含み得る値（Issue / PR の本文とコメント・AI が記載した文・文書の本文・利用者の自由記述）を出す要素には必ず記載し、ほかの要素には記載しない。<br>`render`: Markdown として描く。<br>`render_with_source`: 描いて、元の文字との切り替えを持つ。<br>`raw`: 文字のまま出す。<br>`strip`: 記号を除いた文字にする。 | - | - |
       | elements[].align | `kind` が `table_column` の要素には必ず記載する。 | - | - |
       | elements[].initial_state | `enabled`: 操作できる。<br>`disabled`: 表示するが操作できない。<br>`readonly`: 値を出し、選択・コピーはできるが変えられない。 | - | - |
       | elements[].pending_state | 書き込みを始める要素と、応答を待つ間に操作を止める要素に記載する。<br>`kind` が `label`・`heading`・`image`・`tooltip`・`progress`・`separator`・`shortcut` の要素には記載しない。 | - | - |
@@ -286,8 +288,9 @@ items:
       | elements[].filterable | `kind` が `table_column` の要素のみに記載する。 | - | - |
       | elements[].pinnable | `kind` が `table_column` の要素のみに記載する。 | - | - |
       | elements[].hideable | `kind` が `table_column` の要素のみに記載する。 | - | - |
-      | elements[].close | 規約『表示の安定』の `close-behavior-01` にある表で選ぶ。<br>Esc は一番上の層のみを閉じる（規約『画面の分け方』の `modal-01`）。<br>`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。 | - | - |
-      | elements[].close.escape | `close`: 閉じる。<br>`confirm`: 確認を挟んでから閉じる（入力を持つダイアログ）。<br>`none`: 閉じない。 | - | - |
+      | elements[].close | 規約『表示の安定』の `close-behavior-01` にある表で選ぶ。<br>Esc は一番上の層のみを閉じる（規約『画面の分け方』の `modal-01`）。<br>`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。<br>処理中（送信中・書き込み中）は、記載した値によらず外側のクリックと Esc で閉じない。 | - | - |
+      | elements[].close.outside_click | `close`: 閉じる。<br>`confirm`: 未入力なら閉じ、入力済みなら破棄の確認を挟んでから閉じる（入力を持つダイアログ）。<br>`none`: 閉じない。 | - | - |
+      | elements[].close.escape | `close`: 閉じる。<br>`confirm`: 未入力なら閉じ、入力済みなら破棄の確認を挟んでから閉じる（入力を持つダイアログ）。<br>`none`: 閉じない。 | - | - |
       | elements[].modal | `kind` が `dialog`・`popover` の要素のみに記載する。 | - | - |
       | elements[].initial_focus | 規約『キーボード操作』の `focus-management-02` に従う。<br>`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。 | - | - |
       | elements[].return_focus | 規約『キーボード操作』の `focus-management-02` に従い、既定は開いた要素にする。<br>`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。 | - | - |
@@ -373,6 +376,7 @@ items:
           type: truncate
           lines: 3
           unbounded: true
+        markdown: strip
         source: プロジェクト詳細取得.project.description
       - name: タスク名入力欄
         kind: input
