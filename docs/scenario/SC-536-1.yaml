@@ -1,25 +1,25 @@
 id: SC-536-1
 visibility: internal
 title: エージェントが knowledge へ直コミットを許可した種類の文書を書き込む
-lead: エージェントが、knowledge のワークツリーの外部の作業場所から、直コミットを許可した種類（ノウハウ・単語の対応表・用語集・規約などの文書・管理用の YAML）の文書を `write_docs` の `commit` で配信元 `knowledge` へ書き込み、project-index が検査してから develop へコミットしてプッシュする。
+lead: エージェントが、knowledge ワークツリーの外部にある作業場所から、直コミットを許可した種類（ノウハウ・単語の対応表・用語集・規約などの文書・管理用の YAML）の文書を `write_docs` の `commit` で配信元 `knowledge` へ書き込み、project-index が検査してから develop へコミットしてプッシュする。
 primary_actor: エージェント
-trigger: エージェントが、利用者と確認したノウハウ・単語の対応表の行・用語・規約などの文書のメタデータ・管理用の YAML の行を登録する
+trigger: エージェントが、利用者と確認したノウハウ・単語対応表の行・用語・規約などの文書メタデータ・管理用 YAML の行を登録する
 preconditions:
-  - 配信元 `knowledge` が端末の設定の `sources[]` に登録され、配信中
-  - エージェントの作業場所が knowledge のワークツリーの外部で、端末の設定の `knowledge` の行の `direct_commit.scope` に該当する
+  - 配信元 `knowledge` が端末設定の `sources[]` に登録され、配信中
+  - エージェントの作業場所が knowledge ワークツリーの外部で、端末設定にある `knowledge` 行の `direct_commit.scope` に該当する
   - knowledge のクローンに、develop を踏んだワークツリー（`.claude/worktrees/develop`）があり、リモートとの差が無い
-  - develop のワークツリーの `scripts/lint/` に markdownlint-cli2・textlint が入っている（開発コマンドの `npm ci --prefix scripts/lint`）
+  - develop ワークツリーの `scripts/lint/` に markdownlint-cli2・textlint が入っている（開発コマンドの `npm ci --prefix scripts/lint`）
 success_guarantee: |-
   検査に合格した、直コミットを許可した種類の文書のみが、develop のコミットとしてリモートへプッシュされる。
   単語の対応表を書き換えたコミットには、原本と同じ内容で再作成した対応表のコピーが入る。
-minimal_guarantee: 直コミットを許可していない種類・管理用の YAML の行が指す本文の書き換え・直コミットを呼べない作業場所からの書き込みは、ワークツリーのファイルを変えず、コミットもせずに `isError` で返却する。
+minimal_guarantee: 直コミットを許可していない種類・管理用 YAML の行が指す本文の書き換え・直コミットを呼べない作業場所からの書き込みは、ワークツリーのファイルを変えず、コミットもせずに `isError` で返却する。
 scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
         description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
         description: スキーマに合い、ID の重複・参照切れが無いノウハウ 1 件
         notes: '`create` の `kind: knowhow`'
@@ -45,7 +45,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、作ったノウハウのファイル `docs/knowhow/{ID}.yaml` のみを追加している
+      - リモート develop の最新コミットが、作ったノウハウのファイル `docs/knowhow/{ID}.yaml` のみを追加している
       - '応答の `commit` に、コミットの `sha` と `branch: develop` が入る'
     test: test_normal
   - name: 正常シナリオ（単語の対応表に行を追加する）
@@ -53,7 +53,7 @@ scenarios:
       - name: Mock
         description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
         description: 対応表 `word-list-ai-slop` の `entries` に、スキーマに合う行を 1 行追加する
         notes: '`update` の `add_to`'
@@ -80,16 +80,16 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、`docs/word-list/word-list-ai-slop.yaml` と `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` の 2 ファイルのみを変えている
-      - コミットの後の対応表のコピーの `entries` が、原本の `entries` と同じ並びで、追加した行を持つ
-      - 全ての文書の検査が、対応表のコピーの違反を出さない
+      - リモート develop の最新コミットが、`docs/word-list/word-list-ai-slop.yaml` と `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` の 2 ファイルのみを変えている
+      - コミット後の対応表コピーの `entries` が、原本の `entries` と同じ並びで、追加した行を持つ
+      - 全ての文書の検査が、対応表コピーの違反を出さない
     test: test_normal_when_word_list_entry_added
   - name: 正常シナリオ（用語集に用語を追加する）
     setup:
       - name: Mock
         description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
         description: 用語集 `docs/terms.yaml` に、既存の用語と `aliases` が衝突しない用語を 1 件追加する
         notes: '`create` の `kind: terms`'
@@ -112,15 +112,15 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、`docs/terms.yaml` のみを変えている
-      - develop のワークツリーを参照する `search_docs`（`term` に追加した用語の名前）が、追加した用語を返却する
+      - リモート develop の最新コミットが、`docs/terms.yaml` のみを変えている
+      - develop ワークツリーを参照する `search_docs`（`term` に追加した用語の名前）が、追加した用語を返却する
     test: test_normal_when_term_added
   - name: 異常シナリオ（直コミットを許可していない種類）
     setup:
       - name: Mock
         description: 差し替えない
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
         description: スキーマに合うテンプレート 1 件
         notes: '`create` の `kind: template`'
@@ -169,9 +169,9 @@ scenarios:
       - name: Mock
         description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
-        description: 管理用の YAML `scripts/files.yaml` の 1 行の `tags` に、使用されているタグを 1 つ追加する
+        description: 管理用 YAML `scripts/files.yaml` にある 1 行の `tags` に、使用されているタグを 1 つ追加する
         notes: '`update` の `add_to`（`kind: scripts`）'
     flow: |-
       <!-- map -->
@@ -192,7 +192,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、`scripts/files.yaml` のみを変えている
+      - リモート develop の最新コミットが、`scripts/files.yaml` のみを変えている
       - 行が指すスクリプトのファイルが変わらない
     test: test_normal_when_files_row_tag_added
   - name: 正常シナリオ（規約の別名を追加する）
@@ -200,7 +200,7 @@ scenarios:
       - name: Mock
         description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
         description: 規約 1 件の `aliases` に、ほかの文書の名前・別名と衝突しない別名を 1 つ追加する
         notes: '`update` の `add_to`（`kind: rule`）'
@@ -226,17 +226,17 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、別名を追加した規約のファイル `docs/rule/{ID}.yaml` のみを変えている
-      - develop のワークツリーを参照する `search_docs`（`term` に追加した別名）が、その規約を返却する
+      - リモート develop の最新コミットが、別名を追加した規約のファイル `docs/rule/{ID}.yaml` のみを変えている
+      - develop ワークツリーを参照する `search_docs`（`term` に追加した別名）が、その規約を返却する
     test: test_normal_when_rule_alias_added
   - name: 異常シナリオ（管理用の YAML の行の本文を書き換える）
     setup:
       - name: Mock
         description: 差し替えない
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
-        description: 管理用の YAML `schemas/files.yaml` の 1 行の本文（行が指すスキーマのファイル）を置き換える
+        description: 管理用 YAML `schemas/files.yaml` にある 1 行の本文（行が指すスキーマのファイル）を置き換える
         notes: '`update` の `set` の `@body`（`kind: schemas`）'
     flow: |-
       <!-- map -->
@@ -261,9 +261,9 @@ scenarios:
       - name: Mock
         description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
-        description: スキーマと検査のスクリプトの他の検査には合い、項目の `body` に textlint の error の違反を持つノウハウ 1 件
+        description: スキーマと検査スクリプトの他の検査には合い、項目の `body` に textlint の error 違反を持つノウハウ 1 件
         notes: '`create` の `kind: knowhow`。1 文の中で同じ助詞が重なる行（`ja-technical-writing/no-doubled-joshi`）'
     flow: |-
       <!-- map -->
@@ -285,17 +285,17 @@ scenarios:
       <!-- /map -->
     expected:
       - ワークツリーのファイルが変わらず、リモートの develop にコミットが増えない
-      - 応答が `isError` で、違反の `path` が項目の `body` のパス、`rule` に文書の行と textlint のルール名が入る
+      - 応答が `isError` で、違反の `path` が項目 `body` のパス、`rule` に文書の行と textlint のルール名が入る
     test: test_error_when_textlint_reports_violation
   - name: 異常シナリオ（本文に markdownlint-cli2 の違反がある）
     setup:
       - name: Mock
         description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
       - name: 作業場所
-        description: knowledge のクローンの外部で、`direct_commit.scope` に該当する作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
-        description: スキーマと検査のスクリプトの他の検査には合い、項目の `body` に markdownlint-cli2 の error の違反を持つノウハウ 1 件
-        notes: '`create` の `kind: knowhow`。見出しの `#` の後ろに空白が 2 つある行（`MD019`）'
+        description: スキーマと検査スクリプトの他の検査には合い、項目の `body` に markdownlint-cli2 の error 違反を持つノウハウ 1 件
+        notes: '`create` の `kind: knowhow`。見出しの `#` に続けて空白が 2 つある行（`MD019`）'
     flow: |-
       <!-- map -->
 
@@ -316,8 +316,8 @@ scenarios:
       <!-- /map -->
     expected:
       - ワークツリーのファイルが変わらず、リモートの develop にコミットが増えない
-      - 応答が `isError` で、違反の `path` が項目の `body` のパス、`rule` に文書の行と markdownlint-cli2 のルール名が入る
+      - 応答が `isError` で、違反の `path` が項目 `body` のパス、`rule` に文書の行と markdownlint-cli2 のルール名が入る
     test: test_error_when_markdownlint_reports_violation
 notes:
-  E2E テストの動かし方: 一時フォルダに knowledge のクローンと bare リポジトリの `origin` を作り、一時フォルダの端末の設定で project-index を起動して、文書の MCP の `write_docs` を呼ぶ。クローンの develop のワークツリーで `npm ci --prefix scripts/lint` を実行して `scripts/lint/node_modules` を用意する。プッシュ先は bare リポジトリにし、GitHub へはプッシュしない
+  E2E テストの動かし方: 一時フォルダに knowledge クローンと bare リポジトリの `origin` を作り、一時フォルダの端末設定で project-index を起動して、文書 MCP の `write_docs` を呼ぶ。クローンの develop ワークツリーで `npm ci --prefix scripts/lint` を実行して `scripts/lint/node_modules` を用意する。プッシュ先は bare リポジトリにし、GitHub へはプッシュしない
 test_file: tests/e2e/単一ユースケース/test_エージェントがknowledgeへ直コミットで書き込む.py

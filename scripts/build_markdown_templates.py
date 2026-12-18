@@ -6,9 +6,9 @@
 #     "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7",
 # ]
 # ///
-"""schemas/design/ の設計書の種類のスキーマから、docs/template/markdown/ の雛形と記載例の Markdown を書き出す。
+"""schemas/design/ にある種類ごとの設計書スキーマから、docs/template/markdown/ へ雛形と記載例の Markdown を書き出す。
 
-リポジトリの直下で起動する。設計書のスキーマを変えたら実行し、Markdown のテンプレートを一緒に commit する。
+リポジトリ直下で起動する。設計書のスキーマを変えたら実行し、Markdown のテンプレートを一緒に commit する。
 変換は dev-docs の schema_to_markdown を使用し、全ての種類を作ってから、違うファイルのみを書き出す。
 
 Usage:
@@ -49,32 +49,32 @@ if TYPE_CHECKING:
     from referencing._core import Resolver
     from referencing.jsonschema import Schema
 
-# Markdown のテンプレートのフォルダ（リポジトリの直下からのパス）
+# Markdown テンプレートのフォルダ（リポジトリ直下からのパス）
 MARKDOWN_DIR = PurePosixPath("docs/template/markdown")
 
-# 管理用の YAML のファイル名（MARKDOWN_DIR の直下）
+# 管理用 YAML のファイル名（MARKDOWN_DIR 直下）
 FILES_INDEX = "files.yaml"
 
 # 「全ての文書の検査」の違反に出す、再生成するコマンド
 COMMAND = "uv run --frozen --script scripts/build_markdown_templates.py"
 
-# 管理用の YAML の先頭の行（MARKDOWN_DIR から schemas/ を指す）
+# 管理用 YAML の先頭行（MARKDOWN_DIR から schemas/ を指す）
 _FILES_HEADER = "# yaml-language-server: $schema=../../../schemas/knowledge-files.schema.yaml\n"
 
-# YAML のテンプレートの name の先頭（種類の名前の前に付く）
+# YAML テンプレートの name で、種類名の前に付く先頭
 _TEMPLATE_NAME_PREFIX = "テンプレート: "
 
-# テンプレートの ID の先頭（Markdown のファイル名から除く）
+# テンプレート ID の先頭（Markdown のファイル名から除く）
 _TEMPLATE_ID_PREFIX = "template-"
 
-# dev-docs の文書の配信元
+# dev-docs における文書の配信元
 _SOURCE_ID = "knowledge"
 
 # 終了コード。1 = --check でずれがあった、2 = 作れなかったか想定していない例外
 _EXIT_DIFFERENT = 1
 _EXIT_NOT_BUILT = 2
 
-# 変換の関数の型（種類・出力のパス・文書・スキーマから Markdown を作る）
+# 変換関数の型（種類・出力のパス・文書・スキーマから Markdown を作る）
 type Convert = Callable[[str, PurePosixPath, Mapping[str, object], Mapping[str, object]], str]
 
 # 出力する Markdown が雛形か記載例か
@@ -88,7 +88,7 @@ type JsonType = Literal["string", "number", "integer", "boolean", "object", "arr
 class Output:
     """書き出す 1 ファイルの中身と、その生成元のスキーマ。"""
 
-    # リポジトリの直下からのパス
+    # リポジトリ直下からのパス
     path: PurePosixPath
     # 書き出す中身（末尾は改行 1 つ）
     content: str
@@ -98,26 +98,26 @@ class Output:
 
 @dataclass(frozen=True, slots=True)
 class TemplateMeta:
-    """管理用の YAML の行へコピーする、YAML のテンプレートの値。"""
+    """管理用 YAML の行へコピーする、YAML テンプレートの値。"""
 
-    # YAML のテンプレートの name
+    # YAML テンプレートの name
     name: str
-    # YAML のテンプレートの description
+    # YAML テンプレートの description
     description: str
-    # YAML のテンプレートの tags[].name の並び
+    # YAML テンプレートにある tags[].name の並び
     tags: tuple[str, ...]
 
 
 def _use_utf8(stream: object) -> None:
-    """標準出力を UTF-8 にする（Windows の既定のエンコーディングで書かない）。"""
+    """標準出力を UTF-8 にする（Windows 既定のエンコーディングで書かない）。"""
     if isinstance(stream, io.TextIOWrapper):
         stream.reconfigure(encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """全ての種類の雛形・記載例・管理用の YAML を作ってから、書き出すか、--check ならずれを出す。"""
+    """全種類の雛形・記載例と管理用 YAML を作ってから、書き出すか、--check ならずれを出す。"""
     parser = argparse.ArgumentParser(
-        description="設計書のスキーマから、Markdown のテンプレートの雛形と記載例を書き出す"
+        description="設計書のスキーマから、Markdown テンプレートの雛形と記載例を書き出す"
     )
     parser.add_argument(
         "--check", action="store_true", help="書き出さずに、今のファイルとのずれを出す"
@@ -162,7 +162,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 def build_outputs(
     root: Path, schemas: SchemaSet, *, convert: Convert | None = None
 ) -> list[Output]:
-    """全ての種類の雛形・記載例の Markdown と管理用の YAML を作る（Markdown はパスの昇順、最後は files.yaml）。"""
+    """全種類について、雛形・記載例の Markdown と管理用 YAML を作る（Markdown はパスの昇順、最後は files.yaml）。"""
     render = convert if convert is not None else render_markdown
     markdowns: list[Output] = []
     rows: list[tuple[PurePosixPath, DocumentRole, TemplateMeta]] = []
@@ -205,7 +205,7 @@ def build_outputs(
 
 
 def _read_meta(root: Path, template_id: str, schema_path: PurePosixPath) -> TemplateMeta:
-    """対応する YAML のテンプレートから、管理用の YAML へコピーする値を読む。"""
+    """対応する YAML テンプレートから、管理用 YAML へコピーする値を読む。"""
     path = TEMPLATES_DIR / f"{template_id}.yaml"
     try:
         doc = cast("Mapping[str, object]", load_document((root / path).read_text(encoding="utf-8")))
@@ -224,7 +224,7 @@ def _read_meta(root: Path, template_id: str, schema_path: PurePosixPath) -> Temp
 
 
 def _inline_refs(node: object, resolver: Resolver[Schema], ancestors: frozenset[int]) -> object:
-    """スキーマの全ての $ref を展開した写しを返す。再帰する $ref の先は中身を展開しない。"""
+    """スキーマにある $ref を全て展開した写しを返す。再帰する $ref の先は中身を展開しない。"""
     items = as_list(node)
     if items is not None:
         return [_inline_refs(item, resolver, ancestors) for item in items]
@@ -243,7 +243,7 @@ def _inline_refs(node: object, resolver: Resolver[Schema], ancestors: frozenset[
 
 
 def build_placeholder(name: str, schemas: SchemaSet) -> dict[str, object]:
-    """スキーマの全てのキーにプレースホルダを入れた雛形の文書を作る。"""
+    """スキーマにある全てのキーにプレースホルダを入れた雛形の文書を作る。"""
     schema = schemas.docs[name]
     resolver = schemas.registry.resolver(base_uri=name)
     return _placeholder_object(schema, resolver, frozenset())
@@ -252,7 +252,7 @@ def build_placeholder(name: str, schemas: SchemaSet) -> dict[str, object]:
 def _placeholder_object(
     schema: Mapping[str, object], resolver: Resolver[Schema], ancestors: frozenset[int]
 ) -> dict[str, object]:
-    """オブジェクトのスキーマの properties を並びの順にたどり、キーごとのプレースホルダを入れる。"""
+    """オブジェクトを表すスキーマの properties を並びの順にたどり、キーごとのプレースホルダを入れる。"""
     result: dict[str, object] = {}
     for key, value in (as_mapping(schema.get("properties")) or {}).items():
         sub = as_mapping(value)
@@ -308,9 +308,9 @@ def _placeholder_array(
     resolver: Resolver[Schema],
     ancestors: frozenset[int],
 ) -> list[object] | None:
-    """配列のキーのプレースホルダとして、要素を 1 件のみ持つ配列を作る。"""
+    """配列を持つキーのプレースホルダとして、要素を 1 件のみ持つ配列を作る。"""
     element = as_mapping(schema.get("items"))
-    # 要素のスキーマが無い: 配列のキーの title で 1 件にする
+    # 要素のスキーマが無い: 配列を持つキーの title で 1 件にする
     if element is None:
         return [f"{{{label}}}"]
     merged, element_resolver, targets = resolve_ref(element, resolver)
@@ -318,7 +318,7 @@ def _placeholder_array(
     if targets & ancestors:
         return None
     element_title = merged.get("title")
-    # title を持たない要素: 配列のキーの title を使用する
+    # title を持たない要素: 配列を持つキーの title を使用する
     if not isinstance(element_title, str) or not element_title:
         merged = {**merged, "title": label}
     value = _placeholder_value(label, merged, element_resolver, ancestors | targets)
@@ -343,7 +343,7 @@ def _type_of(schema: Mapping[str, object]) -> JsonType | None:
 def render_markdown(
     kind: str, path: PurePosixPath, data: Mapping[str, object], schema: Mapping[str, object]
 ) -> str:
-    """文書 1 件を、dev-docs の画面専用の行を出さない指定で dev-docs の schema_to_markdown により Markdown にする。"""
+    """文書 1 件を、dev-docs 画面専用の行を出さない指定で dev-docs の schema_to_markdown により Markdown にする。"""
     document = IndexedDocument(
         id=str(path),
         kind=kind,

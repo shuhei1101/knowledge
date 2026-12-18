@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 # conftest の fixture の型
 type RunScript = Callable[..., Completed]
 
-# スキーマを読む配信元。リポジトリの直下の schemas/ を使う
+# スキーマを読む配信元。リポジトリ直下の schemas/ を使う
 _ROOT = Path(__file__).resolve().parents[3]
 
 # 項目の本文。元の Markdown のまま出ることを確かめる
@@ -23,7 +23,7 @@ _BODY_LABEL = '文章でない所は、IT の分野で定着した語で書く�
 _BODY_PRINCIPLE = "対応表に無い語は、[語の選び方](id:flowchart-word-choice) で判断する。"
 
 
-# 埋め込みのマーカーの行と、コードブロックの中の同じマーカーを持つ本文
+# 埋め込みマーカーの行と、コードブロック内の同じマーカーを持つ本文
 _BODY_EMBED = (
     "<!-- embed: word-list-ai-slop -->\n\n"
     "NG の単語と置き換え先は、対応表に従う。\n\n"
@@ -33,15 +33,15 @@ _BODY_EMBED = (
 # 埋め込む対応表
 _WORD_LIST = _ROOT / "docs" / "word-list" / "word-list-ai-slop.yaml"
 
-# 共通のメタデータのスキーマ
+# 共通メタデータのスキーマ
 _COMMON_SCHEMA = _ROOT / "schemas" / "knowledge-common.schema.yaml"
 
-# 共通のメタデータのスキーマを読む rule の文書
+# 共通メタデータのスキーマを読む rule の文書
 _RULE_DOC = "id: a\nkind: rule\nname: 名前\ndescription: 説明\nitems: []\n"
 
 
 def _embed_rule(body: str) -> str:
-    """本文 1 つの項目を持つ規約の文書の YAML を作る。"""
+    """本文 1 つの項目を持つ規約文書の YAML を作る。"""
     return (
         "id: a\nkind: rule\nname: 規約\ndescription: 説明\n"
         "items:\n  - id: t-01\n    name: 表\n    body: |-\n"
@@ -50,23 +50,23 @@ def _embed_rule(body: str) -> str:
 
 
 def _indent(text: str) -> str:
-    """YAML のブロックの本文として、各行に 6 つの空白を付ける。"""
+    """YAML ブロックの本文として、各行に 6 つの空白を付ける。"""
     return "\n".join(f"      {line}" if line else "" for line in text.split("\n"))
 
 
 def _split_word_list_table(stdout: str) -> tuple[list[str], str]:
-    """変換の出力を、NG・OK の表の行の並びと、表の外の残りに分ける。"""
+    """変換の出力を、NG・OK 表の各行と、表外の残りに分ける。"""
     before, after = stdout.split("| NG | OK |\n| --- | --- |\n", 1)
     table, rest = after.split("\n\n", 1)
     return table.split("\n"), before + rest
 
 
 def _word_list_rows(entries: list[dict[str, object]]) -> list[str]:
-    """対応表の行の ng・ok・note から、NG・OK の表の行を作る。セルの | は \\| にする。"""
+    """対応表の行にある ng・ok・note から、NG・OK 表の行を作る。セルの | は \\| にする。"""
     rows: list[str] = []
     for entry in entries:
         ok = "・".join(str(word) for word in as_list(entry.get("ok")) or [])
-        # note がある行: OK の列の末尾に括弧書きで付ける
+        # note がある行: OK 列の末尾に括弧書きで付ける
         if entry.get("note"):
             ok += f"（{entry['note']}）"
         ng = str(entry["ng"]).replace("|", "\\|")
@@ -76,7 +76,7 @@ def _word_list_rows(entries: list[dict[str, object]]) -> list[str]:
 
 
 def _leaked_match_values(entries: list[dict[str, object]], stdin: str, outside: str) -> list[str]:
-    """照合の値（pattern・allow・examples）のうち、入力の文書に無く表の外に出た値を返却する。"""
+    """照合の値（pattern・allow・examples）のうち、入力文書に無く表外に出た値を返却する。"""
     values: list[str] = []
     for entry in entries:
         examples = as_mapping(entry.get("examples")) or {}
@@ -145,10 +145,10 @@ def test_normal(run_script: RunScript) -> None:
 
 def test_normal_when_kind_specific_keys(run_script: RunScript, tmp_path: Path) -> None:
     """種類に固有のキーを、スキーマの title を見出しにした節で出す（正常系）。"""
-    # 準備: 固有のキーの title を持つ種類のスキーマと共通のメタデータのスキーマを、配信元の schemas/ に配置する
+    # 準備: 固有キーの title を持つ種類のスキーマと共通メタデータのスキーマを、配信元の schemas/ に配置する
     (tmp_path / "schemas").mkdir()
     shutil.copy(_COMMON_SCHEMA, tmp_path / "schemas" / "knowledge-common.schema.yaml")
-    # arguments の要素は $defs を $ref で指し、scenes は中のキーの title を持つ
+    # arguments の要素は $defs を $ref で指し、scenes は中にあるキーの title を持つ
     (tmp_path / "schemas" / "sample.schema.yaml").write_text(
         "properties:\n"
         "  arguments:\n"
@@ -203,19 +203,19 @@ def test_normal_when_kind_specific_keys(run_script: RunScript, tmp_path: Path) -
     assert '## 引数\n\n<!-- table: {"kind": "data"} -->\n\n' in result.stdout
     assert "| target | 点検する範囲 |" in result.stdout
     assert "## 事前条件\n\n- 作業ツリーがある\n- 規約を読める\n" in result.stdout
-    # 表の列名は $defs の要素のスキーマの title
+    # 表の列名は $defs 要素のスキーマが持つ title
     assert "| 引数名 | 説明 |" in result.stdout
-    # オブジェクトの中の配列は、キーの title の行と 1 段下げた要素の箇条書き
+    # オブジェクト内の配列は、キーの title を出す行と 1 段下げた要素の箇条書き
     assert "## 使用する場面\n\n- 有効な場面\n  - 配信の冒頭\n  - 話題の切り替え\n" in result.stdout
     # 列挙は値のまま
     assert "## 確信度\n\nlow\n" in result.stdout
-    # JSON の文字列の値が出ない
+    # JSON 文字列の値が出ない
     assert '["' not in result.stdout
     assert '{"' not in result.stdout.replace('<!-- table: {"kind": "data"} -->', "")
 
 
 def test_normal_when_knowhow(run_script: RunScript) -> None:
-    """ノウハウの文書を、ノウハウのスキーマの title を見出しにしたセクションで出す（正常系）。"""
+    """ノウハウの文書を、ノウハウ用スキーマの title を見出しにしたセクションで出す（正常系）。"""
     # 準備: リポジトリの project-index.yaml と schemas/knowhow.schema.yaml で変換する
     stdin = (_ROOT / "docs" / "knowhow" / "knowhow-design-site-genre.yaml").read_text(
         encoding="utf-8"
@@ -259,7 +259,7 @@ def test_error_when_invalid_yaml(run_script: RunScript) -> None:
 
 
 def test_normal_when_embed_marker(run_script: RunScript) -> None:
-    """項目の本文の埋め込みのマーカーを、ID の対応表の NG・OK の表に置き換える（正常系）。"""
+    """項目本文の埋め込みマーカーを、ID の対応表から作る NG・OK 表に置き換える（正常系）。"""
     # 準備
     word_list = cast("dict[str, object]", load_safe(_WORD_LIST.read_text(encoding="utf-8")))
     entries = cast("list[dict[str, object]]", word_list["entries"])
@@ -303,11 +303,11 @@ def test_error_when_word_list_unreadable(run_script: RunScript, tmp_path: Path) 
 
 
 def test_normal_when_common_key_added(run_script: RunScript, tmp_path: Path) -> None:
-    """共通のメタデータのスキーマに追加したキーを、変換を修正せずに本文に出さない（正常系）。"""
+    """共通メタデータのスキーマに追加したキーを、変換を修正せずに本文に出さない（正常系）。"""
     # 準備: リポジトリの schemas/ を写し、共通のメタデータに owner を追加する
     shutil.copytree(_ROOT / "schemas", tmp_path / "schemas")
     common_path = tmp_path / "schemas" / "knowledge-common.schema.yaml"
-    # $defs・metadata・properties の 3 段のマッピングの下に、プロパティのスキーマが並ぶ
+    # $defs・metadata・properties の 3 段マッピングの下に、プロパティのスキーマが並ぶ
     common = cast(
         "dict[str, dict[str, dict[str, dict[str, object]]]]",
         load_safe(common_path.read_text(encoding="utf-8")),
@@ -325,8 +325,8 @@ def test_normal_when_common_key_added(run_script: RunScript, tmp_path: Path) -> 
 
 
 def test_error_when_common_schema_unreadable(run_script: RunScript, tmp_path: Path) -> None:
-    """共通のメタデータのスキーマが無ければ、何も出力せずに理由を標準エラーへ出す（異常系）。"""
-    # 準備: リポジトリの schemas/ を写し、共通のメタデータのスキーマのみを削除する
+    """共通メタデータのスキーマが無ければ、何も出力せずに理由を標準エラーへ出す（異常系）。"""
+    # 準備: リポジトリの schemas/ を写し、共通メタデータのスキーマのみを削除する
     shutil.copytree(_ROOT / "schemas", tmp_path / "schemas")
     (tmp_path / "schemas" / "knowledge-common.schema.yaml").unlink()
     # 実行

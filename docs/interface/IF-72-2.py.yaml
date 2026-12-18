@@ -3,7 +3,7 @@ visibility: internal
 title: "文書の Markdown への変換"
 entry:
   kind: operation
-  value: '`project-index.yaml` の `converters[]` の `knowledge-markdown`（`documents[]` の `docs/` の種類（`rule`・`template`・`flowchart`・`guide`・`changelog`・`skill`・`word-list`）の行が `converter` で指す。files.yaml の行は `converter` を持たない。project-index が配信元の直下で子プロセスとして起動する。`cache: false` で、project-index は変換の結果を記録せずに文書を開くたびに起動する）'
+  value: '`project-index.yaml` の `converters[]` の `knowledge-markdown`（`documents[]` にある `docs/` の種類（`rule`・`template`・`flowchart`・`guide`・`changelog`・`skill`・`word-list`）の行が `converter` で指す。files.yaml の行は `converter` を持たない。project-index が配信元の直下で子プロセスとして起動する。`cache: false` で、project-index は変換結果を記録せずに文書を開くたびに起動する）'
 flows:
   - name: 正常系
     summary: 規約を、group の階層を見出しにした Markdown にする
@@ -40,7 +40,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`arguments`（オブジェクトの配列）・`preconditions`（文字列の配列）・`scenes`（文字列の配列を持つオブジェクト）・`level`（列挙）を持つ文書。配信元の `schemas/` に、その `kind` のスキーマ（各キーの `title`、`$defs` を `$ref` で指す `arguments` の要素のキーの `title`、`scenes` の中のキーの `title` を持つ）を配置する'
+        description: '`arguments`（オブジェクトの配列）・`preconditions`（文字列の配列）・`scenes`（文字列の配列を持つオブジェクト）・`level`（列挙）を持つ文書。配信元の `schemas/` に、その `kind` のスキーマ（各キーの `title`、`$defs` を `$ref` で指す `arguments` 要素にあるキーの `title`、`scenes` 内のキーの `title` を持つ）を配置する'
     flow: |-
       <!-- map -->
 
@@ -58,23 +58,23 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - '`arguments` が `## {arguments の title}` の下の `<!-- table: {"kind": "data"} -->` の表になる'
+      - '`arguments` が `## {arguments の title}` の下で `<!-- table: {"kind": "data"} -->` の表になる'
       - '`preconditions` が `## {preconditions の title}` の下の箇条書きになる'
-      - '`arguments` の表の列名が、`$defs` の要素のスキーマの `title` になる'
+      - '`arguments` 表の列名が、`$defs` にある要素スキーマの `title` になる'
       - '`scenes` が `## {scenes の title}` の下で、キーごとの `- {キーの title}` の行と、その下に 1 段下げた要素の箇条書きになる'
       - '`level` が `## {level の title}` の下に値のまま出る'
-      - 標準出力に、`[` か `{` で始まる JSON の文字列の値が出ない
+      - 標準出力に、`[` か `{` で始まる JSON 文字列の値が出ない
     test: test_normal_when_kind_specific_keys
   - name: 正常系（埋め込みのマーカーがある）
-    summary: 項目の本文の埋め込みのマーカーを、ID の対応表の NG・OK の表に置き換える
+    summary: 項目本文にある埋め込みのマーカーを、ID が指す対応表の NG・OK 表に置き換える
     setup:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '項目の本文に `<!-- embed: word-list-ai-slop -->` の行と、コードブロックの中の同じマーカーを持つ rule の文書'
-        notes: develop の `convention-writing-style.yaml` の `word-choice-table-02` と同じ記載方法
+        description: '項目本文に `<!-- embed: word-list-ai-slop -->` の行と、コードブロック内の同じマーカーを持つ rule の文書'
+        notes: develop の `convention-writing-style.yaml` にある `word-choice-table-02` と同じ記載方法
       - name: 配信元の対応表
-        description: '`project-index.yaml` の `documents[]` の `word-list` の行の `paths` に該当する、`id: word-list-ai-slop` の対応表'
+        description: '`project-index.yaml` の `documents[]` で `word-list` 行の `paths` に該当する、`id: word-list-ai-slop` の対応表'
     flow: |-
       <!-- map -->
 
@@ -93,9 +93,9 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 'マーカーの行の位置に `| NG | OK |` の表があり、各行が対応表の `entries` の行の `ng`・`ok`・`note` から作る行と同じ順に一致する'
-      - 'コードブロックの中のマーカーは書き換えずに残る'
-      - 'NG・OK の表の外に、入力の文書に無い `pattern`・`allow`・`examples` の値が出ない'
+      - 'マーカー行の位置に `| NG | OK |` の表があり、各行が、対応表の `entries` 行にある `ng`・`ok`・`note` から作る行と同じ順に一致する'
+      - 'コードブロック内のマーカーは書き換えずに残る'
+      - 'NG・OK 表の外に、入力文書に無い `pattern`・`allow`・`examples` の値が出ない'
     test: test_normal_when_embed_marker
   - name: 正常系（埋め込む対応表が無い）
     summary: ID の対応表が無いマーカーは、変換を失敗させずに展開できない理由を出す
@@ -121,7 +121,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 'マーカーの行の位置に `> [!WARNING]` の注意書きがあり、`missing` の対応表が無いことが出る'
+      - 'マーカー行の位置に `> [!WARNING]` の注意書きがあり、`missing` の対応表が無いことが出る'
     test: test_normal_when_embed_target_missing
   - name: 異常系（スキーマが無い・終了コード 1）
     summary: kind のスキーマが無ければ変換せずに終わる
@@ -181,7 +181,7 @@ flows:
       - name: 標準入力
         description: '項目の本文に `<!-- embed: word-list-ai-slop -->` の行を持つ rule の文書'
       - name: 配信元の対応表
-        description: '`project-index.yaml` の `word-list` の行の `paths` に該当するファイルの 1 つが、括弧の閉じていない YAML'
+        description: '`project-index.yaml` で `word-list` 行の `paths` に該当するファイルの 1 つが、括弧の閉じていない YAML'
     flow: |-
       <!-- map -->
 
@@ -203,12 +203,12 @@ flows:
       - 標準エラーに読み込めないファイルのパスと行が出る
     test: test_error_when_word_list_unreadable
   - name: 正常系（共通のメタデータにキーを追加した）
-    summary: 共通のメタデータのスキーマに追加したキーを、変換を修正せずに本文に出さない
+    summary: 共通メタデータのスキーマに追加したキーを、変換を修正せずに本文に出さない
     setup:
       - name: Mock
         description: 差し替えない
       - name: 配信元のスキーマ
-        description: '`schemas/knowledge-common.schema.yaml` の `$defs/metadata` の `properties` に `owner` を追加した作業ディレクトリ'
+        description: '`schemas/knowledge-common.schema.yaml` にある `$defs/metadata` の `properties` に `owner` を追加した作業ディレクトリ'
       - name: 標準入力
         description: '`owner` を持つ rule の文書'
     flow: |-
@@ -231,7 +231,7 @@ flows:
       - 標準出力に `owner` のセクションと値が無い
     test: test_normal_when_common_key_added
   - name: 異常系（共通のメタデータのスキーマが読み込めない・終了コード 1）
-    summary: 共通のメタデータのスキーマが読み込めなければ、何も出力せずに理由を標準エラーへ出す
+    summary: 共通メタデータのスキーマが読み込めなければ、何も出力せずに理由を標準エラーへ出す
     setup:
       - name: Mock
         description: 差し替えない
@@ -259,7 +259,7 @@ flows:
       - 標準出力が空
       - 標準エラーに `schemas/knowledge-common.schema.yaml` が出る
     test: test_error_when_common_schema_unreadable
-lead: 標準入力の文書 1 件を、項目の `group` の階層を見出しにした mdmark の記法の Markdown にして標準出力へ返却する。
+lead: 標準入力の文書 1 件を、項目の `group` 階層を見出しにした mdmark 記法の Markdown にして標準出力へ返却する。
 identifier: knowledge-markdown
 idempotent: true
 side_effects: なし（ファイルを書き換えない）
@@ -278,18 +278,18 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge の配信元の直下。`schemas/{kind}.schema.yaml` と共通のメタデータのスキーマ `schemas/knowledge-common.schema.yaml` を読み込み、種類に固有のキーの見出し・入れ子のキーの名前・表の列名にスキーマの `title` を使用する。埋め込みのマーカーがある場合は `project-index.yaml` の `documents[]` の `word-list` の行の `paths` に該当する対応表を読み込む
+    description: knowledge 配信元の直下。`schemas/{kind}.schema.yaml` と共通メタデータのスキーマ `schemas/knowledge-common.schema.yaml` を読み込み、種類に固有なキーの見出し・入れ子キーの名前・表の列名にスキーマの `title` を使用する。埋め込みのマーカーがある場合は `project-index.yaml` の `documents[]` で `word-list` 行の `paths` に該当する対応表を読み込む
     notes: 子プロセスの作業ディレクトリとして受け取る
 response:
   - name: stdout
     type: str
-    description: mdmark の記法の Markdown。並びは「`# {name}`・`description`・`overview` の項目の本文・項目のセクション・種類に固有のキーのセクション・`## 関連`・`## 出典`」
+    description: mdmark 記法の Markdown。並びは「`# {name}`・`description`・`overview` 項目の本文・項目のセクション・種類に固有なキーのセクション・`## 関連`・`## 出典`」
   - name: exit_code
     type: Literal[0, 1]
     description: 0 = 変換できた。1 = YAML として読み込めないか、`kind` のスキーマが `schemas/` に無いか、`schemas/knowledge-common.schema.yaml` が読み込めないか、埋め込みのマーカーがある文書で対応表を読み込めない
   - name: stderr
     type: str
-    description: 終了コード 1 の場合の理由（1 行）。project-index が変換の失敗（`exit`）の理由に記載し、dev-docs の画面に出る
+    description: 終了コード 1 の場合の理由（1 行）。project-index が変換失敗（`exit`）の理由に記載し、dev-docs の画面に出る
 response_example: |-
   ```markdown
   # 文章の書き方
@@ -314,12 +314,12 @@ response_example: |-
 
   - [flowchart-word-choice](id:flowchart-word-choice)（references）: 迷った場合
   ```
-response_notes: '項目の本文は記載された Markdown のまま出し、`<!-- table: {"kind": "data"} -->` などの mdmark のマーカーと `id:` のリンクを書き換えない。書き換えるのは埋め込みのマーカーの行のみ'
+response_notes: '項目の本文は記載された Markdown のまま出し、`<!-- table: {"kind": "data"} -->` などの mdmark のマーカーと `id:` のリンクを書き換えない。書き換えるのは埋め込みのマーカー行のみ'
 exceptions:
   - name: なし（正常終了）
     condition: 変換できた
   - name: 終了コード 1
-    condition: 標準入力が YAML として読み込めないか、`kind` に該当する `schemas/{kind}.schema.yaml` が無いか、`schemas/knowledge-common.schema.yaml` が読み込めない。埋め込みのマーカーがある文書で、`project-index.yaml` か `word-list` の行の `paths` に該当するファイルが読み込めない
+    condition: 標準入力が YAML として読み込めないか、`kind` に該当する `schemas/{kind}.schema.yaml` が無いか、`schemas/knowledge-common.schema.yaml` が読み込めない。埋め込みのマーカーがある文書で、`project-index.yaml` か `word-list` 行の `paths` に該当するファイルが読み込めない
 constraints:
   - item: 処理時間
     constraint: 起動から 20 秒
@@ -327,9 +327,9 @@ constraints:
   - item: 項目の見出し
     constraint: 項目はファイルの並びどおりに出す。`group` を ` > ` で分けた各階層を `##` から 1 つずつ深い見出しにし、直前の項目と同じ階層は繰り返さない。項目の `name` はその 1 つ下の見出しにする。`overview` は見出しを付けず、`description` の直後に本文のみを配置する
   - item: 埋め込みのマーカー
-    constraint: '項目の本文のうちコードブロックの外で、前後の空白を除いて `<!-- embed: {文書の ID} -->` のみの行を、`kind: word-list` で `id` が一致する文書の `entries` の NG・OK の表（対応表の文書の `entries` のセクションと同じ書式）に置き換える。`{文書の ID}` に `/`・`#` を含むマーカーは dev-docs のパスの記載方法として書き換えずに残す。ID の対応表が無い場合は `> [!WARNING]` の注意書きに置き換え、終了コードは 0 のまま'
+    constraint: '項目本文のうちコードブロックの外で、前後の空白を除いて `<!-- embed: {文書の ID} -->` のみの行を、`kind: word-list` で `id` が一致する文書にある `entries` の NG・OK 表（対応表文書の `entries` セクションと同じ書式）に置き換える。`{文書の ID}` に `/`・`#` を含むマーカーは dev-docs におけるパスの記載方法として書き換えずに残す。ID の対応表が無い場合は `> [!WARNING]` の注意書きに置き換え、終了コードは 0 のまま'
   - item: 出さないキー
-    constraint: '共通のメタデータのキー（`schemas/knowledge-common.schema.yaml` の `$defs/metadata` の `properties` のキー）は、種類に固有のキーのセクションにしない。そのうち `name`・`description`・`items`・`related`・`sources` はレスポンスの並びの場所に出し、ほかのキーは本文に出さない（dev-docs の画面がメタデータとして出す）'
+    constraint: '共通メタデータのキー（`schemas/knowledge-common.schema.yaml` にある `$defs/metadata` の `properties` キー）は、種類に固有なキーのセクションにしない。そのうち `name`・`description`・`items`・`related`・`sources` はレスポンスの並びにある場所に出し、ほかのキーは本文に出さない（dev-docs の画面がメタデータとして出す）'
   - item: 種類に固有のキー
-    constraint: '共通のメタデータ以外のキー（スキルの `arguments` など）は `## {スキーマの title}` のセクションにし、文字列は段落、文字列の配列は箇条書き、オブジェクトの配列は `<!-- table: {"kind": "data"} -->` の表で出す。オブジェクトは、キーごとに `- {title}` の行を出し、値が文字列・数・真偽値ならその行の `: ` の後に、配列・オブジェクトならその行の下に 1 段下げた箇条書きで出す。表の列名は要素のスキーマの `title` にし、セルの値が配列なら要素を、オブジェクトなら `{title}: {値}` を `<br>` でつなぐ。`title` はスキーマの `properties`（オブジェクト）・`items`（配列）・同じスキーマの中を指す `$ref`（`#/` で始まるもの）をたどって参照し、`title` が無いキーはキー名のまま出す。一部の要素のみがオブジェクトの配列・配列の配列の要素と、セルの `{title}: {値}` の値がさらに配列・オブジェクトのものは、1 段下げた箇条書きで出し、セルの中では `<br>` でつなぐ。列挙の値は値のまま出す。どの値も JSON の文字列にしない'
+    constraint: '共通メタデータ以外のキー（スキルの `arguments` など）は `## {スキーマの title}` のセクションにし、文字列は段落、文字列の配列は箇条書き、オブジェクトの配列は `<!-- table: {"kind": "data"} -->` の表で出す。オブジェクトは、キーごとに `- {title}` の行を出し、値が文字列・数・真偽値ならその行の `: ` の後に、配列・オブジェクトならその行の下に 1 段下げた箇条書きで出す。表の列名は要素スキーマの `title` にし、セルの値が配列なら要素を、オブジェクトなら `{title}: {値}` を `<br>` でつなぐ。`title` はスキーマの `properties`（オブジェクト）・`items`（配列）・同じスキーマ内を指す `$ref`（`#/` で始まるもの）をたどって参照し、`title` が無いキーはキー名のまま出す。一部の要素のみがオブジェクトである配列・入れ子の配列の要素と、セル内の `{title}: {値}` の値がさらに配列・オブジェクトのものは、1 段下げた箇条書きで出し、セル内では `<br>` でつなぐ。列挙の値は値のまま出す。どの値も JSON の文字列にしない'
 test_file: tests/integration/scripts/test_knowledge_markdown.py

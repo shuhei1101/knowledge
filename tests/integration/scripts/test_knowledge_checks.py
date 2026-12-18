@@ -22,7 +22,7 @@ _DOC_A = "id: a\nkind: rule\nname: A\ndescription: A の文書\nitems:\n  - id: 
 
 
 def _hashes(root: Path) -> dict[str, str]:
-    """フォルダの配下の全てのファイルのハッシュを返す。"""
+    """フォルダ配下の全ファイルのハッシュを返す。"""
     return {
         str(file.relative_to(root)): hashlib.sha256(file.read_bytes()).hexdigest()
         for file in sorted(root.rglob("*"))
@@ -87,7 +87,7 @@ def test_normal_when_violations(run_script: RunScript, repo_factory: RepoFactory
 def test_normal_when_word_list_examples_fail(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:
-    """対応表の行の examples が照合と合わなければ、1 件 1 違反で返す（正常系）。"""
+    """対応表の行にある examples が照合と合わなければ、1 件 1 違反で返す（正常系）。"""
     # 準備
     root = repo_factory({})
     (root / "docs" / "word-list").mkdir()
@@ -128,7 +128,7 @@ def test_normal_when_word_list_examples_fail(
         "entries[1].examples.pass[0]",
         "entries[2].pattern",
     ]
-    # rule の先頭の行番号が、文書の中の該当する行を指す
+    # rule 先頭の行番号が、文書内の該当する行を指す
     for violation, text in zip(violations, ["直した", "形式", "形("], strict=True):
         number = int(violation["rule"].split(" 行目")[0])
         assert text in lines[number - 1]
@@ -171,7 +171,7 @@ def test_normal_when_aliases_collide(run_script: RunScript, repo_factory: RepoFa
     assert [violation["path"] for violation in violations] == ["aliases[0]", "aliases[1]"]
     assert "`a` の name" in violations[0]["rule"]
     assert "`a` の aliases" in violations[1]["rule"]
-    # rule の先頭の行番号が、文書の中の該当する行を指す
+    # rule 先頭の行番号が、文書内の該当する行を指す
     for violation, text in zip(violations, ["ａｌｐｈａ", "アルファ"], strict=True):
         number = int(violation["rule"].split(" 行目")[0])
         assert text in lines[number - 1]
@@ -235,7 +235,7 @@ def test_normal_when_aliases_duplicate(run_script: RunScript, repo_factory: Repo
     assert [violation["path"] for violation in violations] == ["aliases[1]", "aliases[3]"]
     assert "name" in violations[0]["rule"]
     assert "aliases[0]" in violations[1]["rule"]
-    # rule の先頭の行番号が、文書の中の該当する行を指す
+    # rule 先頭の行番号が、文書内の該当する行を指す
     assert violations[0]["rule"].startswith("5 行目: ")
     assert "ｂｅｔａ 規約" in lines[4]
     assert violations[1]["rule"].startswith("7 行目: ")
@@ -292,7 +292,7 @@ _CHECKSHEET_CONFIG = (
 
 
 def test_normal_when_aspect_ids_duplicate(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """チェックシートの観点の要素の ID の重複を、後に出た要素の違反にする（正常系）。"""
+    """チェックシートの観点にある要素 ID の重複を、後に出た要素の違反にする（正常系）。"""
     # 準備
     root = repo_factory({"project-index.yaml": _CHECKSHEET_CONFIG})
     stdin = (
@@ -331,7 +331,7 @@ def _copy_lint_configs(lint_dir: Path, names: list[str]) -> None:
 
 
 def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """Markdown の項目の textlint の error の違反を、元の文書の行の違反で返す（正常系）。"""
+    """Markdown 項目の textlint error の違反を、元文書の行を指す違反で返す（正常系）。"""
     # 準備
     root = repo_factory({})
     before = _hashes(root)
@@ -433,7 +433,7 @@ def test_normal_when_textlint_fails(
 def test_normal_when_markdownlint_violations(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:
-    """Markdown の項目の markdownlint-cli2 の error の違反を元の文書の行の違反で返す（正常系）。"""
+    """Markdown 項目の markdownlint-cli2 error の違反を元文書の行を指す違反で返す（正常系）。"""
     # 準備
     root = repo_factory({})
     stdin = (
@@ -485,7 +485,7 @@ def test_normal_when_markdownlint_fails(
 
 
 def test_normal_when_yamllint_violations(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """文書の YAML の yamllint の error の違反をファイル全体の違反で返す（正常系）。"""
+    """文書 YAML の yamllint error の違反をファイル全体の違反で返す（正常系）。"""
     # 準備
     root = repo_factory({})
     stdin = "#コメント\nid: self\nitems:\n  - id: p\n    body: 本文です。\n"
@@ -550,7 +550,7 @@ def _mdmark_shim(folder: Path) -> Path:
 def test_normal_when_map_violations(
     run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
 ) -> None:
-    """map を含む項目の mdmark の map のずれを元の文書の行の違反で返す（正常系）。"""
+    """map を含む項目で、mdmark map のずれを元文書の行を指す違反で返す（正常系）。"""
     # 準備
     root = repo_factory({})
     folder = _mdmark_shim(tmp_path / "bin")
@@ -626,7 +626,7 @@ def test_normal_when_index_source_changed(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """前の検査の後に索引の元の文書が変わったら、変わった後の文書で参照と aliases を照合する（正常系）。"""
+    """前回の検査後に索引の元文書が変わったら、変わった後の文書で参照と aliases を照合する（正常系）。"""
     # 準備
     cache_dir = _cache_home(monkeypatch, tmp_path)
     root = repo_factory({"project-index.yaml": _ALIAS_CONFIG, "docs/rule/a.yaml": _DOC_A})
@@ -683,7 +683,7 @@ def test_normal_when_index_source_deleted(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """前の検査の後に索引の元の文書が削除されたら、削除された文書を索引から除いて参照を照合する（正常系）。"""
+    """前回の検査後に索引の元文書が削除されたら、削除された文書を索引から除いて参照を照合する（正常系）。"""
     # 準備
     _cache_home(monkeypatch, tmp_path)
     root = repo_factory({"docs/rule/a.yaml": _DOC_A})
@@ -729,7 +729,7 @@ def test_normal_when_stale_index_cache_exists(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """指す配信元のフォルダが無くなった索引のキャッシュのファイルを削除してから検査する（正常系）。"""
+    """指す配信元フォルダが無くなった索引のキャッシュファイルを削除してから検査する（正常系）。"""
     # 準備
     cache_dir = _cache_home(monkeypatch, tmp_path)
     root = repo_factory({"docs/rule/a.yaml": _DOC_A})

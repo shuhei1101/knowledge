@@ -34,7 +34,7 @@
 | タスク名入力欄 | input |  |  | フォーム本体 |  | タスク名を入力 |  | 例: 企画書を作る | input | 文字列 | 常時 |  | ✓ | 100 文字以内 | 100 |  |  |  |  |  |  |  |  |  | what: 入力途中の値、store: session_storage、key: todo:v1:task-create:title、save_on: 入力のたび、restore_on: 同じタブで画面を開き直した場合、reset_when: 保存した場合 | 空（編集時は取得値） |  | タスク詳細取得.task.title | タスク作成.title |  |
 | 優先度選択 | select |  |  | フォーム本体 |  | 優先度を選択 |  |  | input | 文字列 | 常時 |  |  |  |  |  |  |  |  |  |  |  |  |  | what: 選んだ優先度、store: none、reason: 既定の medium から選び直す手間が小さく、入力途中の値と一緒に戻すほどではない | medium | low / medium / high（既定 medium） |  | タスク作成.priority |  |
 | 優先度のバッジ | label | CMP-7# | name: kind、value: 優先度選択の値（low は `muted`、high は `danger`）<br>name: label、value: 優先度の表示名（低 / 中 / 高） | フォーム本体 > 優先度選択の右 |  | 選んだ優先度を色つきで出す |  |  |  |  | 常時 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| 保存ボタン | button | CMP-3# |  | フッター |  | 入力内容でタスクを作成 | 保存 |  |  |  | 常時 | 必須項目が入力済みで制限の違反が無い場合 |  |  |  |  |  | 非活性にし、ボタンの文言の左に回る表示を出す（ボタンの幅は変えない） | text_only | action: stack | タスク名を入力すると保存できます（ボタンの下に出す） | none | success: タスクの詳細画面へ移り、「タスクを作成しました」の通知を出す、failure: フォームの上にエラーのバーを出し、入力は残す | key: Control+S、scope: screen |  |  |  |  |  | IF-1# |
+| 保存ボタン | button | CMP-3# |  | フッター |  | 入力内容でタスクを作成 | 保存 |  |  |  | 常時 | 必須項目が入力済みで制限の違反が無い場合 |  |  |  |  |  | 非活性にし、ボタン文言の左に回る表示を出す（ボタンの幅は変えない） | text_only | action: stack | タスク名を入力すると保存できます（ボタンの下に出す） | none | success: タスクの詳細画面へ移り、「タスクを作成しました」の通知を出す、failure: フォームの上にエラーのバーを出し、入力は残す | key: Control+S、scope: screen |  |  |  |  |  | IF-1# |
 <!-- /table -->
 
 ## 入力チェック

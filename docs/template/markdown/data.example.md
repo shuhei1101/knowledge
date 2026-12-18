@@ -13,9 +13,9 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | 動画 ID | string | ✓ | 動画 1 本の識別子 |  | 全体 |  |
 | script_id | 台本 ID | ref |  | 元にした台本。台本を削除すると空になる |  | 値があるものの中 | DATA-2#fields[id] |
-| segments[] | セグメント | array |  | この動画のセグメントの一覧。配列の順が、動画の中の順 |  |  |  |
+| segments[] | セグメント | array |  | この動画のセグメント一覧。配列の順が、動画の中の順 |  |  |  |
 | segments[].segment_id | セグメント ID | ref | ✓ | 中身を持つセグメント |  | 全体 | DATA-3#fields[id] |
-| segments[].artifacts[] | 成果物 | array |  | セグメントの成果物ごとのバージョンと OK |  |  |  |
+| segments[].artifacts[] | 成果物 | array |  | セグメントについて、成果物ごとのバージョンと OK |  |  |  |
 | segments[].artifacts[].kind | 種類 | enum | ✓ | `lines`（セリフ）/ `direction`（演出）/ `video`（セグメントの mp4） | lines | セグメントの中 |  |
 | segments[].artifacts[].version | バージョン | int | ✓ | 1 から始まり、再作成するたびに 1 増える | 2 |  |  |
 | segments[].artifacts[].state | 状態 | enum | ✓ | `current`（最新）/ `stale`（要更新） | current |  |  |
@@ -38,7 +38,7 @@
 | 元の値 | 先の値 | きっかけ |
 | --- | --- | --- |
 | （なし） | current | 成果物を書き込んだ |
-| current | stale | 上流の成果物のバージョンが増えた |
+| current | stale | 上流成果物のバージョンが増えた |
 <!-- /table -->
 
 ## 保持と削除

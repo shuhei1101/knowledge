@@ -59,7 +59,7 @@ items:
     name: content/prompts/ に配置する
     body: |-
       - 配置先はリポジトリ直下の `content/prompts/`（[コンテンツの置き場所](id:dev-content-location)）
-      - プラグインのフックが参照する文は、プラグインのルートの `content/prompts/` に配置する
+      - プラグインのフックが参照する文は、プラグインのルート直下の `content/prompts/` に配置する
   - id: layout-04
     group: 配置
     name: コードは参照して描画するのみ
@@ -83,14 +83,14 @@ items:
       | `id` | ✓ | プロンプトの識別子（ファイル名の `{id}` と同じ） |
       | `name` | ✓ | 画面・検索に出す名前 |
       | `description` | ✓ | 何のための文かを 1 文で |
-      | `kind` | ✓ | 文の種類。`llm`（LLM の呼び出し）/ `hook`（フックの注入文）/ `instructions`（MCP のサーバーの instructions）/ `tool`（ツールの description）/ `agent`（Claude Code のエージェントに `--append-system-prompt` で指定するシステムプロンプト）/ `mcp`（MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description） |
+      | `kind` | ✓ | 文の種類。`llm`（LLM の呼び出し）/ `hook`（フックの注入文）/ `instructions`（MCP サーバーの instructions）/ `tool`（ツールの description）/ `agent`（Claude Code のエージェントに `--append-system-prompt` で指定するシステムプロンプト）/ `mcp`（MCP サーバー 1 つの instructions・ツールごとの description・引数ごとの description） |
       | `lang` | ✓ | 注入する言語（BCP 47 の言語タグ）。各部品の `texts[]` からこの言語の本文を選ぶ |
       | `tags` | - | 分類のタグ |
       | `vars` | - | 本文で使用する変数。変数名 → 変数の定義（`structure-05`） |
-      | `examples[]` | - | 名前付きのサンプルの値の組（`id`・`name`・`values`）。画面で組ごとに描画する。`values` で省いた変数は `vars.{名前}.example` を使用する |
+      | `examples[]` | - | 名前付きのサンプル値の組（`id`・`name`・`values`）。画面で組ごとに描画する。`values` で省いた変数は `vars.{名前}.example` を使用する |
       | `output` | - | 出力の形式。`kind: llm` の場合のみ |
       | `parts` | `kind: mcp` 以外で ✓ | 部品の配列。並びが追加順になる。`kind: mcp` では記載しない |
-      | `instructions` | `kind: mcp` の場合 ✓ | MCP のサーバーの instructions の本文（`texts[]`）。`kind: mcp` 以外では記載しない |
+      | `instructions` | `kind: mcp` の場合 ✓ | MCP サーバーが持つ instructions の本文（`texts[]`）。`kind: mcp` 以外では記載しない |
       | `tools` | `kind: mcp` の場合 ✓ | ツールの名前 → ツールの description（`texts[]`）と、引数の名前 → 引数の description（`args.{引数名}.texts[]`）。`kind: mcp` 以外では記載しない |
       | `x-{名前}` | - | プロジェクト固有の拡張。どの階層にも配置できる。それ以外の知らないキーは検査で落とす |
 
@@ -132,7 +132,7 @@ items:
       | `default` | - | 指定されない場合の値 |
       | `enum` | - | 取りうる値の一覧 |
       | `source` | - | 値の出典 |
-      | `items` | `type: array` の場合 ✓ | 配列の要素の定義 |
+      | `items` | `type: array` の場合 ✓ | 配列要素の定義 |
       | `properties` | `type: object` の場合 ✓ | キー名 → 変数の定義 |
 
       <!-- /table -->
@@ -237,7 +237,7 @@ items:
     group: 本文
     name: 実行時は lang の本文
     body: |-
-      - 実行時はトップレベルの `lang` の本文を注入し、ほかの言語の本文は画面で表示する
+      - 実行時はトップレベル `lang` の本文を注入し、ほかの言語の本文は画面で表示する
   - id: body-text-03
     group: 本文
     name: 言語の間の同期
@@ -272,7 +272,7 @@ items:
     group: 検査
     name: lang の本文の有無
     body: |-
-      - トップレベルの `lang` の本文が、どの部品にも、`kind: mcp` の `instructions`・各ツール・各引数にもある
+      - トップレベル `lang` の本文が、どの部品にも、`kind: mcp` の `instructions`・各ツール・各引数にもある
   - id: inspection-04
     group: 検査
     name: 言語の重なりの禁止
@@ -287,25 +287,25 @@ items:
     group: 検査
     name: 起動の構成が指すファイルの種類
     body: |-
-      - 起動の構成の `system_prompt` が指すプロンプトファイルの `kind` が `agent` である
+      - 起動構成の `system_prompt` が指すプロンプトファイルの `kind` が `agent` である
       - 2 つのファイルにまたがるため、起動の構成を持つプロジェクトの検査で確認する
   - id: inspection-08
     group: 検査
     name: MCP のツール・引数とコードの一致
     body: |-
-      - `kind: mcp` の 1 枚の `tools` のキーはサーバーが登録するツールと、`args` のキーはツールの引数と、足りない・余るものなく一致する
+      - `kind: mcp` の 1 枚にある `tools` のキーはサーバーが登録するツールと、`args` のキーはツールの引数と、足りない・余るものなく一致する
       - コードと YAML にまたがるため、MCP のサーバーを持つプロジェクトのテストで確認する
   - id: inspection-06
     group: 検査
     name: スキーマと検査の参照先
     body: |-
       スキーマの記載方法は knowledge の `schemas/meta.schema.yaml` に、適用する範囲と検査の実行方法は [YAML](id:dev-yaml) の `## スキーマ` と `## 検査` に従う。
-      スキーマには、`when` の式の記載方法・`vars.*.type` に記載できる型・`output` の意味を記載する。
+      スキーマには、`when` 式の記載方法・`vars.*.type` に記載できる型・`output` の意味を記載する。
   - id: schema-ref-01
     group: スキーマの指し方
     name: モードラインで knowledge のスキーマを指す
     body: |-
-      - スキーマは各プロジェクトで記載せず、各ファイルの 1 行目のモードラインで knowledge のスキーマを指す。
+      - スキーマは各プロジェクトで記載せず、各ファイル 1 行目のモードラインで knowledge のスキーマを指す。
         モードラインは次のとおり。
 
         ```yaml

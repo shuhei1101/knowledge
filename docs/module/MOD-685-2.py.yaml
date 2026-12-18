@@ -1,7 +1,7 @@
 id: MOD-685-2
 visibility: internal
 title: 検査と変換のスクリプト / scripts / build_style_rules.py
-lead: 手元と生成から呼ぶ「文体のルールのコピーの作成」。規約『文章の書き方』の項目 `style-rules-01` から、プラグイン slop-check の SessionStart のフックが読み込む JSON のコピーを書き出す（IF-685-2）。
+lead: 手元と生成から呼ぶ「文体のルールのコピーの作成」。規約『文章の書き方』の項目 `style-rules-01` から、プラグイン slop-check の SessionStart フックが読み込む JSON のコピーを書き出す（IF-685-2）。
 test_files:
   - tests/unit/scripts/test_build_style_rules.py
 constants:
@@ -9,7 +9,7 @@ constants:
     title: 原本の規約
     container: scripts/build_style_rules.py
     usecase: 文体のルールのコピーの作成
-    summary: リポジトリの直下からの規約『文章の書き方』のパス
+    summary: 規約『文章の書き方』のパス（リポジトリ直下から）
     value: PurePosixPath("docs/rule/convention-writing-style.yaml")
   - name: ITEM_ID
     title: 文体のルールの項目の ID
@@ -21,7 +21,7 @@ constants:
     title: 文体のルールのコピー
     container: scripts/build_style_rules.py
     usecase: 文体のルールのコピーの作成
-    summary: リポジトリの直下からのコピーのパス
+    summary: コピーのパス（リポジトリ直下から）
     value: PurePosixPath("plugins/slop-check/hooks/session-start/writing-style-rules.json")
 functions:
   - name: main
@@ -47,7 +47,7 @@ functions:
       1. argparse で引数を読み込む（位置引数 `paths` は受け取って捨てる）
       2. 作業ディレクトリの `SOURCE` を UTF-8 で読み込み、文書として読み込む（文書の読み込み）
          - `OSError`・`DocumentError` の場合、標準エラーへ `規約を読み込めません: {SOURCE}: {理由}` を出し、コピーを書き換えずに `2` を返却する
-      3. 文体のルールの本文を取り出す（文体のルールの本文の取り出し）
+      3. 文体ルールの本文を取り出す（文体のルールの本文の取り出し）
          - `None` の場合、標準エラーへ `規約に項目 {ITEM_ID} がありません: {SOURCE}` を出し、コピーを書き換えずに `2` を返却する
       4. コピーの中身を作り（コピーの中身の作成）、`COPY` へ UTF-8・改行 `\n` で書き出し、`0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
@@ -57,7 +57,7 @@ functions:
         summary: コピーを書き出す
         condition: 項目 `style-rules-01` を持つ規約と `plugins/slop-check/hooks/session-start/` を持つ一時フォルダを作業ディレクトリにする
         mock: なし（一時ディレクトリ）
-        expected: '`0` を返却し、`COPY` がコピーの中身の作成の結果と一致する'
+        expected: '`0` を返却し、`COPY` がコピーの中身の作成結果と一致する'
       - name: test_main_when_source_missing
         case: 異常
         summary: 規約が無い
@@ -120,20 +120,20 @@ functions:
       - to: IF-685-2
         item: constraints[原本]
         type: requires
-        when: '`find_rules_body` を修正する際に、IF-685-2 の「原本」の決まりと突き合わせる。'
+        when: '`find_rules_body` を修正する際に、IF-685-2 にある「原本」の決まりと突き合わせる。'
   - name: render_copy
     title: コピーの中身の作成
     kind: 関数
     container: scripts/build_style_rules.py
     usecase: 共通
     scope: public
-    summary: 文体のルールの本文から、コピーの JSON の文字列を作る
+    summary: 文体ルールの本文から、コピーの JSON 文字列を作る
     args:
       - name: body
         title: 文体のルールの本文
         type: str
         required: true
-        description: 文体のルールの本文の取り出しの結果
+        description: 文体ルールの本文を取り出した結果
     returns:
       type: str
       description: '`{"source": ..., "text": ...}` の JSON に改行を 1 つ付けた文字列'
@@ -149,7 +149,7 @@ functions:
       - to: IF-685-2
         item: constraints[コピーの書式]
         type: requires
-        when: '`render_copy` を修正する際に、IF-685-2 の「コピーの書式」の決まりと突き合わせる。'
+        when: '`render_copy` を修正する際に、IF-685-2 にある「コピーの書式」の決まりと突き合わせる。'
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。依存のロック `build_style_rules.py.lock` を `build_word_list.py.lock` と同じく作る
   再利用と新規作成の判定: |-
@@ -157,5 +157,5 @@ notes:
     | --- | --- | --- | --- |
     | `main` | build・コピー・copy・生成 | `build_word_list.py` の `main`（MOD-148-3） | 別に新規作成する。原本・コピー・エラーの意味が違うエントリーポイントで、共通化すると原本の種類で分岐する引数が増える（判定フローチャート『再利用と新規作成の選び方』の q5 YES） |
     | `render_copy` | render・JSON・コピーの中身 | `build_word_list.py` の `render_copy` | 別に新規作成する。入力（対応表の文書 / 本文の文字列）と出力のキーが違う |
-    | `find_rules_body` | item・項目・body・find | `_common.py`（MOD-72-2）の項目のパスと文書の行の対応。ID で項目の body を取り出す関数は無い | 別に新規作成する。使用するのはこのスクリプトと全ての文書の検査の 2 か所で、どちらもこの関数を呼ぶ |
+    | `find_rules_body` | item・項目・body・find | `_common.py`（MOD-72-2）が持つ、項目のパスと文書の行を対応づける処理。ID で項目の body を取り出す関数は無い | 別に新規作成する。使用するのはこのスクリプトと全ての文書の検査の 2 か所で、どちらもこの関数を呼ぶ |
     | `SOURCE`・`ITEM_ID`・`COPY` | 規約・コピーのパス | `build_word_list.py` の `SOURCE`・`COPY` | 別に新規作成する。指すファイルが違う |

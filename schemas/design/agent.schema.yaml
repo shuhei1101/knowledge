@@ -1,12 +1,12 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: エージェントの定義
 description: |-
-  ツールを使用して手順を進める LLM のエージェント 1 つの、セッションの持ち方・モデル・きっかけ・エージェントフローを実行する段階を記載する設計書。
+  ツールを使用して手順を進める LLM エージェント 1 つについて、セッションの持ち方・モデル・きっかけ・エージェントフローを実行する段階を記載する設計書。
   対話モード（TUI）とヘッドレスモードのどちらで起動するエージェントにも使用する。
 x-rules:
   - 1 ファイル = 1 エージェントにする。
   - 許可するツール・きっかけ・モデルが違う動きは、別のエージェントにする。
-  - 役割（何を決め、何を決めないか）はアーキテクチャ図のサブシステムの `role` に記載し、この設計書には記載しない。
+  - 役割（何を決め、何を決めないか）はアーキテクチャ図にあるサブシステムの `role` に記載し、この設計書には記載しない。
   - モデルを 1 回呼んで結果を受け取るのみの処理は、『LLM の呼び出し』に記載する。
 x-kind: agent
 x-folder: docs/agent
@@ -54,7 +54,7 @@ properties:
     title: 冒頭リード
     description: エージェントを 1〜3 行で説明する。
     x-used-by:
-      - 生成で、ページの冒頭の説明にする。
+      - 生成で、ページ冒頭の説明にする。
       - project-index の検索で、文書の概要文にする。
     x-rules:
       - 役割と常駐かどうかは記載しない（役割はアーキテクチャ図、常駐かどうかは `session.lifetime` が持つ）。
@@ -64,9 +64,9 @@ properties:
   component:
     $ref: common.schema.yaml#/$defs/ref
     title: サブシステム
-    description: エージェントが受け持つアーキテクチャ図のサブシステムへの参照。サブシステムでないエージェントは記載しない。
+    description: アーキテクチャ図のサブシステムのうち、エージェントが受け持つものを指す参照。サブシステムでないエージェントは記載しない。
     x-used-by:
-      - 実装で、指したサブシステムの `role` をシステムプロンプトの役割の文にする。
+      - 実装で、指したサブシステムの `role` をシステムプロンプトで役割を述べる文にする。
       - 実装で、`scope` を記載しない際に、指したサブシステムの `scope` を識別子にする。
     examples:
     - ARCH-1#subsystems[brain]
@@ -75,7 +75,7 @@ properties:
     title: 識別子
     description: 英小文字とハイフンの識別子。`component` が無い場合、または同じ `component` を指すエージェントがほかにある場合のみ記載する。
     x-used-by:
-      - 実装で、起動の単位とログのラベルの識別子にする。
+      - 実装で、起動の単位とログラベルの識別子にする。
     x-rules:
       - '`component` を 1 つのエージェントのみが指す場合は記載しない。'
     pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
@@ -86,7 +86,7 @@ properties:
     title: セッション
     description: セッションの持ち方。
     x-used-by:
-      - 設計で、『起動の構成』の起動コマンドと再開の手順を決める。
+      - 設計で、『起動の構成』の起動コマンドと再開手順を決める。
     x-shape: attributes
     additionalProperties: false
     required:
@@ -107,7 +107,7 @@ properties:
         title: 寿命
         description: '`resident`（1 つのセッションを常駐させる）か `per_request`（要求ごとに起動する）。'
         x-used-by:
-          - 設計で、『起動の構成』の再開の手順（`restart`）の要否と、起動するセッションの数を決める。
+          - 設計で、『起動の構成』で再開手順（`restart`）が要るかと、起動するセッションの数を決める。
         enum:
         - resident
         - per_request
@@ -146,9 +146,9 @@ properties:
           title: メッセージ
           description: 受けるメッセージの『インターフェース定義』への参照。
           x-used-by:
-            - 実装で、送信する側と受ける側のメッセージの書式にする。
+            - 実装で、送信側と受信側で使うメッセージの書式にする。
           x-rules:
-            - 'インターフェース定義の `entry.kind` にエージェントへのメッセージの種類が入るまでは、`kind: operation` で記載する。'
+            - 'インターフェース定義の `entry.kind` にエージェント宛てメッセージの種類が入るまでは、`kind: operation` で記載する。'
           examples:
           - IF-12#
         scenario:
@@ -156,16 +156,16 @@ properties:
           title: シナリオ
           description: きっかけと主アクターを記載したシナリオへの参照。
           x-used-by:
-            - 実装で、シナリオの主アクターから送信する側の実装の場所を決める。
+            - 実装で、シナリオの主アクターから送信側の実装場所を決める。
           examples:
           - SC-3#scenarios[正常シナリオ]
   stages:
     type: array
     title: 段階
-    description: エージェントフローを実行する段階。並びの順がエージェントフローの索引の順になる。
+    description: エージェントフローを実行する段階。並び順がエージェントフロー索引の順になる。
     x-used-by:
       - 設計で、フォルダ構成の `placeholders` から段階の語彙として指す。
-      - 生成で、エージェントフローの索引の並びにする。
+      - 生成で、エージェントフロー索引の並びにする。
     x-heading: 段階
     x-shape: table
     x-key: name
@@ -182,14 +182,14 @@ properties:
           title: 名前
           description: 段階の名前（英小文字とハイフン）。
           x-used-by:
-            - 実装で、エージェントフローのパスの段階の部分にする。
+            - 実装で、エージェントフローのパスで段階を表す部分にする。
           pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
           examples:
           - startup
         title:
           type: string
           title: 手順の名前
-          description: この段階のエージェントフローの名前の既定。
+          description: この段階で実行するエージェントフローの既定の名前。
           x-used-by:
             - 生成で、エージェントフローの `title` を省いた場合の名前にする。
           examples:
@@ -199,13 +199,13 @@ properties:
           title: 説明
           description: 段階の説明。
           x-used-by:
-            - 生成で、エージェントフローの索引の説明にする。
+            - 生成で、エージェントフロー索引の説明にする。
           examples:
           - 起動した直後
         trigger:
           type: string
           title: きっかけ
-          description: この段階のエージェントフローを実行するきっかけの既定。`triggers[].name` のどれか。
+          description: この段階でエージェントフローを実行する、既定のきっかけ。`triggers[].name` のどれか。
           x-used-by:
             - 生成で、エージェントフローの `triggers` を省いた場合のきっかけにする。
           examples:
@@ -215,7 +215,7 @@ properties:
     title: 進み具合の書き込み
     description: エージェントフローの工程を終えるたびに呼ぶ、進み具合を書き込むツール。
     x-used-by:
-      - 変換で、`type` が `flow` の全てのエージェントフローの各工程の最後に、進み具合（手順の ID・工程の名前・きっかけの ID）の書き込みを追加する。
+      - 変換で、`type` が `flow` である全てのエージェントフローで、各工程の最後に、進み具合（手順の ID・工程の名前・きっかけの ID）の書き込みを追加する。
       - 実装で、再開の後に書き込み済みの工程を飛ばす。
     x-rules:
       - '`ref` で埋め込んだ工程は、埋め込み先の工程として 1 回書き込む。'
@@ -247,10 +247,10 @@ properties:
     title: 番の初めの通知
     description: エージェントが番の初め（起動の後・前の処理を終えて次の入力を受け取る場合）に、状態に応じて受け取る通知。
     x-used-by:
-      - 実装で、通知ごとに条件を判定して内容を組み立て、届け方の入力の文かツールの結果に入れる。
-      - レビューで、エージェントフローの工程が受け取る通知の一覧と、ツールのインターフェース定義の応答の項目が食い違わないかを確認する。
+      - 実装で、通知ごとに条件を判定して内容を組み立て、届け方に従って入力の文かツールの結果に入れる。
+      - レビューで、エージェントフローの工程が受け取る通知の一覧と、ツールのインターフェース定義にある応答の項目が食い違わないかを確認する。
     x-rules:
-      - エージェントを起動し入力を渡すきっかけは `triggers` に記載し、前の番の後の状態に応じて番の初めに添える通知のみをここに記載する。
+      - エージェントを起動し入力を渡すきっかけは `triggers` に記載し、前の番を終えた後の状態に応じて番の初めに添える通知のみをここに記載する。
     x-heading: 番の初めの通知
     x-shape: table
     x-key: name
@@ -268,14 +268,14 @@ properties:
           title: 名前
           description: 通知の名前（英小文字とハイフン）。エージェントの中で重ねない。
           x-used-by:
-            - 設計で、エージェントフローの工程の文から `{エージェントの ID}#turn_notices[{name}]` で指す。
+            - 設計で、エージェントフローにある工程の文から `{エージェントの ID}#turn_notices[{name}]` で指す。
           pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
           examples:
           - game-switched
         when:
           type: string
           title: 条件
-          description: 通知する条件。前の番の後に何が起きたら通知するかを記載する。
+          description: 通知する条件。前の番を終えた後に何が起きたら通知するかを記載する。
           x-used-by:
             - 実装で、番の初めに通知を入れるかを判定する条件にする。
           examples:
@@ -291,7 +291,7 @@ properties:
         sources:
           type: array
           title: 元にするデータ
-          description: 条件の判定と内容に使用するデータの設計書への参照。
+          description: 条件の判定と内容に使用する、データ設計書への参照。
           x-used-by:
             - 実装で、条件の判定と内容の組み立てで参照するデータを決定する。
           items:
@@ -301,7 +301,7 @@ properties:
         delivery:
           type: object
           title: 届け方
-          description: 通知を、番の初めの入力の文に入れるか、ツールの結果に添えるか。
+          description: 通知を、番の初めに渡す入力の文に入れるか、ツールの結果に添えるか。
           x-used-by:
             - 実装で、通知を入れる場所を決める。
           x-shape: attributes
@@ -312,7 +312,7 @@ properties:
             via:
               type: string
               title: 経路
-              description: '`input`（番の初めの入力の文に入れる）か `tool_result`（ツールの結果に添える）。'
+              description: '`input`（番の初めに渡す入力の文に入れる）か `tool_result`（ツールの結果に添える）。'
               x-used-by:
                 - 実装で、通知を入力の文とツールの結果のどちらに入れるかを決める。
               enum:
@@ -331,7 +331,7 @@ properties:
               title: ツール
               description: '`via` が `tool_result` の場合の、結果に通知を添えるツールの名前（『MCP サーバーの定義』の `tools[].name`）。'
               x-used-by:
-                - レビューで、ツールのインターフェース定義の応答に通知の項目があるかを確認する。
+                - レビューで、ツールのインターフェース定義で応答に通知の項目があるかを確認する。
               examples:
               - fetch_utterances
           allOf:
@@ -348,10 +348,10 @@ properties:
   decisions:
     type: array
     title: 検討事項
-    description: 根拠になった話し合いの記録の検討事項の ID。
+    description: 根拠になった検討事項（話し合いの記録）の ID。
     x-used-by:
-      - 生成で、話し合いの記録の検討事項へのリンクにする。
-      - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+      - 生成で、話し合いの記録にある検討事項へのリンクにする。
+      - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
     items:
       $ref: common.schema.yaml#/$defs/decision
   notes:

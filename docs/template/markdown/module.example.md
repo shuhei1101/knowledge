@@ -21,7 +21,7 @@
 | コンテナ | features/schemas/loader.py |
 | ユースケース | 共通 |
 | 役割 | 読み込み |
-| 概要 | 作業ツリーの Schema のファイルを名前 → 中身で取得する |
+| 概要 | 作業ツリーの Schema ファイルを名前 → 中身で取得する |
 | 種別 | 関数 |
 <!-- /table -->
 
@@ -46,7 +46,7 @@
 
 <!-- steps -->
 
-1. `{root}/{TEMPLATES_DIR}` の直下の `*{SCHEMA_SUFFIX}` をファイル名の順に UTF-8 で読み込んで返却する
+1. `{root}/{TEMPLATES_DIR}` の直下にある `*{SCHEMA_SUFFIX}` をファイル名順に UTF-8 で読み込んで返却する
 
 <!-- /steps -->
 

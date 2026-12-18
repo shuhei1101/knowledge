@@ -5,7 +5,7 @@ scenarios:
   - name: 正常シナリオ
     setup:
       - name: Mock
-        description: 差し替えない。端末の project-index（管理の MCP の `check_project`・`reload`）をそのまま使用する
+        description: 差し替えない。端末の project-index（管理 MCP の `check_project`・`reload`）をそのまま使用する
       - name: knowledge のクローン
         description: develop を踏んだクローン。`project-index.yaml` と `files.yaml` が範囲のファイルと一致している
       - name: 端末の設定
@@ -34,16 +34,16 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - '`sources[]` に knowledge の行があり、`config` が knowledge の `project-index.yaml` の絶対パス'
+      - '`sources[]` に knowledge の行があり、`config` が knowledge にある `project-index.yaml` の絶対パス'
       - '`scope.read` が全ての作業場所、`scope.write` が knowledge のクローンと worktree'
-      - 管理の MCP の `status` に knowledge が配信中で載る
+      - 管理 MCP の `status` に knowledge が配信中で載る
     test: test_normal
   - name: 異常シナリオ（点検で違反がある）
     setup:
       - name: Mock
         description: 差し替えない
       - name: 壊した knowledge のクローン
-        description: '`project-index.yaml` の documents の行が存在しないスキーマを指す'
+        description: '`project-index.yaml` の documents 行が存在しないスキーマを指す'
         notes: '`schema: schemas/missing.schema.yaml`'
     flow: |-
       <!-- map -->
@@ -63,16 +63,16 @@ scenarios:
       <!-- /map -->
     expected:
       - '`sources[]` に knowledge の行が追加されていない'
-      - 違反のキーのパス（`documents[...].schema`）と理由が利用者へ返る
+      - 違反したキーのパス（`documents[...].schema`）と理由が利用者へ返る
     test: test_error_when_check_project_fails
-lead: 利用者が `/project-index:setup` に knowledge のクローンのパスを指定し、点検に合格したら端末の設定の `sources[]` に knowledge を登録する。
+lead: 利用者が `/project-index:setup` に knowledge クローンのパスを指定し、点検に合格したら端末設定の `sources[]` に knowledge を登録する。
 primary_actor: 利用者
 trigger: 利用者が `/project-index:setup {knowledge のクローンのパス}` を実行する
 preconditions:
   - '`/project-index:global-setup` を終え、端末の設定（`~/.config/project-index/settings.yaml`）がある'
-  - knowledge のクローンの直下に `project-index.yaml` がある
+  - knowledge クローンの直下に `project-index.yaml` がある
 success_guarantee: '`sources[]` に knowledge の行（`config`・`scope.read`・`scope.write`）があり、project-index が設定を再読み込みして配信している。'
 minimal_guarantee: 点検で違反があれば端末の設定を書き換えない。
 notes:
-  E2E テストの動かし方: スキル `/project-index:setup` は動かさず、スキルが行う処理（管理の MCP の `check_project` → 一時フォルダの端末の設定の `sources[]` への行の記載 → `reload` → `status`）を、knowledge にテストが順に行う。スキルの手順（質問の仕方・記載する行）は project-index の E2E が確認する
+  E2E テストの動かし方: スキル `/project-index:setup` は動かさず、スキルが行う処理（管理 MCP の `check_project` → 一時フォルダにある端末設定の `sources[]` へ行を記載 → `reload` → `status`）を、knowledge にテストが順に行う。スキルの手順（質問の仕方・記載する行）は project-index の E2E が確認する
 test_file: tests/e2e/単一ユースケース/test_利用者がproject-indexにknowledgeを登録する.py

@@ -1,4 +1,4 @@
-"""全ての文書の検査と書き込みの検査で当てる markdownlint-cli2・textlint・yamllint と mdmark の map の点検の、在りかの確認と呼び出しと違反の行の対応。
+"""全ての文書の検査と書き込みの検査で当てる markdownlint-cli2・textlint・yamllint と mdmark による map の点検について、在りかの確認と呼び出しと違反行の対応。
 
 check_all.py・knowledge_checks.py が同じフォルダから import する。
 """
@@ -27,7 +27,7 @@ from _common import (
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-# lint のフォルダの node_modules/.bin/ から引くコマンド名
+# lint フォルダの node_modules/.bin/ から引くコマンド名
 MARKDOWNLINT = "markdownlint-cli2"
 TEXTLINT = "textlint"
 
@@ -37,7 +37,7 @@ MARKDOWN_KEY = "body"
 # 設定と npm の依存を持つフォルダの既定
 DEFAULT_LINT_DIR = Path(__file__).parent / "lint"
 
-# lint のフォルダの中の設定ファイル
+# lint フォルダ内の設定ファイル
 _MARKDOWNLINT_CONFIG = ".markdownlint-cli2.jsonc"
 _TEXTLINT_CONFIG = ".textlintrc.json"
 _YAMLLINT_CONFIG = ".yamllint.yaml"
@@ -45,19 +45,19 @@ _YAMLLINT_CONFIG = ".yamllint.yaml"
 # schemas/ のスキーマに当てる yamllint の設定。brackets・braces の forbid: non-empty のみを持つ
 YAMLLINT_SCHEMAS_CONFIG = ".yamllint-schemas.yaml"
 
-# ファイル全体に当てた lint の項目のパス
+# ファイル全体に当てた lint を表す項目のパス
 _WHOLE_FILE = "-"
 
 # markdownlint-cli2 と textlint の終了コード。0 = error の違反なし、1 = error の違反あり。それ以外は CLI 自身の失敗
 _EXIT_CODES = (0, 1)
 
-# textlint の severity の warning
+# textlint の severity で warning を表す値
 _TEXTLINT_WARNING = 1
 
 # YAML として読めない誤りで yamllint の rule が None の場合のルール名
 _YAMLLINT_SYNTAX = "syntax"
 
-# markdownlint-cli2 の標準エラーの違反の行: {ファイル}:{行}[:{列}] {error|warning} {ルール名}/{別名} {内容}
+# markdownlint-cli2 が標準エラーに出す違反の行: {ファイル}:{行}[:{列}] {error|warning} {ルール名}/{別名} {内容}
 _MARKDOWNLINT_LINE = re.compile(
     r"^(?P<file>.+?\.md):(?P<line>\d+)(?::\d+)? (?P<level>error|warning) "
     r"(?P<rule>[^/\s]+)/\S+ (?P<message>.*)$"
@@ -66,19 +66,19 @@ _MARKDOWNLINT_LINE = re.compile(
 # この文字列を含む文字列の項目を map の点検にかける
 MAP_START = "<!-- map -->"
 
-# map の範囲の閉じのマーカー
+# map の範囲を閉じるマーカー
 _MAP_END = "<!-- /map -->"
 
 # map の点検でつないだ項目の間に挟む空行
 _MAP_SEPARATOR = "\n\n\n"
 
-# mdmark の check --text のずれの行: -:{行}: {種類}: {内容}
+# mdmark の check --text が出すずれの行: -:{行}: {種類}: {内容}
 _MDMARK_LINE = re.compile(r"^-:(?P<line>\d+): (?P<kind>[a-z_]+): (?P<message>.*)$")
 
 # mdmark の check --text が点検した場合の最後の行: ずれ {件数} 件
 _MDMARK_SUMMARY = re.compile(r"^ずれ \d+ 件$")
 
-# 違反にする mdmark のずれの種類の接頭辞（map の誤り）
+# 違反にする mdmark のずれについて、種類の接頭辞（map の誤り）
 _MAP_KIND_PREFIX = "map_"
 
 type LintTool = Literal["markdownlint", "textlint", "yamllint", "mdmark"]
@@ -86,23 +86,23 @@ type LintTool = Literal["markdownlint", "textlint", "yamllint", "mdmark"]
 
 @dataclass(frozen=True)
 class LintSource:
-    """一時の .md 1 つに書き出す、文書の Markdown の項目か .md の文書 1 つ。"""
+    """一時の .md 1 つに書き出す、文書にある Markdown の項目か .md の文書 1 つ。"""
 
-    # 文書のリポジトリの直下からのパス
+    # 文書の、リポジトリ直下からのパス
     path: PurePosixPath
     # 項目のパス。.md の文書は -
     item_path: str
-    # 本文の 1 行目の文書の行（1 始まり）。.md の文書は 1
+    # 本文 1 行目がある文書の行（1 始まり）。.md の文書は 1
     start_line: int
     text: str
 
 
 @dataclass(frozen=True)
 class LintFinding:
-    """3 つの CLI のどれかが返した違反 1 件を、元の文書の行にしたもの。"""
+    """3 つの CLI のどれかが返した違反 1 件を、元文書の行にしたもの。"""
 
     path: PurePosixPath
-    # 元の文書の行（1 始まり）
+    # 元文書の行（1 始まり）
     line: int
     # 項目のパス。ファイル全体に当てた lint は -
     item_path: str
@@ -114,7 +114,7 @@ class LintFinding:
 
 
 class MdmarkCheckError(Exception):
-    """mdmark の check --text の終了コードが 0・1 でないか、標準出力の最後の行が ずれ {件数} 件 でない。"""
+    """mdmark の check --text が返す終了コードが 0・1 でないか、標準出力の最終行が ずれ {件数} 件 でない。"""
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -130,13 +130,13 @@ class LintOutputError(Exception):
 
 
 def find_lint_clis(lint_dir: Path) -> dict[str, str | None]:
-    """lint のフォルダの node_modules/.bin/ から markdownlint-cli2・textlint の実行ファイルを引く。"""
+    """lint フォルダの node_modules/.bin/ から markdownlint-cli2・textlint の実行ファイルを引く。"""
     bin_dir = lint_dir / "node_modules" / ".bin"
     return {name: shutil.which(name, path=bin_dir) for name in (MARKDOWNLINT, TEXTLINT)}
 
 
 def collect_sources(path: PurePosixPath, text: str) -> list[LintSource]:
-    """文書 1 件から、Markdown の項目か .md の文書の全体を取り出す。"""
+    """文書 1 件から、Markdown の項目か .md の文書全体を取り出す。"""
     # .md の文書は全体を 1 つとして当てる
     if path.suffix == ".md":
         return [LintSource(path, _WHOLE_FILE, 1, text)]
@@ -153,8 +153,8 @@ def collect_sources(path: PurePosixPath, text: str) -> list[LintSource]:
 
 
 def collect_map_sources(path: PurePosixPath, text: str) -> list[LintSource]:
-    """YAML の文書 1 件から、値に map の開きのマーカーを含む文字列の項目を取り出す。"""
-    # map の点検は YAML の文書の項目のみに当てる
+    """YAML の文書 1 件から、値に map を開くマーカーを含む文字列の項目を取り出す。"""
+    # map の点検は YAML 文書の項目のみに当てる
     if path.suffix not in {".yaml", ".yml"}:
         return []
     try:
@@ -170,7 +170,7 @@ def collect_map_sources(path: PurePosixPath, text: str) -> list[LintSource]:
 
 
 def extract_map_mermaid(text: str) -> str | None:
-    """最初の map の範囲の中の、最初の mermaid のコードブロックの中身を返却する。"""
+    """最初の map の範囲内にある、最初の mermaid コードブロックの中身を返却する。"""
     start = text.find(MAP_START)
     if start < 0:
         return None
@@ -179,7 +179,7 @@ def extract_map_mermaid(text: str) -> str | None:
     if end < 0:
         return None
     lines = text[start + len(MAP_START) : end].splitlines()
-    # 情報文字列が mermaid で閉じを持つ最初のコードブロックの、開きと閉じの間の行
+    # 情報文字列が mermaid で閉じを持つ最初のコードブロックで、開きと閉じの間にある行
     for block in code_blocks(lines):
         if block.info == "mermaid" and block.end is not None:
             return "\n".join(lines[block.start + 1 : block.end])
@@ -192,10 +192,10 @@ def mdmark_npx_command(npx: str) -> list[str]:
 
 
 def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list[LintFinding]:
-    """map を含む全ての項目をつないで mdmark の check --text - を 1 回呼び、map のずれを元の文書の行で返却する。"""
+    """map を含む全ての項目をつないで mdmark の check --text - を 1 回呼び、map のずれを元文書の行で返却する。"""
     if not sources:
         return []
-    # 項目ごとの、つないだ Markdown の中の開始行（1 始まり）を控えてつなぐ
+    # 項目ごとに、つないだ Markdown 内の開始行（1 始まり）を控えてつなぐ
     starts: list[int] = []
     line = 1
     for source in sources:
@@ -221,11 +221,11 @@ def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list
     findings: list[LintFinding] = []
     for text in lines[:-1]:
         match = _MDMARK_LINE.match(text)
-        # map の誤りの種類のみを違反にし、legacy_mark など他の種類は捨てる
+        # map の誤りを表す種類のみを違反にし、legacy_mark など他の種類は捨てる
         if match is None or not match["kind"].startswith(_MAP_KIND_PREFIX):
             continue
         number = int(match["line"])
-        # 行を含む項目は、開始行が mdmark の行以下の最後の項目
+        # 行を含む項目は、開始行が mdmark の行以下である最後の項目
         index = max(i for i, start in enumerate(starts) if start <= number)
         findings.append(
             _finding(
@@ -250,7 +250,7 @@ def _run_cli(name: str, args: Sequence[str], cwd: Path) -> subprocess.CompletedP
         encoding="utf-8",
         check=False,
     )
-    # 0・1 以外は CLI 自身の失敗: 標準エラーの最後の行を理由にする
+    # 0・1 以外は CLI 自身の失敗: 標準エラーの最終行を理由にする
     if result.returncode not in _EXIT_CODES:
         lines = result.stderr.strip().splitlines()
         last = lines[-1] if lines else ""
@@ -260,14 +260,14 @@ def _run_cli(name: str, args: Sequence[str], cwd: Path) -> subprocess.CompletedP
 
 
 def _source_index(file_path: str) -> int:
-    """一時の .md のファイル名（{添字:05d}.md）から sources の添字を返す。"""
+    """一時の .md ファイル名（{添字:05d}.md）から sources の添字を返す。"""
     return int(Path(file_path).stem)
 
 
 def _finding(
     source: LintSource, line: int, tool: LintTool, rule: str, message: str, *, warning: bool
 ) -> LintFinding:
-    """一時の .md の行を元の文書の行にした違反を作る。"""
+    """一時の .md の行を元文書の行にした違反を作る。"""
     return LintFinding(
         path=source.path,
         line=source.start_line + line - 1,
@@ -281,7 +281,7 @@ def _finding(
 
 
 def _parse_markdownlint(stderr: str, sources: Sequence[LintSource]) -> list[LintFinding]:
-    """markdownlint-cli2 の標準エラーの違反の行を、元の文書の行の違反にする。"""
+    """markdownlint-cli2 が標準エラーに出す違反の行を、元文書の行を指す違反にする。"""
     findings: list[LintFinding] = []
     for raw in stderr.splitlines():
         matched = _MARKDOWNLINT_LINE.match(raw)
@@ -303,7 +303,7 @@ def _parse_markdownlint(stderr: str, sources: Sequence[LintSource]) -> list[Lint
 
 
 def _parse_textlint(stdout: str, sources: Sequence[LintSource]) -> list[LintFinding]:
-    """textlint の JSON の標準出力を、元の文書の行の違反にする。"""
+    """textlint が JSON で出す標準出力を、元文書の行を指す違反にする。"""
     try:
         data: object = json.loads(stdout)
     except json.JSONDecodeError as error:
@@ -330,11 +330,11 @@ def _parse_textlint(stdout: str, sources: Sequence[LintSource]) -> list[LintFind
 
 
 def _write_sources(sources: Sequence[LintSource], folder: Path) -> list[str]:
-    """Markdown を sources の順の添字の {添字:05d}.md として一時フォルダに書き出し、絶対パスを返す。"""
+    """Markdown を、sources の順に振った添字で {添字:05d}.md として一時フォルダに書き出し、絶対パスを返す。"""
     files: list[str] = []
     for index, source in enumerate(sources):
         path = folder / f"{index:05d}.md"
-        # 文書の項目の |- は末尾の改行を落とすため、ファイルの末尾の改行を補う（MD047 を項目に当てない）
+        # 文書の項目にある |- は末尾の改行を落とすため、ファイル末尾の改行を補う（MD047 を項目に当てない）
         path.write_text(
             source.text if source.text.endswith("\n") else f"{source.text}\n", encoding="utf-8"
         )
@@ -345,7 +345,7 @@ def _write_sources(sources: Sequence[LintSource], folder: Path) -> list[str]:
 def _call_textlint(
     files: Sequence[str], sources: Sequence[LintSource], lint_dir: Path, textlint: str
 ) -> list[LintFinding]:
-    """書き出した .md に textlint を 1 回呼び、JSON の出力を元の文書の行の違反にする。"""
+    """書き出した .md に textlint を 1 回呼び、JSON の出力を、元文書の行を指す違反にする。"""
     result = _run_cli(
         TEXTLINT,
         [textlint, "--config", str(lint_dir / _TEXTLINT_CONFIG), "--format", "json", *files],
@@ -357,7 +357,7 @@ def _call_textlint(
 def run_markdown_lints(
     sources: Sequence[LintSource], lint_dir: Path, clis: Mapping[str, str]
 ) -> list[LintFinding]:
-    """全ての Markdown を一時の .md に書き出し、markdownlint-cli2・textlint を 1 回ずつ呼んで、違反を元の文書の行で返す。"""
+    """全ての Markdown を一時の .md に書き出し、markdownlint-cli2・textlint を 1 回ずつ呼んで、違反を元文書の行で返す。"""
     if not sources:
         return []
     with tempfile.TemporaryDirectory() as folder:
@@ -373,7 +373,7 @@ def run_markdown_lints(
 
 
 def load_yamllint_config(lint_dir: Path, name: str = _YAMLLINT_CONFIG) -> YamlLintConfig:
-    """lint のフォルダの yamllint の設定（既定は .yamllint.yaml）を読む。"""
+    """lint フォルダにある yamllint の設定（既定は .yamllint.yaml）を読む。"""
     return YamlLintConfig(file=str(lint_dir / name))
 
 

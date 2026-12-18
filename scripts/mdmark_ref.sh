@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/_common.py の MDMARK_REF が今指す mdmark の commit を git ls-remote で取得し、GITHUB_OUTPUT に ref と sha を書き出す。
-# test.yml の test と cache のジョブの step「mdmark の参照先の commit を取得する」が呼び、mdmark のキャッシュのキーにする。
-# ls-remote のパターンは ref の名前の末尾と照合するため、名前が完全に一致する行のみを使用する。
+# test.yml で test ジョブと cache ジョブの step「mdmark の参照先の commit を取得する」が呼び、mdmark キャッシュのキーにする。
+# ls-remote のパターンは ref 名の末尾と照合するため、名前が完全に一致する行のみを使用する。
 set -euo pipefail
 ref=$(sed -n 's/^MDMARK_REF = "\(.*\)"$/\1/p' scripts/_common.py)
 if [ -z "$ref" ]; then

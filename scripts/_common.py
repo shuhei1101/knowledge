@@ -1,4 +1,4 @@
-"""文書の YAML の読み込み・項目のパスと行の対応・違反の型・ファイルの並列の読み込み。
+"""文書 YAML の読み込み・項目パスと行の対応・違反の型・ファイルの並列読み込み。
 
 入口のスクリプト（knowledge_checks.py・knowledge_markdown.py・check_all.py・build_pages.py）が同じフォルダから import する。
 """
@@ -19,27 +19,27 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
     from pathlib import Path
 
-# スクリプトの起動から終わりまでの上限（秒）。dev-docs の 1 回の制限時間に収める
+# スクリプトの起動から終わりまでの上限（秒）。dev-docs が 1 回に設ける制限時間に収める
 LIMIT_SEC = 20.0
 
 # read_texts が並列に読むスレッドの数。/mnt/c の 259 件を 1 件ずつ読むと 3.4 秒、16 で 0.2 秒
 READ_WORKERS = 16
 
-# リポジトリの直下の dev-docs の配信の設定
+# リポジトリ直下にある dev-docs の配信設定
 CONFIG = "project-index.yaml"
 
 # 「Pages の成果物の作成」と「全ての文書の検査」が npx で呼ぶ mdmark の参照
 # 既定は develop の最新。固定する場合はタグか、develop の配布物を作り直した commit の SHA にする
 MDMARK_REF = "develop"
 
-# コードブロックの囲みの行。字下げ 3 文字までのバッククォートかチルダの 3 文字以上（mark）と、その後ろ（info）
+# コードブロックを囲む行。字下げ 3 文字までのバッククォートかチルダの 3 文字以上（mark）と、その後ろ（info）
 FENCE = re.compile(r"^ {0,3}(?P<mark>`{3,}|~{3,})(?P<info>.*)$")
 
 type PathPart = str | int
 
 
 class Violation(TypedDict):
-    """dev-docs の validators の約束の違反 1 件。"""
+    """dev-docs の validators が定める約束への違反 1 件。"""
 
     # 違反した項目のパス（items[3].body）。文書全体にかかるものは $
     path: str
@@ -49,10 +49,10 @@ class Violation(TypedDict):
 
 
 class DocumentRow(TypedDict, total=False):
-    """project-index.yaml の documents[] の 1 行のうち、スクリプトが参照するキー。"""
+    """project-index.yaml にある documents[] の 1 行のうち、スクリプトが参照するキー。"""
 
     id: str
-    # 種類のスキーマのパス、または行に記載したスキーマ
+    # 種類が使うスキーマのパス、または行に記載したスキーマ
     schema: str | Mapping[str, object]
     # 行が指すファイルの glob
     paths: list[str]
@@ -60,7 +60,7 @@ class DocumentRow(TypedDict, total=False):
     exclude: list[str]
     # False なら行が指すファイルを列挙しない
     enabled: bool
-    # 1 ファイルの中の配列を文書にする場合の配列のキー
+    # 1 ファイル内の配列を文書にする場合に、配列を指すキー
     records: str
     # 用語・エイリアスを持つ行の種類
     alias_type: str
@@ -70,7 +70,7 @@ class DocumentRow(TypedDict, total=False):
     validators: list[str]
 
 
-# DocumentRow のキーごとの値の型の確認。list[str] のキーは要素まで確認する
+# DocumentRow のキーごとに値の型を確認する。list[str] のキーは要素まで確認する
 _ROW_CHECKS: dict[str, Callable[[object], bool]] = {
     "id": lambda value: isinstance(value, str),
     "schema": lambda value: isinstance(value, str) or as_mapping(value) is not None,
@@ -86,11 +86,11 @@ _ROW_CHECKS: dict[str, Callable[[object], bool]] = {
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CodeBlock:
-    """Markdown の本文の中のコードブロック 1 つの、開きと閉じの行の位置と情報文字列。"""
+    """Markdown 本文にあるコードブロック 1 つについて、開き行と閉じ行の位置と情報文字列。"""
 
-    # 開きの行の位置（0 始まり）
+    # 開き行の位置（0 始まり）
     start: int
-    # 閉じの行の位置（0 始まり）。閉じが無ければ None（本文の末尾まで囲みの中）
+    # 閉じ行の位置（0 始まり）。閉じが無ければ None（本文の末尾まで囲みの中）
     end: int | None
     # 情報文字列の最初の単語（mermaid など）。無ければ空文字
     info: str
@@ -115,7 +115,7 @@ class ConfigError(Exception):
 
 
 class _LineCol(Protocol):
-    """ruamel.yaml の .lc（キー・値・要素の 0 始まりの行と列）。"""
+    """ruamel.yaml の .lc（キー・値・要素が始まる行と列。0 始まり）。"""
 
     def key(self, key: object) -> tuple[int, int]: ...
 
@@ -125,23 +125,23 @@ class _LineCol(Protocol):
 
 
 def _line_col(node: CommentedMap | CommentedSeq) -> _LineCol:
-    """マッピング・配列の行と列の情報を返す。"""
+    """マッピング・配列について行と列の情報を返す。"""
     # ruamel.yaml は .lc に型を付けていないので、使う形の Protocol として引く
     return cast("_LineCol", getattr(node, "lc"))  # noqa: B009
 
 
 def key_line(node: CommentedMap, key: object) -> int:
-    """マッピングのキーの文書の行（1 始まり）を返す。"""
+    """マッピングのキーがある文書の行（1 始まり）を返す。"""
     return _line_col(node).key(key)[0] + 1
 
 
 def value_line(node: CommentedMap, key: object) -> int:
-    """マッピングの値の始まりの文書の行（1 始まり）を返す。"""
+    """マッピングの値が始まる文書の行（1 始まり）を返す。"""
     return _line_col(node).value(key)[0] + 1
 
 
 def item_line(node: CommentedSeq, index: int) -> int:
-    """配列の要素の始まりの文書の行（1 始まり）を返す。"""
+    """配列の要素が始まる文書の行（1 始まり）を返す。"""
     return _line_col(node).item(index)[0] + 1
 
 
@@ -166,12 +166,12 @@ def _load(yaml: YAML, text: str) -> object:
 
 def load_safe(text: str) -> object:
     """行の情報の要らない YAML（スキーマなど）を安全な型のみで読む。"""
-    # C の実装はフローの中の : を持つ plain scalar を読めず round-trip と読める範囲が違うので、Python の実装に固定する
+    # C の実装はフロー内の : を持つ plain scalar を読めず round-trip と読める範囲が違うので、Python の実装に固定する
     return _load(YAML(typ="safe", pure=True), text)
 
 
 def load_document(text: str) -> CommentedMap:
-    """文書の YAML を行の情報つきのマッピングとして読む。"""
+    """文書 YAML を行情報つきのマッピングとして読む。"""
     try:
         data = _load(YAML(typ="rt"), text)
     except YAMLError as error:
@@ -190,7 +190,7 @@ def load_document(text: str) -> CommentedMap:
 
 
 def format_path(parts: Sequence[PathPart]) -> str:
-    """キーと添字の並びを dev-docs の項目のパスの書き方にする。"""
+    """キーと添字の並びを dev-docs の項目パスの書き方にする。"""
     if not parts:
         return "$"
     text = ""
@@ -203,8 +203,8 @@ def format_path(parts: Sequence[PathPart]) -> str:
 
 
 def _string_line(line: int, value: str) -> int:
-    """値の始まりの行から、本文の 1 行目の文書の行を求める。"""
-    # | と > のブロックは、インジケーターの次の行から本文が始まる
+    """値が始まる行から、本文 1 行目がある文書の行を求める。"""
+    # | と > のブロックは、インジケーターを置いた行の次から本文が始まる
     if isinstance(value, LiteralScalarString | FoldedScalarString):
         return line + 1
     return line
@@ -213,7 +213,7 @@ def _string_line(line: int, value: str) -> int:
 def iter_strings(
     node: CommentedMap | CommentedSeq, parts: tuple[PathPart, ...] = ()
 ) -> Iterator[tuple[tuple[PathPart, ...], int, str]]:
-    """文書の中の全ての文字列の値を、項目のパスと本文の 1 行目の行で返す。"""
+    """文書内の文字列の値を全て、項目のパスと本文 1 行目の行で返す。"""
     if isinstance(node, CommentedMap):
         for key, value in cast("Mapping[object, object]", node).items():
             child = (*parts, key if isinstance(key, str) else str(key))
@@ -267,7 +267,7 @@ def line_of(doc: CommentedMap, parts: Sequence[PathPart]) -> int:
 
 
 def load_config(root: Path) -> list[DocumentRow]:
-    """project-index.yaml の documents[] の行を読む。"""
+    """project-index.yaml にある documents[] の行を読む。"""
     path = root / CONFIG
     if not path.is_file():
         message = f"{CONFIG} がありません"
@@ -292,7 +292,7 @@ def _is_strings(value: object) -> bool:
 
 
 def _document_row(index: int, row: Mapping[str, object]) -> DocumentRow:
-    """documents[] の 1 行の DocumentRow のキーの値の型を確認して、行の型で返す。"""
+    """documents[] の 1 行について、DocumentRow のキーごとに値の型を確認し、行の型で返す。"""
     for key, check in _ROW_CHECKS.items():
         # キーが無い行は確認しない（全てのキーが任意）
         if key in row and not check(row[key]):
@@ -303,7 +303,7 @@ def _document_row(index: int, row: Mapping[str, object]) -> DocumentRow:
 
 
 def strings(value: object) -> list[str]:
-    """文字列の配列の値から文字列のみを返す。配列でなければ空。"""
+    """文字列の配列である値から、文字列のみを返す。配列でなければ空。"""
     elements = as_list(value)
     if elements is None:
         return []
@@ -311,7 +311,7 @@ def strings(value: object) -> list[str]:
 
 
 def list_row_files(root: Path, row: DocumentRow) -> list[PurePosixPath]:
-    """documents[] の 1 行の paths・exclude に当たるファイルを、リポジトリの直下からのパスで返す。"""
+    """documents[] の 1 行について、paths・exclude に当たるファイルを、リポジトリ直下からのパスで返す。"""
     if row.get("enabled") is False:
         return []
     exclude = row.get("exclude", [])
@@ -328,9 +328,9 @@ def list_row_files(root: Path, row: DocumentRow) -> list[PurePosixPath]:
 
 
 def code_blocks(lines: Sequence[str]) -> list[CodeBlock]:
-    """Markdown の行の並びから、CommonMark の囲みの規則でコードブロックを開きの順に返却する。"""
+    """並べた Markdown の行から、CommonMark が定める囲みの規則でコードブロックを開きの順に返却する。"""
     blocks: list[CodeBlock] = []
-    # 開いている囲み（開きの行の位置・マーカー・情報文字列）
+    # 開いている囲み（開き行の位置・マーカー・情報文字列）
     opened: tuple[int, str, str] | None = None
     for index, line in enumerate(lines):
         matched = FENCE.match(line)
@@ -339,7 +339,7 @@ def code_blocks(lines: Sequence[str]) -> list[CodeBlock]:
         mark = matched.group("mark")
         info = matched.group("info")
         if opened is None:
-            # 囲みの外: バッククォートの開きの情報文字列にバッククォートがある行は開きにしない
+            # 囲みの外: バッククォートで開く行のうち、情報文字列にバッククォートがある行は開きにしない
             if mark[0] == "`" and "`" in info:
                 continue
             words = info.split()
@@ -355,7 +355,7 @@ def code_blocks(lines: Sequence[str]) -> list[CodeBlock]:
 
 
 def fenced_positions(lines: Sequence[str]) -> frozenset[int]:
-    """コードブロックの囲みの中と、開きと閉じの行の位置を返却する。"""
+    """コードブロックを囲んだ中と、開き行と閉じ行の位置を返却する。"""
     positions: set[int] = set()
     for block in code_blocks(lines):
         last = len(lines) - 1 if block.end is None else block.end

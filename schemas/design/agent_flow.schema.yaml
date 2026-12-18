@@ -5,7 +5,7 @@ description: |-
   エージェントがそのまま参照する原本で、`type` が `skill` の文書は SKILL.md を記載する際に参照する設計書にもなる。
 x-rules:
   - 1 ファイル = 1 つの手順にする。
-  - ファイルの配置はフォルダ構成の設計書の `entries[]` と `naming` で決め、段階（stage）はフォルダ構成の `placeholders` を適用してパスから導く。
+  - ファイルの配置はフォルダ構成設計書の `entries[]` と `naming` で決め、段階（stage）はフォルダ構成の `placeholders` を適用してパスから導く。
   - エージェントフローの索引は、エージェントごとに、そのエージェントのエージェントフローから `stages[]` の順で生成し、原本を持たない。
   - '`embed_only` の手順と `type` が `skill` の手順は、エージェントフローの索引に出さない。'
   - スキルにするのは、起動の仕組み（システムプロンプト・エージェントフローの索引）で指定できない理由がある場合のみにする。
@@ -25,7 +25,7 @@ properties:
     description: 文書の ID。フォルダ構成で `id_root` を付けたフォルダからのパスから `.yaml` を除いたもの。
     x-used-by:
       - 設計で、`steps[].ref`・`steps[].calls[].flow`・`steps[].calls[].skill` から指す。
-      - 生成で、エージェントフローの索引の ID の列にする。
+      - 生成で、エージェントフロー索引の ID 列にする。
       - 実行で、エージェントがエージェントフローを取得する ID にする。
     examples:
     - brain/stream/on-event
@@ -39,7 +39,7 @@ properties:
     title: 種類
     description: '`flow`（エージェントが MCP で参照するエージェントフロー）か `skill`（SKILL.md として配布するスキル）。記載しなければ `flow`。'
     x-used-by:
-      - 検査で、種類ごとのキーの要否を確認する。
+      - 検査で、種類ごとに、キーの要否を確認する。
       - 生成で、`skill` ならエージェントフローの索引に出さない。
       - 実装で、`skill` なら SKILL.md を記載する。
     enum:
@@ -48,9 +48,9 @@ properties:
   title:
     type: string
     title: 手順の名前
-    description: 手順の名前。記載しなければ、パスの段階の `stages[].title`。
+    description: 手順の名前。記載しなければ、パスから導く段階の `stages[].title`。
     x-used-by:
-      - 生成で、エージェントフローの索引の手順の列と、Markdown に変換した場合の見出しにする。
+      - 生成で、エージェントフロー索引の手順列と、Markdown に変換した場合の見出しにする。
     examples:
     - イベントの手順
   summary:
@@ -67,7 +67,7 @@ properties:
     title: 実行条件
     description: 手順を実行する条件。`type` が `flow` の場合のみ記載する。
     x-used-by:
-      - 生成で、エージェントフローの索引の実行条件の列にする。
+      - 生成で、エージェントフロー索引の実行条件列にする。
       - 実行で、エージェントが参照する手順を決める。
     examples:
     - 「次へ」を受けた場合
@@ -78,8 +78,8 @@ properties:
     x-used-by:
       - 生成で、エージェントフローの索引をエージェントごとに作る。
     x-rules:
-      - 記載しなければ、フォルダ構成で配置先のフォルダの `used_by` にあるエージェントにする。
-      - 配置先のフォルダの `used_by` と両方を記載した場合は、食い違いを検査する。
+      - 記載しなければ、フォルダ構成で配置先フォルダの `used_by` にあるエージェントにする。
+      - 配置先フォルダの `used_by` と両方を記載した場合は、食い違いを検査する。
     items:
       $ref: common.schema.yaml#/$defs/ref
     examples:
@@ -88,7 +88,7 @@ properties:
   triggers:
     type: array
     title: きっかけ
-    description: この手順を実行するきっかけで、『エージェントの定義』の `triggers[]` への参照。記載しなければ、パスの段階の `stages[].trigger`。
+    description: この手順を実行するきっかけで、『エージェントの定義』の `triggers[]` への参照。記載しなければ、パスから導く段階の `stages[].trigger`。
     x-used-by:
       - レビューで、きっかけごとにエージェントフローがあるかを確認する。
     items:
@@ -126,7 +126,7 @@ properties:
       path:
         type: string
         title: 配置先
-        description: 記載する SKILL.md の、リポジトリの直下からのパス。
+        description: 記載する SKILL.md の、リポジトリ直下からのパス。
         x-used-by:
           - 実装で、SKILL.md を配置する先にする。
         pattern: ^\S+/SKILL\.md$
@@ -145,7 +145,7 @@ properties:
         title: 引数
         description: スキルの引数。
         x-used-by:
-          - 実装で、SKILL.md の `arguments`・`argument-hint` と、本文の引数の説明に記載する。
+          - 実装で、SKILL.md の `arguments`・`argument-hint` と、本文にある引数の説明に記載する。
         items:
           type: object
           additionalProperties: false
@@ -175,7 +175,7 @@ properties:
               title: 説明
               description: 引数の意味と、省いた場合の動き。
               x-used-by:
-                - 実装で、SKILL.md の本文の引数の説明に記載する。
+                - 実装で、SKILL.md 本文にある引数の説明に記載する。
               examples:
               - ワークスペースにするフォルダ。省くと今のフォルダ
       allowed_tools:
@@ -192,7 +192,7 @@ properties:
       frontmatter:
         type: object
         title: その他の frontmatter
-        description: 上の項目に無い SKILL.md の frontmatter の項目を、SKILL.md の項目名のまま記載する。
+        description: 上の項目に無い SKILL.md frontmatter の項目を、SKILL.md の項目名のまま記載する。
         x-used-by:
           - 実装で、SKILL.md の frontmatter に加える。
         x-rules:
@@ -207,7 +207,7 @@ properties:
         x-used-by:
           - レビューで、`frontmatter` が要るかを確認する。
         examples:
-        - docs の編集の場合のみ読み込ませるため
+        - docs 編集の場合のみ読み込ませるため
     dependentRequired:
       frontmatter:
       - frontmatter_reason
@@ -216,7 +216,7 @@ properties:
     title: 工程
     description: 順に進める工程。
     x-used-by:
-      - 生成で、Markdown の工程のセクションにする。
+      - 生成で、Markdown の工程セクションにする。
       - 実行で、エージェントが順に進める工程にする。
     x-heading: 工程
     x-shape: sections
@@ -241,7 +241,7 @@ properties:
       ref:
         $ref: human_escalation.schema.yaml#/$defs/doc_id
         title: 表の ID
-        description: ヒューマンエスカレーションの表（`human_escalation`）の文書の ID。
+        description: ヒューマンエスカレーション表（`human_escalation`）の文書 ID。
         x-used-by:
           - 実行で、実行者とレビュアーが表を取得する ID にする。
         examples:
@@ -259,10 +259,10 @@ properties:
   decisions:
     type: array
     title: 検討事項
-    description: 根拠になった話し合いの記録の検討事項の ID。
+    description: 根拠になった話し合い記録にある検討事項の ID。
     x-used-by:
-      - 生成で、話し合いの記録の検討事項へのリンクにする。
-      - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+      - 生成で、話し合い記録の検討事項へのリンクにする。
+      - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
     items:
       $ref: common.schema.yaml#/$defs/decision
 allOf:
@@ -366,13 +366,13 @@ $defs:
         - core_message
         x-bad-examples:
         - value: core-message
-          reason: '`-` でつないでいる。進み具合のデータのキーにするため `_` でつなぐ'
+          reason: '`-` でつないでいる。進み具合データのキーにするため `_` でつなぐ'
       name:
         type: string
         title: 名前
         description: 工程の名前。手順の中で重ねない。
         x-used-by:
-          - 生成で、Markdown の工程の見出しにする。
+          - 生成で、Markdown の工程見出しにする。
           - 設計で、`ref` が工程を指すキーにする。
           - 実行で、進み具合の目印にする。
         examples:
@@ -382,7 +382,7 @@ $defs:
         title: 本文
         description: 工程でやること。
         x-used-by:
-          - 生成で、Markdown の工程の本文にする。
+          - 生成で、Markdown の工程本文にする。
         examples:
         - 選別済みで未読のコメントを取得する
       ref:
@@ -398,7 +398,7 @@ $defs:
         title: 条件
         description: この工程をする条件。記載しなければ毎回する。
         x-used-by:
-          - 生成で、Markdown の工程の頭に条件を出す。
+          - 生成で、Markdown で工程の頭に条件を出す。
         examples:
         - 細かい値や過去のことが要る場合
       calls:
@@ -435,7 +435,7 @@ $defs:
       proposals:
         type: object
         title: 案の作成者
-        description: 複数の作成者の案を並べて 1 つを選ぶ工程にのみ記載する。`gates` を持つ工程にのみ記載する。
+        description: 複数の作成者が出した案を並べて 1 つを選ぶ工程にのみ記載する。`gates` を持つ工程にのみ記載する。
         x-used-by:
           - 実行で、案を依頼する作成者と、作成者ごとに依頼する案の数を決める。
         x-shape: attributes
@@ -472,7 +472,7 @@ $defs:
           min_per_author:
             type: integer
             title: 作成者ごとの案の数
-            description: 作成者ごとに依頼する案の数の下限。
+            description: 作成者ごとに依頼する案数の下限。
             x-used-by:
               - 実行で、作成者ごとに依頼する案の数にする。
             minimum: 1
@@ -489,7 +489,7 @@ $defs:
         title: 単位の種類
         description: 工程の成果の単位。`single`（1 件）・`per_script`（台本 1 本に 1 件）・`per_section`（台本 1 本の中で、セクションを決める工程が作った資料のセクションごとに 1 件）のどれか。
         x-used-by:
-          - 実行で、進み具合のデータの単位にする。
+          - 実行で、進み具合データの単位にする。
         x-rules:
           - 記載しなければ `single` として扱う。
           - '`gates` を持つ工程にのみ記載する。'
@@ -547,8 +547,8 @@ $defs:
         title: 種類
         description: '`mcp`（MCP のツール）/ `tool`（組み込みのツール。文書の `type` が `skill` なら MCP のツールも）/ `command`（シェルのコマンド）/ `agent`（Agent ツールで起動するサブエージェント）/ `skill`（Skill ツールで呼ぶスキル）/ `flow`（別のエージェントフローを参照し、全ての工程を進める）。'
         x-used-by:
-          - 検査で、種類ごとのキーの要否を確認する。
-          - 検査で、文書の `type` が `flow` なら、`agents` の起動の構成で使用できるか（`permissions.deny` に無いか）を確認する。
+          - 検査で、種類ごとに、キーの要否を確認する。
+          - 検査で、文書の `type` が `flow` なら、`agents` の起動構成で使用できるか（`permissions.deny` に無いか）を確認する。
         x-rules:
           - '文書の `type` が `skill` で MCP のツールを呼ぶ場合は、`mcp` にせず `tool` にし、`tool` に完全な名前を記載する。'
         enum:
@@ -570,7 +570,7 @@ $defs:
       tool:
         type: string
         title: ツール
-        description: '`type` が `mcp`・`tool` の場合のツールの名前。`mcp` は『MCP サーバーの定義』の `tools[].name`、`tool` は組み込みのツールの名前（文書の `type` が `skill` なら MCP のツールの完全な名前も）。'
+        description: '`type` が `mcp`・`tool` の場合に呼ぶツールの名前。`mcp` は『MCP サーバーの定義』の `tools[].name`、`tool` は組み込みツールの名前（文書の `type` が `skill` なら MCP ツールの完全な名前も）。'
         x-used-by:
           - 生成で、Markdown に呼ぶツールを出す。
           - 検査で、`mcp` のツールがエージェントの `clients[].allow` にあるかを確認する。
@@ -579,10 +579,10 @@ $defs:
       args:
         type: object
         title: 引数の制約
-        description: '`type` が `mcp`・`tool` の場合の引数の制約。JSON Schema の `required`・`properties`・`additionalProperties` と、引数ごとの `const`・`enum`・`pattern` で記載する。'
+        description: '`type` が `mcp`・`tool` の場合に渡す引数の制約。JSON Schema の `required`・`properties`・`additionalProperties` と、引数ごとの `const`・`enum`・`pattern` で記載する。'
         x-used-by:
           - 生成で、Markdown に引数の制約を出す。
-          - 検査で、`mcp` のツールの `inputSchema` に合うかを確認する。
+          - 検査で、`mcp` ツールの `inputSchema` に合うかを確認する。
         x-rules:
           - 引数を自由にする場合は記載しない。
         examples:
@@ -617,7 +617,7 @@ $defs:
       agent_type:
         type: string
         title: サブエージェントの種類
-        description: '`type` が `agent` の場合のサブエージェントの種類。記載しなければ `general-purpose`。'
+        description: '`type` が `agent` の場合に起動するサブエージェントの種類。記載しなければ `general-purpose`。'
         x-used-by:
           - 生成で、Agent ツールの `subagent_type` にする。
         examples:
@@ -672,7 +672,7 @@ $defs:
         description: '`type` が `agent` の場合、`new`（新規のサブエージェントを起動する）か `reuse`（前回起動した同じサブエージェントに続けて依頼する）。記載しなければ `new`。'
         x-used-by:
           - 生成で、Markdown に起動の仕方を出す。
-          - 設計で、`reuse` なら呼ぶ側の起動の構成でメッセージを送信するツールを読み込む。
+          - 設計で、`reuse` なら呼ぶ側の起動構成でメッセージを送信するツールを読み込む。
         enum:
         - new
         - reuse
@@ -798,7 +798,7 @@ examples:
         - Write
 - id: mindstella/setup
   type: skill
-  summary: ワークスペースを作り、MindStella の画面の URL を出す
+  summary: ワークスペースを作り、MindStella 画面の URL を出す
   skill:
     path: plugins/mindstella/skills/setup/SKILL.md
     arguments:
@@ -814,7 +814,7 @@ examples:
     - type: command
       command: mindstella init $workspace
   - name: 画面の URL を出す
-    body: 作ったワークスペースの画面の URL を出す
+    body: 作ったワークスペース画面の URL を出す
 - id: script-creation/main
   summary: 受付から台本までの工程を順に進め、工程ごとにゲートを挟み、台本は作成者の案から選ぶ
   condition: 台本作成を始めた場合

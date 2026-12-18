@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
     import pytest
 
-# 2 行の正本の対応表
+# 2 行を持つ正本の対応表
 _SOURCE = (
     "id: word-list-ai-slop\n"
     "kind: word-list\n"

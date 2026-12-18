@@ -146,12 +146,12 @@ def _fake_convert(
     data: Mapping[str, object],
     schema: Mapping[str, object],
 ) -> str:
-    """dev-docs の変換の代わりに、種類と文書を 1 行にした文字列を返却する。"""
+    """dev-docs 変換の代わりに、種類と文書を 1 行にした文字列を返却する。"""
     del path, schema
     return f"{kind}:{json.dumps(data, ensure_ascii=False, sort_keys=True)}\n"
 
 
-# 全ての種類のスキーマと YAML のテンプレートと、config の雛形のみを持つ Markdown のテンプレートのフォルダ
+# 全種類のスキーマと YAML テンプレートと、config の雛形のみを持つ Markdown テンプレートのフォルダ
 _REPO_FILES = {
     "schemas/design/common.schema.yaml": _COMMON,
     "schemas/design/er.schema.yaml": _ER,

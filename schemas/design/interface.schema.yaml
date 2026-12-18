@@ -57,12 +57,12 @@ properties:
   entry:
     type: object
     title: エントリーポイント
-    description: 操作のエントリーポイント。冒頭のメタ情報の行に出す。
+    description: 操作のエントリーポイント。冒頭のメタ情報行に出す。
     x-used-by:
       - 実装で、操作のエントリーポイント（エンドポイント・MCP ツール・画面操作・周期の処理）を作る。
-      - 生成で、冒頭のメタ情報の行にする。
+      - 生成で、冒頭のメタ情報行にする。
     x-rules:
-      - エントリーポイントが `trigger` の GitHub Actions の workflow は、`value` に workflow のファイルの `on` のイベントと、起動を絞る条件（`branches`・`paths`・`types`・`schedule` の `cron` 等）を記載する。
+      - エントリーポイントが `trigger` の GitHub Actions の workflow は、`value` に workflow ファイルの `on` にあるイベントと、起動を絞る条件（`branches`・`paths`・`types`・`schedule` の `cron` 等）を記載する。
     x-shape: attributes
     additionalProperties: false
     required:
@@ -102,7 +102,7 @@ properties:
     title: 冒頭リード
     description: 対象を 1〜3 行で説明する。
     x-used-by:
-      - 生成で、ページの冒頭の説明にする。
+      - 生成で、ページ冒頭の説明にする。
       - project-index の検索で、文書の概要文にする。
     x-rules:
       - 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。
@@ -120,10 +120,10 @@ properties:
   impl_files:
     type: array
     title: 実装のファイル
-    description: このエントリーポイントのみが使用する実装のファイルの、リポジトリの直下からのパス。
+    description: このエントリーポイントのみが使用する実装ファイルの、リポジトリ直下からのパス。
     x-used-by:
-      - 実行で、判定フローチャート『結合テストの実行範囲』の Q5 で、変更したファイルが 1 つのエントリーポイントの実装のファイルかを決める。
-      - レビューで、実行範囲の表の R4 の行がこの一覧のとおりかを確認する。
+      - 実行で、判定フローチャート『結合テストの実行範囲』の Q5 で、変更したファイルが 1 つのエントリーポイントの実装ファイルかを決める。
+      - レビューで、実行範囲の表で R4 の行がこの一覧のとおりかを確認する。
     x-rules:
       - 複数のエントリーポイントが使用するファイルは記載しない。
       - 実装を作った・移した際に記載する。
@@ -138,7 +138,7 @@ properties:
     title: 識別子
     description: 操作の識別子（OpenAPI の operationId に該当する）。
     x-used-by:
-      - 実装で、ハンドラ・ツールの関数の名前にする。
+      - 実装で、ハンドラ・ツールの関数名にする。
   permissions:
     type: string
     title: 必要な権限
@@ -158,13 +158,13 @@ properties:
     title: 読み取りのみ
     description: 外へ書き込まず、読み取るのみの操作か。
     x-used-by:
-      - 実装で、MCP ツールの `annotations` の `readOnlyHint` にする。
+      - 実装で、MCP ツールの `annotations` にある `readOnlyHint` にする。
   destructive:
     type: boolean
     title: 破壊的
     description: 既存のデータを削除・上書きする操作か。
     x-used-by:
-      - 実装で、MCP ツールの `annotations` の `destructiveHint` にする。
+      - 実装で、MCP ツールの `annotations` にある `destructiveHint` にする。
   side_effects:
     $ref: common.schema.yaml#/$defs/markdown
     title: 副作用
@@ -187,7 +187,7 @@ properties:
     x-used-by:
       - 実装で、同時に呼ばれた場合のロック・キューにする。
     x-rules:
-      - エントリーポイントが `trigger` の GitHub Actions の workflow は、workflow のファイルの `concurrency` の `group` と `cancel-in-progress` を記載する。
+      - エントリーポイントが `trigger` の GitHub Actions の workflow は、workflow ファイルにある `concurrency` の `group` と `cancel-in-progress` を記載する。
   request:
     type: array
     title: リクエスト
@@ -196,7 +196,7 @@ properties:
       - 実装で、引数の型と検証にする。
       - 生成で、リクエストの表にする。
     x-rules:
-      - エントリーポイントが `trigger` の GitHub Actions の workflow は、workflow のファイルの `on.workflow_dispatch.inputs` の名前・型・必須・既定値と一致させる。
+      - エントリーポイントが `trigger` の GitHub Actions の workflow は、workflow ファイルにある `on.workflow_dispatch.inputs` の名前・型・必須・既定値と一致させる。
     x-heading: リクエスト
     x-shape: table
     x-key: name
@@ -212,7 +212,7 @@ properties:
         name:
           type: string
           title: パラメータ
-          description: オブジェクトの子は `parent.child`、配列の要素の子は `parent[].child` で 1 フィールド = 1 要素に展開する。
+          description: オブジェクトの子は `parent.child`、配列要素の子は `parent[].child` で 1 フィールド = 1 要素に展開する。
           x-used-by:
             - 実装で、引数・フィールドの名前にする。
         type:
@@ -239,7 +239,7 @@ properties:
         location:
           type: string
           title: 配置場所
-          description: HTTP のパラメータの配置場所。MCP ツール・関数の引数は `argument`。
+          description: HTTP パラメータの配置場所。MCP ツール・関数の引数は `argument`。
           x-used-by:
             - 実装で、値を取り出す場所（パス・クエリ・ヘッダ・本文・引数）にする。
           enum:
@@ -261,13 +261,13 @@ properties:
           description: そのフィールド単体にかかる上限・形式。
           x-used-by:
             - 実装で、フィールドの検証にする。
-            - テストで、制限の境界のケースにする。
+            - テストで、制限の境界を試すケースにする。
         format:
           type: string
           title: 形式
           description: 文字列の形式（`date-time` / `uri` 等）。
           x-used-by:
-            - 実装で、文字列の形式の検証にする。
+            - 実装で、文字列形式の検証にする。
         example:
           type: string
           title: 例
@@ -293,7 +293,7 @@ properties:
     title: リクエスト例
     description: ネスト構造の実形が分かる代表 1 ケース（JSON のコードブロック）。
     x-used-by:
-      - テストで、要求の本文の見本にする。
+      - テストで、要求本文の見本にする。
   response:
     type: array
     title: レスポンス
@@ -316,9 +316,9 @@ properties:
         name:
           type: string
           title: フィールド
-          description: オブジェクトの子は `parent.child`、配列の要素の子は `parent[].child` で 1 フィールド = 1 要素に展開する。
+          description: オブジェクトの子は `parent.child`、配列要素の子は `parent[].child` で 1 フィールド = 1 要素に展開する。
           x-used-by:
-            - 実装で、戻り値のフィールドの名前にする。
+            - 実装で、戻り値のフィールド名にする。
         type:
           type: string
           title: 型
@@ -405,7 +405,7 @@ properties:
           title: 補足
           description: コードの前提（応答の本文 等）。
           x-used-by:
-            - 実装で、そのコードを返却する場合の応答の本文を決める。
+            - 実装で、そのコードを返却する場合の応答本文を決める。
   exceptions:
     type: array
     title: 例外
@@ -454,7 +454,7 @@ properties:
     description: 操作全体にかかる制約。関連する項目は制限を設けない場合も行を配置する。
     x-used-by:
       - 実装で、タイムアウト・認可・レート制限・上限などの値にする。
-      - テストで、制約の境界のケースにする。
+      - テストで、制約の境界を試すケースにする。
     x-heading: 制約
     x-shape: table
     x-key: item
@@ -493,16 +493,16 @@ properties:
   overall_flow:
     $ref: common.schema.yaml#/$defs/map
     title: 全体の流れ
-    description: エントリーポイントが `trigger` の GitHub Actions の workflow のみが持つ。全ての分岐と結末を描いた mdmark の map の図（Mermaid の `flowchart`）。
+    description: エントリーポイントが `trigger` の GitHub Actions の workflow のみが持つ。全ての分岐と結末を描いた mdmark で描く map の図（Mermaid の `flowchart`）。
     x-used-by:
       - レビューで、分岐ごとの結末にフローがあるかを確認する。
-      - 生成で、フローの前の図にする。
+      - 生成で、フローの前に置く図にする。
     x-rules:
-      - step は、workflow のファイルの step の `name` で記載する。
-      - 分岐の判定は、workflow のファイルの `if` の条件と、step の成否で記載する。
-      - '`subgraph` は workflow のファイルのジョブごとに 1 つ配置し、ID をジョブの ID にする。'
-      - '`subgraph` の中には、そのジョブの step のノードのみを配置する。'
-      - 開始と終わり（`([...])`）のほかには、全てのジョブの step のノードを 1 つずつ配置する。
+      - step は、workflow ファイルにある step の `name` で記載する。
+      - 分岐の判定は、workflow ファイルにある `if` の条件と、step の成否で記載する。
+      - '`subgraph` は workflow ファイルのジョブごとに 1 つ配置し、ID をジョブの ID にする。'
+      - '`subgraph` の中には、そのジョブにある step のノードのみを配置する。'
+      - 開始と終わり（`([...])`）のほかには、全てのジョブにある step のノードを 1 つずつ配置する。
       - 判定のノードは配置せず、分岐は線のラベルで記載する。
     x-heading: 全体の流れ
   flows:
@@ -511,7 +511,7 @@ properties:
     description: 正常系と異常系のフロー。1 フロー = 結合テストの 1 ケース。
     x-used-by:
       - 結合テストで、フローごとのテスト関数にする。
-      - 設計で、モジュール構成の処理の順と呼ぶ相手を決める。
+      - 設計で、モジュール構成で処理の順と呼ぶ相手を決める。
     x-rules:
       - 並びは正常 → 異常にする。
       - フロー一覧は各フローの名前と概要から生成する。
@@ -535,15 +535,15 @@ properties:
           description: 正常の基本形は `正常系`。正常な結末が条件で分かれる場合は `正常系（{条件}）`、異常は `異常系（{原因}・{ステータスか例外名}）`。
           x-used-by:
             - 結合テストで、テスト関数の名前に対応させる。
-            - 設計で、ほかの設計書の参照（`flows[正常系]`）からフローを指す。
+            - 設計で、ほかの設計書にある参照（`flows[正常系]`）からフローを指す。
           pattern: ^(正常系|異常系)(（.+）)?$
         summary:
           $ref: common.schema.yaml#/$defs/summary
           title: 概要
           description: 1 行でフローの中身を要約する。
           x-used-by:
-            - 生成で、フローの一覧の説明にする。
-            - 結合テストで、関数の docstring の要約にする。
+            - 生成で、フロー一覧の説明にする。
+            - 結合テストで、関数にある docstring の要約にする。
         setup:
           type: array
           title: セットアップ
@@ -585,9 +585,9 @@ properties:
         flow:
           $ref: common.schema.yaml#/$defs/map
           title: フロー
-          description: mdmark の map の図。1 図 = 結末 1 本の一本道。
+          description: mdmark で描く map の図。1 図 = 結末 1 本の一本道。
           x-used-by:
-            - 設計で、モジュール構成の処理の順と呼ぶ相手を決める。
+            - 設計で、モジュール構成で処理の順と呼ぶ相手を決める。
             - 生成で、シーケンス図・フローチャートにする。
           x-rules:
             - '`<!-- map -->` から `<!-- /map -->` の範囲に、```mermaid のコードブロックを 1 つ記載する。'
@@ -595,7 +595,7 @@ properties:
             - 登場人物は呼び出し元（バックエンドは `participant クライアント`、フロントエンドは `actor ユーザー`）・インターフェース・外部システムの境界のみにする。
             - 読み取りと応答は点線 `-->>`、書き込み・操作は実線 `->>` にする。
             - '`flowchart` は、そのフローで通る step のみを並べ、分岐でどちらへ進んだかを矢印のラベルに記載する。'
-            - '`flowchart` の step は、workflow のファイルの step の `name` で記載する。'
+            - '`flowchart` の step は、workflow ファイルにある step の `name` で記載する。'
           x-heading: フロー
         expected:
           type: array
@@ -617,10 +617,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 話し合いの記録にある、根拠になった検討事項の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         notes:
@@ -630,10 +630,10 @@ properties:
   decisions:
     type: array
     title: 検討事項
-    description: 根拠になった話し合いの記録の検討事項の ID。
+    description: 話し合いの記録にある、根拠になった検討事項の ID。
     x-used-by:
-      - 生成で、話し合いの記録の検討事項へのリンクにする。
-      - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+      - 生成で、話し合いの記録にある検討事項へのリンクにする。
+      - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
     items:
       $ref: common.schema.yaml#/$defs/decision
   notes:
@@ -695,7 +695,7 @@ examples:
   entry:
     kind: trigger
     value: "`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`、`develop` への `push` のうち `paths` が `uv.lock` に該当するもの、定期の起動 `schedule` の `cron: '0 18 * * 0,3'`）"
-  lead: 指定された層のテストの全件をランナーで実行し、ログを成果物に上げる。
+  lead: 指定された層のテストを全件ランナーで実行し、ログを成果物に上げる。
   test_file: tests/e2e/workflow/test_test_yml.py
   permissions: '`contents: read`'
   exclusivity: '同じブランチ・同じ層の実行は、先に始めた方を止める（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer }}`・`cancel-in-progress: true`）'
@@ -716,7 +716,7 @@ examples:
     constraint: "step「依存のキャッシュを復元する」（`id: deps-cache`）は `actions/cache` で `.venv` を、キー `deps-${{ runner.os }}-${{ hashFiles('uv.lock') }}` でキャッシュする。復元できた場合は step「依存を入れる」を動かさない。`test` と `cache` で同じパス・キーにする"
   - item: キャッシュの作り直しの周期
     constraint: "`schedule` の `cron: '0 18 * * 0,3'`（起動の間隔は最大 4 日）"
-    notes: 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約『資源の値の決め方』の周期の導き方で 5.6 日以内にする
+    notes: 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約『資源の値の決め方』にある周期の導き方で 5.6 日以内にする
   overall_flow: |-
     <!-- map -->
 
@@ -816,5 +816,5 @@ examples:
 
       <!-- /map -->
     expected:
-    - 実行の結論が `success` で、`test` のジョブの結論が `skipped`
-    - Actions のキャッシュの一覧に、develop の ref で `deps-` のキーがある
+    - 実行の結論が `success` で、`test` ジョブの結論が `skipped`
+    - Actions キャッシュの一覧に、develop の ref で `deps-` のキーがある

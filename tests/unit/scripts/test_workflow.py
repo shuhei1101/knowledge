@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 # リポジトリの直下
 _ROOT = Path(__file__).resolve().parents[3]
 
-# 公開文書の配信のワークフローのインターフェース定義と workflow のファイル
+# 公開文書の配信のワークフローのインターフェース定義と workflow ファイル
 _INTERFACE = PurePosixPath("docs/interface/IF-137-2.yml.yaml")
 _WORKFLOW = PurePosixPath(".github/workflows/pages.yml")
 
@@ -39,7 +39,7 @@ def _workflow_text() -> str:
 
 
 def _workflow(text: str) -> Mapping[str, object]:
-    """workflow のファイルの中身を、文字列のキーで引けるマッピングとして読み込む。"""
+    """workflow ファイルの中身を、文字列のキーで引けるマッピングとして読み込む。"""
     return cast("Mapping[str, object]", load_safe(text))
 
 
@@ -334,7 +334,7 @@ def test_check_steps_when_flow_label_unknown() -> None:
 
 
 def test_parse_flowchart() -> None:
-    """IF-137-2 の全体の流れを読み取る（正常系）。"""
+    """IF-137-2 全体の流れを読み取る（正常系）。"""
     # 準備
     # ruamel.yaml の CommentedMap は値に型を付けていない
     overall_flow = cast("object", load_document(_interface_text())["overall_flow"])

@@ -13,10 +13,10 @@ import pytest
 # リポジトリの直下
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-# 実行を待つ上限の秒数。workflow の timeout-minutes（40 分）に、ランナーの割り当ての待ちの 5 分を加えた値
+# 実行を待つ上限の秒数。workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
 _WATCH_SEC = 45 * 60
 
-# git・gh の 1 回の操作を待つ上限の秒数
+# git・gh の操作 1 回を待つ上限の秒数
 _COMMAND_SEC = 120
 
 # 起動した実行を API で参照できるまで試す回数と間隔の秒数。テスト実行方法の run_runner と同じ値
@@ -24,21 +24,21 @@ _VISIBLE_TRIES = 10
 _VISIBLE_INTERVAL_SEC = 1
 
 # gh run watch が実行の状態を参照する間隔と、参照に失敗した際に待ち直すまでの秒数を導く元の値。
-# GitHub の REST API の 1 時間の上限（gh のトークン 1 つあたり）
+# GitHub REST API が 1 時間に許す上限（gh のトークン 1 つあたり）
 _RATE_LIMIT_PER_HOUR = 5000
 # 上限に対して残す安全率（規約『資源の値の決め方』の既定値）
 _SAFETY_RATIO = 0.2
 # 同じトークンで同時に実行を待つ数。runner の層を回す workflow を持つリポジトリ（knowledge と、
 # ai-monitor・claude-balancer・shuhdev-gateway・dev-docs・mdmark・aituber）が 1 つずつ待つとみなす
 _CONCURRENT_WATCHERS = 7
-# gh run watch の 1 回の参照で呼ぶ REST API の回数（GH_DEBUG=api で実測。実行・workflow・ジョブの一覧の 3 回）
+# gh run watch が 1 回の参照で呼ぶ REST API の回数（GH_DEBUG=api で実測。実行・workflow・ジョブの一覧を引く 3 回）
 _CALLS_PER_POLL = 3
 # 1 時間に参照できる回数 = 5000 ×（1 − 0.2）÷ 7 ÷ 3 ≒ 190 回。間隔はその逆数の 3600 ÷ 190 ≒ 19 秒を切り上げる
 _POLL_SEC = math.ceil(
     3600 / (_RATE_LIMIT_PER_HOUR * (1 - _SAFETY_RATIO) / _CONCURRENT_WATCHERS / _CALLS_PER_POLL)
 )
 
-# gh workflow run の出力の実行の URL
+# gh workflow run が出力する、実行の URL
 _RUN_URL = re.compile(r"https://\S+/actions/runs/(\d+)")
 
 # 検証用のブランチを push する前に、worktree へ適用する変更
@@ -73,7 +73,7 @@ def branch_factory(
             mutation(worktree)
             _run(["git", "add", "--all"], worktree)
             _run(
-                ["git", "commit", "--message", f"test: {request.node.name} の検証用の変更"],
+                ["git", "commit", "--message", f"test: {request.node.name} を検証する変更"],
                 worktree,
             )
         _run(["git", "push", "origin", f"HEAD:refs/heads/{branch}"], worktree)
@@ -87,7 +87,7 @@ def branch_factory(
 
 
 def _dispatch(workflow: str, branch: str, inputs: Mapping[str, str]) -> str:
-    """workflow を workflow_dispatch で起動し、出力の URL の末尾から実行の ID を返却する。"""
+    """workflow を workflow_dispatch で起動し、出力にある URL の末尾から実行の ID を返却する。"""
     fields = [arg for name, value in inputs.items() for arg in ("-f", f"{name}={value}")]
     result = _run(["gh", "workflow", "run", workflow, "--ref", branch, *fields], REPO_ROOT)
     match = _RUN_URL.search(result.stdout + result.stderr)
@@ -118,7 +118,7 @@ def _wait_visible(run_id: str) -> None:
 
 
 def _watch(run_id: str) -> tuple[str, dict[str, str]]:
-    """実行が終わるまで待ち、実行の結論と step の名前ごとの結論を返却する。"""
+    """実行が終わるまで待ち、実行の結論と step 名ごとの結論を返却する。"""
     deadline = time.monotonic() + _WATCH_SEC
     while True:
         # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
@@ -165,7 +165,7 @@ def workflow_runner() -> Callable[[str, str, Mapping[str, str]], tuple[str, str,
 
 @pytest.fixture
 def artifact_reader(tmp_path: Path) -> Callable[[str, str, str], str]:
-    """実行の成果物を一時フォルダへ取得し、中のファイルの本文を返却する関数を返却する。"""
+    """実行の成果物を一時フォルダへ取得し、中にあるファイルの本文を返却する関数を返却する。"""
 
     def _read(run_id: str, artifact: str, file_name: str) -> str:
         destination = tmp_path / f"artifact-{run_id}"
@@ -177,7 +177,7 @@ def artifact_reader(tmp_path: Path) -> Callable[[str, str, str], str]:
 
 @pytest.fixture
 def run_log_reader() -> Callable[[str], str]:
-    """実行の全ての step のログ（`gh run view --log` の出力）を返却する関数を返却する。"""
+    """実行にある全ての step のログ（`gh run view --log` の出力）を返却する関数を返却する。"""
 
     def _read(run_id: str) -> str:
         return _run(["gh", "run", "view", run_id, "--log"], REPO_ROOT).stdout

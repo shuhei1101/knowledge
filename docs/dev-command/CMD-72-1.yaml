@@ -16,7 +16,7 @@ categories:
       uv sync --script scripts/build_markdown_templates.py
       ```
 
-      2. 全ての文書の検査が呼ぶ markdownlint-cli2・textlint とルールを、ロック（`scripts/lint/package-lock.json`）のバージョンで `scripts/lint/node_modules/` に入れる。書き込みの検査（`knowledge-checks`）も markdownlint-cli2・textlint を呼ぶため、`write_docs` で書き込む worktree と直コミットの develop のワークツリーでも実行する（入っていないと書き込みが止まる）
+      2. 全ての文書の検査が呼ぶ markdownlint-cli2・textlint とルールを、ロック（`scripts/lint/package-lock.json`）のバージョンで `scripts/lint/node_modules/` に入れる。書き込みの検査（`knowledge-checks`）も markdownlint-cli2・textlint を呼ぶため、`write_docs` で書き込む worktree と直コミットで使う develop のワークツリーでも実行する（入っていないと書き込みが止まる）
 
       ```bash
       npm ci --prefix scripts/lint
@@ -27,7 +27,7 @@ categories:
       detail: 3 つのスクリプトの `uv sync --script` がロックの依存を入れた（2026-10-31）。worktree で `npm ci --prefix scripts/lint` を実行し、`scripts/lint/node_modules/.bin/` に `markdownlint-cli2`・`textlint` が入った（2026-11-05）。worktree で `uv sync --script scripts/build_templates.py` がロックの依存を入れた（2026-11-06）。worktree で `uv sync --script scripts/build_markdown_templates.py` がロックの依存（git から取得する dev-docs を含む）を入れた（2026-11-27）
     prerequisites:
       - Node.js 24 以降（`npm ci` が使用する）
-      - '`write_docs` を受ける project-index のプロセスの PATH に、`check --text` を持つ mdmark の CLI がある（書き込みの検査（`knowledge-checks`）が map を含む文書を点検する。外部ライブラリ『mdmark』）'
+      - '`write_docs` を受ける project-index プロセスの PATH に、`check --text` を持つ mdmark の CLI がある（書き込みの検査（`knowledge-checks`）が map を含む文書を点検する。外部ライブラリ『mdmark』）'
   - name: 取り込み後の追従（pull 後）
     commands: |-
       1. ロック（`scripts/*.py.lock`）が変わった場合は、エントリーポイントのスクリプトごとに依存を再インストールする
@@ -53,7 +53,7 @@ categories:
       detail: 3 つのスクリプトで実行し、ロックの依存が入っていることを確認した（2026-10-31）。2 は環境構築の 2 と同じコマンドで確認した（2026-11-05）。`build_templates.py` の 1 は環境構築の 1 と同じコマンドで確認した（2026-11-06）。`build_markdown_templates.py` の 1 は環境構築の 1 と同じコマンドで確認した（2026-11-27）
   - name: 依存の追加・更新・削除
     commands: |-
-      依存はスクリプトの PEP 723 のメタデータとロック（`{スクリプト}.py.lock`）が持つ。`pyproject.toml` は作らない。
+      依存はスクリプトの PEP 723 メタデータとロック（`{スクリプト}.py.lock`）が持つ。`pyproject.toml` は作らない。
 
       1. 依存を追加する（メタデータとロックを書き換える）
 
@@ -94,13 +94,13 @@ categories:
       - to: TP-72-1
         item: "layers[lint]"
         type: requires
-        when: 「静的検査」のコマンドを実行・修正する際に、原本の TP-72-1 の「lint」を参照する。
+        when: 「静的検査」のコマンドを実行・修正する際に、原本である TP-72-1 の「lint」を参照する。
   - name: ビルド・生成
     prerequisites:
-      - Node.js 24 以降（`npx -y` が mdmark の参照（既定は develop の最新）の中身と依存を呼ぶたびに取る。外部ライブラリ『mdmark』）
+      - Node.js 24 以降（`npx -y` が mdmark の参照（既定は develop の最新）が指す中身と依存を呼ぶたびに取る。外部ライブラリ『mdmark』）
       - 5 は AI Monitor のクローンがある（`uv` で AI Monitor の依存を入れてある）
     commands: |-
-      1. 公開の文書のみを 1 枚の HTML にまとめた Pages の成果物を `_site` に作る（IF『Pages の成果物の作成』）
+      1. 公開文書のみを 1 枚の HTML にまとめた Pages の成果物を `_site` に作る（IF『Pages の成果物の作成』）
 
       ```bash
       uv run --frozen --script scripts/build_pages.py --out _site
@@ -118,19 +118,19 @@ categories:
       uv run --frozen --script scripts/build_word_list.py
       ```
 
-      4. 設計書のスキーマ（`schemas/design/`）を変えたら、`docs/template/` の設計書の種類のテンプレートを再作成し、スキーマと一緒に commit する（IF『設計書のテンプレートの生成』）
+      4. 設計書のスキーマ（`schemas/design/`）を変えたら、`docs/template/` にある種類ごとの設計書テンプレートを再作成し、スキーマと一緒に commit する（IF『設計書のテンプレートの生成』）
 
       ```bash
       uv run --frozen --script scripts/build_templates.py
       ```
 
-      5. `docs/` のフォルダの目次の原本（`index.yaml`）を変えたら、そのフォルダの `README.mark.md` を AI Monitor の README の生成で再生成し、`index.yaml` と一緒に commit する。`--only` には `index.yaml` の拡張子を除いたパスを指定する
+      5. `docs/` のフォルダにある目次の原本（`index.yaml`）を変えたら、そのフォルダの `README.mark.md` を AI Monitor の README 生成で再生成し、`index.yaml` と一緒に commit する。`--only` には `index.yaml` の拡張子を除いたパスを指定する
 
       ```bash
       cd {AI Monitor のクローン} && PYTHONPATH=src uv run python -m ai_monitor.design_docs publish --only docs/{フォルダ}/index --root {knowledge の作業ツリー}
       ```
 
-      6. 設計書のスキーマ（`schemas/design/`）か `docs/template/` の設計書の種類のテンプレートを変えたら、`docs/template/markdown/` の Markdown のテンプレート（雛形と記載例）と管理用の YAML を再作成し、一緒に commit する（IF『Markdown のテンプレートの生成』）
+      6. 設計書のスキーマ（`schemas/design/`）か `docs/template/` にある種類ごとの設計書テンプレートを変えたら、`docs/template/markdown/` の Markdown テンプレート（雛形と記載例）と管理用の YAML を再作成し、一緒に commit する（IF『Markdown のテンプレートの生成』）
 
       ```bash
       uv run --frozen --script scripts/build_markdown_templates.py
@@ -158,12 +158,12 @@ categories:
     verification:
       state: 済
       date: '2026-11-20'
-      detail: WSL2 の Ubuntu（Node 24.14.0）で 1・2 のコマンドを実行した。公開の 5 文書が `_site/index.html` にまとまり（約 11 秒、終了コード 0）、YAML の検査は何も出さず終了コード 0 を返却した（2026-10-31）。3 のコマンドは worktree で実行し、終了コード 0 で、原本から再作成したコピーが commit 済みのコピーと一致した（2026-11-03）。4 のコマンドは worktree で実行し、終了コード 0 で 15 件のテンプレートを書き出し、続けて全ての文書の検査が違反 0 件で終わった（2026-11-06）。5 のコマンドは worktree で `--only docs/scenario/index` を指定して実行し、終了コード 0 で `docs/scenario/README.md` のみを書き換えた（約 47 秒）。ただし、行のリンクの表示名が文書のタイトルではなくファイル名（`SC-72-1` など）になる。AI Monitor の README の生成が knowledge の `schemas/design/` の種類を読み込まないためで、shuhei1101/ai-monitor#3424 で修正する（2026-11-14）。5 のコマンドを `--only` を指定せずに AI Monitor の develop（`88e73e9e`）で実行し、終了コード 0 で `docs/` と 9 つのフォルダの `README.mark.md` を書き出して `README.md` を削除した。書き出した中身は削除した `README.md` と一致し、行の表示名は文書のタイトルだった（2026-11-20）。6 のコマンドは worktree で実行し、終了コード 0 で 28 種類の雛形と記載例の 56 件と `files.yaml` を書き出した（約 9 秒）。続けて `--check` を付けて実行し、終了コード 0 で何も出さなかった（2026-11-27）
-    effects: 1 は約 11 秒（初回は `npx` が mdmark と依存を取る）。`_site` は中身を削除してから書き込む。3 は `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` を上書きする。4 は `docs/template/` の設計書の種類のテンプレートのうち、スキーマから組み立てた `items` と違うものの `items` のみを上書きする。5 は `--only` に指定したフォルダの `README.mark.md` を上書きし、そのフォルダの `README.md` を削除する。6 は `docs/template/markdown/` の Markdown と `files.yaml` のうち中身の違うものを上書きし、生成の対象に無い Markdown を削除する
+      detail: WSL2 の Ubuntu（Node 24.14.0）で 1・2 のコマンドを実行した。公開の 5 文書が `_site/index.html` にまとまり（約 11 秒、終了コード 0）、YAML の検査は何も出さず終了コード 0 を返却した（2026-10-31）。3 のコマンドは worktree で実行し、終了コード 0 で、原本から再作成したコピーが commit 済みのコピーと一致した（2026-11-03）。4 のコマンドは worktree で実行し、終了コード 0 で 15 件のテンプレートを書き出し、続けて全ての文書の検査が違反 0 件で終わった（2026-11-06）。5 のコマンドは worktree で `--only docs/scenario/index` を指定して実行し、終了コード 0 で `docs/scenario/README.md` のみを書き換えた（約 47 秒）。ただし、行にあるリンクの表示名が文書のタイトルではなくファイル名（`SC-72-1` など）になる。AI Monitor の README 生成が knowledge の `schemas/design/` にある種類を読み込まないためで、shuhei1101/ai-monitor#3424 で修正する（2026-11-14）。5 のコマンドを `--only` を指定せずに AI Monitor の develop（`88e73e9e`）で実行し、終了コード 0 で `docs/` と 9 つのフォルダの `README.mark.md` を書き出して `README.md` を削除した。書き出した中身は削除した `README.md` と一致し、行の表示名は文書のタイトルだった（2026-11-20）。6 のコマンドは worktree で実行し、終了コード 0 で 28 種類の雛形と記載例、計 56 件と `files.yaml` を書き出した（約 9 秒）。続けて `--check` を付けて実行し、終了コード 0 で何も出さなかった（2026-11-27）
+    effects: 1 は約 11 秒（初回は `npx` が mdmark と依存を取る）。`_site` は中身を削除してから書き込む。3 は `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` を上書きする。4 は `docs/template/` にある種類ごとの設計書テンプレートのうち、スキーマから組み立てた `items` と違うものの `items` のみを上書きする。5 は `--only` に指定したフォルダの `README.mark.md` を上書きし、そのフォルダの `README.md` を削除する。6 は `docs/template/markdown/` の Markdown と `files.yaml` のうち中身の違うものを上書きし、生成の対象に無い Markdown を削除する
   - name: 取り込み前の検査
     prerequisites:
       - 環境構築（クローン直後）を実行してある
-      - Node.js 24 以降と、ネットワークへの接続（`npx -y` が mdmark の参照（既定は develop の最新）の中身と依存を呼ぶたびに取る。外部ライブラリ『mdmark』）
+      - Node.js 24 以降と、ネットワークへの接続（`npx -y` が mdmark の参照（既定は develop の最新）が指す中身と依存を呼ぶたびに取る。外部ライブラリ『mdmark』）
     commands: |-
       1. 全ての文書の検査を実行する（違反があれば終了コード 1 で、違反を 1 件 1 行で出す）
 
@@ -171,24 +171,24 @@ categories:
       uv run --frozen --script scripts/check_all.py
       ```
 
-      2. 単体テストと静的検査は、テスト実行方法の各層の全件実行のコマンドを実行する
-    effects: 文書 267 件で約 60 秒（WSL の `/mnt/c` の worktree。markdownlint-cli2・textlint を 1 回ずつ起動する）。map を含む文書があれば、mdmark の `check --text` を 1 回起動する。既定の lint の設定は全てのルールを error にし、違反を違反の行で出す
+      2. 単体テストと静的検査は、テスト実行方法にある各層の全件実行コマンドを実行する
+    effects: 文書 267 件で約 60 秒（WSL の `/mnt/c` にある worktree。markdownlint-cli2・textlint を 1 回ずつ起動する）。map を含む文書があれば、mdmark の `check --text` を 1 回起動する。既定の lint 設定は全てのルールを error にし、違反を違反の行で出す
     refs:
       - to: TP-72-1
         item: "layers[単体テスト（バック）]"
         type: requires
-        when: 「取り込み前の検査」のコマンドを実行・修正する際に、原本の TP-72-1 の「単体テスト（バック）」を参照する。
+        when: 「取り込み前の検査」のコマンドを実行・修正する際に、原本である TP-72-1 の「単体テスト（バック）」を参照する。
       - to: TP-72-1
         item: "layers[lint]"
         type: requires
-        when: 「取り込み前の検査」のコマンドを実行・修正する際に、原本の TP-72-1 の「lint」を参照する。
+        when: 「取り込み前の検査」のコマンドを実行・修正する際に、原本である TP-72-1 の「lint」を参照する。
     verification:
       state: 済
       date: '2026-11-14'
-      detail: worktree で実行し、257 件の文書を約 10 秒で検査した。テンプレートの記述例の参照切れ 13 件で終了コード 1 を返却した（2026-10-31）。lint を加えた後、267 件の文書を約 64 秒で検査し、違反 0 件・警告 837 件で終了コード 0 を返却した（2026-11-05）。全てのルールを error にした後、336 件の文書を約 43 秒で検査し、違反 0 件・警告 0 件で終了コード 0 を返却した（2026-11-11）。map の点検・workflow の突き合わせ・SKILL.md の比較を加えた後、worktree で 382 件の文書を約 158 秒で検査し、違反 0 件・警告 0 件で終了コード 0 を返却した（2026-11-14）
+      detail: worktree で実行し、257 件の文書を約 10 秒で検査した。テンプレートの記述例にある参照切れ 13 件で終了コード 1 を返却した（2026-10-31）。lint を加えた後、267 件の文書を約 64 秒で検査し、違反 0 件・警告 837 件で終了コード 0 を返却した（2026-11-05）。全てのルールを error にした後、336 件の文書を約 43 秒で検査し、違反 0 件・警告 0 件で終了コード 0 を返却した（2026-11-11）。map の点検・workflow の突き合わせ・SKILL.md の比較を加えた後、worktree で 382 件の文書を約 158 秒で検査し、違反 0 件・警告 0 件で終了コード 0 を返却した（2026-11-14）
   - name: 管理作業
     commands: 未確定
 prerequisites:
   - uv（`uv run --script` と `uv lock --script` が使用できるバージョン。Python 3.14 は uv が入れる）
   - Node.js と npm（`scripts/lint/` の markdownlint-cli2・textlint を入れる）
-lead: 開発で使用するコマンドの分類ごとの前提・実行の順序・確認した記録を定め、環境構築・生成・検査などのコマンドを実行する際に参照する。
+lead: 開発で使用するコマンドについて、分類ごとの前提・実行の順序・確認した記録を定め、環境構築・生成・検査などのコマンドを実行する際に参照する。

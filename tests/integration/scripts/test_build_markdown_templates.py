@@ -1,4 +1,4 @@
-"""Markdown のテンプレートの生成（scripts/build_markdown_templates.py）の結合テスト。"""
+"""Markdown のテンプレートの生成（scripts/build_markdown_templates.py）を対象にした結合テスト。"""
 
 import shutil
 from collections.abc import Callable
@@ -10,13 +10,13 @@ from _common import load_safe
 if TYPE_CHECKING:
     from conftest import Completed
 
-# conftest の fixture の型
+# conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 
-# 入口のスクリプトの配置先
+# 入口スクリプトの配置先
 _SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
 
-# 生成の出力のフォルダ（リポジトリの直下から）
+# 生成した出力のフォルダ（リポジトリ直下から）
 _OUT = "docs/template/markdown"
 
 # $ref の解決先を持つ共通のスキーマ
@@ -145,14 +145,14 @@ _FAKE_MARKDOWN = (
     "    return '# 差し替え\\n'\n"
 )
 
-# 受け取った値を属性に持つのみの dev-docs の型の差し替え
+# 受け取った値を属性に持つのみの、dev-docs の型を差し替えるもの
 _FAKE_TYPE = (
     "class {name}:\n    def __init__(self, **kwargs):\n        self.__dict__.update(kwargs)\n"
 )
 
 
 def _write(root: Path, files: dict[str, str]) -> None:
-    """リポジトリの直下からのパスと中身の組をファイルに書き出す。"""
+    """リポジトリ直下からのパスと中身の組をファイルに書き出す。"""
     for relative, text in files.items():
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -160,7 +160,7 @@ def _write(root: Path, files: dict[str, str]) -> None:
 
 
 def _repo(root: Path, *, with_er: bool = True) -> Path:
-    """共通・設定・目次のスキーマと設定の YAML のテンプレート（with_er なら ER 図の分も）を持つ一時フォルダを作る。"""
+    """共通・設定・目次のスキーマと設定 YAML のテンプレート（with_er なら ER 図の分も）を持つ一時フォルダを作る。"""
     files = {
         "schemas/design/common.schema.yaml": _COMMON,
         "schemas/design/config.schema.yaml": _CONFIG,
@@ -191,7 +191,7 @@ def _repo_without_er_outputs(run_script: RunScript, root: Path) -> Path:
 
 
 def _snapshot(root: Path) -> dict[str, bytes]:
-    """docs/template/markdown/ の全てのファイルのバイト列を、ファイル名ごとに返却する。"""
+    """docs/template/markdown/ にあるファイルのバイト列を全て、ファイル名ごとに返却する。"""
     return {path.name: path.read_bytes() for path in sorted((root / _OUT).iterdir())}
 
 
@@ -334,7 +334,7 @@ def test_error_when_conversion_fails(run_script: RunScript, tmp_path: Path) -> N
     # 準備
     root = _repo_without_er_outputs(run_script, tmp_path / "repo")
     before = _snapshot(root)
-    # スクリプトのコピーの横に dev_docs を配置すると、取得した dev-docs より先に import される
+    # コピーしたスクリプトの横に dev_docs を配置すると、取得した dev-docs より先に import される
     script_dir = tmp_path / "scripts"
     shutil.copytree(_SCRIPTS, script_dir, ignore=shutil.ignore_patterns("lint", "__pycache__"))
     _write(

@@ -4,7 +4,7 @@ title: テストの全件実行のワークフロー
 entry:
   kind: trigger
   value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` に該当するものと、定期の起動（`schedule` の `cron: ''0 18 * * 0,3''`。日曜と水曜の 18:00 UTC）'
-lead: 入力 `layer` で選んだテスト実行方法の層の全件を GitHub Actions のランナーで回し、ログを成果物に上げて、層の全件の合否で実行の結論を返却する。
+lead: 入力 `layer` で選んだテスト実行方法の層を GitHub Actions のランナーで全件回し、ログを成果物に上げて、全件の合否で実行の結論を返却する。
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
 idempotent: true
@@ -12,7 +12,7 @@ side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv 
 callers:
   - SC-352-1#scenarios[正常シナリオ]
   - SC-352-1#scenarios[異常シナリオ（テストが失敗する）]
-exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push`・`schedule` の実行は `inputs.layer` が空で、develop のキャッシュの作成どうしで取り消す'
+exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push`・`schedule` の実行は `inputs.layer` が空で、develop のキャッシュ作成どうしで取り消す'
 request:
   - name: layer
     type: choice
@@ -25,13 +25,13 @@ constraints:
     decided_by: NFR-72-1#requirements[スクリプトが動く OS]
   - item: 所要時間
     constraint: '`timeout-minutes: 40`'
-    notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 の手元の実測（約 4 分）の 10 倍
+    notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 を手元で実測した時間（約 4 分）の 10 倍
   - item: ジョブの構成
     constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` の場合のみ step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層の全件を回すコマンド
-    constraint: テスト実行方法の層の `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
+    constraint: テスト実行方法で層に定めた `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
   - item: ログの成果物
-    constraint: 'step「ログを成果物に上げる」は `if: always()` で、前の step の成否によらず `test.log` を成果物 `test-log` に上げる。`test.log` が無い場合も失敗にしない（`if-no-files-found: ignore`）'
+    constraint: 'step「ログを成果物に上げる」は `if: always()` で、前の step が成功したか否かによらず `test.log` を成果物 `test-log` に上げる。`test.log` が無い場合も失敗にしない（`if-no-files-found: ignore`）'
   - item: 使用する Action
     constraint: '`actions/checkout`・`astral-sh/setup-uv`・`actions/cache`・`actions/setup-node`（Node 24）・`actions/upload-artifact`'
   - item: lint の道具
@@ -41,26 +41,26 @@ constraints:
     notes: 層 TL-3 の前提。`ubuntu-latest` の `python3` は 3.12
   - item: uv のキャッシュ
     constraint: 'step「uv を入れる」は `enable-cache: true`・`prune-cache: false`・`cache-dependency-glob: .github/workflows/test.yml` を指定する。`test` と `cache` で同じ値にする'
-    notes: 'Python の依存のバージョンは `test.yml` のコマンドの `--with` が固定し、`uv.lock` を持たない。既定の `prune-cache: true` は保存の前に PyPI の wheel を削除する'
+    notes: 'Python 依存のバージョンは `test.yml` にあるコマンドの `--with` が固定し、`uv.lock` を持たない。既定の `prune-cache: true` は保存の前に PyPI の wheel を削除する'
   - item: uv が入れた Python のキャッシュ
-    constraint: "`test` と `cache` のジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`uv run --python 3.14`・`3.12` はランナーの Python を使用せずに uv が管理する Python を uv の既定の入れ先 `~/.local/share/uv/python` に入れる。step「Python のキャッシュを復元する」は `actions/cache` で `~/.local/share/uv/python` を、キー `uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}` でキャッシュする"
-    notes: '`uv run --python 3.14`・`3.12` が入れる Python は uv のキャッシュのフォルダの外に入る。既定の `UV_PYTHON_PREFERENCE`（`managed`）では、ランナーのイメージに同じバージョンの Python があると uv は Python を入れず、`~/.local/share/uv/python` が作られずにキャッシュを保存しない（`actions/cache` の Post の step が `Path Validation Error`）。`only-managed` でイメージの更新によらず uv が入れた同じ Python で動かす'
+    constraint: "`test` ジョブと `cache` ジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`uv run --python 3.14`・`3.12` はランナーの Python を使用せずに uv が管理する Python を uv 既定の入れ先 `~/.local/share/uv/python` に入れる。step「Python のキャッシュを復元する」は `actions/cache` で `~/.local/share/uv/python` を、キー `uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}` でキャッシュする"
+    notes: '`uv run --python 3.14`・`3.12` が入れる Python は uv がキャッシュに使うフォルダの外に入る。既定の `UV_PYTHON_PREFERENCE`（`managed`）では、ランナーのイメージに同じバージョンの Python があると uv は Python を入れず、`~/.local/share/uv/python` が作られずにキャッシュを保存しない（`actions/cache` の Post step が `Path Validation Error`）。`only-managed` でイメージの更新によらず uv が入れた同じ Python で動かす'
   - item: lint の道具のキャッシュ
     constraint: step「lint の道具のキャッシュを復元する」は `actions/cache` で `scripts/lint/node_modules` を、キー `lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}` でキャッシュする
   - item: キャッシュの作成
-    constraint: "`cache` のジョブの step「Python の依存を入れる」は、step「層の全件を回す」の `uv run` と同じ `--python` と `--with` の並びで `python -c ''` を実行し、テストを回さずに依存と Python を入れる。`--with` の並びを変える場合は両方の step を同じに変える"
-    notes: 作業ブランチの実行は、既定のブランチ（develop）のキャッシュを復元できる。キャッシュが残っていれば復元のみで終わり、復元がアクセスになって削除までの日数が戻る
+    constraint: "`cache` ジョブの step「Python の依存を入れる」は、step「層の全件を回す」の `uv run` と同じ `--python` と `--with` の並びで `python -c ''` を実行し、テストを回さずに依存と Python を入れる。`--with` の並びを変える場合は両方の step を同じに変える"
+    notes: 作業ブランチの実行は、既定ブランチ（develop）のキャッシュを復元できる。キャッシュが残っていれば復元のみで終わり、復元がアクセスになって削除までの日数が戻る
   - item: キャッシュの作り直しの周期
     constraint: "`schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜。起動の間隔は最大 4 日）"
-    notes: '規約『資源の値の決め方』の周期の導き方。導出の元の値は GitHub が 7 日アクセスの無いキャッシュを削除する上限（[GitHub Docs: Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)）で、7 日 ×（1 − 安全率 20%）= 5.6 日以内に収める。週 2 回の曜日の指定で間隔を 4 日以内にする'
+    notes: '規約『資源の値の決め方』にある周期の導き方。導出元の値は GitHub が 7 日アクセスの無いキャッシュを削除する上限（[GitHub Docs: Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)）で、7 日 ×（1 − 安全率 20%）= 5.6 日以内に収める。週 2 回の曜日指定で間隔を 4 日以内にする'
   - item: mdmark の参照先の commit
-    constraint: 'step「mdmark の参照先の commit を取得する」（`id: mdmark-ref`）は、`test` と `cache` のジョブのどちらも `bash scripts/mdmark_ref.sh` を実行する。スクリプトは、`scripts/_common.py` の `MDMARK_REF` の値を取り出し、`git ls-remote https://github.com/shuhei1101/mdmark` で `refs/heads/{MDMARK_REF}`・`refs/tags/{MDMARK_REF}^{}`（注釈付きタグ）・`refs/tags/{MDMARK_REF}`（軽量タグ）を照合し、ref の名前が完全に一致する行のみから commit の SHA を取得して、出力 `ref`（`MDMARK_REF` の値）と `sha` にし、両方をログに出す。タグは `^{}` の行があればその行を使用する。値が 40 桁の SHA の場合は、照合せずにその値を `sha` にする。ブランチとタグのどちらにも一致しない場合と、両方に一致して SHA が 1 つに決定しない場合は step を失敗にする'
-    notes: '`MDMARK_REF` はブランチ名（`develop`）でバージョンを固定しないため、キャッシュのキーには参照先が今指す commit を使用する。`git ls-remote` のパターンは ref の名前の末尾と照合するため、`release/develop` など末尾が一致する ref を完全な名前の一致で除外する'
+    constraint: 'step「mdmark の参照先の commit を取得する」（`id: mdmark-ref`）は、`test` ジョブと `cache` ジョブのどちらも `bash scripts/mdmark_ref.sh` を実行する。スクリプトは、`scripts/_common.py` にある `MDMARK_REF` の値を取り出し、`git ls-remote https://github.com/shuhei1101/mdmark` で `refs/heads/{MDMARK_REF}`・`refs/tags/{MDMARK_REF}^{}`（注釈付きタグ）・`refs/tags/{MDMARK_REF}`（軽量タグ）を照合し、ref の名前が完全に一致する行のみから commit の SHA を取得して、出力 `ref`（`MDMARK_REF` の値）と `sha` にし、両方をログに出す。タグは `^{}` の行があればその行を使用する。値が 40 桁の SHA である場合は、照合せずにその値を `sha` にする。ブランチとタグのどちらにも一致しない場合と、両方に一致して SHA が 1 つに決定しない場合は step を失敗にする'
+    notes: '`MDMARK_REF` はブランチ名（`develop`）でバージョンを固定しないため、キャッシュのキーには参照先が今指す commit を使用する。`git ls-remote` のパターンは ref 名の末尾と照合するため、`release/develop` など末尾が一致する ref を完全な名前の一致で除外する'
   - item: mdmark のキャッシュ
     constraint: 'step「mdmark のキャッシュを復元する」（`id: mdmark-cache`）は `actions/cache` で `~/.npm/_npx` を、キー `mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}` でキャッシュし、`restore-keys` を指定しない。`test` と `cache` で同じパス・キーにする'
-    notes: npx は `~/.npm/_npx` に入れたパッケージがあると、git の参照先が進んでも取得し直さない（手元の実測）。前の commit のキャッシュを復元すると前の commit の mdmark で点検するため、参照先の commit が一致するキャッシュのみを復元する。`~/.npm/_cacache` のみを復元しても空からの取得と所要時間がほぼ変わらない（手元の実測で空から 51 秒、`_cacache` のみ 44 秒、`_npx` のみ 5 秒）。参照先が進んだ後の develop のキャッシュは、次の定期の起動で作り直す
+    notes: npx は `~/.npm/_npx` に入れたパッケージがあると、git の参照先が進んでも取得し直さない（手元の実測）。前の commit で作ったキャッシュを復元するとその commit の mdmark で点検するため、参照先の commit が一致するキャッシュのみを復元する。`~/.npm/_cacache` のみを復元しても空からの取得と所要時間がほぼ変わらない（手元の実測で空から 51 秒、`_cacache` のみ 44 秒、`_npx` のみ 5 秒）。参照先が進んだ後、develop のキャッシュは次の定期起動で作り直す
   - item: mdmark の取得
-    constraint: "`cache` のジョブの step「mdmark を取得する」は、全ての文書の検査と同じ指定 `npx -y github:shuhei1101/mdmark#{MDMARK_REF}`（`MDMARK_REF` は step「mdmark の参照先の commit を取得する」の出力 `ref`）で `--version` を実行し、点検をせずに mdmark を `~/.npm/_npx` に入れる。step「mdmark のキャッシュを復元する」が復元できた場合は動かさない（`steps.mdmark-cache.outputs.cache-hit != 'true'`）"
+    constraint: "`cache` ジョブの step「mdmark を取得する」は、全ての文書の検査と同じ指定 `npx -y github:shuhei1101/mdmark#{MDMARK_REF}`（`MDMARK_REF` は step「mdmark の参照先の commit を取得する」の出力 `ref`）で `--version` を実行し、点検をせずに mdmark を `~/.npm/_npx` に入れる。step「mdmark のキャッシュを復元する」が復元できた場合は動かさない（`steps.mdmark-cache.outputs.cache-hit != 'true'`）"
     notes: npx は指定の文字列ごとに `~/.npm/_npx` のフォルダを分けるため、`scripts/_lint.py` の `mdmark_npx_command` と同じ文字列にする
 overall_flow: |-
   <!-- map -->
@@ -112,7 +112,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: 層の全てのテストが成功する検証用のブランチ
+        description: 層のテストが全て成功する検証用のブランチ
         notes: '`layer: unit`'
     flow: |-
       <!-- map -->
@@ -128,15 +128,15 @@ flows:
     expected:
       - 実行の結論が `success`
       - step「Node を入れる」「lint の道具のキャッシュを復元する」「lint の道具を入れる」「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `skipped`
-      - 成果物 `test-log` の `test.log` に、pytest の最終行の集計（成功・skip の件数）がある
+      - 成果物 `test-log` の `test.log` に、pytest 最終行の集計（成功・skip の件数）がある
     test: test_normal
   - name: 正常系（結合テストの層）
-    summary: lint の道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層の全件を回し、成功で終わる
+    summary: lint の道具をキャッシュから復元できず、lint の道具を入れてから結合テストの層を全件回し、成功で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: 層の全てのテストが成功し、`scripts/lint/package-lock.json` の末尾に改行を追加して（依存の解決を変えずに `hashFiles` の値のみを変える）、lint の道具のキャッシュを復元できない検証用のブランチ
+        description: 層のテストが全て成功し、`scripts/lint/package-lock.json` の末尾に改行を追加して（依存の解決を変えずに `hashFiles` の値のみを変える）、lint の道具をキャッシュから復元できない検証用のブランチ
         notes: '`layer: integration`'
     flow: |-
       <!-- map -->
@@ -153,15 +153,15 @@ flows:
     expected:
       - 実行の結論が `success`
       - step「lint の道具を入れる」「mdmark の参照先の commit を取得する」「mdmark のキャッシュを復元する」の結論が `success`
-      - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
+      - 成果物 `test-log` の `test.log` に、pytest 最終行の集計がある
     test: test_normal_when_integration
   - name: 正常系（キャッシュを復元する）
-    summary: 前の実行が保存した lint の道具と mdmark のキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる
+    summary: 前の実行が保存した lint の道具と mdmark のキャッシュを復元し、lint の道具を入れずに結合テストの層を全件回して成功で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '層の全てのテストが成功する検証用のブランチで、同じブランチの `layer: integration` の実行を 1 回成功させてキャッシュを保存してあり、その実行から mdmark の参照先（`MDMARK_REF` が指す commit）が進んでいない'
+        description: '層のテストが全て成功する検証用のブランチで、同じブランチで `layer: integration` の実行を 1 回成功させてキャッシュを保存してあり、その実行から mdmark の参照先（`MDMARK_REF` が指す commit）が進んでいない'
         notes: '`layer: integration`'
     flow: |-
       <!-- map -->
@@ -179,7 +179,7 @@ flows:
       - 実行の結論が `success`
       - 'step「lint の道具を入れる」の結論が `skipped`、step「mdmark のキャッシュを復元する」のログに `Cache restored from key: mdmark-npx-` の行がある。この行を確認する前に、前の実行と今回の実行で step「mdmark の参照先の commit を取得する」がログに出した `sha` を照合する（一致しない場合は前提を満たさない旨で失敗する）'
       - 'step「Python のキャッシュを復元する」のログに `Cache restored from key: uv-python-` の行がある'
-      - 成果物 `test-log` の `test.log` に、pytest の最終行の集計がある
+      - 成果物 `test-log` の `test.log` に、pytest 最終行の集計がある
     test: test_normal_when_cache_restored
   - name: 正常系（キャッシュの作成）
     summary: develop で依存を固定したファイルが変わるか、develop のキャッシュが削除された後に定期の起動が来ると、テストを回さずに依存を入れてキャッシュを保存する
@@ -187,7 +187,7 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: develop
-        description: '`.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` のどれかを変えた作業 PR をマージした直後か、develop のキャッシュが削除された後の定期の起動'
+        description: '`.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` のどれかを変えた作業 PR をマージした直後か、develop のキャッシュが削除された後の定期起動'
     flow: |-
       <!-- map -->
 
@@ -201,8 +201,8 @@ flows:
 
       <!-- /map -->
     expected:
-      - 実行の結論が `success` で、`test` のジョブの結論が `skipped`
-      - リポジトリの Actions のキャッシュの一覧に、develop の ref で uv のキャッシュ・`uv-python-`・`lint-node-modules-`・`mdmark-npx-` のキーがある
+      - 実行の結論が `success` で、`test` ジョブの結論が `skipped`
+      - リポジトリにある Actions キャッシュの一覧に、develop の ref で uv のキャッシュ・`uv-python-`・`lint-node-modules-`・`mdmark-npx-` のキーがある
   - name: 異常系（テストの失敗・failure）
     summary: 層のテストが 1 件失敗し、ログを成果物に上げて失敗で終わる
     setup:
@@ -225,10 +225,10 @@ flows:
     expected:
       - 実行の結論が `failure`
       - step「層の全件を回す」の結論が `failure`、step「ログを成果物に上げる」の結論が `success`
-      - 成果物 `test-log` の `test.log` に、失敗したテストの名前と pytest の最終行の集計がある
+      - 成果物 `test-log` の `test.log` に、失敗したテストの名前と pytest 最終行の集計がある
     test: test_error_when_tests_fail
   - name: 異常系（道具の導入の失敗・failure）
-    summary: lint の道具のキャッシュを復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる
+    summary: lint の道具をキャッシュから復元できず、lint の道具も入れられず、層の全件を回さずに失敗で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
@@ -258,7 +258,7 @@ refs:
     type: requires
     when: "workflow の入力 `layer` と実行する層を変える際に、TP-72-1 の「layers」と突き合わせる。"
 notes:
-  確認方法: 結合テストは、規約『GitHub Actions の workflow のテスト』のとおり、検証用のブランチを push して `gh` で起動し、実行の結論・step ごとの結論・成果物で確認する。「正常系（キャッシュの作成）」は `workflow_dispatch` で起動できないため結合テストを持たず、マージの前に規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」のとおり作業ブランチへの `push` を一時的に `on` に追加して確認し、マージの後に develop の実行の結論とキャッシュの一覧で確認する
+  確認方法: 結合テストは、規約『GitHub Actions の workflow のテスト』のとおり、検証用のブランチを push して `gh` で起動し、実行の結論・step ごとの結論・成果物で確認する。「正常系（キャッシュの作成）」は `workflow_dispatch` で起動できないため結合テストを持たず、マージの前に規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」のとおり作業ブランチへの `push` を一時的に `on` に追加して確認し、マージの後に develop で実行の結論とキャッシュの一覧を確認する
 tags:
   - name: topic:テスト
     main: true

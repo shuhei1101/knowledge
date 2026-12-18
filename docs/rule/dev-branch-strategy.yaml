@@ -2,7 +2,7 @@
 id: dev-branch-strategy
 kind: rule
 name: ブランチ戦略
-description: master・develop・release・hotfix と作業ブランチの役割・base・命名・マージの方式・ライフサイクルを定め、ブランチを作る場合やマージ先を決める際に参照する。
+description: master・develop・release・hotfix と作業ブランチの役割・base・命名・マージ方式・ライフサイクルを定め、ブランチを作る場合やマージ先を決める際に参照する。
 tags:
   - name: scope:dev
   - name: topic:ブランチ
@@ -33,8 +33,8 @@ items:
 
       | ブランチ | 役割 | base |
       | --- | --- | --- |
-      | `master` | E2E を通った状態のみを持つ。メジャーのリリースのタグ（`v{X}.0.0`）の打ち先 | - |
-      | `develop` | 作業 PR の squash マージ先。E2E を通っていない変更が集まる。メジャーでないスプリントのタグの打ち先 | `master` |
+      | `master` | E2E を通った状態のみを持つ。メジャーリリースのタグ（`v{X}.0.0`）の打ち先 | - |
+      | `develop` | 作業 PR の squash マージ先。E2E を通っていない変更が集まる。メジャーでないスプリントのタグを打つ先 | `master` |
       | `release/v{バージョン}` | メジャーのスプリントで E2E を回す短命のブランチ | `develop` |
       | `hotfix/{ドメイン}/{変更内容}` | master に出たバグを release を待たずに修正する短命のブランチ | `master` |
       | 作業ブランチ（`{type}/{ドメイン}/{変更内容}`） | 1 Issue の作業 | `develop` |
@@ -46,22 +46,22 @@ items:
     body: |-
       - release は commit が入るたびに develop へバックマージする（E2E を再実行する前と、master へマージした後）
       - E2E が全て通った release は、master と develop の両方へ merge commit で入れる
-      - master へマージした後のバックマージは、タグを打った master の merge commit を develop へ入れ、全てのバージョンのタグを develop から辿れるようにする
+      - master へマージした後のバックマージは、タグを打った master の merge commit を develop へ入れ、全バージョンのタグを develop から辿れるようにする
   - id: branch-03
     group: ブランチ
     name: release と hotfix を使用する時期
     body: |-
-      - release と hotfix を使用するのは、今のスプリントのバージョンがメジャー（`{X}.0.0`。X は 1 以上）の場合と、master にメジャーのリリースのタグがある場合のみにする
-      - 0.x の間と、メジャーの間のマイナー・パッチのスプリントは develop のみで開発し、master に出たバグも develop への作業 PR で修正する
-      - 0.x の間は GitHub の既定のブランチと GitHub Pages の出し元を develop にし、master は v1.0.0 まで変えない
-      - v1.0.0 では master を release の head へ置き換え、既定のブランチと GitHub Pages の出し元を master へ戻す
+      - release と hotfix を使用するのは、今のスプリントのバージョンがメジャー（`{X}.0.0`。X は 1 以上）の場合と、master にメジャーリリースのタグがある場合のみにする
+      - 0.x の間と、メジャー間のマイナー・パッチのスプリントは develop のみで開発し、master に出たバグも develop への作業 PR で修正する
+      - 0.x の間は GitHub の既定ブランチと GitHub Pages の出し元を develop にし、master は v1.0.0 まで変えない
+      - v1.0.0 では master を release の head へ置き換え、既定ブランチと GitHub Pages の出し元を master へ戻す
   - id: issue-pr-01
     group: Issue と PR
     name: 1 Issue = 1 作業 PR
     body: |-
       - 作業の単位は 1 Issue = 1 作業 PR
       - まとめた Issue は親 Issue を起点にして 1 つの作業 PR で作業し、親の close で子も閉じる
-      - 起点の紐付けは PR の本文の `起点 Issue: #{Issue 番号}` で表す
+      - 起点の紐付けは PR 本文の `起点 Issue: #{Issue 番号}` で表す
   - id: naming-01
     group: 命名
     name: 命名の形式
@@ -73,7 +73,7 @@ items:
       | スロット | 値 | 例 |
       | --- | --- | --- |
       | type | `feat` / `fix` / `design` / `refactor` / `docs` / `chore` / `poc` / `hotfix`（Issue の `type:*` ラベルに対応。`hotfix` のみは base が master であることで決定する） | `feat` |
-      | ドメイン | 変更の対象のドメイン名 | `task` |
+      | ドメイン | 変更対象のドメイン名 | `task` |
       | 変更内容 | 何をするかの要約 | `name-length-validation` |
 
       全てのスロットを英小文字・数字・ハイフンのケバブケースにする。
@@ -104,5 +104,5 @@ items:
     group: ライフサイクル
     name: マージせずに閉じる作業ブランチ
     body: |-
-      - 作業ブランチをマージせずに閉じる場合、引き渡し先の Issue・PR が作業 PR の commit の範囲を参照していればリモートのブランチを残す。
+      - 作業ブランチをマージせずに閉じる場合、引き渡し先の Issue・PR が作業 PR の commit 範囲を参照していればリモートのブランチを残す。
         参照していなければ、ローカルのブランチと合わせて削除する

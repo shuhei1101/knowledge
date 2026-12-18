@@ -42,9 +42,9 @@ scenarios:
       <!-- /map -->
     expected:
       - ジョブが成功で終わる
-      - '成果物に `visibility: public` の全ての文書の本文が入り、`visibility: internal` の文書の本文は入らない'
+      - '成果物に `visibility: public` の文書は全て本文が入り、`visibility: internal` の文書は本文が入らない'
       - 成果物に `.yaml` のファイルが無い
-      - 公開の文書どうしの参照は成果物の中のリンクになり、internal の文書への参照は GitHub の develop の YAML の URL になる
+      - 公開の文書どうしの参照は成果物内のリンクになり、internal の文書への参照は GitHub 上の develop にある YAML の URL になる
     test: test_normal
   - name: 異常シナリオ（変換のスクリプトが失敗する）
     setup:
@@ -72,12 +72,12 @@ scenarios:
       <!-- /map -->
     expected:
       - ジョブが配信のステップに進まずに失敗で終わる
-      - ログに失敗した文書のパスと変換のスクリプトの標準エラーが出る
+      - ログに失敗した文書のパスと変換スクリプトの標準エラーが出る
     test: test_error_when_converter_fails
   - name: 異常シナリオ（成果物に YAML が混じる）
     setup:
       - name: Mock
-        description: Pages の成果物を作るスクリプトの出力のフォルダに、YAML のファイルを 1 つ配置する
+        description: Pages の成果物を作るスクリプトの出力フォルダに、YAML のファイルを 1 つ配置する
     flow: |-
       <!-- map -->
 
@@ -107,8 +107,8 @@ preconditions:
   - Pages の配信元が GitHub Actions になっている
   - '`.github/workflows/` に公開文書の配信のワークフローがある'
   - 環境 `github-pages` の配信を許可するブランチに develop がある
-success_guarantee: 'Pages に `visibility: public` の文書のみが mdmark の共通スタイルの HTML で載り、YAML の原本と `visibility: internal` の文書は載らない。'
+success_guarantee: 'Pages に `visibility: public` の文書のみが mdmark 共通スタイルの HTML で載り、YAML の原本と `visibility: internal` の文書は載らない。'
 minimal_guarantee: 成果物を作れなかった場合・成果物に YAML が混じった場合は配信せずにジョブを失敗させ、前に配信したサイトをそのまま残す。
 notes:
-  E2E テストの動かし方: ワークフローが走らせる成果物を作るコマンドと出力の検査のコマンドを、knowledge のクローンで子プロセスとして起動し、ジョブの成否はその終了コード、成果物は出力のフォルダで確認する。Pages への配信そのものは、反映作業の確認方法で確認する
+  E2E テストの動かし方: ワークフローが走らせる成果物を作るコマンドと出力検査のコマンドを、knowledge のクローンで子プロセスとして起動し、ジョブの成否はその終了コード、成果物は出力のフォルダで確認する。Pages への配信そのものは、反映作業の確認方法で確認する
 test_file: tests/e2e/単一ユースケース/test_利用者がGitHubPagesでknowledgeの公開文書を参照する.py

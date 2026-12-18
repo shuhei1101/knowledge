@@ -1,7 +1,7 @@
 id: "MOD-72-4"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / knowledge_checks.py"
-lead: project-index の validators の `knowledge-checks`。標準入力の文書 1 件に、項目の ID の重複・`id:` の参照と `related` の `to` の実在・`aliases` の衝突・文書の中の `aliases` の重複・Markdown の項目の markdownlint-cli2・textlint の違反・文書の YAML の yamllint の違反・map の点検のずれを適用し、違反の配列を返却する（IF-72-1）。
+lead: project-index の validators の `knowledge-checks`。標準入力の文書 1 件に、項目 ID の重複・`id:` 参照と `related` の `to` の実在・`aliases` の衝突・文書内の `aliases` の重複・Markdown 項目の markdownlint-cli2・textlint 違反・文書 YAML の yamllint 違反・map 点検のずれを適用し、違反の配列を返却する（IF-72-1）。
 constants:
   - name: ID_LINK
     title: 'id: の参照'
@@ -13,19 +13,19 @@ constants:
     title: 索引のキャッシュの書式のバージョン
     container: scripts/knowledge_checks.py
     usecase: 文書の違反の検査
-    summary: 索引のキャッシュのファイルの `version`。`IndexEntry` のキーか意味を変えたら 1 増やし、前のバージョンのキャッシュを再作成させる
+    summary: 索引キャッシュのファイルにある `version`。`IndexEntry` のキーか意味を変えたら 1 増やし、前のバージョンのキャッシュを再作成させる
     value: '1'
   - name: INDEX_CACHE_DIR
     title: 索引のキャッシュのフォルダ
     container: scripts/knowledge_checks.py
     usecase: 文書の違反の検査
-    summary: キャッシュの起点（`XDG_CACHE_HOME` か `~/.cache`）の下の、索引のキャッシュを配置するフォルダの名前
+    summary: キャッシュの起点（`XDG_CACHE_HOME` か `~/.cache`）の下で、索引キャッシュを配置するフォルダの名前
     value: '"knowledge-checks"'
   - name: WHOLE_DOCUMENT
     title: 文書そのものの照合の相手
     container: scripts/knowledge_checks.py
     usecase: 文書の違反の検査
-    summary: '`records` を持たない行の名前の取り方。文書そのものを照合の相手にする'
+    summary: '`records` を持たない行で使う、名前の取り方。文書そのものを照合の相手にする'
     value: '"$"'
 functions:
   - name: main
@@ -35,7 +35,7 @@ functions:
     usecase: 文書の違反の検査
     role: エントリーポイント
     scope: public
-    summary: 標準入力の文書を検査し、違反の配列の JSON を標準出力へ出す
+    summary: 標準入力の文書を検査し、違反の配列を JSON で標準出力へ出す
     args:
       - name: argv
         title: 引数
@@ -50,7 +50,7 @@ functions:
       1. argparse で `--lint-dir` を読み込む
       2. 標準入出力を UTF-8 にする（`sys.stdin.reconfigure(encoding="utf-8")`・`sys.stdout` も同じ）
       3. 標準入力を読み込み、作業ディレクトリを配信元の直下にして検査する（文書の検査）
-      4. 同じ文書に、`--lint-dir` で markdownlint-cli2・textlint（Markdown の lint の検査）と yamllint（yamllint の検査）を、続けて map の点検（map の点検）を適用し、違反をこの順に文書の検査の違反の後ろにつなぐ
+      4. 同じ文書に、`--lint-dir` で markdownlint-cli2・textlint（Markdown の lint の検査）と yamllint（yamllint の検査）を、続けて map の点検（map の点検）を適用し、違反をこの順に、文書の検査で出た違反の後ろにつなぐ
       5. 違反の配列を `json.dumps(..., ensure_ascii=False)` で標準出力へ出し、`0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
     unit_tests:
@@ -71,7 +71,7 @@ functions:
         summary: lint の違反をつなぐ
         condition: 標準入力に違反の無い文書。引数は `--lint-dir {一時フォルダ}`
         mock: Markdown の lint の検査・yamllint の検査を、受け取った lint のフォルダを記録して違反 1 件ずつを返却する関数に、map の点検を違反 1 件を返却する関数に差し替える
-        expected: '`0` を返却し、標準出力が Markdown の lint・yamllint・map の点検の順の 3 件で、記録した lint のフォルダが 2 つとも `--lint-dir` の値'
+        expected: '`0` を返却し、標準出力が Markdown lint・yamllint・map 点検の順に並ぶ 3 件で、記録した lint のフォルダが 2 つとも `--lint-dir` の値'
     callees:
       - '#functions[check_document]'
       - '#functions[check_markdown_lints]'
@@ -116,17 +116,17 @@ functions:
         description: 作った名前の索引。`None` ならこの関数で `project-index.yaml` を読み込んで作る。全ての文書の検査が 1 度のみ作って指定する
     returns:
       type: list[Violation]
-      description: 項目の ID の重複 → `id:` の参照 → `related` の `to` → `aliases` の衝突 → 文書の中の `aliases` の重複の順の違反
+      description: 項目 ID の重複 → `id:` 参照 → `related` の `to` → `aliases` の衝突 → 文書内の `aliases` の重複、の順に並べた違反
     process: |-
       1. 文書を読み込む（文書の読み込み）
          - 読み込めない文書の場合、`path: $`・`{行} 行目: YAML として読めません: {理由}`・`YAML の文法の誤りを修正する` の 1 件を返却する
-      2. `index` か `names` が `None` なら、索引の元の値を集める
+      2. `index` か `names` が `None` なら、索引の元になる値を集める
          - `names` が `None` なら `project-index.yaml` を読み込む（project-index.yaml の読み込み）。`names` を指定された場合は読み込まず、`documents[]` の行を空にする
          - `ConfigError` の場合、行を空にし、名前の索引を作らずに `path: $`・`1 行目: {理由}。aliases の衝突を検査できません`・`配信元の直下に読める project-index.yaml を置く` の違反を 1 件記録する
-         - 行から索引の元のファイルを列挙し（索引の元のファイルの列挙）、索引のキャッシュのパスで（索引のキャッシュのパスの作成）索引の元の値を集める（索引の元の値の収集）
+         - 行から索引の元になるファイルを列挙し（索引の元のファイルの列挙）、索引キャッシュのパスで（索引のキャッシュのパスの作成）索引の元になる値を集める（索引の元の値の収集）
       3. `index` が `None` なら ID の索引を作り（ID の索引の作成）、`names` が `None` で行を読み込めたなら名前の索引を作る（名前の索引の作成）
-      4. 項目の ID の重複・参照の違反を並べ、手順 2 で記録した違反を続け、`aliases` の衝突（`names` がある場合のみ）・文書の中の `aliases` の重複の違反をつないで返却する（項目の ID の重複の検査・参照の検査・aliases の衝突の検査・文書の中の aliases の重複の検査）
-      5. 最上位の `kind` が `word-list` なら、対応表の examples の検査の違反を後ろにつなぐ
+      4. 項目 ID の重複・参照の違反を並べ、手順 2 で記録した違反を続け、`aliases` の衝突（`names` がある場合のみ）・文書内の `aliases` の重複の違反をつないで返却する（項目の ID の重複の検査・参照の検査・aliases の衝突の検査・文書の中の aliases の重複の検査）
+      5. 最上位の `kind` が `word-list` なら、対応表 examples の検査で出た違反を後ろにつなぐ
     unit_tests:
       - name: test_check_document
         case: 正常
@@ -136,7 +136,7 @@ functions:
         expected: 3 件で、`path` が `items[1].id`・`items[2].body`・`related[0].to` の順
       - name: test_check_document_when_word_list
         case: 正常
-        summary: 対応表の examples の違反をつなぐ
+        summary: 対応表 examples の違反をつなぐ
         condition: '`kind: word-list` で、`examples.hit` の文が `ng` にヒットしない 1 行を持つ文書。`index`・`names` に `{}`'
         mock: 'なし'
         expected: '`path` が `entries[0].examples.hit[0]` の 1 件'
@@ -148,7 +148,7 @@ functions:
         expected: '`path` が `$` の 1 件で、`rule` が `行目: YAML として読めません` を含む。索引を作らない'
       - name: test_check_document_when_aliases_collide
         case: 正常
-        summary: aliases の衝突の違反を参照の後に並べる
+        summary: aliases 衝突の違反を参照の後に並べる
         condition: '`id: b` で、`items[0].body` に `[B](id:missing)`、`aliases: [アルファ]` を持つ文書。`index` に `a` のみ、`names` に `{"アルファ": [("a", "aliases")]}`'
         mock: 'なし'
         expected: 2 件で、`path` が `items[0].body`・`aliases[0]` の順
@@ -160,7 +160,7 @@ functions:
         expected: '`path` が `$` の 1 件で、`rule` が `project-index.yaml` と `aliases の衝突を検査できません` を含む'
       - name: test_check_document_when_aliases_duplicate
         case: 正常
-        summary: project-index.yaml が無くても文書の中の aliases の重複を検査する
+        summary: project-index.yaml が無くても文書内の aliases の重複を検査する
         condition: '`aliases: [アルファ, ｱﾙﾌｧ]` を持つ文書。`index` に `{}`、`names` は指定しない。一時フォルダに `project-index.yaml` が無い。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
         mock: 'なし'
         expected: 2 件で、`path` が `$`・`aliases[1]` の順
@@ -180,7 +180,7 @@ functions:
     container: scripts/knowledge_checks.py
     usecase: 文書の違反の検査
     scope: public
-    summary: 対応表の各行の照合を examples の hit と pass に適用し、合わないものを違反にする
+    summary: 対応表にある各行の照合を examples の hit と pass に適用し、合わないものを違反にする
     args:
       - name: doc
         title: 文書
@@ -189,7 +189,7 @@ functions:
         description: '`kind` が `word-list` の文書'
     returns:
       type: list[Violation]
-      description: 行の並び、行の中は hit → pass の順の違反
+      description: 行の並び、行内は hit → pass の順に並べた違反
     process: |-
       1. `entries[n]` ごとに照合の行を作る（MOD-148-2 の対応表の行の作成）
          - `re.error` の場合、`path: entries[{n}].pattern`・`{行} 行目: 正規表現として読めません: {理由}`・`Python の re で読める正規表現にする` の違反にし、その行の `examples` を適用しない
@@ -200,7 +200,7 @@ functions:
       - name: test_check_word_list
         case: 正常
         summary: hit・pass・正規表現の違反
-        condition: '`hit: [直した]` の `直す` の行（`pattern: 直す`）、`pass: [形式]` の `形` の行（`pattern: 形`）、`pattern: "形("` の行'
+        condition: '`hit: [直した]` を持つ `直す` の行（`pattern: 直す`）、`pass: [形式]` を持つ `形` の行（`pattern: 形`）、`pattern: "形("` の行'
         mock: なし
         expected: 3 件で、`path` が `entries[0].examples.hit[0]`・`entries[1].examples.pass[0]`・`entries[2].pattern`
       - name: test_check_word_list_when_valid
@@ -217,7 +217,7 @@ functions:
       - to: IF-72-1
         item: "constraints[対応表の `examples`]"
         type: requires
-        when: "`check_word_list` を修正する際に、IF-72-1 の「対応表の `examples`」の決まりと突き合わせる。"
+        when: "`check_word_list` を修正する際に、IF-72-1 にある「対応表の `examples`」の決まりと突き合わせる。"
   - name: build_id_index
     title: ID の索引の作成
     kind: 関数
@@ -225,31 +225,31 @@ functions:
     usecase: 文書の違反の検査
     role: ドメインロジック
     scope: public
-    summary: 索引の元の値のうち `docs/**/*.yaml` のファイルのものから、文書の ID → 項目の ID の索引を作る
+    summary: 索引の元になる値のうち、`docs/**/*.yaml` のファイルに由来するものから、文書 ID → 項目 ID の索引を作る
     args:
       - name: entries
         title: 索引の元の値
         type: Mapping[PurePosixPath, IndexEntry]
         required: true
-        description: 索引の元の値の収集が返却した、リポジトリの直下からのパス → 値
+        description: 索引の元の値の収集が返却した、リポジトリ直下からのパス → 値
     returns:
       type: dict[str, frozenset[str]]
       description: 文書の ID → `items[].id` の集合
     process: |-
       1. パスが `docs/**/*.yaml` に該当する値を、パスの順に確認する（`PurePosixPath.full_match`）
-      2. `id` が文字列の値を、`item_ids` の集合と並べて索引に入れる。同じ `id` の値が複数あれば、後のパスの値で上書きする
+      2. `id` が文字列の値を、`item_ids` の集合と並べて索引に入れる。同じ `id` の値が複数あれば、後に来るパスの値で上書きする
          - `id` が `None` の値の場合、飛ばす（その文書の誤りはその文書の検査で出る）
     unit_tests:
       - name: test_build_id_index
         case: 正常
-        summary: docs の文書と項目の ID を集める
+        summary: docs の文書 ID と項目 ID を集める
         condition: '`docs/rule/a.yaml`（`id: a`・`item_ids: [x, y]`）・`docs/guide/b.yaml`（`id: b`・`item_ids: []`）・`skills/c.yaml`（`id: c`）の値'
         mock: なし
-        expected: '`{"a": {"x", "y"}, "b": set()}`（`docs/` の外部の `c` は入らない）'
+        expected: '`{"a": {"x", "y"}, "b": set()}`（`docs/` 外の `c` は入らない）'
       - name: test_build_id_index_when_no_id
         case: 正常
         summary: id の無い値を飛ばす
-        condition: '`docs/rule/a.yaml`（`id: a`）と、`id` が `None` の `docs/rule/c.yaml` の値'
+        condition: '`docs/rule/a.yaml`（`id: a`）と、`id` が `None` である `docs/rule/c.yaml` の値'
         mock: なし
         expected: '`a` のみを持つ'
     callees:
@@ -262,13 +262,13 @@ functions:
     usecase: 文書の違反の検査
     role: ドメインロジック
     scope: public
-    summary: 照合の前に、名前へ NFKC・前後の空白の除去・英字の大文字小文字の統一を適用する
+    summary: 照合の前に、名前へ NFKC・前後の空白除去・英字の大文字小文字統一を適用する
     args:
       - name: value
         title: 名前
         type: str
         required: true
-        description: 文書の `name` か `aliases` の要素
+        description: 文書の `name`、または `aliases` の要素
     returns:
       type: str
       description: 正規化した名前
@@ -285,7 +285,7 @@ functions:
       - to: IF-72-1
         item: "constraints[`aliases` の衝突]"
         type: requires
-        when: "`normalize_name` を修正する際に、IF-72-1 の「`aliases` の衝突」の決まりと突き合わせる。"
+        when: "`normalize_name` を修正する際に、IF-72-1 にある「`aliases` の衝突」の決まりと突き合わせる。"
   - name: build_name_index
     title: 名前の索引の作成
     kind: 関数
@@ -293,13 +293,13 @@ functions:
     usecase: 文書の違反の検査
     role: ドメインロジック
     scope: public
-    summary: '索引の元の値のうち `alias_type` を持つ行のファイルのものから、正規化した名前 → （文書の ID、`name` か `aliases`）の索引を作る'
+    summary: '索引の元になる値のうち、`alias_type` を持つ行が指すファイルに由来するものから、正規化した名前 → （文書 ID、`name` か `aliases`）の索引を作る'
     args:
       - name: entries
         title: 索引の元の値
         type: Mapping[PurePosixPath, IndexEntry]
         required: true
-        description: 索引の元の値の収集が返却した、リポジトリの直下からのパス → 値
+        description: 索引の元の値の収集が返却した、リポジトリ直下からのパス → 値
       - name: sources
         title: 索引の元のファイル
         type: Mapping[PurePosixPath, str | None]
@@ -307,16 +307,16 @@ functions:
         description: 索引の元のファイルの列挙が返却した、パス → 名前の取り方
     returns:
       type: dict[str, list[tuple[str, str]]]
-      description: 正規化した名前 → （文書の ID、`"name"` か `"aliases"`）の並び。同じ名前を持つ相手が複数あれば全てを並べる
+      description: 正規化した名前 → （文書 ID、`"name"` か `"aliases"`）の並び。同じ名前を持つ相手が複数あれば全てを並べる
     process: |-
-      1. 名前の取り方が `None` でないファイルを、パスの順に確認する
-      2. そのファイルの値の `names` の（相手の `id`、`name` か `aliases`、値）ごとに、値に名前の正規化を適用したキーで（相手の `id`、`name` か `aliases`）を索引に加える
+      1. 名前の取り方が `None` でないファイルを、パス順に確認する
+      2. そのファイルの値にある `names` の各要素（相手の `id`、`name` か `aliases`、値）ごとに、値に名前の正規化を適用したキーで（相手の `id`、`name` か `aliases`）を索引に加える
          - 値の無いファイル（読み込めなかった）・`names_key` が名前の取り方と違う値の場合、そのファイルを飛ばす
     unit_tests:
       - name: test_build_name_index
         case: 正常
         summary: 名前の取り方を持つファイルの名前のみを集める
-        condition: '`sources` が `{docs/rule/a.yaml: "$", docs/word-list/w.yaml: None}`。`a.yaml` の値の `names` が `[("a", "name", "Alpha"), ("a", "aliases", "アルファ")]`、`w.yaml` の値の `names` が空'
+        condition: '`sources` が `{docs/rule/a.yaml: "$", docs/word-list/w.yaml: None}`。`a.yaml` の値にある `names` が `[("a", "name", "Alpha"), ("a", "aliases", "アルファ")]`、`w.yaml` の値にある `names` が空'
         mock: なし
         expected: '`{"alpha": [("a", "name")], "アルファ": [("a", "aliases")]}`'
       - name: test_build_name_index_when_shared
@@ -337,7 +337,7 @@ functions:
       - to: IF-72-1
         item: constraints[`aliases` の衝突]
         type: requires
-        when: '`build_name_index` を修正する際に、IF-72-1 の「`aliases` の衝突」の決まりと突き合わせる。'
+        when: '`build_name_index` を修正する際に、IF-72-1 にある「`aliases` の衝突」の決まりと突き合わせる。'
   - name: check_aliases
     title: aliases の衝突の検査
     kind: 関数
@@ -361,7 +361,7 @@ functions:
       description: 衝突した `aliases[n]` ごとの違反を、`n` の順に並べる
     process: |-
       1. `aliases` が配列でなければ空を返却する
-      2. 文字列の `aliases[n]` ごとに、名前の正規化を適用したキーの相手のうち、文書の ID が最上位の `id` と異なるものを取得する
+      2. 文字列の `aliases[n]` ごとに、名前の正規化を適用したキーが指す相手のうち、文書 ID が最上位の `id` と異なるものを取得する
       3. 相手があれば、`path: aliases[{n}]`・`{行} 行目: 別名 `{値}` が {相手} と衝突しています`・`指す文書を 1 件に決め、片方のみに登録する` の違反にする。`{相手}` は相手ごとの `` `{文書の ID}` の {name か aliases} `` を `、` でつなぐ（行は項目の行の引き当て）
     unit_tests:
       - name: test_check_aliases
@@ -383,7 +383,7 @@ functions:
       - to: IF-72-1
         item: "constraints[`aliases` の衝突]"
         type: requires
-        when: "`check_aliases` を修正する際に、IF-72-1 の「`aliases` の衝突」の決まりと突き合わせる。"
+        when: "`check_aliases` を修正する際に、IF-72-1 にある「`aliases` の衝突」の決まりと突き合わせる。"
   - name: check_alias_duplicates
     title: 文書の中の aliases の重複の検査
     kind: 関数
@@ -434,14 +434,14 @@ functions:
       - to: IF-72-1
         item: "constraints[文書の中の `aliases` の重複]"
         type: requires
-        when: "`check_alias_duplicates` を修正する際に、IF-72-1 の「文書の中の `aliases` の重複」の決まりと突き合わせる。"
+        when: "`check_alias_duplicates` を修正する際に、IF-72-1 にある「文書の中の `aliases` の重複」の決まりと突き合わせる。"
   - name: check_duplicate_ids
     title: 項目の ID の重複の検査
     kind: 関数
     container: scripts/knowledge_checks.py
     usecase: 文書の違反の検査
     scope: public
-    summary: '`items[].id` と `aspects[].id` の重複を、それぞれの配列の中で後に出た要素の違反にする'
+    summary: '`items[].id` と `aspects[].id` の重複を、それぞれの配列内で後に出た要素の違反にする'
     args:
       - name: doc
         title: 文書
@@ -463,7 +463,7 @@ functions:
         summary: 後の項目を違反にする
         condition: '`items` の ID が `a`・`b`・`a`'
         mock: なし
-        expected: 1 件で、`path` が `items[2].id`、`rule` が `items[0]` を含み、行が 3 つ目の `id:` の行
+        expected: 1 件で、`path` が `items[2].id`、`rule` が `items[0]` を含み、行が 3 つ目にある `id:` の行
       - name: test_check_duplicate_ids_when_unique
         case: 正常
         summary: 重複が無い
@@ -472,22 +472,22 @@ functions:
         expected: 空
       - name: test_check_duplicate_ids_when_aspects_duplicate
         case: 正常
-        summary: 観点の ID の重複を違反にし、項目とは比べない
+        summary: 観点 ID の重複を違反にし、項目とは比べない
         condition: '`items` の ID が `a`、`aspects` の ID が `a`・`aspect-review-common-01`・`aspect-review-common-01`'
         mock: なし
-        expected: 1 件で、`path` が `aspects[2].id`、`rule` が `観点の ID` と `aspects[1]` を含み、行が 3 つ目の観点の `id:` の行
+        expected: 1 件で、`path` が `aspects[2].id`、`rule` が `観点の ID` と `aspects[1]` を含み、行が 3 つ目の観点にある `id:` の行
     refs:
       - to: IF-72-1
         item: constraints[観点の ID の重複]
         type: requires
-        when: '`check_duplicate_ids` を修正する際に、IF-72-1 の「観点の ID の重複」の決まりと突き合わせる。'
+        when: '`check_duplicate_ids` を修正する際に、IF-72-1 にある「観点の ID の重複」の決まりと突き合わせる。'
   - name: check_references
     title: 参照の検査
     kind: 関数
     container: scripts/knowledge_checks.py
     usecase: 文書の違反の検査
     scope: public
-    summary: 本文の `id:` の参照と `related[].to` が実在する文書・項目を指すかを確認する
+    summary: 本文の `id:` 参照と `related[].to` が実在する文書・項目を指すかを確認する
     args:
       - name: doc
         title: 文書
@@ -501,13 +501,13 @@ functions:
         description: 文書の ID → 項目の ID
     returns:
       type: list[Violation]
-      description: 本文の参照切れ（文書の並び）の後に `related` の参照切れ
+      description: 本文の参照切れ（文書の並び順）に続けて `related` の参照切れ
     process: |-
       1. 文書自身の `id` と `items[].id` で索引を上書きした索引を作る（自分を指す参照は標準入力の内容で確認する）
-      2. 文字列の項目ごとに `ID_LINK` の一致を確認する（文字列の項目の列挙）。コードブロックの行の位置（MOD-72-2 の `fenced_positions`）の行は確認しない（記述例の中の架空の参照を検査しない）
+      2. 文字列の項目ごとに `ID_LINK` の一致を確認する（文字列の項目の列挙）。コードブロックの行位置（MOD-72-2 の `fenced_positions`）にある行は確認しない（記述例内の架空の参照を検査しない）
          - 文書が索引に無い場合、`{行} 行目: 参照先の文書 `{文書の ID}` がありません`・`実在する文書の ID を指す` にする
          - 項目を指し、その項目が無い場合、`{行} 行目: 参照先の項目 `{文書の ID}#{項目の ID}` がありません`・`実在する項目の ID を指す` にする
-         - 行は、本文の 1 行目の行に、一致の前にある改行の数を加算した行
+         - 行は、本文 1 行目の行に、一致より前にある改行の数を加算した行
       3. `related[i].to` が索引に無い場合、`path: related[{i}].to`・`{行} 行目: 関連先の文書 `{to}` がありません`・`実在する文書の ID を指す` にする
     unit_tests:
       - name: test_check_references
@@ -521,17 +521,17 @@ functions:
         summary: 文書・項目・関連の参照切れ
         condition: '`items[0].body` の 3 行目に `[B](id:missing)`、`items[1].body` に `[C](id:a#nope)`、`related[0].to: gone`'
         mock: なし
-        expected: 3 件で、`path` が `items[0].body`・`items[1].body`・`related[0].to` の順。`items[0].body` の行が本文の 1 行目 + 2
+        expected: 3 件で、`path` が `items[0].body`・`items[1].body`・`related[0].to` の順。`items[0].body` の行が本文 1 行目 + 2
       - name: test_check_references_when_in_code_block
         case: 正常
-        summary: コードブロックの中の参照は見ない
-        condition: 本文の ```yaml の囲みの中に `[B](id:missing)`、囲みの後に `[C](id:gone)`。索引は空
+        summary: コードブロック内の参照は見ない
+        condition: 本文にある ```yaml の囲み内に `[B](id:missing)`、囲みの後に `[C](id:gone)`。索引は空
         mock: なし
         expected: 1 件で、`rule` が `gone` を含み、行が `[C](id:gone)` の行
       - name: test_check_references_when_in_tilde_block
         case: 正常
-        summary: チルダと長い囲みの中の参照は見ない
-        condition: 本文の `~~~` の囲みの中に `[B](id:missing)`、`` ```` `` の囲みの中の `` ``` `` の行の後に `[D](id:none)`。索引は空
+        summary: チルダと長い囲み内の参照は見ない
+        condition: 本文にある `~~~` の囲み内に `[B](id:missing)`、`` ```` `` の囲み内で `` ``` `` の行より後に `[D](id:none)`。索引は空
         mock: なし
         expected: 空
     callees:
@@ -544,7 +544,7 @@ functions:
     usecase: 文書の違反の検査
     role: 外部呼び出し
     scope: public
-    summary: 文書の Markdown の項目に markdownlint-cli2・textlint を適用し、error の違反を元の文書の行の違反で返却する
+    summary: 文書の Markdown 項目に markdownlint-cli2・textlint を適用し、error の違反を、元の文書の行で表した違反として返却する
     args:
       - name: text
         title: 文書
@@ -600,7 +600,7 @@ functions:
       - to: IF-72-1
         item: constraints[markdownlint-cli2・textlint が無い・失敗した場合]
         type: requires
-        when: '`check_markdown_lints` を修正する際に、IF-72-1 の「markdownlint-cli2」「textlint」「markdownlint-cli2・textlint が無い・失敗した場合」の決まりと突き合わせる。'
+        when: '`check_markdown_lints` を修正する際に、IF-72-1 にある「markdownlint-cli2」「textlint」「markdownlint-cli2・textlint が無い・失敗した場合」の決まりと突き合わせる。'
   - name: check_yamllint
     title: yamllint の検査
     kind: 関数
@@ -608,7 +608,7 @@ functions:
     usecase: 文書の違反の検査
     role: ドメインロジック
     scope: public
-    summary: 文書の YAML 全体に yamllint を適用し、error の違反をファイル全体の違反で返却する
+    summary: 文書 YAML 全体に yamllint を適用し、error の違反をファイル全体の違反で返却する
     args:
       - name: text
         title: 文書
@@ -622,7 +622,7 @@ functions:
         description: '`--lint-dir` の値。`.yamllint.yaml` を読み込む'
     returns:
       type: list[Violation]
-      description: yamllint の error の違反。`path` は `-`
+      description: yamllint が出した error の違反。`path` は `-`
     process: |-
       1. 文書を読み込む（文書の読み込み）
          - `DocumentError` の場合、空を返却する（読み込めない違反は文書の検査が出す）
@@ -633,7 +633,7 @@ functions:
       - name: test_check_yamllint
         case: 正常
         summary: error の違反をファイル全体の違反で返却する
-        condition: 1 行目が `#` の直後に空白の無いコメントの文書。既定の lint のフォルダ
+        condition: 1 行目が `#` の直後に空白の無いコメントの文書。既定の lint フォルダ
         mock: なし
         expected: '1 件で、`path` が `-`、`rule` が `1 行目: yamllint/comments: ` で始まる'
       - name: test_check_yamllint_when_warning
@@ -645,7 +645,7 @@ functions:
       - name: test_check_yamllint_when_broken
         case: 正常
         summary: 読み込めない YAML
-        condition: 括弧の閉じていない YAML。既定の lint のフォルダ
+        condition: 括弧の閉じていない YAML。既定の lint フォルダ
         mock: '`run_yamllint` を、呼ばれたら失敗させる関数に差し替える'
         expected: 空
     callees:
@@ -656,7 +656,7 @@ functions:
       - to: IF-72-1
         item: constraints[yamllint]
         type: requires
-        when: '`check_yamllint` を修正する際に、IF-72-1 の「yamllint」の決まりと突き合わせる。'
+        when: '`check_yamllint` を修正する際に、IF-72-1 にある「yamllint」の決まりと突き合わせる。'
   - name: check_map
     title: map の点検
     kind: 関数
@@ -664,7 +664,7 @@ functions:
     usecase: 文書の違反の検査
     role: 外部呼び出し
     scope: public
-    summary: 文書の map を含む項目を mdmark で点検し、map のずれを元の文書の行の違反で返却する
+    summary: 文書の map を含む項目を mdmark で点検し、map のずれを、元の文書の行で表した違反として返却する
     args:
       - name: text
         title: 文書
@@ -688,7 +688,7 @@ functions:
         summary: map のずれを元の文書の行で返却する
         condition: '`items[0].body` に `<!-- map -->` を持つ文書'
         mock: '`shutil.which` を mdmark のパスを返却する関数に、`run_map_check` を `line` 4・`rule` `map_invalid` の 1 件を返却する関数に差し替える'
-        expected: '`run_map_check` に mdmark のパスのみのコマンドが渡り、1 件で、`path` が `items[0].body`、`rule` が `4 行目: mdmark/map_invalid: ` で始まる'
+        expected: '`run_map_check` に mdmark のパスのみから成るコマンドが渡り、1 件で、`path` が `items[0].body`、`rule` が `4 行目: mdmark/map_invalid: ` で始まる'
       - name: test_check_map_when_no_map
         case: 正常
         summary: map を含む項目が無い
@@ -714,7 +714,7 @@ functions:
       - to: IF-72-1
         item: constraints[mdmark の CLI が無い・map の点検が失敗した場合]
         type: requires
-        when: '`check_map` を修正する際に、IF-72-1 の「map の点検」「mdmark の CLI が無い・map の点検が失敗した場合」の決まりと突き合わせる。'
+        when: '`check_map` を修正する際に、IF-72-1 にある「map の点検」「mdmark の CLI が無い・map の点検が失敗した場合」の決まりと突き合わせる。'
   - name: list_index_sources
     title: 索引の元のファイルの列挙
     kind: 関数
@@ -722,13 +722,13 @@ functions:
     usecase: 文書の違反の検査
     role: 読み込み
     scope: public
-    summary: ID の索引と名前の索引の元のファイルを、ファイルごとの名前の取り方と並べて列挙する
+    summary: ID の索引と名前の索引の元になるファイルを、ファイルごとの名前の取り方と並べて列挙する
     args:
       - name: root
         title: 配信元の直下
         type: Path
         required: true
-        description: '`docs/**/*.yaml` と行の `paths` の起点'
+        description: '`docs/**/*.yaml` と、行にある `paths` の起点'
       - name: rows
         title: documents の行
         type: Sequence[DocumentRow]
@@ -736,10 +736,10 @@ functions:
         description: '`load_config` が返却した `documents[]` の行。読み込めなかった場合は空'
     returns:
       type: dict[PurePosixPath, str | None]
-      description: リポジトリの直下からのパス → 名前の取り方（`None` = 名前を取り出さない、`WHOLE_DOCUMENT` = 文書そのもの、それ以外 = `records` のキー）。パスの順
+      description: リポジトリ直下からのパス → 名前の取り方（`None` = 名前を取り出さない、`WHOLE_DOCUMENT` = 文書そのもの、それ以外 = `records` のキー）。パス順
     process: |-
       1. `root.glob("docs/**/*.yaml")` のファイルを、名前の取り方 `None` で入れる
-      2. `alias_type` を持つ行ごとに、行のファイルを列挙し（documents の行のファイルの列挙）、`records` を持つ行は `records` のキー、持たない行は `WHOLE_DOCUMENT` を名前の取り方にして入れる。同じファイルが複数の行にあれば最初の行の取り方を使用する（手順 1 の `None` は上書きする）
+      2. `alias_type` を持つ行ごとに、行のファイルを列挙し（documents の行のファイルの列挙）、`records` を持つ行は `records` のキー、持たない行は `WHOLE_DOCUMENT` を名前の取り方にして入れる。同じファイルが複数の行にあれば最初の行が持つ取り方を使用する（手順 1 の `None` は上書きする）
       3. パスの順に並べて返却する
     unit_tests:
       - name: test_list_index_sources
@@ -760,7 +760,7 @@ functions:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`list_index_sources` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせる。'
+        when: '`list_index_sources` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせる。'
   - name: index_cache_path
     title: 索引のキャッシュのパスの作成
     kind: 関数
@@ -768,7 +768,7 @@ functions:
     usecase: 文書の違反の検査
     role: ドメインロジック
     scope: public
-    summary: 配信元の直下の絶対パスごとに 1 つの、索引のキャッシュのファイルのパスを作る
+    summary: 配信元直下の絶対パスごとに 1 つの、索引キャッシュのファイルパスを作る
     args:
       - name: root
         title: 配信元の直下
@@ -780,25 +780,25 @@ functions:
       description: '`{起点}/{INDEX_CACHE_DIR}/{root の SHA-256 の先頭 16 文字}.json`'
     process: |-
       1. 環境変数 `XDG_CACHE_HOME` が絶対パスならそのフォルダ、それ以外なら `Path.home() / ".cache"` を起点にする
-      2. `root.resolve()` の POSIX の文字列の SHA-256 の 16 進の先頭 16 文字をファイル名にし、`{起点}/{INDEX_CACHE_DIR}/{ファイル名}.json` を返却する
+      2. `root.resolve()` の POSIX 文字列から求めた SHA-256（16 進）の先頭 16 文字をファイル名にし、`{起点}/{INDEX_CACHE_DIR}/{ファイル名}.json` を返却する
     unit_tests:
       - name: test_index_cache_path
         case: 正常
         summary: XDG_CACHE_HOME の下に配信元ごとのファイル
         condition: '`XDG_CACHE_HOME` を一時フォルダにし、配信元 1・配信元 2 で呼ぶ'
         mock: 環境変数を差し替える
-        expected: どちらも `{一時フォルダ}/knowledge-checks/` の下の `.json` で、配信元 1 で 2 回呼んだパスは同じ、配信元 2 のパスとは違う
+        expected: どちらも `{一時フォルダ}/knowledge-checks/` 配下の `.json` で、配信元 1 で 2 回呼んだパスは同じ、配信元 2 のパスとは違う
       - name: test_index_cache_path_when_xdg_unset
         case: 正常
         summary: XDG_CACHE_HOME が無い
         condition: '`XDG_CACHE_HOME` を削除し、`HOME` を一時フォルダにする'
         mock: 環境変数を差し替える
-        expected: '`{一時フォルダ}/.cache/knowledge-checks/` の下の `.json`'
+        expected: '`{一時フォルダ}/.cache/knowledge-checks/` 配下の `.json`'
     refs:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`index_cache_path` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせる。'
+        when: '`index_cache_path` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせる。'
   - name: read_index_entries
     title: 索引の元の値の収集
     kind: 関数
@@ -806,13 +806,13 @@ functions:
     usecase: 文書の違反の検査
     role: 読み込み
     scope: public
-    summary: 索引の元のファイルごとに、更新時刻とサイズが同じならキャッシュの値を使用し、違うファイルのみを読み込んで索引の元の値を集める
+    summary: 索引の元になるファイルごとに、更新時刻とサイズが同じならキャッシュの値を使用し、違うファイルのみを読み込んで索引の元になる値を集める
     args:
       - name: root
         title: 配信元の直下
         type: Path
         required: true
-        description: '`sources` のパスの起点'
+        description: '`sources` にあるパスの起点'
       - name: sources
         title: 索引の元のファイル
         type: Mapping[PurePosixPath, str | None]
@@ -823,24 +823,24 @@ functions:
         type: Path | None
         required: true
         passing: keyword
-        description: 索引のキャッシュのファイルのパス。`None` ならキャッシュを読み書きせず、全てのファイルを読み込む（全ての文書の検査）
+        description: 索引キャッシュのファイルパス。`None` ならキャッシュを読み書きせず、全てのファイルを読み込む（全ての文書の検査）
     returns:
       type: dict[PurePosixPath, IndexEntry]
-      description: パス → 索引の元の値。パスの順。読み込めなかったファイルは持たない
+      description: パス → 索引の元になる値。パス順。読み込めなかったファイルは持たない
     process: |-
-      1. `cache` が `None` でなければ、配信元のフォルダが無くなったキャッシュを削除し（不要な索引のキャッシュの削除）、索引のキャッシュを読み込む（索引のキャッシュの読み込み）。`None` なら空のキャッシュで続ける
-      2. ファイルごとに `os.stat` で更新時刻（ナノ秒）とサイズを取得し、キャッシュの値の `mtime_ns`・`size`・`names_key` が全て同じなら、その値を使用する
+      1. `cache` が `None` でなければ、配信元のフォルダが無くなったキャッシュを削除し（不要な索引のキャッシュの削除）、索引キャッシュを読み込む（索引のキャッシュの読み込み）。`None` なら空のキャッシュで続ける
+      2. ファイルごとに `os.stat` で更新時刻（ナノ秒）とサイズを取得し、キャッシュにある値の `mtime_ns`・`size`・`names_key` が全て同じなら、その値を使用する
          - `os.stat` が `OSError` の場合、そのファイルを飛ばす
-      3. 使用できる値が無いファイルを並列に読み込み（ファイルの並列の読み込み）、安全な型で読み込んで（索引の元の文書の読み込み）、索引の元の値を取り出す（索引の元の値の取り出し）
+      3. 使用できる値が無いファイルを並列に読み込み（ファイルの並列の読み込み）、安全な型で読み込んで（索引の元の文書の読み込み）、索引の元になる値を取り出す（索引の元の値の取り出し）
          - 読み込めないファイル（`None`）の場合、そのファイルを飛ばす
          - YAML として読み込めない（`YAMLError`）場合、`data` を `None` にして取り出す（`id` が `None` の値になり、次の検査で同じファイルを再読み込みしない）
-      4. `cache` が `None` でなく、手順 3 で取り出した値があるか、キャッシュにあって手順 2・3 の値に無いパスがあれば、手順 2・3 の値で索引のキャッシュを書き込む（索引のキャッシュの書き込み）
-      5. 手順 2・3 の値をパスの順に返却する
+      4. `cache` が `None` でなく、手順 3 で取り出した値があるか、キャッシュにあって手順 2・3 の値に無いパスがあれば、手順 2・3 の値で索引キャッシュを書き込む（索引のキャッシュの書き込み）
+      5. 手順 2・3 の値をパス順に返却する
     unit_tests:
       - name: test_read_index_entries
         case: 正常
         summary: キャッシュが無い
-        condition: '`docs/rule/a.yaml`（`id: a`・項目 `x`）と `docs/rule/b.yaml`（`id: b`）。`cache` は一時フォルダの中の無いファイル'
+        condition: '`docs/rule/a.yaml`（`id: a`・項目 `x`）と `docs/rule/b.yaml`（`id: b`）。`cache` は一時フォルダ内の、存在しないファイル'
         mock: なし（一時ディレクトリ）
         expected: '`a`・`b` の値を返却し、`cache` のファイルができて 2 件の値を持つ'
       - name: test_read_index_entries_when_cached
@@ -854,13 +854,13 @@ functions:
         summary: 変わったファイルのみを再読み込みする
         condition: 1 回目の呼び出しの後、`a.yaml` を項目 `y` のみを持つ内容へ書き換えて 2 回目を呼ぶ
         mock: 2 回目の前に、索引の元の文書の読み込みを呼んだ回数を記録する関数に差し替える
-        expected: 2 回目の `a` の `item_ids` が `["y"]` で、読み込みが 1 回
+        expected: 2 回目に返る `a` の `item_ids` が `["y"]` で、読み込みが 1 回
       - name: test_read_index_entries_when_names_key_changed
         case: 正常
         summary: 名前の取り方が変わったファイルを再読み込みする
         condition: '`a.yaml` を名前の取り方 `None` で 1 回、`$` で 2 回目を呼ぶ。`a.yaml` は `name: Alpha` を持つ'
         mock: なし（一時ディレクトリ）
-        expected: 2 回目の `a` の `names` が `[("a", "name", "Alpha")]`
+        expected: 2 回目に返る `a` の `names` が `[("a", "name", "Alpha")]`
       - name: test_read_index_entries_when_deleted
         case: 正常
         summary: 無くなったファイルをキャッシュから除く
@@ -872,7 +872,7 @@ functions:
         summary: YAML として読み込めないファイル
         condition: '`docs/rule/c.yaml` が `items: [` の内容'
         mock: なし（一時ディレクトリ）
-        expected: '`c` の値の `id` が `None`、`item_ids`・`names` が空で、`cache` のファイルにも `c` がある'
+        expected: '`c` の値にある `id` が `None`、`item_ids`・`names` が空で、`cache` のファイルにも `c` がある'
       - name: test_read_index_entries_without_cache
         case: 正常
         summary: キャッシュを使用しない
@@ -884,7 +884,7 @@ functions:
         summary: C の実装で読み込めない書式の文書
         condition: '`docs/rule/d.yaml` が `id: d` と `tags: [topic:x]` を持つ。`ruamel.yaml.clib` を入れた環境'
         mock: なし（一時ディレクトリ）
-        expected: '`d` の値の `id` が `d`'
+        expected: '`d` の値にある `id` が `d`'
     callees:
       - '#functions[remove_stale_index_caches]'
       - '#functions[load_index_cache]'
@@ -896,7 +896,7 @@ functions:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`read_index_entries` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせる。'
+        when: '`read_index_entries` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせる。'
   - name: extract_index_entry
     title: 索引の元の値の取り出し
     kind: 関数
@@ -904,7 +904,7 @@ functions:
     usecase: 文書の違反の検査
     role: ドメインロジック
     scope: public
-    summary: 安全な型で読み込んだ文書から、ID の索引と名前の索引の元の値を取り出す
+    summary: 安全な型で読み込んだ文書から、ID の索引と名前の索引の元になる値を取り出す
     args:
       - name: data
         title: 文書の値
@@ -927,7 +927,7 @@ functions:
     process: |-
       1. `data` がマッピングでなければ、`id` を `None`、`item_ids`・`names` を空にする
       2. 最上位の `id` が文字列ならそれを `id` に、`items[]` の要素のうちマッピングで `id` が文字列のものの `id` を並び順に `item_ids` にする
-      3. `names_key` が `None` なら `names` を空にする。`WHOLE_DOCUMENT` なら文書そのもの、それ以外は `names_key` のキーの配列のうちマッピングの要素を照合の相手にする（キーの値が配列でなければ相手なし）
+      3. `names_key` が `None` なら `names` を空にする。`WHOLE_DOCUMENT` なら文書そのもの、それ以外は `names_key` が指すキーの配列のうち、マッピングの要素を照合の相手にする（キーの値が配列でなければ相手なし）
       4. 相手ごとに、`id` が文字列なら `name`（文字列の場合）を `(id, "name", 値)`、`aliases` の文字列の要素を `(id, "aliases", 値)` で並び順に `names` に入れる。`id` が文字列でない相手は飛ばす
       5. `names_key` と、`stat.st_mtime_ns`・`stat.st_size` を加えて返却する
     unit_tests:
@@ -939,7 +939,7 @@ functions:
         expected: '`id` が `a`、`item_ids` が `["x", "y"]`、`names` が `[("a", "name", "Alpha"), ("a", "aliases", "アルファ")]`、`mtime_ns`・`size` が `stat` の値'
       - name: test_extract_index_entry_when_records
         case: 正常
-        summary: records の要素の名前
+        summary: records 要素の名前
         condition: '`{"id": "terms", "name": "用語集", "terms": [{"id": "ai-slop", "name": "AI slop", "aliases": ["AI らしい単語"]}, {"name": "名前のみ"}]}`、`names_key` が `terms`'
         mock: なし
         expected: '`names` が `[("ai-slop", "name", "AI slop"), ("ai-slop", "aliases", "AI らしい単語")]`（文書そのものの `用語集` と `id` の無い要素は入らない）'
@@ -959,7 +959,7 @@ functions:
       - to: IF-72-1
         item: constraints[`aliases` の衝突]
         type: requires
-        when: '`extract_index_entry` を修正する際に、IF-72-1 の「`aliases` の衝突」の決まりと突き合わせる。'
+        when: '`extract_index_entry` を修正する際に、IF-72-1 にある「`aliases` の衝突」の決まりと突き合わせる。'
   - name: load_index_cache
     title: 索引のキャッシュの読み込み
     kind: 関数
@@ -967,7 +967,7 @@ functions:
     usecase: 文書の違反の検査
     role: 読み込み
     scope: public
-    summary: 索引のキャッシュのファイルを読み込み、書式のバージョンと配信元が合う場合のみ値を返却する
+    summary: 索引キャッシュのファイルを読み込み、書式のバージョンと配信元が合う場合のみ値を返却する
     args:
       - name: path
         title: キャッシュのファイル
@@ -981,11 +981,11 @@ functions:
         description: キャッシュのファイルが指すはずの配信元
     returns:
       type: dict[PurePosixPath, IndexEntry]
-      description: パス → 索引の元の値。使用できないキャッシュは空
+      description: パス → 索引の元になる値。使用できないキャッシュは空
     process: |-
       1. ファイルを UTF-8 で読み込み、JSON として読み込む
          - ファイルが無い・読み込めない（`OSError`・`UnicodeDecodeError`・`json.JSONDecodeError`）場合、空を返却する
-      2. 最上位がオブジェクトで、`version` が `INDEX_CACHE_VERSION`、`root` が `root.resolve()` の POSIX の文字列と同じで、`files` の値が全て `IndexEntry` のキーと値の型に合う場合のみ、`files` をパス → 値（`names` の要素はタプル）にして返却する
+      2. 最上位がオブジェクトで、`version` が `INDEX_CACHE_VERSION`、`root` が `root.resolve()` の POSIX 文字列と同じで、`files` の値が全て `IndexEntry` のキーと値の型に合う場合のみ、`files` をパス → 値（`names` の要素はタプル）にして返却する
          - 合わない場合、空を返却する
     unit_tests:
       - name: test_load_index_cache
@@ -1021,14 +1021,14 @@ functions:
       - name: test_load_index_cache_when_entry_invalid
         case: 正常
         summary: 値の型が合わない
-        condition: '`files` の値の `mtime_ns` が文字列のファイル'
+        condition: '`files` の値にある `mtime_ns` が文字列のファイル'
         mock: なし（一時ディレクトリ）
         expected: 空
     refs:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`load_index_cache` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせる。'
+        when: '`load_index_cache` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせる。'
   - name: save_index_cache
     title: 索引のキャッシュの書き込み
     kind: 関数
@@ -1036,7 +1036,7 @@ functions:
     usecase: 文書の違反の検査
     role: 書き込み
     scope: public
-    summary: 索引の元の値を一時のファイルへ書き込んでから置き換え、書き込めない場合は書き込まずに返却する
+    summary: 索引の元になる値を一時ファイルへ書き込んでから置き換え、書き込めない場合は書き込まずに返却する
     args:
       - name: path
         title: キャッシュのファイル
@@ -1058,13 +1058,13 @@ functions:
       description: '-'
     process: |-
       1. `path.parent` を作る（`parents=True`・`exist_ok=True`）
-      2. `{"version": INDEX_CACHE_VERSION, "root": root.resolve() の POSIX の文字列, "files": {パス: 値}}` を、同じフォルダの一時のファイル（`tempfile.NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False)`）へ UTF-8 の JSON で書き込み、`os.replace` で `path` に置き換える
-         - `OSError` の場合、作った一時のファイルを削除し（削除の `OSError` は無視する）、書き込まずに返却する（検査を続ける）
+      2. `{"version": INDEX_CACHE_VERSION, "root": root.resolve() の POSIX の文字列, "files": {パス: 値}}` を、同じフォルダの一時ファイル（`tempfile.NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False)`）へ UTF-8 の JSON で書き込み、`os.replace` で `path` に置き換える
+         - `OSError` の場合、作った一時ファイルを削除し（削除の `OSError` は無視する）、書き込まずに返却する（検査を続ける）
     unit_tests:
       - name: test_save_index_cache
         case: 正常
         summary: 書き込んで置き換える
-        condition: 一時フォルダの中の無いフォルダの下のパスに `a` の値を書き込む
+        condition: 一時フォルダ内の、存在しないフォルダ配下のパスに `a` の値を書き込む
         mock: なし（一時ディレクトリ）
         expected: ファイルが JSON として読み込め、`version`・`root`・`files` を持ち、フォルダに `.tmp` のファイルが残らない
       - name: test_save_index_cache_when_unwritable
@@ -1077,7 +1077,7 @@ functions:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`save_index_cache` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせる。'
+        when: '`save_index_cache` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせる。'
   - name: remove_stale_index_caches
     title: 不要な索引のキャッシュの削除
     kind: 関数
@@ -1085,18 +1085,18 @@ functions:
     usecase: 文書の違反の検査
     role: 書き込み
     scope: public
-    summary: 索引のキャッシュのフォルダのほかのファイルのうち、指す配信元のフォルダが無くなったものを削除する
+    summary: 索引キャッシュのフォルダにあるほかのファイルのうち、指す配信元フォルダが無くなったものを削除する
     args:
       - name: directory
         title: キャッシュのフォルダ
         type: Path
         required: true
-        description: 索引のキャッシュのファイルを配置するフォルダ
+        description: 索引キャッシュのファイルを配置するフォルダ
       - name: keep
         title: 今のキャッシュ
         type: Path
         required: true
-        description: 今の配信元のキャッシュのファイル。確認しない
+        description: 今の配信元のキャッシュファイル。確認しない
     returns:
       type: None
       description: '-'
@@ -1123,7 +1123,7 @@ functions:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`remove_stale_index_caches` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせる。'
+        when: '`remove_stale_index_caches` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせる。'
   - name: load_index_data
     title: 索引の元の文書の読み込み
     kind: 関数
@@ -1131,13 +1131,13 @@ functions:
     usecase: 文書の違反の検査
     role: 読み込み
     scope: public
-    summary: 索引の元の文書を安全な型で、C の実装で読み込み、C の実装で読み込めない文書は Python の実装で再読み込みする
+    summary: 索引の元になる文書を、安全な型と C の実装で読み込み、C の実装で読み込めない文書は Python の実装で再読み込みする
     args:
       - name: text
         title: YAML
         type: str
         required: true
-        description: 読み込む文書の YAML の文字列
+        description: 読み込む文書の YAML 文字列
     returns:
       type: object
       description: 安全な型で読み込んだ値
@@ -1169,7 +1169,7 @@ functions:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`load_index_data` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせ、round-trip と読み込める文書の範囲が同じかを確認する。'
+        when: '`load_index_data` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせ、round-trip と読み込める文書の範囲が同じかを確認する。'
 notes:
   依存: |-
     PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と、安全な型の読み込みを C の実装にする `ruamel.yaml.clib==0.2.15`（LIB-673-1）と、`_lint.py` が import する `yamllint==1.38.0`（LIB-176-3。`check_all.py` と同じバージョン）を記載し、`uv lock --script scripts/knowledge_checks.py` でロック（`knowledge_checks.py.lock`）を更新して、`_common.py`・`_lint.py` を同じフォルダから import する。
@@ -1183,15 +1183,15 @@ notes:
     | `IndexEntry` | 索引・キャッシュ・index・cache・entry | なし | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | `INDEX_CACHE_VERSION`・`INDEX_CACHE_DIR` | キャッシュ・バージョン・cache・version・XDG_CACHE_HOME | なし | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | `WHOLE_DOCUMENT` | 文書そのもの・records・照合の相手 | `_match_entries` の `key is None`（文書そのもの） | 既存を広げる（`None` を「名前を取り出さない」に使用するため、文書そのものを表す値を定数にして `_match_entries` が受ける） |
-    | `list_index_sources` | 列挙・ファイル・paths・glob・row_files | `list_row_files`（MOD-72-2。documents の 1 行のファイルの列挙） | 別に新規作成する（理由: 全ての行と `docs/**/*.yaml` をまとめてファイルごとに名前の取り方を付ける役割で、出力が違う。中で `list_row_files` を使用する） |
+    | `list_index_sources` | 列挙・ファイル・paths・glob・row_files | `list_row_files`（MOD-72-2。documents の 1 行が指すファイルの列挙） | 別に新規作成する（理由: 全ての行と `docs/**/*.yaml` をまとめてファイルごとに名前の取り方を付ける役割で、出力が違う。中で `list_row_files` を使用する） |
     | `index_cache_path` | キャッシュ・パス・XDG_CACHE_HOME・cache | なし | 別に新規作成する（同じ役割・似た役割の既存が無い） |
-    | `read_index_entries` | 読み込み・並列・read・texts・索引 | `read_texts`（MOD-72-2）、`build_id_index`・`build_name_index` の読み込みの手順 | 別に新規作成する（理由: 更新時刻とサイズでキャッシュの値を選ぶ役割が `read_texts` と違う。中で `read_texts` を使用し、`build_id_index`・`build_name_index` の読み込みの手順をここへ移す） |
+    | `read_index_entries` | 読み込み・並列・read・texts・索引 | `read_texts`（MOD-72-2）、`build_id_index`・`build_name_index` の読み込み手順 | 別に新規作成する（理由: 更新時刻とサイズでキャッシュの値を選ぶ役割が `read_texts` と違う。中で `read_texts` を使用し、`build_id_index`・`build_name_index` の読み込み手順をここへ移す） |
     | `extract_index_entry` | 取り出し・item_ids・aliases・records | `_item_ids`・`_match_entries`・`_aliases` | 既存を広げる（round-trip の `CommentedMap` に加えて、安全な型の `dict`・`list` にも適用できるように `as_mapping`・`as_list` で判定する） |
-    | `load_index_cache`・`save_index_cache` | キャッシュ・JSON・一時のファイル・replace | なし（`scripts/` に JSON のファイルの読み書きと置き換えは無い） | 別に新規作成する（同じ役割・似た役割の既存が無い） |
+    | `load_index_cache`・`save_index_cache` | キャッシュ・JSON・一時のファイル・replace | なし（`scripts/` に JSON ファイルの読み書きと置き換えは無い） | 別に新規作成する（同じ役割・似た役割の既存が無い） |
     | `remove_stale_index_caches` | 削除・古い・stale・unlink | なし | 別に新規作成する（同じ役割・似た役割の既存が無い） |
-    | `_item_id_list`（実装で追加した非公開の関数） | items・id・item_ids | `_item_ids`（round-trip の文書の `items[].id` の集合） | 既存を広げる（`_item_ids` の取り出しを `as_mapping`・`as_list` で判定する関数へ移し、`_item_ids` と `extract_index_entry` が共通で呼ぶ） |
+    | `_item_id_list`（実装で追加した非公開の関数） | items・id・item_ids | `_item_ids`（round-trip 文書の `items[].id` の集合） | 既存を広げる（`_item_ids` の取り出しを `as_mapping`・`as_list` で判定する関数へ移し、`_item_ids` と `extract_index_entry` が共通で呼ぶ） |
     | `_entry_names`（実装で追加した非公開の関数） | name・aliases・照合の相手 | `_add_names`・`_aliases`・`strings`（MOD-72-2） | 既存を広げる（`_add_names`・`_aliases` を安全な型の文書に合わせて置き換え、文字列の要素の取り出しは `strings` を使用する） |
-    | `_cache_entry`（実装で追加した非公開の関数） | キャッシュ・型・検査・JSON | `_document_row`（MOD-72-2。設定の行の型の確認） | 別に新規作成する（理由: 確認するキーと型が `IndexEntry` で違い、`names` をタプルへ変える。`load_index_cache` から呼ぶ） |
+    | `_cache_entry`（実装で追加した非公開の関数） | キャッシュ・型・検査・JSON | `_document_row`（MOD-72-2。設定行の型の確認） | 別に新規作成する（理由: 確認するキーと型が `IndexEntry` で違い、`names` をタプルへ変える。`load_index_cache` から呼ぶ） |
     | `load_index_data` | load・safe・YAML | `load_safe`（MOD-72-2） | 別に新規作成する（理由: `load_safe` は Python の実装に固定し、C の実装で読み込み、読み込めない文書のみを `load_safe` で再読み込みする役割が違う。中で `load_safe` を使用する） |
 
     <!-- /table -->
@@ -1203,24 +1203,24 @@ data_models:
     container: scripts/knowledge_checks.py
     usecase: 文書の違反の検査
     role: DTO
-    summary: 索引の元のファイル 1 件から取り出した、ID の索引と名前の索引の元の値と、取り出した場合のファイルの更新時刻・サイズ
-    description: '`TypedDict`。索引のキャッシュへは JSON のオブジェクトで書き込み、`names` の要素は 3 要素の配列にする。'
+    summary: 索引の元になるファイル 1 件から取り出した、ID の索引と名前の索引の元になる値と、取り出した時点のファイル更新時刻・サイズ
+    description: '`TypedDict`。索引キャッシュへは JSON オブジェクトで書き込み、`names` の要素は 3 要素の配列にする。'
     properties:
       - name: mtime_ns
         type: int
-        description: 取り出した場合のファイルの更新時刻（ナノ秒。`os.stat_result.st_mtime_ns`）
+        description: 取り出した時点のファイル更新時刻（ナノ秒。`os.stat_result.st_mtime_ns`）
       - name: size
         type: int
-        description: 取り出した場合のファイルのサイズ（バイト）
+        description: 取り出した時点のファイルサイズ（バイト）
       - name: id
         type: str | None
         description: 最上位の `id`。文字列でない・YAML として読み込めない・最上位がマッピングでない文書は `None`
       - name: item_ids
         type: list[str]
-        description: '`items[]` の要素の文字列の `id` を並び順に'
+        description: '`items[]` の要素が持つ文字列の `id` を並び順に'
       - name: names_key
         type: str | None
-        description: 名前を取り出した照合の相手の取り方。`None` = 名前を取り出さない（`alias_type` を持つ行に無いファイル）、`WHOLE_DOCUMENT` = 文書そのもの、それ以外 = `records` のキー
+        description: 名前を取り出した、照合相手の取り方。`None` = 名前を取り出さない（`alias_type` を持つ行に無いファイル）、`WHOLE_DOCUMENT` = 文書そのもの、それ以外 = `records` のキー
       - name: names
         type: list[tuple[str, str, str]]
         description: （相手の `id`、`"name"` か `"aliases"`、値）を相手の並び順・`name` → `aliases` の順に
@@ -1228,4 +1228,4 @@ data_models:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
-        when: '`IndexEntry` を修正する際に、IF-72-1 の「索引のキャッシュ」の決まりと突き合わせ、`INDEX_CACHE_VERSION` を 1 増やす。'
+        when: '`IndexEntry` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせ、`INDEX_CACHE_VERSION` を 1 増やす。'

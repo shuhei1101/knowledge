@@ -24,10 +24,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-# 規約の文書のスキーマ（種類に固有のキー arguments の title を持つ）
+# 規約文書のスキーマ（種類に固有のキー arguments の title を持つ）
 _RULE_SCHEMA = "title: 規約\nproperties:\n  arguments:\n    title: 引数\n"
 
-# 共通のメタデータのスキーマ（$defs.metadata.properties のみを持つ）
+# 共通メタデータのスキーマ（$defs.metadata.properties のみを持つ）
 _COMMON_SCHEMA = (
     "$defs:\n"
     "  metadata:\n"
@@ -48,7 +48,7 @@ _COMMON_SCHEMA = (
     "      items: {}\n"
 )
 
-# 共通のメタデータのキー（_COMMON_SCHEMA の properties のキー）
+# 共通メタデータのキー（_COMMON_SCHEMA にある properties のキー）
 _METADATA_KEYS = frozenset(
     {
         "id",
@@ -68,13 +68,13 @@ _METADATA_KEYS = frozenset(
     }
 )
 
-# Markdown の見出しの行
+# Markdown の見出し行
 _HEADING = re.compile(r"^#{1,6} .*$", re.MULTILINE)
 
 # word-list の行のみを持つ project-index.yaml
 _CONFIG = 'documents:\n  - id: word-list\n    paths: ["docs/word-list/*.yaml"]\n'
 
-# ID が x の対応表の文書
+# ID が x である対応表の文書
 _WORD_LIST = (
     "id: x\n"
     "kind: word-list\n"
@@ -86,7 +86,7 @@ _WORD_LIST = (
     "    pattern: 'x'\n"
 )
 
-# ID が x の対応表の entries
+# ID が x である対応表の entries
 _ENTRIES = [{"id": "kata", "ng": "形", "ok": ["スキーマ"], "pattern": "x"}]
 
 # 埋め込みのマーカーを本文に持つ rule の文書
@@ -233,7 +233,7 @@ def test_main_when_common_schema_missing(
     capsys: pytest.CaptureFixture[str],
     stdin_factory: Callable[[str], None],
 ) -> None:
-    """共通のメタデータのスキーマが無い（正常系）。"""
+    """共通メタデータのスキーマが無い（正常系）。"""
     # 準備
     (tmp_path / "schemas").mkdir()
     (tmp_path / "schemas" / "rule.schema.yaml").write_text(_RULE_SCHEMA, encoding="utf-8")
@@ -464,7 +464,7 @@ def test_convert_when_word_list() -> None:
 
 
 def test_convert_when_overview_has_embed() -> None:
-    """overview の本文のマーカー（正常系）。"""
+    """overview 本文のマーカー（正常系）。"""
     # 準備
     doc = {
         "id": "a",
@@ -524,7 +524,7 @@ def test_render_items_when_too_deep() -> None:
 
 
 def test_render_items_when_embed() -> None:
-    """項目の本文のマーカー（正常系）。"""
+    """項目本文のマーカー（正常系）。"""
     # 準備
     items = [{"id": "i1", "name": "名前", "body": "<!-- embed: x -->\n\n文の本文。"}]
     # 実行
@@ -572,7 +572,7 @@ def test_render_value_when_object() -> None:
 
 
 def test_render_value_when_object_list_titles() -> None:
-    """表の列名を要素の定義の title にする（正常系）。"""
+    """表の列名を要素定義の title にする（正常系）。"""
     # 準備: items が $defs の case を指す定義
     schema = {"$defs": {"case": {"properties": {"work": {"title": "作品・場面"}}}}}
     definition = {"items": {"$ref": "#/$defs/case"}}
@@ -584,7 +584,7 @@ def test_render_value_when_object_list_titles() -> None:
 
 
 def test_render_value_when_list_in_object() -> None:
-    """オブジェクトの中の配列（正常系）。"""
+    """オブジェクト内の配列（正常系）。"""
     # 準備
     definition = {"properties": {"fits": {"title": "有効な場面"}}}
     # 実行
@@ -594,7 +594,7 @@ def test_render_value_when_list_in_object() -> None:
 
 
 def test_render_value_when_nested_cell() -> None:
-    """表のセルの配列とオブジェクト（正常系）。"""
+    """表セルの配列とオブジェクト（正常系）。"""
     # 実行
     result = render_value([{"a": ["x", "y"], "b": {"c": 1}}], None, {})
     # 検証
@@ -611,7 +611,7 @@ def test_render_value_when_mixed_list() -> None:
 
 def test_render_value_when_no_json() -> None:
     """JSON の文字列を出さない（正常系）。"""
-    # 準備: オブジェクトの中にオブジェクトの配列と配列の配列
+    # 準備: オブジェクト内にオブジェクトの配列と配列の配列
     value = {"rows": [{"k": "v"}, {"k": "w"}], "grid": [["a", "b"], ["c"]]}
     # 実行
     result = render_value(value, None, {})
@@ -633,7 +633,7 @@ def test_resolve_definition() -> None:
 
 
 def test_resolve_definition_when_items_ref() -> None:
-    """配列の要素の $ref（正常系）。"""
+    """配列要素の $ref（正常系）。"""
     # 準備
     schema = {"$defs": {"case": {"title": "実例", "type": "object"}}}
     definition = {"items": {"$ref": "#/$defs/case"}}
@@ -719,7 +719,7 @@ def test_has_embed() -> None:
 
 
 def test_has_embed_when_in_code_block() -> None:
-    """コードブロックの中のみ（正常系）。"""
+    """コードブロック内のみ（正常系）。"""
     # 準備
     doc = {
         "items": [
@@ -799,7 +799,7 @@ def test_expand_embeds_when_longer_fence() -> None:
 
 
 def test_expand_embeds_when_path_marker() -> None:
-    """dev-docs のパスの書き方は残す（正常系）。"""
+    """dev-docs パスの書き方は残す（正常系）。"""
     # 準備
     body = "<!-- embed: docs/a.yaml#entries -->"
     # 実行

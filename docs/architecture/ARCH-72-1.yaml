@@ -97,30 +97,30 @@ repository:
 subsystems:
   - name: 文書
     scope: docs
-    role: 規約・ノウハウ・テンプレート・判定フローチャート・判定表・チェックシート・使い方・変更履歴・スキルの YAML とそのスキーマ、YAML の文書の行に該当しないファイル（スクリプト・テスト・スキーマ・設定・目次）をフォルダごとに記載する files.yaml、project-index への配信の設定 `project-index.yaml` を持つ。ノウハウ・単語の対応表・用語集・規約・判定フローチャート・判定表・チェックシート・使い方と、files.yaml の行のメタデータは、許可した作業場所から直コミットで登録する。各プロジェクトが `design-schemas/v*` のタグで指す設計書のスキーマの原本（`schemas/design/`）も持つ
+    role: 規約・ノウハウ・テンプレート・判定フローチャート・判定表・チェックシート・使い方・変更履歴・スキルの YAML とそのスキーマ、YAML 文書の行に該当しないファイル（スクリプト・テスト・スキーマ・設定・目次）をフォルダごとに記載する files.yaml、project-index への配信設定 `project-index.yaml` を持つ。ノウハウ・単語の対応表・用語集・規約・判定フローチャート・判定表・チェックシート・使い方と、files.yaml にある行のメタデータは、許可した作業場所から直コミットで登録する。各プロジェクトが `design-schemas/v*` のタグで指す設計書スキーマの原本（`schemas/design/`）も持つ
     runtime: YAML（JSON Schema 2020-12）
     runs_on: project-index が読み込むリポジトリの作業ツリー
   - name: 検査と変換のスクリプト
     scope: scripts
-    role: スキーマで見られない決まりの検査と、全ての種類の YAML から mdmark の記法の Markdown への変換を、project-index の validators・converters の約束で返却する
+    role: スキーマで見られない決まりの検査と、全種類の YAML から mdmark 記法の Markdown への変換を、project-index の validators・converters の約束で返却する
     runtime: Python 3.14
     runs_on: project-index が起動する子プロセス・手元のコマンド・CI
   - name: CI
     scope: ci
-    role: develop への push で公開の文書のみを HTML にして GitHub Pages へ配信する。手動の起動で、テスト実行方法の `location` が `runner` の層の全件を回してログを成果物に上げる。develop への push で依存を固定したファイルが変わった場合と定期の起動で、その層の依存を入れて Actions のキャッシュに保存する
+    role: develop への push で公開の文書のみを HTML にして GitHub Pages へ配信する。手動の起動で、テスト実行方法の `location` が `runner` である層の全件を回してログを成果物に上げる。develop への push で依存を固定したファイルが変わった場合と定期の起動で、その層の依存を入れて Actions のキャッシュに保存する
     runtime: GitHub Actions のワークフロー
     runs_on: GitHub Actions
   - name: slop-check
     scope: slopcheck
-    role: 書き込むツールの実行の後に、書き込んだ中身を対応表のコピーで照合し、ヒットした単語と置き換え先の通知と、画面への表示を有効にした端末では利用者の画面に出す検知した単語の 1 行を返却する（書き込みは止めない）。セッションの開始・再開・クリアとコンテキストの圧縮の後に、文体の 5 ルールを文体のルールのコピーから注入する。対応表の原本は文書の `docs/word-list/`、文体のルールの原本は規約『文章の書き方』で、コピーは検査と変換のスクリプトが作る
+    role: 書き込むツールの実行の後に、書き込んだ中身を対応表のコピーで照合し、ヒットした単語と置き換え先の通知と、画面表示を有効にした端末では利用者の画面に出す検知した単語の 1 行を返却する（書き込みは止めない）。セッションの開始・再開・クリアとコンテキスト圧縮の後に、文体の 5 ルールを文体ルールのコピーから注入する。対応表の原本は文書の `docs/word-list/`、文体ルールの原本は規約『文章の書き方』で、コピーは検査と変換のスクリプトが作る
     runtime: Python 3.12 以上（標準ライブラリのみ）
     runs_on: Claude Code が PostToolUse・SessionStart で起動する子プロセス（端末の python3）
 lead: |-
   knowledge は規約・テンプレートなどの文書を YAML で持ち、project-index の配信元として dev-docs の画面と文書の MCP から参照される。
-  索引・検索・書き込みの MCP と検査・変換のスクリプトの起動は project-index、画面は dev-docs が持ち、knowledge は文書・スキーマ・検査と変換のスクリプト・CI と、書き込んだ中身を照合するプラグイン slop-check のみを持つ。
+  索引・検索・書き込みの MCP と検査・変換スクリプトの起動は project-index、画面は dev-docs が持ち、knowledge は文書・スキーマ・検査と変換のスクリプト・CI と、書き込んだ中身を照合するプラグイン slop-check のみを持つ。
 external_systems:
   - name: project-index
-    purpose: knowledge の文書を文書の MCP と読み取り API で配信し、書き込みの際に検査のスクリプト、配信の際に変換のスクリプトを呼ぶ。規約の配信元の直コミットを許可した種類への直コミットでは、書き込みの後に develop へコミットしてプッシュする（単語の対応表は、生成で再作成した対応表のコピーも同じコミットに入れる）
+    purpose: knowledge の文書を文書の MCP と読み取り API で配信し、書き込みの際に検査のスクリプト、配信の際に変換のスクリプトを呼ぶ。規約の配信元で直コミットを許可した種類への直コミットでは、書き込みの後に develop へコミットしてプッシュする（単語の対応表は、生成で再作成した対応表のコピーも同じコミットに入れる）
     direction: 双方向
     protocol: 子プロセス（標準入力に文書の YAML、標準出力に JSON / Markdown）
     notes:
@@ -128,7 +128,7 @@ external_systems:
   - name: dev-docs
     purpose: project-index の読み取り API で取得した knowledge の文書を画面に表示する。「Markdown のテンプレートの生成」が、設計書の YAML を Markdown にする変換を Python のパッケージとして取り込んで呼ぶ
     direction: 送信のみ
-    protocol: 画面は project-index の読み取り API。変換は Python の import（スクリプトの依存の宣言でコミットを固定する）
+    protocol: 画面は project-index の読み取り API。変換は Python の import（スクリプトの依存宣言でコミットを固定する）
     notes:
       事前確認: 不要。画面は knowledge から呼ばない。変換は、uv が固定したコミットを取得できなければ「Markdown のテンプレートの生成」が起動しない。全ての文書の検査は、その場合他の検査を終えてから終了コード 2 で終わる
     detail: LIB-574-1#
@@ -139,21 +139,21 @@ external_systems:
     notes:
       事前確認: 要。ワークフローの最初のステップで、成果物の作成・テストの実行に要るランタイム（Node 24・uv）を入れ、入らなければ配信・テストの実行をせずに失敗させる
   - name: mdmark
-    purpose: 公開の文書の Markdown を 1 枚の HTML にまとめる（`build`）。全ての文書の検査で、文書の map を点検する（`check --text`）
+    purpose: 公開文書の Markdown を 1 枚の HTML にまとめる（`build`）。全ての文書の検査で、文書の map を点検する（`check --text`）
     direction: 双方向
     protocol: CLI（子プロセス、`npx` でタグを指定して起動）
     detail: LIB-137-1#
     notes:
       事前確認: 不要。`build` が 0 以外で終われば、Pages の成果物の作成がその標準エラーを出して失敗する。全ての文書の検査は、検査を始める前に `npx` が `PATH` にあるかを確認し、`check --text` が失敗すれば他の検査を終えてから終了コード 2 で終わる
   - name: GitHub Pages
-    purpose: 公開の文書の HTML を利用者へ配信する
+    purpose: 公開文書の HTML を利用者へ配信する
     direction: 送信のみ
     protocol: Pages の成果物（`actions/upload-pages-artifact`・`actions/deploy-pages`）
     notes:
       事前確認: 要。配信の前に `actions/configure-pages` で Pages の設定を参照し、配信元が GitHub Actions でなければ配信せずに失敗させる
   - name: Claude Code
-    purpose: 書き込むツールの実行の後にプラグイン slop-check の PostToolUse のフックを、セッションの開始・再開・クリアとコンテキストの圧縮の後に SessionStart のフックを起動し、標準出力の `additionalContext` をエージェントのコンテキストへ入れる
+    purpose: 書き込むツールの実行の後にプラグイン slop-check の PostToolUse フックを、セッションの開始・再開・クリアとコンテキスト圧縮の後に SessionStart のフックを起動し、標準出力の `additionalContext` をエージェントのコンテキストへ入れる
     direction: 双方向
-    protocol: フック（子プロセス、標準入力に PostToolUse・SessionStart の入力の JSON、標準出力に `hookSpecificOutput` の JSON）
+    protocol: フック（子プロセス、標準入力に PostToolUse・SessionStart の入力 JSON、標準出力に `hookSpecificOutput` の JSON）
     notes:
       事前確認: 不要。Claude Code がフックを呼ぶ側で、slop-check から Claude Code を呼ばない

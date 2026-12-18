@@ -6,24 +6,24 @@ requirements:
     name: 検査と変換のスクリプトの 1 文書あたりの処理時間
     english_name: script_duration
     category: 性能
-    external_constraint: project-index は 1 回の `write_docs` の全ての文書の検査と置き換えの開始を書き込みの期限 `write_deadline_sec`（既定 32 秒）までに収め、検査のスクリプト 1 回を `script_timeout_sec`（既定 30 秒）で打ち切る
+    external_constraint: project-index は 1 回の `write_docs` で行う全文書の検査と置き換えの開始を書き込み期限 `write_deadline_sec`（既定 32 秒）までに収め、検査スクリプト 1 回を `script_timeout_sec`（既定 30 秒）で打ち切る
     source_kind: 実行基盤の制限
     source: https://github.com/shuhei1101/project-index/blob/develop/src/project_index/features/settings/types.py
     value: '4'
     unit: 秒
     rationale: |-
-      外側の待ちは、1 回の `write_docs` に掛かる書き込みの期限 32 秒（project-index の非機能要件『書き込みの期限』）と、スクリプト 1 回の打ち切り 30 秒の 2 つで、短い方が有効になる。
-      書き込みの期限は 1 回の書き込みの全ての文書の検査の合計に掛かるため、1 回の書き込みの文書の数 5 件で割った 6.4 秒を 1 文書あたりの外側の待ちにし、内側の 50% の余裕を含めて 6.4 ÷ 1.5 ≒ 4.2 秒を切り捨てて 4 秒にする。打ち切りの 30 秒から導く 20 秒より短いため、4 秒を決定値にする。
-      索引のキャッシュは配信元の直下の絶対パス（worktree）ごとに作るため、worktree ごとに最初の 1 件はキャッシュ無しで長くなる。合否は 1 件ずつでなく、キャッシュ無しの 1 件目を含む 5 件の連続した検査の合計が 4 秒 × 5 件 = 20 秒以内かで決める。
+      外側の待ちは、1 回の `write_docs` に掛かる書き込み期限 32 秒（project-index の非機能要件『書き込みの期限』）と、スクリプト 1 回の打ち切り 30 秒の 2 つで、短い方が有効になる。
+      書き込み期限は 1 回の書き込みで全文書を検査する時間の合計に掛かるため、1 回の書き込みの文書数 5 件で割った 6.4 秒を 1 文書あたりの外側の待ちにし、内側 50% の余裕を含めて 6.4 ÷ 1.5 ≒ 4.2 秒を切り捨てて 4 秒にする。打ち切りの 30 秒から導く 20 秒より短いため、4 秒を決定値にする。
+      索引のキャッシュは配信元直下の絶対パス（worktree）ごとに作るため、worktree ごとに最初の 1 件はキャッシュ無しで長くなる。合否は 1 件ずつでなく、キャッシュ無しの 1 件目を含む 5 件連続した検査の合計が 4 秒 × 5 件 = 20 秒以内かで決める。
       map の点検を npx で呼ぶと、npx のキャッシュが空の際に 56.6 秒かかるため、書き込みの検査は npx を呼ばない
-    overflow: 1 回の書き込みの検査の合計が 32 秒を超えた場合は、project-index がファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する。1 文書の検査が 30 秒を超えた場合は project-index が `timeout` として返却する（書き込みは行われない）
+    overflow: 1 回の書き込みで行う検査の合計が 32 秒を超えた場合は、project-index がファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する。1 文書の検査が 30 秒を超えた場合は project-index が `timeout` として返却する（書き込みは行われない）
     breakdown:
       - part: 外側の待ち（project-index の `write_deadline_sec`）
         value: 32 秒
-        notes: 1 回の `write_docs` の全ての文書の検査と置き換えの開始に掛かる
+        notes: 1 回の `write_docs` で行う全文書の検査と置き換えの開始に掛かる
       - part: 1 回の書き込みの文書の数
         value: 5 件
-        notes: 期限を超えた書き込み（#672）の文書の数
+        notes: 期限を超えた書き込み（#672）の文書数
       - part: 1 文書あたりの外側の待ち
         value: 6.4 秒
         notes: 32 ÷ 5
@@ -32,7 +32,7 @@ requirements:
         notes: 6.4 ÷ 1.5 ≒ 4.2 秒を切り捨てた残り
       - part: スクリプトの打ち切り（`script_timeout_sec`）から導く値
         value: 20 秒
-        notes: 30 ÷ 1.5。書き込みの期限から導く値より長いため有効にならない
+        notes: 30 ÷ 1.5。書き込み期限から導く値より長いため有効にならない
       - part: スクリプト全体
         value: 4 秒
     verification:
@@ -40,12 +40,12 @@ requirements:
       version: Python 3.14・ruamel.yaml 0.19.1・ruamel.yaml.clib 0.2.15・textlint 15.8.0・markdownlint-cli2 0.24.0・mdmark v0.15.0+develop.c9af6d2・Node v24.14.0
       date: '2026-12-15'
       result: 合格
-      detail: 最も大きく map も含む文書（`docs/template/template-module.yaml`、約 175KB）を 5 件連続で検査した合計が実測 12.3〜12.6 秒（1 件目のキャッシュ無しが 3.0〜3.1 秒、2〜5 件目が 2.3〜2.5 秒）で、20 秒に収まる。大きい順の 5 件の文書では合計 6.4〜6.7 秒。同じ日に負荷の高い際に計った 1 件ずつの最大（キャッシュ無し 4.6 秒・キャッシュあり 3.6 秒）でも、合計は 4.6 + 3.6 × 4 = 19.0 秒で 20 秒に収まる。`template-module.yaml` 1 件の内訳は文書の違反の検査 0.09 秒（修正の前は索引の作成で約 7 秒）・markdownlint-cli2 と textlint 2.06 秒・yamllint 0.11 秒・map の点検 0.40 秒で、残りは uv と Python の起動
+      detail: 最も大きく map も含む文書（`docs/template/template-module.yaml`、約 175KB）を 5 件連続で検査した合計が実測 12.3〜12.6 秒（1 件目のキャッシュ無しが 3.0〜3.1 秒、2〜5 件目が 2.3〜2.5 秒）で、20 秒に収まる。大きい順に選んだ 5 件の文書では合計 6.4〜6.7 秒。同じ日に負荷の高い際に計った 1 件ずつの最大（キャッシュ無し 4.6 秒・キャッシュあり 3.6 秒）でも、合計は 4.6 + 3.6 × 4 = 19.0 秒で 20 秒に収まる。`template-module.yaml` 1 件の内訳は文書の違反の検査 0.09 秒（修正前は索引の作成で約 7 秒）・markdownlint-cli2 と textlint 2.06 秒・yamllint 0.11 秒・map の点検 0.40 秒で、残りは uv と Python の起動
   - id: NFR-2
     name: CI の 1 回の所要時間
     english_name: ci_duration
     category: 性能
-    external_constraint: GitHub Actions の GitHub ホストランナーのジョブは 6 時間で打ち切られる
+    external_constraint: GitHub Actions では GitHub ホストランナーのジョブが 6 時間で打ち切られる
     source_kind: 実行基盤の制限
     source: https://docs.github.com/ja/actions/administering-github-actions/usage-limits-billing-and-administration
     value: '5'
@@ -67,7 +67,7 @@ requirements:
     name: スクリプトが動く OS
     english_name: supported_os
     category: 動作環境
-    external_constraint: project-index は端末の WSL2 の Ubuntu で動き、CI は GitHub ホストランナーの `ubuntu-latest` で動く
+    external_constraint: project-index は端末にある WSL2 の Ubuntu で動き、CI は GitHub ホストランナーの `ubuntu-latest` で動く
     source_kind: 実行基盤の制限
     value: Linux（WSL2 の Ubuntu と ubuntu-latest）
     rationale: スクリプトを起動するのは project-index・手元のコマンド・CI のみで、どれも Linux で動く。スクリプトの仮想環境は uv のキャッシュ（Linux 側）に配置する（MOD-72-1）
@@ -76,7 +76,7 @@ requirements:
     name: Markdown のテンプレートの生成の所要時間
     english_name: markdown_template_duration
     category: 性能
-    external_constraint: テストの全件実行のジョブは 40 分で打ち切られ、全ての文書の検査は生成を子プロセスで待つ。初回の起動は uv が git から dev-docs と依存を取得する
+    external_constraint: テスト全件実行のジョブは 40 分で打ち切られ、全ての文書の検査は生成を子プロセスで待つ。初回の起動は uv が git から dev-docs と依存を取得する
     source_kind: 実行基盤の制限
     source: IF-352-1#
     value: '180'

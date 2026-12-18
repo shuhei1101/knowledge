@@ -2,20 +2,20 @@ id: LIB-658-2
 visibility: internal
 title: astral-sh/setup-uv
 kind: ライブラリ
-lead: GitHub Actions のランナーに uv を入れる Action。`enable-cache` で uv のキャッシュのフォルダを Actions のキャッシュに保存・復元する。
+lead: GitHub Actions のランナーに uv を入れる Action。`enable-cache` で uv のキャッシュフォルダを Actions のキャッシュに保存・復元する。
 version:
   current: v6
   latest: v10.4.2
   checked_on: '2026-12-11'
   source: '`.github/workflows/test.yml`・`.github/workflows/pages.yml` の `uses`'
-  pinning: メジャーのタグで指定する（同じ workflow のほかの Action と同じ）
+  pinning: メジャータグで指定する（同じ workflow にあるほかの Action と同じ）
 catalogs:
   - name: 設定
     version: v6
     entries:
       - name: enable-cache
         kind: 入力
-        purpose: uv のキャッシュのフォルダを Actions のキャッシュに保存・復元する
+        purpose: uv のキャッシュフォルダを Actions のキャッシュに保存・復元する
       - name: prune-cache
         kind: 入力
         purpose: 保存の前に PyPI の pre-built wheel を削除するか（既定 `true`）。`false` で wheel も保存する
@@ -31,11 +31,11 @@ upstream: astral-sh/setup-uv
 verification:
   state: 済
   date: '2026-12-11'
-  detail: '作業ブランチで `layer: unit` を 2 回起動し、2 回目に `setup-uv-1-...` のキーで `Cache hit` し、step「層の全件を回す」が 11 秒から 3 秒になった（actions/runs/48595211655・48595422506）。`prune-cache: true` にした 2 回目は 5 秒（actions/runs/48596966897）。uv が入れた Python は uv のキャッシュのフォルダの外（`~/.local/share/uv/python`）に入り、`enable-cache` では保存されない。既定の `UV_PYTHON_PREFERENCE`（`managed`）では、ランナーに同じバージョンの Python があると uv は Python を入れずにそれを使用し、`~/.local/share/uv/python` が作られない（actions/runs/48625551902 で `uv run --python 3.14` が Python を取得せずに `Python 3.14.4` で動き、`actions/cache` の Post の step が `Path Validation Error` を出した）。ジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定すると、uv は Python 3.14・3.12 を取得して `~/.local/share/uv/python` に入れ、1 回目は `uv-python-` のキーで保存し、2 回目は復元して取得しなかった（actions/runs/48641021756・48641156061）'
+  detail: '作業ブランチで `layer: unit` を 2 回起動し、2 回目に `setup-uv-1-...` のキーで `Cache hit` し、step「層の全件を回す」が 11 秒から 3 秒になった（actions/runs/48595211655・48595422506）。`prune-cache: true` にした 2 回目は 5 秒（actions/runs/48596966897）。uv が入れた Python は uv のキャッシュフォルダの外（`~/.local/share/uv/python`）に入り、`enable-cache` では保存されない。既定の `UV_PYTHON_PREFERENCE`（`managed`）では、ランナーに同じバージョンの Python があると uv は Python を入れずにそれを使用し、`~/.local/share/uv/python` が作られない（actions/runs/48625551902 で `uv run --python 3.14` が Python を取得せずに `Python 3.14.4` で動き、`actions/cache` の Post step が `Path Validation Error` を出した）。ジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定すると、uv は Python 3.14・3.12 を取得して `~/.local/share/uv/python` に入れ、1 回目は `uv-python-` のキーで保存し、2 回目は復元して取得しなかった（actions/runs/48641021756・48641156061）'
 license: MIT（CI で動かすのみで配布しない）
 official_url: https://github.com/astral-sh/setup-uv
 docs_url: https://github.com/astral-sh/setup-uv/blob/v6/README.md
 selection:
   candidates: astral-sh/setup-uv
-  decision: uv の公式の Action で、uv のキャッシュの保存・復元を持つ
+  decision: uv 公式の Action で、uv キャッシュの保存・復元を持つ
 install: 'workflow の step に `uses: astral-sh/setup-uv@v6` と、`with` の入力を記載する'

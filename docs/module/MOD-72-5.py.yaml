@@ -1,7 +1,7 @@
 id: "MOD-72-5"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / knowledge_markdown.py"
-lead: project-index の converters の `knowledge-markdown`。標準入力の文書 1 件を、項目の `group` の階層を見出しにした mdmark の記法の Markdown にして標準出力へ返却する（IF-72-2）。
+lead: project-index の converters の `knowledge-markdown`。標準入力の文書 1 件を、項目にある `group` の階層を見出しにした mdmark 記法の Markdown にして標準出力へ返却する（IF-72-2）。
 constants:
   - name: WORD_LIST_KIND
     title: 対応表の種類
@@ -13,30 +13,30 @@ constants:
     title: 対応表の文書の行
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
-    summary: 埋め込む対応表のファイルを指す `project-index.yaml` の `documents[]` の行の `id`
+    summary: 埋め込む対応表のファイルを指す行（`project-index.yaml` の `documents[]`）の `id`
     value: '"word-list"'
   - name: EMBED_MARKER
     title: 埋め込みのマーカー
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
-    summary: 前後の空白を除いた 1 行に `fullmatch` で適用し、`id` に文書の ID を取る。`/`・`#` を含む dev-docs のパスの記載方法には該当しない
+    summary: 前後の空白を除いた 1 行に `fullmatch` で適用し、`id` に文書の ID を取る。`/`・`#` を含む dev-docs 形式のパスには該当しない
     value: 're.compile(r"<!--\s*embed:\s*(?P<id>[^\s/#]+)\s*-->")'
     refs:
       - to: IF-72-2
         item: "constraints[埋め込みのマーカー]"
         type: requires
-        when: "`EMBED_MARKER` を修正する際に、IF-72-2 の「埋め込みのマーカー」の決まりと突き合わせる。"
+        when: "`EMBED_MARKER` を修正する際に、IF-72-2 にある「埋め込みのマーカー」の決まりと突き合わせる。"
   - name: COMMON_SCHEMA
     title: 共通のメタデータのスキーマ
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
-    summary: 全ての種類が `$ref` で持つ共通のメタデータのスキーマの、配信元の直下からのパス
+    summary: 全ての種類が `$ref` で持つ共通メタデータのスキーマのパス（配信元直下から）
     value: '"schemas/knowledge-common.schema.yaml"'
     refs:
       - to: IF-72-2
         item: constraints[出さないキー]
         type: requires
-        when: '`COMMON_SCHEMA` を修正する際に、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
+        when: '`COMMON_SCHEMA` を修正する際に、IF-72-2 にある「出さないキー」の決まりと突き合わせる。'
 functions:
   - name: main
     title: 文書の Markdown への変換のエントリーポイント
@@ -55,12 +55,12 @@ functions:
         description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` のみ）
     returns:
       type: int
-      description: 終了コード。`0` = 変換できた、`1` = 読み込めない文書・`kind` のスキーマが無い・共通のメタデータのスキーマが読み込めない・想定していない例外
+      description: 終了コード。`0` = 変換できた、`1` = 読み込めない文書・`kind` のスキーマが無い・共通メタデータのスキーマが読み込めない・想定していない例外
     process: |-
       1. argparse で引数を読み込み、標準入出力を UTF-8 にする
       2. 標準入力を文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、標準エラーへ `{行} 行目: YAML として読めません: {理由}` を出し `1` を返却する
-      3. `kind` のスキーマと、共通のメタデータのキーを読み込む（スキーマの読み込み・共通のメタデータのキーの読み込み）
+      3. `kind` のスキーマと、共通メタデータのキーを読み込む（スキーマの読み込み・共通のメタデータのキーの読み込み）
          - `FileNotFoundError`・`ValueError` の場合、標準エラーへ例外のメッセージを出し、標準出力へ何も出さず `1` を返却する
       4. 項目の本文に埋め込みのマーカーがあれば（埋め込みの有無）、作業ディレクトリから対応表を読み込む（対応表の読み込み）。無ければ空の対応表にする
          - `ConfigError` の場合、標準エラーへ例外のメッセージを出し、標準出力へ何も出さず `1` を返却する
@@ -94,7 +94,7 @@ functions:
       - name: test_main_when_word_list_broken
         case: 正常
         summary: 読み込めない対応表
-        condition: '標準入力に `<!-- embed: x -->` の本文を持つ rule の文書。`word-list` の行の `paths` に該当するファイルが括弧の閉じていない YAML'
+        condition: '標準入力に `<!-- embed: x -->` の本文を持つ rule の文書。`word-list` の行にある `paths` に該当するファイルが括弧の閉じていない YAML'
         mock: なし（一時ディレクトリ）
         expected: '`1` を返却し、標準出力が空で、標準エラーに読み込めないファイルのパスが出る'
       - name: test_main_when_no_marker_without_config
@@ -105,7 +105,7 @@ functions:
         expected: '`0` を返却する'
       - name: test_main_when_common_schema_missing
         case: 正常
-        summary: 共通のメタデータのスキーマが無い
+        summary: 共通メタデータのスキーマが無い
         condition: 標準入力に rule の文書。作業ディレクトリは `schemas/rule.schema.yaml` のみを持つ一時フォルダ
         mock: なし（一時ディレクトリ）
         expected: '`1` を返却し、標準出力が空で、標準エラーに `schemas/knowledge-common.schema.yaml` が出る'
@@ -134,7 +134,7 @@ functions:
         title: 種類
         type: object
         required: true
-        description: 文書の `kind` の値
+        description: 文書にある `kind` の値
     returns:
       type: Mapping[str, object]
       description: スキーマの中身
@@ -188,29 +188,29 @@ functions:
         title: スキーマ
         type: Mapping[str, object]
         required: true
-        description: 文書の `kind` のスキーマ。種類に固有のキーの見出しと値の組み立てに、定義の解決で求めたキーの定義を使用する
+        description: 文書の `kind` に対応するスキーマ。種類固有のキーについて、見出しと値の組み立てに、定義の解決で求めたキーの定義を使用する
       - name: word_lists
         title: 対応表
         type: Mapping[str, Sequence[Mapping[str, object]]]
         required: true
-        description: 文書の ID から対応表の `entries` への対応。マーカーの無い文書は空
+        description: 文書の ID から、対応表にある `entries` への対応。マーカーの無い文書は空
       - name: metadata_keys
         title: 共通のメタデータのキー
         type: frozenset[str]
         required: true
-        description: 種類に固有のキーのセクションにしないキー（共通のメタデータのキーの読み込みの戻り値）
+        description: 種類に固有のキーを並べるセクションにしないキー（共通のメタデータのキーの読み込みの戻り値）
     returns:
       type: str
       description: 末尾に改行 1 つを持つ Markdown
     process: |-
       1. `# {name}` と、`description` の段落を配置する
-      2. `id` が `overview` の項目があれば、その本文の埋め込みのマーカーを展開して（埋め込みの展開）、見出しを付けずに配置する
+      2. `id` が `overview` である項目があれば、その本文にある埋め込みのマーカーを展開して（埋め込みの展開）、見出しを付けずに配置する
       3. 残りの項目を見出しつきで並べる（項目の見出しの組み立て）
-      4. 共通のメタデータのキー（`metadata_keys`）に無いキーを文書の並びで `## {スキーマの title（無ければキー）}` のセクションにする。キーの定義はスキーマ自身を起点に定義の解決で求め、値の組み立ての引数に指定する
-         - `kind` が `WORD_LIST_KIND` の文書の `entries` の場合、対応表の組み立てを使用する
+      4. 共通メタデータのキー（`metadata_keys`）に無いキーを文書の並び順で `## {スキーマの title（無ければキー）}` のセクションにする。キーの定義はスキーマ自身を起点に定義の解決で求め、値の組み立ての引数に指定する
+         - `kind` が `WORD_LIST_KIND` である文書の `entries` の場合、対応表の組み立てを使用する
       5. `related` があれば `## 関連` に、各行を `- [{to}](id:{to})（{type}）: {when}` で並べる
       6. `sources` があれば `## 出典` に、各行を `- {id}: [{title}]({url})（{note}）` で並べる（`id`・`url`・`note` が無い行はその部分を省く）
-      7. ブロックごとに空行を 1 つ挟んでつなぐ。項目の本文は埋め込みのマーカーの行のほかは文字を書き換えない（mdmark のマーカーと `id:` のリンクを含む）
+      7. ブロックごとに空行を 1 つ挟んでつなぐ。項目の本文は、埋め込みマーカーの行のほかは文字を書き換えない（mdmark のマーカーと `id:` のリンクを含む）
     unit_tests:
       - name: test_convert
         case: 正常
@@ -223,7 +223,7 @@ functions:
         summary: 本文に出さないキー
         condition: '`aliases`（文字列の配列）と `inject_when`（`or` の束）を持つ rule の文書と、両方を含む `metadata_keys`'
         mock: なし
-        expected: '`aliases`・`inject_when` の値と、それらのセクションの見出しが出ない'
+        expected: '`aliases`・`inject_when` の値と、それらのセクション見出しが出ない'
       - name: test_convert_when_body_has_markers
         case: 正常
         summary: 本文を書き換えない
@@ -250,7 +250,7 @@ functions:
         expected: '`## {entries の title}` の下に `| NG | OK |` の表があり、`pattern`・`examples` の値は出ない'
       - name: test_convert_when_overview_has_embed
         case: 正常
-        summary: overview の本文のマーカー
+        summary: overview 本文のマーカー
         condition: '`overview` の本文に `<!-- embed: x -->` の行と、`x` の対応表 1 行'
         mock: なし
         expected: '`description` の直後に `| NG | OK |` の表があり、マーカーは残らない'
@@ -277,14 +277,14 @@ functions:
         title: 対応表
         type: Mapping[str, Sequence[Mapping[str, object]]]
         required: true
-        description: 文書の ID から対応表の `entries` への対応
+        description: 文書の ID から、対応表にある `entries` への対応
     returns:
       type: list[str]
       description: 見出しと本文のブロック
     process: |-
-      1. 直前の項目の `group` の階層の並びを記録する（初めは空）
+      1. 直前の項目で `group` が持つ階層の並びを記録する（初めは空）
       2. 項目ごとに `group` を ` > ` で分け、直前と先頭から一致する階層を飛ばして、残りの階層を `#` を `2 + 階層の深さ` 個付けた見出しにする
-      3. 項目の `name` を `group` の階層の数の 1 つ下の見出し（`group` が無い項目は `##`）にし、本文の埋め込みのマーカーを展開して（埋め込みの展開）配置する
+      3. 項目の `name` を、`group` の階層数より 1 つ下の見出し（`group` が無い項目は `##`）にし、本文にある埋め込みのマーカーを展開して（埋め込みの展開）配置する
          - 見出しが `######` を超える場合、`######` に統一する
     unit_tests:
       - name: test_render_items
@@ -307,7 +307,7 @@ functions:
         expected: '`name` の見出しが `######`'
       - name: test_render_items_when_embed
         case: 正常
-        summary: 項目の本文のマーカー
+        summary: 項目本文のマーカー
         condition: '本文が `<!-- embed: x -->` の行と文 1 行の項目と、`x` の対応表 1 行'
         mock: なし
         expected: マーカーの位置に `| NG | OK |` の表があり、文はそのまま残る
@@ -317,7 +317,7 @@ functions:
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
     scope: public
-    summary: 種類に固有のキーの値を、型に合う Markdown のブロックにする
+    summary: 種類に固有のキーが持つ値を、型に合う Markdown のブロックにする
     args:
       - name: value
         title: 値
@@ -333,16 +333,16 @@ functions:
         title: スキーマ
         type: Mapping[str, object]
         required: true
-        description: 文書の `kind` のスキーマ。入れ子の定義の解決に使用する
+        description: 文書の `kind` に対応するスキーマ。入れ子にした定義の解決に使用する
     returns:
       type: str
       description: Markdown のブロック
     process: |-
       1. 値の型で分ける
          - 文字列の場合、そのままの段落
-         - 全ての要素がオブジェクトの配列の場合、`<!-- table: {"kind": "data"} -->` と `<!-- /table -->` で囲んだ表
-           - 列は全ての要素のキーを現れた順に並べ、列名は要素の定義（定義の解決で `items` を解決したもの）の各キーの `title`（無ければキー）にする
-           - セルは、文字列はそのまま、無いセルは `-`、数・真偽値は `str(値)`、配列は要素のセルの文字列を、オブジェクトは `{title}: {値のセルの文字列}` を `<br>` でつなぐ。`|` は `\|`、改行は `<br>` にする
+         - 全ての要素がオブジェクトである配列の場合、`<!-- table: {"kind": "data"} -->` と `<!-- /table -->` で囲んだ表
+           - 列は全ての要素のキーを現れた順に並べ、列名は、要素の定義（定義の解決で `items` を解決したもの）にある各キーの `title`（無ければキー）にする
+           - セルは、文字列はそのまま、無いセルは `-`、数・真偽値は `str(値)`、配列は各要素をセルにした文字列を、オブジェクトは `{title}: {値のセルの文字列}` を `<br>` でつなぐ。`|` は `\|`、改行は `<br>` にする
          - それ以外の配列とオブジェクトの場合、箇条書き（2）
          - それ以外（数・真偽値）の場合、`str(値)` の段落
       2. 箇条書きは深さ 0 から組み立て、深さ 1 つごとに行頭へ空白 2 つを追加する
@@ -376,32 +376,32 @@ functions:
         expected: '`- a: 1`'
       - name: test_render_value_when_object_list_titles
         case: 正常
-        summary: 表の列名を要素の定義の title にする
+        summary: 表の列名を、要素の定義にある title にする
         condition: '`[{"work": "w", "extra": "e"}]` と、`items` が `#/$defs/case`（`work` の `title` が `作品・場面`）を指す定義'
         mock: なし
-        expected: 表の見出しの行が `| 作品・場面 | extra |`
+        expected: 表の見出し行が `| 作品・場面 | extra |`
       - name: test_render_value_when_list_in_object
         case: 正常
-        summary: オブジェクトの中の配列
+        summary: オブジェクト内の配列
         condition: '`{"fits": ["a", "b"]}` と、`properties.fits.title` が `有効な場面` の定義'
         mock: なし
         expected: '`- 有効な場面\n  - a\n  - b`'
       - name: test_render_value_when_nested_cell
         case: 正常
-        summary: 表のセルの配列とオブジェクト
+        summary: 表のセルにある配列とオブジェクト
         condition: '`[{"a": ["x", "y"], "b": {"c": 1}}]` と定義 `None`'
         mock: なし
         expected: 'セルが `x<br>y` と `c: 1`'
       - name: test_render_value_when_mixed_list
         case: 正常
-        summary: 一部の要素のみがオブジェクトの配列
+        summary: 一部の要素のみがオブジェクトである配列
         condition: '`["a", {"x": 1}]` と定義 `None`'
         mock: なし
         expected: '`- a\n-\n  - x: 1`'
       - name: test_render_value_when_no_json
         case: 正常
         summary: JSON の文字列を出さない
-        condition: オブジェクトの中にオブジェクトの配列と配列の配列を持つ値と定義 `None`
+        condition: オブジェクト内にオブジェクトの配列と配列の配列を持つ値と定義 `None`
         mock: なし
         expected: どの行にも `["`・`{"` が無い
   - name: render_word_list
@@ -416,14 +416,14 @@ functions:
         title: 対応表の行
         type: Sequence[Mapping[str, object]]
         required: true
-        description: '`word-list` の文書の `entries`'
+        description: '`word-list` 文書の `entries`'
     returns:
       type: str
       description: '`<!-- table: {"kind": "data"} -->` と `<!-- /table -->` で囲んだ表'
     process: |-
       1. 列を `NG`・`OK` の 2 つにする（`pattern`・`allow`・`examples` は出さない）
-      2. 行ごとに `ng` を NG の列に、`ok` を「・」でつないだ文字列を OK の列に配置する（slop-check の通知の表と同じ書式）
-         - `note` がある場合、OK の列の末尾に `（{note}）` を付ける
+      2. 行ごとに `ng` を NG の列に、`ok` を「・」でつないだ文字列を OK の列に配置する（slop-check の通知にある表と同じ書式）
+         - `note` がある場合、OK 列の末尾に `（{note}）` を付ける
       3. セルの `|` は `\|`、改行は `<br>` にする
     unit_tests:
       - name: test_render_word_list
@@ -438,7 +438,7 @@ functions:
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
     scope: public
-    summary: 文書の項目の本文のどれかが、コードブロックの外に埋め込みのマーカーの行を持つかを返却する
+    summary: 文書にある項目本文のどれかが、コードブロックの外に埋め込みマーカーの行を持つかを返却する
     args:
       - name: doc
         title: 文書
@@ -449,7 +449,7 @@ functions:
       type: bool
       description: マーカーの行があれば `True`
     process: |-
-      1. 項目の本文ごとに、コードブロックの行の位置（MOD-72-2 の `fenced_positions`）以外の行に `EMBED_MARKER` が該当するかを調べ、1 つでも該当すれば `True` を返却する
+      1. 項目の本文ごとに、コードブロックの行位置（MOD-72-2 の `fenced_positions`）以外の行に `EMBED_MARKER` が該当するかを調べ、1 つでも該当すれば `True` を返却する
     unit_tests:
       - name: test_has_embed
         case: 正常
@@ -459,7 +459,7 @@ functions:
         expected: '`True`'
       - name: test_has_embed_when_in_code_block
         case: 正常
-        summary: コードブロックの中のみ
+        summary: コードブロック内のみ
         condition: '```` ``` ```` で囲んだ中にのみマーカーを持つ項目と、`<!-- embed: docs/a.yaml#entries -->` の行を持つ項目'
         mock: なし
         expected: '`False`'
@@ -472,7 +472,7 @@ functions:
     usecase: 文書の Markdown への変換
     role: 読み込み
     scope: public
-    summary: '`project-index.yaml` の `WORD_LIST_ROW` の行の `paths` に該当する対応表を読み込み、文書の ID から `entries` への対応にする'
+    summary: '`project-index.yaml` で `WORD_LIST_ROW` を指す行の `paths` に該当する対応表を読み込み、文書の ID から `entries` への対応にする'
     args:
       - name: root
         title: 配信元の直下
@@ -481,13 +481,13 @@ functions:
         description: '`project-index.yaml` を持つリポジトリの直下'
     returns:
       type: dict[str, list[Mapping[str, object]]]
-      description: '`kind` が `WORD_LIST_KIND` の文書の `id` から `entries` への対応'
+      description: '`kind` が `WORD_LIST_KIND` である文書の `id` から `entries` への対応'
     process: |-
-      1. `project-index.yaml` の `documents[]` の行を読み込む（project-index.yaml の読み込み）
+      1. `project-index.yaml` にある `documents[]` の行を読み込む（project-index.yaml の読み込み）
       2. `id` が `WORD_LIST_ROW` の行が無ければ空の対応を返却する
       3. 行のファイルを並べ（documents の行のファイルの列挙）、1 つずつ文書として読み込む（文書の読み込み）
          - `DocumentError` の場合、`ConfigError` を送出する
-      4. `kind` が `WORD_LIST_KIND` の文書のみを、`id` から `entries` のマッピングの要素への対応にして返却する
+      4. `kind` が `WORD_LIST_KIND` である文書のみを、`id` から、`entries` にあるマッピングの要素への対応にして返却する
     exceptions:
       - name: ConfigError
         condition: '`project-index.yaml` が無い・読み込めない'
@@ -523,14 +523,14 @@ functions:
       - to: IF-72-2
         item: "flows[異常系（対応表が読み込めない・終了コード 1）]"
         type: requires
-        when: "`load_word_lists` を修正する際に、IF-72-2 の「異常系（対応表が読み込めない・終了コード 1）」の決まりと突き合わせる。"
+        when: "`load_word_lists` を修正する際に、IF-72-2 にある「異常系（対応表が読み込めない・終了コード 1）」の決まりと突き合わせる。"
   - name: expand_embeds
     title: 埋め込みの展開
     kind: 関数
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
     scope: public
-    summary: 本文のコードブロック以外の埋め込みのマーカーの行を、ID の対応表の NG・OK の表か注意書きに置き換える
+    summary: 本文でコードブロックの外にある埋め込みマーカーの行を、ID が指す対応表の NG・OK 表か注意書きに置き換える
     args:
       - name: body
         title: 本文
@@ -541,12 +541,12 @@ functions:
         title: 対応表
         type: Mapping[str, Sequence[Mapping[str, object]]]
         required: true
-        description: 文書の ID から対応表の `entries` への対応
+        description: 文書の ID から、対応表にある `entries` への対応
     returns:
       type: str
       description: マーカーの行を置き換えた本文。他の行は書き換えない
     process: |-
-      1. 本文を行に区切り、コードブロックの行の位置（MOD-72-2 の `fenced_positions`）を求める
+      1. 本文を行に区切り、コードブロックの行位置（MOD-72-2 の `fenced_positions`）を求める
       2. コードブロックの外で、前後の空白を除いた行が `EMBED_MARKER` に `fullmatch` する場合、その行を置き換える
          - ID が対応表にある場合、対応表の組み立てで作った表にする
          - ID が対応表に無い場合、`> [!WARNING]` と `> 埋め込めません: {ID} の対応表がありません` の 2 行にする
@@ -560,12 +560,12 @@ functions:
       - name: test_expand_embeds_when_in_code_block
         case: 正常
         summary: コードブロックの中は残す
-        condition: '```` ``` ```` と `~~~` で囲んだ中のマーカーの行'
+        condition: '```` ``` ```` と `~~~` で囲んだ中にあるマーカーの行'
         mock: なし
         expected: 本文が変わらない
       - name: test_expand_embeds_when_path_marker
         case: 正常
-        summary: dev-docs のパスの記載方法は残す
+        summary: dev-docs 形式のパスは残す
         condition: '`<!-- embed: docs/a.yaml#entries -->` の行'
         mock: なし
         expected: 本文が変わらない
@@ -578,7 +578,7 @@ functions:
       - name: test_expand_embeds_when_longer_fence
         case: 正常
         summary: 長い囲みの中は残す
-        condition: '`` ```` `` の囲みの中で、`` ``` `` の行の後にあるマーカーの行'
+        condition: '`` ```` `` の囲み内で、`` ``` `` の行より後にあるマーカーの行'
         mock: なし
         expected: 本文が変わらない
     callees:
@@ -588,20 +588,20 @@ functions:
       - to: IF-72-2
         item: "constraints[埋め込みのマーカー]"
         type: requires
-        when: "`expand_embeds` を修正する際に、IF-72-2 の「埋め込みのマーカー」の決まりと突き合わせる。"
+        when: "`expand_embeds` を修正する際に、IF-72-2 にある「埋め込みのマーカー」の決まりと突き合わせる。"
   - name: resolve_definition
     title: 定義の解決
     kind: 関数
     container: scripts/knowledge_markdown.py
     usecase: 文書の Markdown への変換
     scope: public
-    summary: スキーマの定義から、キーか配列の要素の定義を、同じスキーマの中の `$ref` を解決して返却する
+    summary: スキーマの定義から、キーか配列要素の定義を、同じスキーマ内の `$ref` を解決して返却する
     args:
       - name: schema
         title: スキーマ
         type: Mapping[str, object]
         required: true
-        description: '`$ref` の参照先をたどる、文書の `kind` のスキーマ'
+        description: '`$ref` の参照先をたどる、文書の `kind` に対応するスキーマ'
       - name: definition
         title: 親の定義
         type: Mapping[str, object] | None
@@ -618,9 +618,9 @@ functions:
     process: |-
       1. `definition` が `None` なら `None` を返却する
       2. `key` が文字列なら `properties.{key}`、`None` なら `items` を取り出す。マッピングでなければ `None` を返却する
-      3. 取り出した定義が `#/` で始まる `$ref` を持つ場合、`/` で分けたパスを `schema` からたどった参照先に、`$ref` 以外の兄弟のキー（`title` など）を重ねた定義にする
+      3. 取り出した定義が `#/` で始まる `$ref` を持つ場合、`/` で分けたパスを `schema` からたどった参照先に、`$ref` 以外の兄弟キー（`title` など）を重ねた定義にする
          - 参照先がさらに `$ref` を持つ場合も同じく解決し、同じ参照を 2 度たどったら止める
-         - たどれない参照と、`#/` で始まらない参照（別のファイル）の場合、`$ref` を解決せずに兄弟のキーのみの定義にする
+         - たどれない参照と、`#/` で始まらない参照（別のファイル）の場合、`$ref` を解決せずに兄弟キーのみの定義にする
       4. 解決した定義を返却する
     unit_tests:
       - name: test_resolve_definition
@@ -631,7 +631,7 @@ functions:
         expected: '`scenes` の定義が返る'
       - name: test_resolve_definition_when_items_ref
         case: 正常
-        summary: 配列の要素の $ref
+        summary: 配列要素の $ref
         condition: '`items` が `{"$ref": "#/$defs/case"}` の定義と `key=None`'
         mock: なし
         expected: '`$defs.case` の定義が返る'
@@ -643,7 +643,7 @@ functions:
         expected: '`title` が `ID` の定義が返る'
       - name: test_resolve_definition_when_external_ref
         case: 正常
-        summary: 別のファイルの $ref
+        summary: 別ファイルの $ref
         condition: '`properties.x` が `{"$ref": "common.schema.yaml#/$defs/x", "title": "X"}`'
         mock: なし
         expected: '`{"title": "X"}` が返る'
@@ -666,7 +666,7 @@ functions:
     usecase: 文書の Markdown への変換
     role: 読み込み
     scope: public
-    summary: '`COMMON_SCHEMA` の `$defs.metadata.properties` のキーを、種類に固有のキーのセクションにしないキーとして読み込む'
+    summary: '`COMMON_SCHEMA` にある `$defs.metadata.properties` のキーを、種類に固有のキーを並べるセクションにしないキーとして読み込む'
     args:
       - name: root
         title: 配信元の直下
@@ -675,7 +675,7 @@ functions:
         description: '`schemas/` を持つリポジトリの直下'
     returns:
       type: frozenset[str]
-      description: 共通のメタデータのキー
+      description: 共通メタデータのキー
     process: |-
       1. `{root}/{COMMON_SCHEMA}` がファイルでない場合、スキーマが無い例外を送出する
       2. 行の情報なしで読み込む（行の情報なしの読み込み）
@@ -715,7 +715,7 @@ functions:
       - to: IF-72-2
         item: constraints[出さないキー]
         type: requires
-        when: '`load_metadata_keys` を修正する際に、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
+        when: '`load_metadata_keys` を修正する際に、IF-72-2 にある「出さないキー」の決まりと突き合わせる。'
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。
   再利用と新規作成の判定: |-
@@ -723,7 +723,7 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `COMMON_SCHEMA`・`load_metadata_keys` | knowledge-common・共通のメタデータ・metadata・スキーマの読み込み | `knowledge_markdown.py` の `load_schema`、`check_all.py` のスキーマの `$ref` の登録 | 別に新規作成する。`load_schema` は `kind` ごとのスキーマを返却し、`check_all.py` は検査のためにスキーマを登録する別の役割で、共通のキーの一覧を返却するものが無い |
+    | `COMMON_SCHEMA`・`load_metadata_keys` | knowledge-common・共通のメタデータ・metadata・スキーマの読み込み | `knowledge_markdown.py` の `load_schema`、`check_all.py` でスキーマの `$ref` を登録する処理 | 別に新規作成する。`load_schema` は `kind` ごとのスキーマを返却し、`check_all.py` は検査のためにスキーマを登録する別の役割で、共通のキーの一覧を返却するものが無い |
 
     <!-- /table -->
 test_files:

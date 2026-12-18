@@ -183,7 +183,7 @@ def test_check_document(tmp_path: Path) -> None:
 
 
 def test_check_document_when_word_list(tmp_path: Path) -> None:
-    """対応表の examples の違反をつなぐ（正常系）。"""
+    """対応表にある examples の違反をつなぐ（正常系）。"""
     # 準備
     text = (
         "id: self\n"
@@ -203,7 +203,7 @@ def test_check_document_when_word_list(tmp_path: Path) -> None:
 
 
 def test_check_document_when_aliases_collide(tmp_path: Path) -> None:
-    """aliases の衝突の違反を参照の後に並べる（正常系）。"""
+    """aliases 衝突の違反を参照の後に並べる（正常系）。"""
     # 準備
     text = "id: b\naliases:\n  - アルファ\nitems:\n  - id: x\n    body: '[B](id:missing)'\n"
     # 実行
@@ -236,7 +236,7 @@ def test_check_document_when_config_missing(
 def test_check_document_when_aliases_duplicate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """project-index.yaml が無くても文書の中の aliases の重複を検査する（正常系）。"""
+    """project-index.yaml が無くても文書にある aliases の重複を検査する（正常系）。"""
     # 準備
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     text = "id: b\naliases:\n  - アルファ\n  - ｱﾙﾌｧ\n"
@@ -271,7 +271,7 @@ def _entry(
     names_key: str | None,
     names: list[tuple[str, str, str]],
 ) -> IndexEntry:
-    """更新時刻・サイズを 0 にした索引の元の値を作る。"""
+    """更新時刻・サイズを 0 にした索引の元になる値を作る。"""
     return {
         "mtime_ns": 0,
         "size": 0,
@@ -283,7 +283,7 @@ def _entry(
 
 
 def test_build_id_index() -> None:
-    """docs の文書と項目の ID を集める（正常系）。"""
+    """docs にある文書と項目の ID を集める（正常系）。"""
     # 準備
     entries = {
         PurePosixPath("docs/rule/a.yaml"): _entry("a", ["x", "y"], None, []),
@@ -385,7 +385,7 @@ _SOURCES_CONFIG = (
 
 
 def test_list_index_sources(tmp_path: Path) -> None:
-    """docs の全てのファイルと alias_type を持つ行のファイル（正常系）。"""
+    """docs の全ファイルと alias_type を持つ行のファイル（正常系）。"""
     # 準備
     (tmp_path / "docs" / "rule").mkdir(parents=True)
     (tmp_path / "docs" / "word-list").mkdir(parents=True)
@@ -449,7 +449,7 @@ def test_index_cache_path_when_xdg_unset(tmp_path: Path, monkeypatch: pytest.Mon
     assert result.suffix == ".json"
 
 
-# 索引の元のファイル a.yaml・b.yaml（名前を取り出さない）
+# 索引の元ファイル a.yaml・b.yaml（名前を取り出さない）
 _AB_SOURCES = {
     PurePosixPath("docs/rule/a.yaml"): None,
     PurePosixPath("docs/rule/b.yaml"): None,
@@ -611,7 +611,7 @@ def test_extract_index_entry(tmp_path: Path) -> None:
 
 
 def test_extract_index_entry_when_records(tmp_path: Path) -> None:
-    """records の要素の名前（正常系）。"""
+    """records 要素の名前（正常系）。"""
     # 準備
     (tmp_path / "terms.yaml").write_text("id: terms\n", encoding="utf-8")
     stat = (tmp_path / "terms.yaml").stat()
@@ -924,7 +924,7 @@ def test_check_duplicate_ids_when_unique() -> None:
 
 
 def test_check_duplicate_ids_when_aspects_duplicate() -> None:
-    """観点の ID の重複を違反にし、項目とは比べない（正常系）。"""
+    """観点 ID の重複を違反にし、項目とは比べない（正常系）。"""
     # 準備
     doc = load_document(
         "items:\n"
@@ -990,7 +990,7 @@ def test_check_references_when_missing() -> None:
 
 
 def test_check_references_when_in_code_block() -> None:
-    """コードブロックの中の参照は見ない（正常系）。"""
+    """コードブロック内の参照は見ない（正常系）。"""
     # 準備
     doc = load_document(
         "id: self\n"
@@ -1011,7 +1011,7 @@ def test_check_references_when_in_code_block() -> None:
 
 
 def test_check_references_when_in_tilde_block() -> None:
-    """チルダと長い囲みの中の参照は見ない（正常系）。"""
+    """チルダと長い囲み内の参照は見ない（正常系）。"""
     # 準備
     doc = load_document(
         "id: self\n"
@@ -1094,7 +1094,7 @@ def test_check_word_list_when_valid() -> None:
 
 
 def _create_lint_clis(lint_dir: Path, names: Sequence[str]) -> None:
-    """lint のフォルダの node_modules/.bin/ に、実行権限のある CLI を置く。"""
+    """lint フォルダの node_modules/.bin/ に、実行権限のある CLI を置く。"""
     folder = lint_dir / "node_modules" / ".bin"
     folder.mkdir(parents=True)
     for name in names:
@@ -1130,7 +1130,7 @@ _MAP_DOC = (
 
 
 def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """error の違反を元の文書の行で返す（正常系）。"""
+    """error の違反を元文書の行で返す（正常系）。"""
     # 準備
     _create_lint_clis(tmp_path / "lint", ["markdownlint-cli2", "textlint"])
     source = PurePosixPath("-.yaml")
@@ -1266,7 +1266,7 @@ def _which_none(_name: str) -> None:
 
 
 def test_check_map(monkeypatch: pytest.MonkeyPatch) -> None:
-    """map のずれを元の文書の行で返す（正常系）。"""
+    """map のずれを元文書の行で返す（正常系）。"""
     # 準備
     source = PurePosixPath("-.yaml")
 

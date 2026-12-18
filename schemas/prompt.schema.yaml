@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: プロンプト
-description: LLM の呼び出し・フックの注入文・MCP の instructions・ツールの description・エージェントのシステムプロンプトの本文を、部品の配列と変数の定義で記載する YAML で、1 ファイル = 1 プロンプト。`kind` が `mcp` のファイルは MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description を 1 ファイルに持ち、`x-` で始まるキーはどの階層にも配置でき、検査では無視する。
+description: LLM の呼び出し・フックの注入文・MCP の instructions・ツールの description・エージェントのシステムプロンプトについて、本文を部品の配列と変数の定義で記載する YAML で、1 ファイル = 1 プロンプト。`kind` が `mcp` のファイルは MCP サーバー 1 つの instructions・ツールごとの description・引数ごとの description を 1 ファイルに持ち、`x-` で始まるキーはどの階層にも配置でき、検査では無視する。
 type: object
 required:
   - id
@@ -11,7 +11,7 @@ required:
 properties:
   id:
     title: ID
-    description: プロンプトの識別子。`content/prompts/` からのファイルのパスから `.yaml` を除いたものと同じ。
+    description: プロンプトの識別子。`content/prompts/` からの相対パスから `.yaml` を除いたものと同じ。
     type: string
     pattern: ^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$
     examples:
@@ -33,7 +33,7 @@ properties:
       - 新規ファイルを空で作成してから記載する決まりを、セッションの始めに伝える
   kind:
     title: 種類
-    description: 文の種類。`llm` は LLM の呼び出し、`hook` はフックの注入文、`instructions` は MCP のサーバーの instructions、`tool` はツールの description、`agent` は Claude Code のエージェントに `--append-system-prompt` で指定するシステムプロンプト、`mcp` は MCP のサーバー 1 つの instructions・ツールごとの description・引数ごとの description。
+    description: 文の種類。`llm` は LLM の呼び出し、`hook` はフックの注入文、`instructions` は MCP サーバーの instructions、`tool` はツールの description、`agent` は Claude Code のエージェントに `--append-system-prompt` で指定するシステムプロンプト、`mcp` は MCP サーバー 1 つの instructions・ツールごとの description・引数ごとの description。
     type: string
     enum:
       - llm
@@ -68,7 +68,7 @@ properties:
       $ref: '#/$defs/top_var'
   examples:
     title: サンプルの値の組
-    description: 名前付きのサンプルの値の組。画面で組ごとに描画した結果を出す。
+    description: 名前を付けたサンプル値の組。画面で組ごとに描画した結果を出す。
     type: array
     items:
       $ref: '#/$defs/example'
@@ -88,7 +88,7 @@ properties:
       $ref: '#/$defs/part'
   instructions:
     title: instructions
-    description: MCP のサーバーが接続の際に返却する instructions の本文で、描画せずにそのまま登録する。`kind` が `mcp` の場合必須で、それ以外では記載しない。
+    description: MCP サーバーが接続の際に返却する instructions の本文で、描画せずにそのまま登録する。`kind` が `mcp` の場合必須で、それ以外では記載しない。
     $ref: '#/$defs/texts_holder'
   tools:
     title: ツール
@@ -165,7 +165,7 @@ $defs:
       - en
   var:
     title: 変数の定義
-    description: 変数 1 つの定義で、JSON Schema のキーの一部に合わせ、`items`・`properties` の下に同じキーで何段でも入れ子にできる。`type` が `array` なら `items`、`object` なら `properties` を持つ。
+    description: 変数 1 つの定義で、JSON Schema にあるキーの一部に合わせ、`items`・`properties` の下に同じキーで何段でも入れ子にできる。`type` が `array` なら `items`、`object` なら `properties` を持つ。
     type: object
     required:
       - type
@@ -220,10 +220,10 @@ $defs:
         type: string
         minLength: 1
         examples:
-          - 端末の設定の sources[]
+          - 端末設定の sources[]
       items:
         title: 要素の定義
-        description: 配列の要素の定義。
+        description: 配列要素の定義。
         $ref: '#/$defs/var'
       properties:
         title: キーごとの定義
@@ -265,7 +265,7 @@ $defs:
               - properties
   top_var:
     title: トップレベルの変数の定義
-    description: '`vars` の直下の変数の定義。`example` を必須にする。'
+    description: '`vars` 直下にある変数の定義。`example` を必須にする。'
     $ref: '#/$defs/var'
     required:
       - example
@@ -342,7 +342,7 @@ $defs:
           - '{{ sources | length > 0 }}'
       texts:
         title: 本文
-        description: 言語ごとの本文で、言語ごとに 1 件。トップレベルの `lang` の本文を注入し、ほかは画面で表示する。
+        description: 言語ごとの本文で、言語ごとに 1 件。トップレベルにある `lang` の本文を注入し、ほかは画面で表示する。
         type: array
         minItems: 1
         items:
@@ -381,7 +381,7 @@ $defs:
     properties:
       texts:
         title: 本文
-        description: 言語ごとの本文で、言語ごとに 1 件。トップレベルの `lang` の本文を注入し、ほかは画面で表示する。
+        description: 言語ごとの本文で、言語ごとに 1 件。トップレベルにある `lang` の本文を注入し、ほかは画面で表示する。
         type: array
         minItems: 1
         items:
@@ -398,7 +398,7 @@ $defs:
     properties:
       texts:
         title: 本文
-        description: ツールの description で、言語ごとに 1 件。トップレベルの `lang` の本文を登録し、ほかは画面で表示する。
+        description: ツールの description で、言語ごとに 1 件。トップレベルにある `lang` の本文を登録し、ほかは画面で表示する。
         type: array
         minItems: 1
         items:

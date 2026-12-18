@@ -25,7 +25,7 @@ from _lint import (
     run_yamllint,
 )
 
-# 差し替えの CLI の本体。引数の最初の .md のパスを {first} に入れて出し、決めた終了コードで終わる
+# 差し替え CLI の本体。引数のうち最初の .md のパスを {first} に入れて出し、決めた終了コードで終わる
 _FAKE_CLI = textwrap.dedent(
     """\
     #!{python}
@@ -72,7 +72,7 @@ type FakeCliFactory = Callable[..., str]
 
 @pytest.fixture
 def fake_cli_factory(tmp_path: Path) -> FakeCliFactory:
-    """決めた出力と終了コードで終わる CLI の差し替えを、lint のフォルダの node_modules/.bin に作る関数を返す。"""
+    """決めた出力と終了コードで終わる CLI の差し替えを、lint フォルダの node_modules/.bin に作る関数を返す。"""
 
     def _create(
         name: str,
@@ -223,7 +223,7 @@ def test_collect_map_sources_when_broken() -> None:
 
 
 def test_run_map_check(fake_cli_factory: FakeCliFactory) -> None:
-    """map のずれのみを元の文書の行で返却する（正常系）。"""
+    """map のずれのみを元文書の行で返却する（正常系）。"""
     # 準備
     mdmark = fake_cli_factory(
         "mdmark",
@@ -287,7 +287,7 @@ def test_run_map_check_when_crashed(fake_cli_factory: FakeCliFactory) -> None:
 
 
 def test_mdmark_npx_command() -> None:
-    """npx の mdmark のコマンド（正常系）。"""
+    """npx の mdmark コマンド（正常系）。"""
     # 実行
     result = mdmark_npx_command("/usr/bin/npx")
     # 検証
@@ -325,7 +325,7 @@ def test_extract_map_mermaid_when_missing() -> None:
 
 
 def test_run_markdown_lints(tmp_path: Path, fake_cli_factory: FakeCliFactory) -> None:
-    """違反を元の文書の行で返す（正常系）。"""
+    """違反を元文書の行で返す（正常系）。"""
     # 準備
     markdownlint = fake_cli_factory(
         "markdownlint-cli2",

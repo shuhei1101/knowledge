@@ -1,4 +1,4 @@
-"""全ての文書の検査（scripts/check_all.py）の結合テスト。"""
+"""全ての文書の検査（scripts/check_all.py）を対象にした結合テスト。"""
 
 import shutil
 from collections.abc import Callable
@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from conftest import Completed
 
-# conftest の fixture の型
+# conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
 
@@ -35,7 +35,7 @@ def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
 def test_normal_when_design_schemas_invalid(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:
-    """全ての設計書のスキーマを検査し終えてから、全ての誤りを違反として出して終了コード 1 で終わる（正常系）。"""
+    """設計書のスキーマを全て検査し終えてから、全ての誤りを違反として出して終了コード 1 で終わる（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -94,7 +94,7 @@ def test_normal_when_design_schemas_invalid(
                 "x-rules: 文字列\n"
             ),
             # 5 行目の a に x-used-by が無く、7 行目の b が x-used-by の無い型を指す。
-            # x-used-by を持つ型を指す c と、if の条件の中の d は違反にしない
+            # x-used-by を持つ型を指す c と、if の条件内の d は違反にしない
             "schemas/design/bad-used-by.schema.yaml": (
                 "$schema: https://json-schema.org/draft/2020-12/schema\n"
                 "title: 使用先\n"
@@ -148,7 +148,7 @@ def test_normal_when_design_schemas_invalid(
 
 
 def test_normal_when_repository_schemas(run_script: RunScript, tmp_path: Path) -> None:
-    """リポジトリの全てのスキーマと設計書のテンプレートが違反なしで通る（正常系）。"""
+    """リポジトリにある全てのスキーマと設計書のテンプレートが違反なしで通る（正常系）。"""
     # 準備
     root = tmp_path / "repo"
     root.mkdir()
@@ -183,7 +183,7 @@ def test_normal_when_violations(run_script: RunScript, repo_factory: RepoFactory
 
 
 def test_normal_when_lint_violations(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """失敗させるルールの lint の違反を、元の文書の YAML の行で出して終了コード 1 で終わる（正常系）。"""
+    """失敗させるルールによる lint の違反を、元の文書 YAML の行で出して終了コード 1 で終わる（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -200,7 +200,7 @@ def test_normal_when_lint_violations(run_script: RunScript, repo_factory: RepoFa
                 "\n"
                 "      **太字のみの段落**\n"
             ),
-            # 4 行目の引用符の無い値の # 以降がコメントになる
+            # 4 行目で、引用符の無い値にある # 以降がコメントになる
             "docs/rule/b.yaml": (
                 "id: b\nkind: rule\nname: B\ndescription: B の文書 #bar\nitems:\n"
                 "  - id: y\n    body: 本文。\n"
@@ -222,7 +222,7 @@ def test_normal_when_lint_violations(run_script: RunScript, repo_factory: RepoFa
 def test_normal_when_schemas_use_flow_style(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:
-    """schemas/ のスキーマのフロー形式を yamllint の違反にし、docs/ の文書のフロー形式は違反にしない（正常系）。"""
+    """schemas/ にあるスキーマのフロー形式を yamllint の違反にし、docs/ にある文書のフロー形式は違反にしない（正常系）。"""
     # 準備
     rule_schema = (
         "$schema: https://json-schema.org/draft/2020-12/schema\n"
@@ -343,7 +343,7 @@ def test_normal_when_word_list_copy_stale(run_script: RunScript, repo_factory: R
 def test_normal_when_templates_out_of_date(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:
-    """設計書のテンプレートの items がスキーマから組み立てたものと違えば、違反として出す（正常系）。"""
+    """設計書のテンプレートにある items がスキーマから組み立てたものと違えば、違反として出す（正常系）。"""
     # 準備
     common = (
         "$schema: https://json-schema.org/draft/2020-12/schema\n"
@@ -406,7 +406,7 @@ def test_normal_when_templates_out_of_date(
     assert "scripts/build_templates.py" in line
 
 
-# 「Markdown のテンプレートの生成」を差し替えるテストの、設計書のスキーマの検査に違反しない共通と ER 図のスキーマ
+# 「Markdown のテンプレートの生成」を差し替えるテストの、設計書スキーマの検査に違反しない共通と ER 図のスキーマ
 _MARKDOWN_COMMON = (
     "$schema: https://json-schema.org/draft/2020-12/schema\n"
     "title: 共通\n"
@@ -514,7 +514,7 @@ def test_error_when_markdown_template_generation_fails(
     assert "dev-docs を取得できません" in result.stderr
 
 
-# map の中の Mermaid に `:` の無いメッセージの行を持つ文書（13 行目が誤りの行）
+# map 内の Mermaid に `:` の無いメッセージの行を持つ文書（13 行目が誤りの行）
 _MAP_INVALID = (
     "id: rule-a\n"
     "kind: rule\n"
@@ -534,7 +534,7 @@ _MAP_INVALID = (
     "      <!-- /map -->\n"
 )
 
-# 1 つの項目に誤りの無い map と前の記法のマーカーの表を持つ文書
+# 1 つの項目に誤りの無い map と前の記法によるマーカーの表を持つ文書
 _MAP_WITH_LEGACY_TABLE = (
     "id: rule-b\n"
     "kind: rule\n"
@@ -582,7 +582,7 @@ def _copy_schemas(root: Path, names: list[str]) -> None:
 
 
 def test_normal_when_maps_invalid(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """map の誤りのみを違反として出し、前の記法のマーカーの legacy_mark は違反にしない（正常系）。"""
+    """map の誤りのみを違反として出し、前の記法のマーカー（legacy_mark）は違反にしない（正常系）。"""
     # 準備
     root = repo_factory(
         {"docs/rule/rule-a.yaml": _MAP_INVALID, "docs/rule/rule-b.yaml": _MAP_WITH_LEGACY_TABLE}
@@ -601,7 +601,7 @@ def test_normal_when_maps_invalid(run_script: RunScript, repo_factory: RepoFacto
 def test_normal_when_workflows_differ_from_interfaces(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:
-    """エントリーポイントが trigger のインターフェース定義と workflow のファイルの食い違いを、食い違い 1 件ごとに違反として出す（正常系）。"""
+    """エントリーポイントが trigger のインターフェース定義と workflow ファイルとの食い違いを、食い違い 1 件ごとに違反として出す（正常系）。"""
     # 準備
     workflow = (
         (_REPO / ".github/workflows/pages.yml")
@@ -709,7 +709,7 @@ def test_error_when_meta_schema_unusable(run_script: RunScript, repo_factory: Re
 
 
 def test_normal_when_design_documents(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """行の schema が schemas/design/ のスキーマの設計書にも、スキーマの検査と lint を適用し、$ref は同じフォルダのスキーマで解く（正常系）。"""
+    """行の schema が schemas/design/ のスキーマである設計書にも、スキーマの検査と lint を適用し、$ref は同じフォルダのスキーマで解く（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -766,7 +766,7 @@ def test_normal_when_design_documents(run_script: RunScript, repo_factory: RepoF
                 "id: b\nkind: rule\nname: B\ndescription: B の文書\n"
                 "items:\n  - id: y\n    body: 本文。\n"
             ),
-            # 2 行目のコメントの前の空白が 1 つで、yamllint の comments の min-spaces-from-content のみに当たる
+            # 2 行目でコメントの前にある空白が 1 つで、yamllint の comments にある min-spaces-from-content のみに当たる
             "docs/scenario/SC-1-1.yaml": "id: SC-1-1\ntitle: シナリオ # bar\n",
         }
     )

@@ -42,7 +42,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 標準出力の最後の行が、文書 2 件・違反 0 件・警告 0 件を示す
+      - 標準出力の最終行が、文書 2 件・違反 0 件・警告 0 件を示す
     test: test_normal
   - name: 正常系（設計書のスキーマに誤りがある・終了コード 1）
     summary: 全ての設計書のスキーマを検査し終えてから、全ての誤りを違反として出して終了コード 1 で終わる
@@ -51,7 +51,7 @@ flows:
         description: 差し替えない
       - name: リポジトリ
         description: '`project-index.yaml` と、`schemas/design/` に誤りのある設計書のスキーマ 6 件と、それらが `$ref` で指す `common.schema.yaml` と、`schemas/meta.schema.yaml` と、`x-rules` に文字列を記載した `schemas/template.schema.yaml` を持つ一時フォルダ'
-        notes: '6 件は、`type` に `strin` を記載したスキーマ（メタスキーマの違反）、キーの `description` に「。」を 3 つ記載したスキーマ（メタスキーマの違反）、`x-rules` に文字列を記載したスキーマ（メタスキーマの違反）、`common.schema.yaml#/$defs/missing` を指すスキーマ（解決できない `$ref`）、`required` のキーを持たない `examples[0]` を持つスキーマ（`examples` の違反）、`properties` の下のキー 1 つと `if` の条件の中のキーに `x-used-by` を記載せず、`x-used-by` を持たない `$defs` の型をキーの側にも `x-used-by` を記載しないキー 1 つから `$ref` で指し、`x-used-by` を持つ `$defs` の型を別のキーから `$ref` で指すスキーマ（`x-used-by` の違反）。6 件とも、違反を作るキー以外の `properties` の下のキーは `x-used-by` を持つ'
+        notes: '6 件は、`type` に `strin` を記載したスキーマ（メタスキーマの違反）、キーの `description` に「。」を 3 つ記載したスキーマ（メタスキーマの違反）、`x-rules` に文字列を記載したスキーマ（メタスキーマの違反）、`common.schema.yaml#/$defs/missing` を指すスキーマ（解決できない `$ref`）、`required` のキーを持たない `examples[0]` を持つスキーマ（`examples` の違反）、`properties` 配下のキー 1 つと `if` 条件内のキーに `x-used-by` を記載せず、`x-used-by` を持たない `$defs` の型をキーの側にも `x-used-by` を記載しないキー 1 つから `$ref` で指し、`x-used-by` を持つ `$defs` の型を別のキーから `$ref` で指すスキーマ（`x-used-by` の違反）。6 件とも、違反を作るキー以外の `properties` 配下のキーは `x-used-by` を持つ'
     flow: |-
       <!-- map -->
 
@@ -77,15 +77,15 @@ flows:
     expected:
       - 終了コードが 1
       - '標準出力に `schemas/design/{ファイル名}:{行}: {項目のパス}: {内容}` の行が 7 件と、`schemas/template.schema.yaml:{行}: x-rules: metaschema: {内容}` の行が出る'
-      - メタスキーマの違反の行は `type`・`x-rules`・`description` のキーの行、解決できない `$ref` の行は `$ref` のキーの行、`examples` の違反の行は `examples[0]` の要素の先頭の行、`x-used-by` の違反の行は、`x-used-by` を記載しなかった `properties` の下のキーの行と、`x-used-by` を持たない型を `$ref` で指すキーの行の 2 件のみ（`if` の条件の中のキーと、`x-used-by` を持つ型を指すキーと、`$defs` の直下の型の行は出ない）
+      - メタスキーマ違反の行は `type`・`x-rules`・`description` のキーの行、解決できない `$ref` の行は `$ref` キーの行、`examples` 違反の行は `examples[0]` 要素の先頭行、`x-used-by` 違反の行は、`x-used-by` を記載しなかった `properties` 配下のキーの行と、`x-used-by` を持たない型を `$ref` で指すキーの行の 2 件のみ（`if` 条件内のキーと、`x-used-by` を持つ型を指すキーと、`$defs` 直下の型の行は出ない）
     test: test_normal_when_design_schemas_invalid
   - name: 正常系（設計書の行・終了コード 1）
-    summary: 行の `schema` が `schemas/design/` のスキーマの設計書にも、スキーマの検査と lint を適用し、`$ref` は同じフォルダのスキーマで解く
+    summary: 行の `schema` が `schemas/design/` にあるスキーマを指す設計書にも、スキーマの検査と lint を適用し、`$ref` は同じフォルダのスキーマで解く
     setup:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`project-index.yaml`（`docs/rule/` の行と、`schema` が `schemas/design/scenario.schema.yaml` の `docs/scenario/` の行）・`schemas/meta.schema.yaml`・`schemas/rule.schema.yaml`・`schemas/knowledge-common.schema.yaml` と、`common.schema.yaml#/$defs/id` を `$ref` で指す `schemas/design/scenario.schema.yaml`・`schemas/design/common.schema.yaml`（`properties` の下のキーは `x-used-by` を持つ）と、スキーマに合い、既存のキーの引用符の無い値に ` # bar` を付けた行（`title: シナリオ # bar`。コメントの前の空白が 1 つで、yamllint の `comments` の `min-spaces-from-content` のみに該当する）を 1 つ持つ `docs/scenario/` の設計書と、違反の無い `docs/rule/` の文書を持ち、`schemas/` の直下に `common.schema.yaml` を持たない一時フォルダ'
+        description: '`project-index.yaml`（`docs/rule/` の行と、`schema` が `schemas/design/scenario.schema.yaml` の `docs/scenario/` の行）・`schemas/meta.schema.yaml`・`schemas/rule.schema.yaml`・`schemas/knowledge-common.schema.yaml` と、`common.schema.yaml#/$defs/id` を `$ref` で指す `schemas/design/scenario.schema.yaml`・`schemas/design/common.schema.yaml`（`properties` 配下のキーは `x-used-by` を持つ）と、スキーマに合い、既存キーにある引用符の無い値に ` # bar` を付けた行（`title: シナリオ # bar`。コメントの前の空白が 1 つで、yamllint の `comments` にある `min-spaces-from-content` のみに該当する）を 1 つ持つ `docs/scenario/` の設計書と、違反の無い `docs/rule/` の文書を持ち、`schemas/` 直下に `common.schema.yaml` を持たない一時フォルダ'
     flow: |-
       <!-- map -->
 
@@ -111,7 +111,7 @@ flows:
     expected:
       - 終了コードが 1
       - '標準出力に `{設計書のパス}:{行}: -: yamllint/comments: {内容}` の行が 1 件のみ出て、行は ` # bar` を付けた行'
-      - 標準出力に、設計書のスキーマの違反と解けない `$ref` の行が出ない
+      - 標準出力に、設計書スキーマの違反と解けない `$ref` の行が出ない
     test: test_normal_when_design_documents
   - name: 正常系（リポジトリのスキーマ）
     summary: リポジトリの全てのスキーマと設計書のテンプレートが違反なしで通る
@@ -119,7 +119,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: knowledge のリポジトリの `schemas/` と `docs/template/` のコピーと、`documents` が空の `project-index.yaml` を持つ一時フォルダ
+        description: knowledge リポジトリにある `schemas/` と `docs/template/` のコピーと、`documents` が空の `project-index.yaml` を持つ一時フォルダ
     flow: |-
       <!-- map -->
 
@@ -204,12 +204,12 @@ flows:
       - 標準出力に、コピーのパスと、「対応表のコピーの作成」を実行する案内の行が出る
     test: test_normal_when_word_list_copy_stale
   - name: 正常系（テンプレートがスキーマとずれている・終了コード 1）
-    summary: 設計書のテンプレートの items がスキーマから組み立てたものと違えば、違反として出す
+    summary: 設計書テンプレートの items がスキーマから組み立てたものと違えば、違反として出す
     setup:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`schemas/design/er.schema.yaml`・`schemas/design/common.schema.yaml` と、`er.schema.yaml` のキーの `x-rules` を 1 件追加する前に生成した `docs/template/template-er.yaml` と、`schemas/meta.schema.yaml`・`schemas/template.schema.yaml` を持つ一時フォルダ'
+        description: '`schemas/design/er.schema.yaml`・`schemas/design/common.schema.yaml` と、`er.schema.yaml` にあるキーの `x-rules` を 1 件追加する前に生成した `docs/template/template-er.yaml` と、`schemas/meta.schema.yaml`・`schemas/template.schema.yaml` を持つ一時フォルダ'
     flow: |-
       <!-- map -->
 
@@ -263,15 +263,15 @@ flows:
     expected:
       - 終了コードが 1
       - 標準出力に、`docs/template/markdown/er.md` のパスと、生成元の `schemas/design/er.schema.yaml` と、「Markdown のテンプレートの生成」を実行する案内の行が出る
-      - 標準出力に、`docs/template/template-er.yaml` の違反の行が出ない
+      - 標準出力に、`docs/template/template-er.yaml` の違反行が出ない
     test: test_normal_when_markdown_templates_out_of_date
   - name: 正常系（Markdown・YAML の書式の違反がある・終了コード 1）
-    summary: 失敗させるルールの lint の違反を、元の文書の YAML の行で出して終了コード 1 で終わる
+    summary: 失敗させるルールで出た lint 違反を、元の文書にある YAML の行で出して終了コード 1 で終わる
     setup:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`items[].body` の 3 行目が太字のみの段落の文書と、既存のキーの引用符の無い値に ` #bar` を付けた文書（`description: B の文書 #bar`）を 1 つずつ持ち、`schemas/meta.schema.yaml` を持つ一時フォルダ'
+        description: '`items[].body` の 3 行目が太字のみの段落の文書と、既存キーにある引用符の無い値に ` #bar` を付けた文書（`description: B の文書 #bar`）を 1 つずつ持ち、`schemas/meta.schema.yaml` を持つ一時フォルダ'
         notes: 太字のみの段落は markdownlint の `MD036`、`#bar` は yamllint の `comments` に該当する
     flow: |-
       <!-- map -->
@@ -295,17 +295,17 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - '標準出力に `{文書のパス}:{行}: items[0].body: markdownlint/MD036: {内容}` の行が出て、行は文書の YAML の中の太字の段落の行'
+      - '標準出力に `{文書のパス}:{行}: items[0].body: markdownlint/MD036: {内容}` の行が出て、行は文書の YAML 内にある太字段落の行'
       - '標準出力に `{文書のパス}:{行}: -: yamllint/comments: {内容}` の行が出て、行は ` #bar` を付けた行'
     test: test_normal_when_lint_violations
   - name: 正常系（スキーマにフロー形式がある・終了コード 1）
-    summary: '`schemas/` のスキーマのフロー形式を yamllint の違反にし、`docs/` の文書のフロー形式は違反にしない'
+    summary: '`schemas/` にあるスキーマのフロー形式を yamllint 違反にし、`docs/` にある文書のフロー形式は違反にしない'
     setup:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
         description: '`required: [id, title]` の行を持つ `schemas/rule.schema.yaml` と、`tags: [{name: scope:規約}]` の行を持ち、そのスキーマに合う `docs/rule/` の文書と、`schemas/meta.schema.yaml` を持つ一時フォルダ'
-        notes: '`[id, title]` は `schemas/` に適用する yamllint の設定の `brackets` に該当する'
+        notes: '`[id, title]` は `schemas/` に適用する yamllint 設定の `brackets` に該当する'
     flow: |-
       <!-- map -->
 
@@ -325,7 +325,7 @@ flows:
     expected:
       - 終了コードが 1
       - '標準出力に `schemas/rule.schema.yaml:{行}: -: yamllint/brackets: {内容}` の行が出て、行は `required: [id, title]` の行'
-      - 標準出力に `docs/rule/` の文書の yamllint の違反の行が出ない
+      - 標準出力に `docs/rule/` にある文書の yamllint 違反の行が出ない
     test: test_normal_when_schemas_use_flow_style
   - name: 正常系（警告のルールの違反のみがある・終了コード 0）
     summary: 警告にしたルールの違反は警告の行として出し、終了コードには数えない
@@ -334,7 +334,7 @@ flows:
         description: 差し替えない
       - name: リポジトリ
         description: '`items[].body` に `A です。B です。` の 1 行を持つ文書と `schemas/meta.schema.yaml` のみを持つ一時フォルダ'
-        notes: '`--lint-dir` に一時の lint のフォルダを指定する（既定の設定に警告にするルールは無い）。一時の lint のフォルダは、`scripts/lint/` の `.markdownlint-cli2.jsonc`・`no-inline-strong.mjs`・`.yamllint.yaml`・`.yamllint-schemas.yaml` のコピーと、textlint の `one-sentence-per-line` のみを `severity: warning` にした `.textlintrc.json` を持ち、`node_modules` は `scripts/lint/node_modules` へのシンボリックリンクにする'
+        notes: '`--lint-dir` に一時の lint フォルダを指定する（既定の設定に警告にするルールは無い）。一時の lint フォルダは、`scripts/lint/` にある `.markdownlint-cli2.jsonc`・`no-inline-strong.mjs`・`.yamllint.yaml`・`.yamllint-schemas.yaml` のコピーと、textlint の `one-sentence-per-line` のみを `severity: warning` にした `.textlintrc.json` を持ち、`node_modules` は `scripts/lint/node_modules` へのシンボリックリンクにする'
     flow: |-
       <!-- map -->
 
@@ -353,15 +353,15 @@ flows:
     expected:
       - 終了コードが 0
       - '標準出力に `{文書のパス}:{行}: items[0].body: warning: textlint/one-sentence-per-line: {内容}` の行が出る'
-      - 標準出力の最後の行が、違反 0 件・警告 1 件を示す
+      - 標準出力の最終行が、違反 0 件・警告 1 件を示す
     test: test_normal_when_only_warnings
   - name: 正常系（map の図に誤りがある・終了コード 1）
-    summary: map の誤りのみを違反として出し、前の記法のマーカーの `legacy_mark` は違反にしない
+    summary: map の誤りのみを違反として出し、旧記法のマーカーである `legacy_mark` は違反にしない
     setup:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`items[].body` の map の `sequenceDiagram` に `:` の無いメッセージの行（`A->>B hello`）を持つ文書と、1 つの `items[].body` に誤りの無い map と `<!-- table: data -->` の表を持つ文書と、`schemas/meta.schema.yaml` を持つ一時フォルダ'
+        description: '`items[].body` にある map の `sequenceDiagram` に、`:` の無いメッセージ行（`A->>B hello`）を持つ文書と、1 つの `items[].body` に誤りの無い map と `<!-- table: data -->` の表を持つ文書と、`schemas/meta.schema.yaml` を持つ一時フォルダ'
         notes: '`<!-- table: data -->` は mdmark の点検で `legacy_mark` になる'
     flow: |-
       <!-- map -->
@@ -382,11 +382,11 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - '標準出力に `{文書のパス}:{行}: items[0].body: mdmark/map_invalid: {内容}` の行が出て、行は文書の YAML の中の `A->>B hello` の行'
+      - '標準出力に `{文書のパス}:{行}: items[0].body: mdmark/map_invalid: {内容}` の行が出て、行は文書の YAML 内にある `A->>B hello` の行'
       - 標準出力に `legacy_mark` の行が出ない
     test: test_normal_when_maps_invalid
   - name: 正常系（workflow のファイルがインターフェース定義と食い違う・終了コード 1）
-    summary: エントリーポイントが `trigger` のインターフェース定義と workflow のファイルの食い違いを、食い違い 1 件ごとに違反として出す
+    summary: エントリーポイントが `trigger` のインターフェース定義と、workflow ファイルとの食い違いを、食い違い 1 件ごとに違反として出す
     setup:
       - name: Mock
         description: 差し替えない
@@ -412,7 +412,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - '標準出力に `{設計書のパス}:{行}: exclusivity: {内容}` と `{設計書のパス}:{行}: overall_flow: {内容}` の 2 行が出て、内容に workflow のファイルのパスと workflow の側の値（`cancel-in-progress: true`・追加した step の `name`）が出る'
+      - '標準出力に `{設計書のパス}:{行}: exclusivity: {内容}` と `{設計書のパス}:{行}: overall_flow: {内容}` の 2 行が出て、内容に workflow ファイルのパスと workflow 側の値（`cancel-in-progress: true`・追加した step の `name`）が出る'
     test: test_normal_when_workflows_differ_from_interfaces
   - name: 異常系（検査の CLI が無い・終了コード 2）
     summary: markdownlint-cli2・textlint・npx のどれかが見つからなければ検査を始めずに終わる
@@ -543,11 +543,11 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 2
-      - 標準出力に、正常系（違反がある）と同じ文書の違反の行が出る
+      - 標準出力に、正常系（違反がある）と同じ、文書の違反行が出る
       - 標準エラーに `dev-docs を取得できません` が出る
     test: test_error_when_markdown_template_generation_fails
   - name: 正常系（文体のルールのコピーが原本と違う・終了コード 1）
-    summary: 文体のルールのコピーが規約『文章の書き方』から再作成したものと違えば、違反として出す
+    summary: 文体ルールのコピーが規約『文章の書き方』から再作成したものと違えば、違反として出す
     setup:
       - name: Mock
         description: 差し替えない
@@ -576,7 +576,7 @@ flows:
       - 終了コードが 1
       - 標準出力に、コピーのパスと、「文体のルールのコピーの作成」を実行する案内の行が出る
     test: test_normal_when_style_rules_copy_stale
-lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` のスキーマの検査と「文書の違反の検査」と同じ検査を適用し、`schemas/design/` の設計書のスキーマにスキーマ自身の検査を適用し、設計書のテンプレートがスキーマと、workflow のファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
+lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反の検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
 side_effects: なし（ファイルを書き換えない）
@@ -588,7 +588,7 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge のリポジトリの直下。`project-index.yaml` を読み込む
+    description: knowledge リポジトリの直下。`project-index.yaml` を読み込む
     notes: 作業ディレクトリとして受け取る
   - name: --lint-dir
     type: Path
@@ -600,7 +600,7 @@ request:
 response:
   - name: stdout
     type: str
-    description: '違反 1 件を 1 行で `{ファイルのパス}:{行}: {項目のパス}: {内容}` の形式で出し、最後に検査した文書の数と違反の数と警告の数を 1 行で出す。lint の違反の `{内容}` は `{CLI}/{ルール}: {内容}`、ファイル全体に適用した lint（yamllint と `.md` のファイル）の `{項目のパス}` は `-`。警告にしたルールの違反は `{内容}` の前に `warning: ` を付ける'
+    description: '違反 1 件を 1 行で `{ファイルのパス}:{行}: {項目のパス}: {内容}` の形式で出し、最後に検査した文書の数と違反の数と警告の数を 1 行で出す。lint 違反の `{内容}` は `{CLI}/{ルール}: {内容}`、ファイル全体に適用した lint（yamllint と `.md` のファイル）の `{項目のパス}` は `-`。警告にしたルールの違反は `{内容}` の前に `warning: ` を付ける'
     example: "docs/rule/a.yaml:18: items[2].id: 項目の ID `overview` が items[0] と重複しています"
   - name: stderr
     type: str
@@ -612,41 +612,41 @@ exceptions:
   - name: なし（正常終了）
     condition: 全ての文書に違反が無い（終了コード 0）。警告にしたルールの違反のみの場合を含む
   - name: 終了コード 1
-    condition: 違反（設計書のスキーマの誤りを含む）が 1 件以上ある。全ての文書と設計書のスキーマを検査し終えてから返却する
+    condition: 違反（設計書スキーマの誤りを含む）が 1 件以上ある。全ての文書と設計書のスキーマを検査し終えてから返却する
   - name: 終了コード 2
-    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最後の行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown のテンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる
+    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown のテンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる
 constraints:
   - item: 検査の範囲
-    constraint: '`project-index.yaml` の `documents[]` の全ての行（`docs/` の種類と files.yaml の行）。行ごとに `schema` が指すスキーマで検査し、`validators[]` に `knowledge-checks` を持つ行はその検査も適用する。
+    constraint: '`project-index.yaml` にある `documents[]` の全ての行（`docs/` の種類と files.yaml の行）。行ごとに `schema` が指すスキーマで検査し、`validators[]` に `knowledge-checks` を持つ行はその検査も適用する。
 
-      行の `schema` の `$ref` は、そのスキーマと同じフォルダの `*.schema.yaml` をファイル名で登録して解く（`schemas/design/` の設計書のスキーマが指す `common.schema.yaml` は `schemas/design/common.schema.yaml`）'
+      行の `schema` にある `$ref` は、そのスキーマと同じフォルダの `*.schema.yaml` をファイル名で登録して解く（`schemas/design/` にある設計書スキーマが指す `common.schema.yaml` は `schemas/design/common.schema.yaml`）'
   - item: 設計書のスキーマの検査の範囲
     constraint: '`schemas/design/*.schema.yaml` の全てのファイル（knowledge の原本）。`schemas/design/` が無ければ検査しない'
   - item: 設計書のスキーマの検査
     constraint: |-
       ファイルごとに次の 4 つを適用し、誤り 1 件を違反 1 件にする。
       メタスキーマ: `schemas/meta.schema.yaml`（JSON Schema 2020-12 のメタスキーマを `allOf` で指して `x-rules`・`x-bad-examples` の形式を追加した拡張したメタスキーマ）に合うか。
-      `$ref`: 全ての `$ref` が、`schemas/design/` のファイル名を URI にして登録したスキーマの中で解決できるか。
-      `examples`: 全ての深さの `examples` の要素が、その `examples` を持つスキーマに合うか（`$ref` は同じ登録から解く）。
-      `x-used-by`: 全ての深さの `properties` の下のキーが `x-used-by` を持つか。`$ref` を持つキーは、キーの側か、`$ref` の検査と同じ登録から解いた型のどちらかが `x-used-by` を持てば合格にする（解決できない `$ref` は `$ref` の違反のみを出す）。`$defs` の直下の型と、`if` の条件の中のキーには適用しない。メタスキーマの違反があるスキーマには、`$ref`・`examples` と同じく適用しない。
-      `schemas/*.schema.yaml`（knowledge の文書の種類のスキーマ）とは別に登録する
+      `$ref`: 全ての `$ref` が、`schemas/design/` のファイル名を URI にして登録したスキーマ内で解決できるか。
+      `examples`: 全ての深さにある `examples` の要素が、その `examples` を持つスキーマに合うか（`$ref` は同じ登録から解く）。
+      `x-used-by`: 全ての深さにある `properties` 配下のキーが `x-used-by` を持つか。`$ref` を持つキーは、キーの側か、`$ref` の検査と同じ登録から解いた型のどちらかが `x-used-by` を持てば合格にする（解決できない `$ref` は `$ref` の違反のみを出す）。`$defs` 直下の型と、`if` 条件内のキーには適用しない。メタスキーマの違反があるスキーマには、`$ref`・`examples` と同じく適用しない。
+      `schemas/*.schema.yaml`（knowledge で文書の種類ごとに持つスキーマ）とは別に登録する
   - item: 文書の種類のスキーマの検査
     constraint: '`schemas/*.schema.yaml`（`schemas/meta.schema.yaml` を含む）にも拡張したメタスキーマを適用する。`$ref`・`examples` の検査は適用しない'
   - item: '`x-rules`・`x-bad-examples` の形式'
     constraint: |-
-      スキーマの全ての深さのキーに適用する。`examples`・`x-bad-examples` の値の中と、`properties` の中の同じ名前の項目には適用しない。
+      スキーマにある全ての深さのキーに適用する。`examples`・`x-bad-examples` の値の中と、`properties` 内の同じ名前の項目には適用しない。
       `x-rules`: 空でない文字列の、1 件以上の配列。
       `x-bad-examples`: `value`（悪い例の値。型を問わない）と `reason`（空でない文字列）のみを持つオブジェクトの、1 件以上の配列
   - item: スキーマの違反の行
-    constraint: '設計書のスキーマと `schemas/*.schema.yaml` の違反の行は、スキーマの YAML の中の誤りのある位置の行。メタスキーマの違反は誤りのあるキー、`$ref` の違反は `$ref` のキー、`examples` の違反は誤りのある要素（要素の中の項目が誤りなら、その項目）の行、`x-used-by` の違反は `x-used-by` の無いキー（`$ref` の先の型にも無い場合もキー）の行。項目のパスは同じ位置を `format_path` の記載方法で出す'
+    constraint: '設計書スキーマと `schemas/*.schema.yaml` の違反行は、スキーマの YAML 内で誤りのある位置の行。メタスキーマの違反は誤りのあるキー、`$ref` の違反は `$ref` のキー、`examples` の違反は誤りのある要素（要素内の項目が誤りなら、その項目）の行、`x-used-by` の違反は `x-used-by` の無いキー（`$ref` 先の型にも無い場合もキー）の行。項目のパスは同じ位置を `format_path` の記載方法で出す'
   - item: lint の適用先
-    constraint: 'markdownlint-cli2・textlint は、`documents[]` の YAML の文書の Markdown の項目（パスの末尾が `body` の文字列）を 1 項目 1 ファイルの一時の `.md` にして適用し、`.md` の文書にはそのまま適用する。yamllint は `documents[]` の YAML の文書と、直下の `project-index.yaml`・`rules.yaml` と、`schemas/*.schema.yaml`・`schemas/design/*.schema.yaml` に適用する'
+    constraint: 'markdownlint-cli2・textlint は、`documents[]` にある YAML 文書の Markdown 項目（パスの末尾が `body` の文字列）を 1 項目 1 ファイルで一時の `.md` にして適用し、`.md` の文書にはそのまま適用する。yamllint は `documents[]` にある YAML 文書と、直下の `project-index.yaml`・`rules.yaml` と、`schemas/*.schema.yaml`・`schemas/design/*.schema.yaml` に適用する'
   - item: lint の行
-    constraint: 一時の `.md` の違反の行は、CLI の行に `iter_strings` が返却する項目の開始行を加算して 1 を減算した、元の文書の YAML の行で出す
+    constraint: 一時の `.md` で出た違反の行は、CLI の行に `iter_strings` が返却する項目の開始行を加算して 1 を減算した、元の文書にある YAML の行で出す
   - item: lint の CLI の呼び出し
     constraint: markdownlint-cli2・textlint は全ての一時の `.md` をまとめて 1 回ずつ呼ぶ。yamllint は Python のライブラリとして同じプロセスで呼ぶ
   - item: lint の設定
-    constraint: '設定は `--lint-dir` の `.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.yamllint.yaml` を CLI に指定する。CLI が `warning` で返却した違反を警告、`error` で返却した違反を違反にする。`.yamllint.yaml` は `extends: default` に、`comments` を `level: error`、`document-start`・`line-length` を無効、`truthy` の `check-keys` を `false`（rule-inject の索引の `on` のキーを違反にしない）にする。`schemas/` のスキーマには `.yamllint.yaml` の代わりに `.yamllint-schemas.yaml` を適用し、`.yamllint-schemas.yaml` は `brackets`・`braces` の `forbid: non-empty` のみを持つ（`default` を継がない）'
+    constraint: '設定は `--lint-dir` の `.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.yamllint.yaml` を CLI に指定する。CLI が `warning` で返却した違反を警告、`error` で返却した違反を違反にする。`.yamllint.yaml` は `extends: default` に、`comments` を `level: error`、`document-start`・`line-length` を無効、`truthy` の `check-keys` を `false`（rule-inject 索引にある `on` キーを違反にしない）にする。`schemas/` のスキーマには `.yamllint.yaml` の代わりに `.yamllint-schemas.yaml` を適用し、`.yamllint-schemas.yaml` は `brackets`・`braces` の `forbid: non-empty` のみを持つ（`default` を継がない）'
   - item: 警告にするルール
     constraint: '既定の設定（`scripts/lint/`）は警告にするルールを持たず、全てのルールを `error` にする。新規のルールを追加して既存の文書に違反が残る場合のみ、そのルールを設定で `warning` にし、違反を修正した後に `error` へ戻す'
   - item: 対応表のコピー
@@ -655,39 +655,39 @@ constraints:
   - item: 設計書のテンプレート
     constraint: |-
       テンプレートの対応表に行がある種類のスキーマごとに、「設計書のテンプレートの生成」と同じ組み立てで作った `items` が、`docs/template/{テンプレートの ID}.yaml` の `items` と一致する。
-      違えば、テンプレートのパスで違反 1 件にし、行は `items` のキーの行、内容に生成元のスキーマのパスと生成のコマンドを出す。
+      違えば、テンプレートのパスで違反 1 件にし、行は `items` キーの行、内容に生成元スキーマのパスと生成のコマンドを出す。
       テンプレートの文書が無ければ、テンプレートのパスで違反 1 件にする。
       `$ref` を解決できないスキーマは「設計書のスキーマの検査」が違反にするので、そのスキーマのテンプレートは比べない
     decided_by: IF-201-1#constraints[組み立てる items]
   - item: Markdown のテンプレート
     constraint: |-
-      検査するリポジトリに `docs/template/markdown/` があり、「設計書のスキーマの検査」に違反が無く、テンプレートの対応表に行がある全ての種類の YAML のテンプレートの文書がある場合のみ比べる（それ以外の場合は、比べずに他の違反のみを出す）。
+      検査するリポジトリに `docs/template/markdown/` があり、「設計書のスキーマの検査」に違反が無く、テンプレートの対応表に行がある全ての種類で YAML のテンプレート文書がある場合のみ比べる（それ以外の場合は、比べずに他の違反のみを出す）。
       比べる場合は、`check_all.py` と同じフォルダの `build_markdown_templates.py` を `uv run --frozen --script {そのパス} --check` で、検査するリポジトリの直下を作業ディレクトリにして子プロセスとして起動し、「Markdown のテンプレートの生成の所要時間」で打ち切る。
-      終了コード 1 の場合、標準出力の行ごとに、ずれたファイルのパスで違反 1 件にし、行は 1、内容に生成元のスキーマのパスと「Markdown のテンプレートの生成」のコマンドを出す。タブを持たない行は、内容に生成の対象に無いこととコマンドを出す。
+      終了コード 1 の場合、標準出力の行ごとに、ずれたファイルのパスで違反 1 件にし、行は 1、内容に生成元スキーマのパスと「Markdown のテンプレートの生成」のコマンドを出す。タブを持たない行は、内容に生成の対象に無いこととコマンドを出す。
       終了コード 2 で終わった、起動できない、打ち切った場合は、他の検査を終えてから標準エラーに子プロセスの標準エラー（打ち切った場合は打ち切った旨）を出して終了コード 2 で終わる
     decided_by: NFR-72-1#requirements[Markdown のテンプレートの生成の所要時間]
   - item: 1 文書あたりの処理時間
     constraint: 「文書の違反の検査」と同じ 20 秒
     decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
   - item: map の点検の範囲
-    constraint: '`documents[]` の YAML の文書の、値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）。該当する項目が 0 件なら mdmark を呼ばない'
+    constraint: '`documents[]` にある YAML 文書の、値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）。該当する項目が 0 件なら mdmark を呼ばない'
   - item: map の点検の呼び出し
     constraint: 該当する全ての項目を、項目の間に空行 2 行を挟んで 1 つの Markdown につなぎ、`npx -y github:shuhei1101/mdmark#{参照} check --text -` を一時のフォルダで 1 回呼び、標準入力へ書き込む。参照は「Pages の成果物の作成」と同じ値を使用する
     decided_by: LIB-137-1#
   - item: map の違反にするずれ
-    constraint: 'mdmark が出した `-:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まるもののみを違反にし、内容は `mdmark/{種類}: {内容}` で出す。`legacy_mark` など他の種類と、最後の `ずれ {件数} 件` の行は捨てる。終了コードが 0・1 以外か、標準出力の最後の行が `ずれ {件数} 件` でなければ点検の失敗とし、終了コード 2 の理由にする（終了コード 1 は、点検せずに標準エラーへ原因を出した際にも返る）'
+    constraint: 'mdmark が出した `-:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まるもののみを違反にし、内容は `mdmark/{種類}: {内容}` で出す。`legacy_mark` など他の種類と、最後の `ずれ {件数} 件` の行は捨てる。終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でなければ点検の失敗とし、終了コード 2 の理由にする（終了コード 1 は、点検せずに標準エラーへ原因を出した際にも返る）'
   - item: map の違反の行
-    constraint: つないだ Markdown の行から、その行を含む項目のつないだ中の開始行を減算して `iter_strings` が返却する項目の開始行を加算した、元の文書の YAML の行で出す。項目のパスはその項目のパス
+    constraint: つないだ Markdown の行から、その行を含む項目の、つないだ Markdown 内での開始行を減算して `iter_strings` が返却する項目の開始行を加算した、元の文書にある YAML の行で出す。項目のパスはその項目のパス
   - item: workflow の突き合わせの範囲
     constraint: '`entry.kind` が `trigger` で、`entry.value` の最初のコードスパンが `.github/workflows/` の `.yml`・`.yaml` を指すインターフェース定義。指すファイルが無いか YAML として読み込めなければ、`entry.value` の行で違反 1 件にする'
   - item: workflow の突き合わせ
     constraint: |-
-      食い違い 1 件を、設計書のその項目のキーの行の違反 1 件にし、内容に workflow のファイルのパスと workflow の側の値を出す。
-      起動の条件: `on` のイベント名と、イベントの下の `branches`・`branches-ignore`・`tags`・`paths`・`paths-ignore`・`types` の値と `schedule` の `cron` を、全て `entry.value` が含む。
+      食い違い 1 件を、設計書にあるその項目キーの行で違反 1 件にし、内容に workflow ファイルのパスと workflow 側の値を出す。
+      起動の条件: `on` のイベント名と、イベント配下の `branches`・`branches-ignore`・`tags`・`paths`・`paths-ignore`・`types` の値と `schedule` の `cron` を、全て `entry.value` が含む。
       リクエスト: `request[].name` の並びが `on.workflow_dispatch.inputs` のキーの並びと同じで、名前ごとに `type`（workflow の `type`。無ければ `string`）・`required`（無ければ `false`）・`default`（文字列にして比べる）が一致する。
       排他: workflow が `concurrency` を持つ場合、`exclusivity` が `group` の値と `cancel-in-progress: {値}` を含む。持たない場合、`exclusivity` に `cancel-in-progress` が無い。
-      step: `overall_flow` の `flowchart` の開始・終了（`([...])`）を除くノードのラベルの集まりが、全てのジョブの step の `name` の集まりと同じで、`subgraph` の ID がジョブの ID で、`subgraph` の中のノードがそのジョブの step である。`flows[].flow` の開始・終了を除くノードのラベルは、全て step の `name` にある。`name` の無い step は、`overall_flow` の行でジョブの ID と step の番号を出す違反 1 件にする。
-      分岐: `if` を持つ step・ジョブは、`overall_flow` のその step（ジョブは `subgraph`）へ入る線のどれかのラベルが、`if` の式（式を囲む `${{`・`}}` を除外した文字列）を含む
+      step: `overall_flow` にある `flowchart` の開始・終了（`([...])`）を除くノードのラベルを集めたものが、全てのジョブで step の `name` を集めたものと同じで、`subgraph` の ID がジョブの ID で、`subgraph` 内のノードがそのジョブの step である。`flows[].flow` で開始・終了を除くノードのラベルは、全て step の `name` にある。`name` の無い step は、`overall_flow` の行でジョブの ID と step の番号を出す違反 1 件にする。
+      分岐: `if` を持つ step・ジョブは、`overall_flow` でその step（ジョブは `subgraph`）へ入る線のうち、どれかのラベルが、`if` の式（式を囲む `${{`・`}}` を除外した文字列）を含む
     decided_by: IF-137-2#
   - item: 文体のルールのコピー
     constraint: '`docs/rule/convention-writing-style.yaml` から「文体のルールのコピーの作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/session-start/writing-style-rules.json` と一致する。違えばコピーのパスで違反 1 件にする'

@@ -1,6 +1,6 @@
 ---
 name: text-review
-description: ファイル・フォルダ・Git のコミットで指定した範囲の文章を knowledge の文章の規約に合わせて点検して修正し、結果をサマリーで返却するスキルで、文書やルールの文章を規約に統一したい際に使用する
+description: ファイル・フォルダ・Git のコミットで指定した範囲の文章を knowledge にある文章の規約に合わせて点検して修正し、結果をサマリーで返却するスキルで、文書やルールの文章を規約に統一したい際に使用する
 argument-hint: <ファイルのパス | フォルダのパス | コミット | コミットの範囲>
 arguments:
 - range
@@ -52,8 +52,8 @@ allowed-tools:
 
 - project-index か dev-docs の `search_docs` を使用できるなら、そのツールで参照する
   - 引数は `source` を `knowledge`、`filter` を `id` の `eq` で上の ID、`view` を `full` にする
-  - project-index のツールの完全名は `mcp__plugin_project-index_project-index__search_docs`
-  - dev-docs のツールの完全名は `mcp__plugin_dev-docs_dev-docs__search_docs`
+  - project-index ツールの完全名は `mcp__plugin_project-index_project-index__search_docs`
+  - dev-docs ツールの完全名は `mcp__plugin_dev-docs_dev-docs__search_docs`
 - どちらのツールも無いか、規約が見つからないなら、`${CLAUDE_PLUGIN_ROOT}/docs/rule/{ID}.yaml` を参照する
 
 呼ぶもの:

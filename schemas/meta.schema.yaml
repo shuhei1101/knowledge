@@ -3,20 +3,20 @@ $id: urn:knowledge:schemas:meta
 $dynamicAnchor: meta
 title: スキーマの記載方法
 description: |-
-  YAML のスキーマのファイルの記載方法と、各項目に持つキーの記載方法。
-  JSON Schema 2020-12 のメタスキーマに、`$schema` を 2020-12 に限る制約と `x-` のキーの形式を追加し、全ての文書の検査がスキーマをこのメタスキーマで検査する。
+  YAML スキーマファイルの記載方法と、各項目に持つキーの記載方法。
+  JSON Schema 2020-12 のメタスキーマに、`$schema` を 2020-12 に限る制約と `x-` キーの形式を追加し、全ての文書の検査がスキーマをこのメタスキーマで検査する。
 x-rules:
   - ファイル名は `{種類}.schema.yaml`（例 `プロンプト.schema.yaml`）にする。
   - 各項目に `title`・`description` を付け、スキーマを参照すれば各項目に何を記載するかが分かるようにする。
   - 種類をまたぐ型は `共通.schema.yaml` の `$defs` に配置し、各スキーマから `$ref` で指す。
-  - ツールの引数の制約を持たせるキーは、MCP のツールの `inputSchema` と同じ JSON Schema の `required`・`properties`・`additionalProperties` と、引数ごとの `const`・`enum`・`pattern` で値を記載させる。
+  - ツール引数の制約を持たせるキーは、MCP ツールの `inputSchema` と同じ JSON Schema の `required`・`properties`・`additionalProperties` と、引数ごとの `const`・`enum`・`pattern` で値を記載させる。
   - 引数を自由にする場合は、引数の制約を持たせるキーを省かせる。
   - '必須の引数は `required` に並べさせ（例 `required: [character_id]`）、任意の引数は `properties` に記載して `required` に入れさせない。'
   - '引数の値を決める場合は `const` を記載させる（例 `kind: {const: comment}`）。'
   - '引数の値を候補から選ばせる場合は `enum` を記載させる（例 `kind: {enum: [comment, note]}`）。'
-  - '引数の値の書式のみを決める場合は `pattern` を記載させる（例 `segment_id: {pattern: "^seg-"}`）。'
+  - '引数の値について書式のみを決める場合は `pattern` を記載させる（例 `segment_id: {pattern: "^seg-"}`）。'
   - '記載しない引数を指定させない場合は `additionalProperties: false` を記載させる。'
-  - 設計書のスキーマのキーは、実装かレビューのどこかで値を使用する場合のみ設け、使用先を `x-used-by` に記載する。
+  - 設計書スキーマのキーは、実装かレビューのどこかで値を使用する場合のみ設け、使用先を `x-used-by` に記載する。
   - ほかの設計書・原本のファイルと同じ事柄を持つキーは設けず、その設計書・ファイルを指す参照にする。
   - 2 つの事柄（値とその理由など）を持つキーは、事柄ごとのキーを持つオブジェクトに分ける。
   - '`enum` は互いに重ならない値のみにし、両方に当てはまりうる事柄は真偽のキーかオブジェクトに分ける。'
@@ -28,12 +28,12 @@ allOf:
 properties:
   $schema:
     title: JSON Schema のバージョン
-    description: スキーマが従う JSON Schema のバージョンの URI。
+    description: スキーマが従う JSON Schema のバージョンを表す URI。
     const: https://json-schema.org/draft/2020-12/schema
   title:
     type: string
     title: タイトル
-    description: 項目の日本語の名前。画面の見出しと表の列名になる。
+    description: 項目の日本語名。画面の見出しと表の列名になる。
     x-rules:
       - 項目の中身を表す単語にする。
     examples:
@@ -91,7 +91,7 @@ properties:
       - 使用する側は、設計・計画・実装・テスト・レビュー・実行・保守・反映作業・生成・検査・変換・検索のどれかにし、種類を前に添えてよい（例 `結合テストで、`・`呼び出し元の実装で、`）。
       - '`$ref` で共通の型を指す項目は、使用先が型の `x-used-by` と違う場合のみ項目の側に記載する。'
     examples:
-      - - 実装で、関数の引数の名前と型にする。
+      - - 実装で、関数引数の名前と型にする。
         - レビューで、呼び出し元が指定する値と型が一致するかを確認する。
     x-bad-examples:
       - value:
@@ -125,20 +125,20 @@ properties:
   x-kind:
     type: string
     title: 種類
-    description: 設計書の種類。`write_docs` の `kind` と `describe` の種類の名前になる。
+    description: 設計書の種類。`write_docs` の `kind` と `describe` の種類名になる。
   x-folder:
     type: string
     title: 配置するフォルダ
-    description: 設計書を配置するフォルダの、リポジトリの直下からのパス。
+    description: 設計書を配置するフォルダ（リポジトリ直下からのパス）。
   x-id-prefix:
     type: string
     title: ID の接頭辞
-    description: 設計書の `id` の接頭辞。
+    description: 設計書にある `id` の接頭辞。
     pattern: ^[A-Z]+$
   x-cross:
     type: string
     title: 横断のキー
-    description: 種類をまたいで一覧にする、最上位のキーの名前。
+    description: 種類をまたいで一覧にする、最上位キーの名前。
   x-heading:
     type: string
     title: 見出し
@@ -158,7 +158,7 @@ properties:
   x-diagram:
     type: string
     title: 図の種類
-    description: '`x-shape: diagram` の項目の図の種類。'
+    description: '`x-shape: diagram` の項目で描く図の種類。'
     enum:
       - architecture
       - dataflow
@@ -172,11 +172,11 @@ properties:
   x-unique-in-kind:
     type: boolean
     title: 種類の中で一意
-    description: 同じ種類の設計書の中で、`x-key` の値が重ならないようにするか。
+    description: 同じ種類の設計書内で、`x-key` の値が重ならないようにするか。
   x-test-file:
     type: string
     title: テストのファイルのキー
-    description: 設計書のテストのファイルを記録するキーの名前。
+    description: 設計書のテストファイルを記録するキーの名前。
   x-test-file-optional:
     type: boolean
     title: テストのファイルを省けるか

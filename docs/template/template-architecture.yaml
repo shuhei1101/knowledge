@@ -31,24 +31,24 @@ items:
 
       | 名前 | title | 型 | 必須 | 選択肢 | 制約 | description | 使用先 | examples |
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書の参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `IF-12` / `IF-3038-1` |
-      | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲のメタデータにする。 | - |
+      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `IF-12` / `IF-3038-1` |
+      | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
-      | tags[].main | 主題 | boolean | - | - | - | 最も分量の多い主題のタグのみ `true` にする。 | 検索で、文書の主題のタグとして扱う。 | - |
+      | tags[].main | 主題 | boolean | - | - | - | 分量が最も多い主題のタグのみ `true` にする。 | 検索で、文書の主題タグとして扱う。 | - |
       | aliases | 別名 | array | - | - | - | 検索でヒットさせたい言い換え。 | project-index の検索で、文書を名前と同じように検索できる言い換えにする。 | - |
       | title | タイトル | string | 必須 | - | - | `アーキテクチャ図`。 | 生成で、ページの見出しにする。<br>project-index の検索で、文書の名前にする。 | - |
-      | lead | 冒頭リード | string | - | - | - | 対象を 1〜3 行で説明する。 | 生成で、ページの冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | - |
+      | lead | 冒頭リード | string | - | - | - | 対象を 1〜3 行で説明する。 | 生成で、ページ冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | - |
       | overview | システム全体図 | object | 必須 | - | - | アクター・サブシステム・外部システムの関係を 1 枚で示す。 | 生成で、システム全体図にする。<br>設計で、機能を配置するサブシステムを、サブシステムと外部システムのつながりから決める。 | - |
-      | overview.direction | 向き | string | - | `TD` / `LR` | - | 図の向き（`TD` = 上から下 / `LR` = 左から右）。記載しなければ図の種類の既定（判定は `TD`、データフロー・アーキテクチャは `LR`）。 | 生成で、図の向きにする。 | - |
+      | overview.direction | 向き | string | - | `TD` / `LR` | - | 図の向き（`TD` = 上から下 / `LR` = 左から右）。記載しなければ図の種類で決まる既定（判定は `TD`、データフロー・アーキテクチャは `LR`）。 | 生成で、図の向きにする。 | - |
       | overview.nodes | ノード | array | 必須 | - | - | 図のノード。1 要素 = 1 ノード。 | 生成で、図のノードにする。 | - |
       | overview.nodes[].id | ID | string | 必須 | - | pattern: `^\S+$` | 図の中で一意なノードの ID。空白を含めない。 | 生成で、辺・枠・リンクが指すノードを決める。 | - |
       | overview.nodes[].label | 表示 | string | 必須 | - | - | ノードに出す文言。半角の括弧は描画を崩すので全角で記載する。 | 生成で、ノードの文言にする。 | - |
       | overview.nodes[].kind | 要素の種類 | string | - | `actor` / `process` / `store` / `system` / `external` / `start` / `question` / `action` / `result` | - | ノードが何を表すか（データフロー・アーキテクチャは `actor` = 人・外部の相手 / `process` = 処理 / `store` = データストア / `system` = システム・サブシステム / `external` = 外部システム、判定は `start` = 開始 / `question` = 質問 / `action` = アクション / `result` = 結果）。<br>記載しなければ `process`。 | 生成で、ノードの形状と色にする。 | - |
-      | overview.nodes[].hint | 説明 | string | - | - | - | ノードのツールチップに出す説明の文。表示を短く保つために記載する。 | 生成で、ノードのツールチップにする。 | - |
+      | overview.nodes[].hint | 説明 | string | - | - | - | ノードのツールチップに出す説明文。表示を短く保つために記載する。 | 生成で、ノードのツールチップにする。 | - |
       | overview.edges | 辺 | array | 必須 | - | - | 図に描く順の辺。 | 生成で、図の矢印にする。 | - |
-      | overview.edges[].from | 元 | string | 必須 | - | - | 元のノードの `id`。 | 生成で、矢印の元にする。<br>検査で、`nodes` にある `id` かを確認する。 | - |
-      | overview.edges[].to | 先 | string | 必須 | - | - | 先のノードの `id`。 | 生成で、矢印の先にする。<br>検査で、`nodes` にある `id` かを確認する。 | - |
+      | overview.edges[].from | 元 | string | 必須 | - | - | 矢印が出るノードの `id`。 | 生成で、矢印の元にする。<br>検査で、`nodes` にある `id` かを確認する。 | - |
+      | overview.edges[].to | 先 | string | 必須 | - | - | 矢印が入るノードの `id`。 | 生成で、矢印の先にする。<br>検査で、`nodes` にある `id` かを確認する。 | - |
       | overview.edges[].label | ラベル | string | - | - | - | 矢印のラベル。判定は `YES` / `NO`、データフローは流れるデータの名前。 | 生成で、矢印のラベルにする。 | - |
       | overview.edges[].line | 線 | string | - | `flow` / `read` / `write` / `reply` / `loop` | - | 線の意味（`flow` = 処理の流れ / `read` = 読み取り / `write` = 書き込み / `reply` = 応答 / `loop` = 前の処理へ戻る）。記載しなければ `flow`。 | 生成で、線の種類にする。 | - |
       | overview.edges[].tip | 詳細 | string | - | - | - | 線のツールチップに出す詳細。ラベルを短く保つために記載する。 | 生成で、線のツールチップにする。 | - |
@@ -57,7 +57,7 @@ items:
       | overview.frame.nodes | 中のノード | array | 必須 | - | - | 枠の中に配置するノードの `id`。 | 生成で、枠の中に配置するノードを決める。 | - |
       | overview.clicks | リンク | array | - | - | - | ノードを押した際に開くリンク。1 要素 = 1 ノード。 | 生成で、ノードを押した際に開くリンクにする。 | - |
       | overview.clicks[].id | ノード | string | 必須 | - | - | リンクを付けるノードの `id`。 | 生成で、リンクを付けるノードを決める。 | - |
-      | overview.clicks[].href | リンク先 | string | 必須 | - | - | 押した際に開く先。同じ配信元の設計書を指す `id:{文書の ID}`・`id:{文書の ID}#{項目のパス}` を記載する。 | 生成で、リンク先にする。 | `id:IF-72-3` / `id:IF-72-3#flows[正常系]` |
+      | overview.clicks[].href | リンク先 | string | 必須 | - | - | 押した際に開く先。同じ配信元にある設計書を指す `id:{文書の ID}`・`id:{文書の ID}#{項目のパス}` を記載する。 | 生成で、リンク先にする。 | `id:IF-72-3` / `id:IF-72-3#flows[正常系]` |
       | repository | リポジトリ構成 | object | 必須 | - | - | サブシステムの変更を入れるリポジトリの構成。 | 実装で、変更を入れるリポジトリとフォルダを決める。 | - |
       | repository.style | 方式 | string | 必須 | `モノレポ` / `ポリレポ` | - | リポジトリの方式（モノレポ・ポリレポ）。 | 実装で、変更を 1 つのリポジトリに入れるか、リポジトリごとに分けるかを決める。 | - |
       | repository.repositories | リポジトリ | array | 必須 | - | minItems: `1` | サブシステムの変更を入れるリポジトリ。1 要素 = 1 リポジトリ。 | 実装で、サブシステムの変更を入れるリポジトリを決める。 | - |
@@ -65,37 +65,37 @@ items:
       | repository.repositories[].subsystem | サブシステム | string | - | - | - | ポリレポの場合。 | 実装で、サブシステムとリポジトリを対応させる。 | - |
       | repository.notes | 補足 | string | - | - | - | 方式とリポジトリの表に収まらない前提（共有するリポジトリ・サブモジュール 等）。 | 実装で、変更を入れるリポジトリとフォルダを決める前提にする。 | - |
       | subsystems | サブシステム一覧 | array | 必須 | - | minItems: `1` | 独立してテスト・デプロイできる単位。 | 設計で、機能をどのサブシステムに配置するかを決める。<br>計画で、作業 PR の計画書を対象システムごとに分ける。<br>生成で、サブシステム一覧の表にする。 | - |
-      | subsystems[].name | サブシステム | string | 必須 | - | - | 業務的な役割で命名する。 | 計画で、作業 PR の対象システムの計画書の名前にする。<br>生成で、表の行の名前にする。 | - |
-      | subsystems[].scope | scope | string | 必須 | - | pattern: `^[a-z0-9]+(-[a-z0-9]+)*$` | 英小文字のケバブケースの識別子。 | 生成で、図のノードとサブシステムを対応させる識別子にする。<br>実装で、エージェントの名前・ログのラベルの識別子にする。 | - |
-      | subsystems[].role | 役割 | string | 必須 | - | - | 責務の境界が読み取れる 1 行。 | 設計で、機能をどのサブシステムに配置するかを責務の境界で判断する。<br>レビューで、サブシステムの責務の範囲外の処理が入っていないかを確認する。 | - |
+      | subsystems[].name | サブシステム | string | 必須 | - | - | 業務的な役割で命名する。 | 計画で、作業 PR が対象にするシステムの計画書名にする。<br>生成で、表の行名にする。 | - |
+      | subsystems[].scope | scope | string | 必須 | - | pattern: `^[a-z0-9]+(-[a-z0-9]+)*$` | 英小文字ケバブケースの識別子。 | 生成で、図のノードとサブシステムを対応させる識別子にする。<br>実装で、エージェント名・ログラベルの識別子にする。 | - |
+      | subsystems[].role | 役割 | string | 必須 | - | - | 責務の境界が読み取れる 1 行。 | 設計で、機能をどのサブシステムに配置するかを責務の境界で判断する。<br>レビューで、サブシステムの責務から外れた処理が入っていないかを確認する。 | - |
       | subsystems[].runtime | 言語・ランタイム | string | 必須 | - | - | 言語とメジャーバージョンまで。 | 実装で、言語とバージョンを決め、適用する言語の規約を選ぶ。 | - |
       | subsystems[].runs_on | どこで動くか | string | - | - | - | サブシステムが動く場所（プロセス・端末・クラウドのサービス）。 | 実装で、動く場所の制約（プロセス・端末・クラウド）に合う方式を選ぶ。 | - |
       | subsystems[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | subsystems[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | subsystems[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | subsystems[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | subsystems[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系のフローを確認する。` |
+      | subsystems[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | subsystems[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | subsystems[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | subsystems[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | subsystems[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
-      | subsystems[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
+      | subsystems[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合い記録にある検討事項の ID。 | 生成で、話し合い記録の検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
       | subsystems[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | subsystems[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
       | subsystems[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | subsystems[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | external_systems | 外部システム連携 | array | - | - | - | 境界を越えて通信する相手。 | 設計で、外部ライブラリ・外部 API の設計書を作る対象にする。<br>生成で、外部システム連携の表にする。 | - |
-      | external_systems[].name | 外部システム | string | 必須 | - | - | 子プロセスとして起動する CLI も含む。<br>銘柄が決定していない場合は `{種別}（銘柄未定）`。 | 生成で、表の行の名前にする。 | - |
+      | external_systems[].name | 外部システム | string | 必須 | - | - | 子プロセスとして起動する CLI も含む。<br>銘柄が決定していない場合は `{種別}（銘柄未定）`。 | 生成で、表の行名にする。 | - |
       | external_systems[].purpose | 用途 | string | 必須 | - | - | 外部システムを使用する目的。 | レビューで、外部システムに頼る範囲が用途に収まっているかを確認する。 | - |
       | external_systems[].direction | 方向 | string | 必須 | `送信のみ` / `受信のみ` / `双方向` | - | データの向き（送信のみ・受信のみ・双方向）。 | 実装で、送信と受信のどちらの処理を作るかを決める。 | - |
       | external_systems[].protocol | 技術 | string | - | - | - | プロトコル・形式。 | 実装で、通信に使用するプロトコル・形式を決める。 | - |
-      | external_systems[].detail | 詳細 | string | - | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | API なら `docs/external-api/`、それ以外（SDK・CLI 等）なら `docs/library/` の設計書。<br>持たないのは銘柄未定の行と初期構築の工程の行のみ（設計書はその外部システムを使用し始める設計の工程で作る）。 | 実装で、呼び出しの仕様を決める外部 API・外部ライブラリの設計書を選ぶ。 | `IF-12#flows[正常系]` / `#functions[resolve_base].exceptions` / `CFG-3#` / `#notes[main.py の補足]` / `#functions[main#3]` / `IF-6#request[operations[].fields].description` |
-      | external_systems[].test_file | 対応する非機能要件のテスト | string | - | - | pattern: `^(?:(?:[^/]+/)*tests/.+\|.+\.(?:test\|spec)\.tsx?)$` | 外部疎通のテストのファイル（`tests/external/test_{名前}.py`）。1 外部システム = 1 ファイル（規約『V字モデル』）。 | テストで、外部疎通のテストを作るファイルにする。<br>検査で、テストのファイルがあるかを確認する。 | `tests/integration/task/test_create_task.py` / `frontend/tests/e2e/単一ユースケース/プロフィールを編集する.spec.ts` / `frontend/src/shared/lib/format.test.ts` |
+      | external_systems[].detail | 詳細 | string | - | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | API なら `docs/external-api/`、それ以外（SDK・CLI 等）なら `docs/library/` の設計書。<br>持たないのは銘柄未定の行と初期構築工程の行のみ（設計書はその外部システムを使用し始める設計工程で作る）。 | 実装で、呼び出しの仕様を決める外部 API・外部ライブラリの設計書を選ぶ。 | `IF-12#flows[正常系]` / `#functions[resolve_base].exceptions` / `CFG-3#` / `#notes[main.py の補足]` / `#functions[main#3]` / `IF-6#request[operations[].fields].description` |
+      | external_systems[].test_file | 対応する非機能要件のテスト | string | - | - | pattern: `^(?:(?:[^/]+/)*tests/.+\|.+\.(?:test\|spec)\.tsx?)$` | 外部疎通テストのファイル（`tests/external/test_{名前}.py`）。1 外部システム = 1 ファイル（規約『V字モデル』）。 | テストで、外部疎通のテストを作るファイルにする。<br>検査で、テストのファイルがあるかを確認する。 | `tests/integration/task/test_create_task.py` / `frontend/tests/e2e/単一ユースケース/プロフィールを編集する.spec.ts` / `frontend/src/shared/lib/format.test.ts` |
       | external_systems[].cost | 料金・副作用 | string | - | - | - | 呼ぶと発生する料金と、外へ出る副作用（送信・書き込み）。 | 実行で、テスト・動作確認の前に、料金と副作用からユーザーの確認が要るかを判断する。 | - |
       | external_systems[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | external_systems[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | external_systems[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | external_systems[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | external_systems[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系のフローを確認する。` |
+      | external_systems[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | external_systems[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | external_systems[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | external_systems[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | external_systems[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
-      | external_systems[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
+      | external_systems[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合い記録にある検討事項の ID。 | 生成で、話し合い記録の検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
       | external_systems[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | external_systems[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
       | external_systems[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
@@ -104,12 +104,12 @@ items:
       | constraints | 制約 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 設計で、方式の候補から制約に合わないものを除く。 | - |
       | crosscutting | 横断の方針 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、サブシステムをまたぐ処理（ログ・エラー・認証 等）の方式を統一する。 | - |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系のフローを確認する。` |
+      | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
-      | decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
+      | decisions | 検討事項 | array | - | - | - | 根拠になった話し合い記録にある検討事項の ID。 | 生成で、話し合い記録の検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
       | notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
 
       <!-- /table -->
@@ -129,7 +129,7 @@ items:
       | subsystems[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | subsystems[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
       | external_systems | 1 要素 = 外部疎通のテスト 1 ファイルにする。<br>ログ・トレースを送出するサブシステムを持つ場合は、送信先の observability（OTLP のエンドポイント）を 1 要素記載し、`direction` を `送信のみ`、`protocol` を `OTLP/HTTP` か `OTLP/gRPC` にする。 | - | - |
-      | external_systems[].detail | ID は指す設計書の最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` のみでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指す場合は `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>同じ `x-key` の値の要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` の場合のみ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中の対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
+      | external_systems[].detail | ID は指す設計書で最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` のみでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指す場合は `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>`x-key` の値が同じ要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` の場合のみ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中で対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
       | external_systems[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
       | external_systems[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | external_systems[].refs[].when | `when` を記載できない関連は張らない。 | - | - |

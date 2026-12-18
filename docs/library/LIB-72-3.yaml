@@ -14,7 +14,7 @@ version:
   current: 1.40.2
   latest: 1.40.2
   checked_on: '2026-12-08'
-  source: '`docs/test-procedure/TP-72-1.yaml` の lint の層のコマンドの `--with`'
+  source: '`docs/test-procedure/TP-72-1.yaml` で lint 層のコマンドに付ける `--with`'
   pinning: 完全一致（`basedpyright==1.40.2`）
 license: MIT（商用利用可）
 official_url: https://github.com/detachhead/basedpyright
@@ -58,7 +58,7 @@ catalogs:
         description: '`strict` にしたのみでは `reportExplicitAny` は有効にならない。`reportMatchNotExhaustive` は `strict` で `error` になる。'
       - name: reportExplicitAny
         kind: 設定のキー
-        purpose: 明示の `Any`（型引数・`cast` の型・TypedDict のフィールドの中を含む）を検知する
+        purpose: 明示の `Any`（型引数・`cast` の型・TypedDict のフィールド内を含む）を検知する
         description: '`"error"` を明示して有効にする。'
       - name: reportAny
         kind: 設定のキー
@@ -97,20 +97,20 @@ catalogs:
         purpose: フォルダごとに Python のバージョン・import のパス・ルールの重さを上書きする
       - name: '# pyright: ignore[reportExplicitAny] {理由}'
         kind: コメント
-        purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する
+        purpose: 1 行にある明示の `Any` を、ルール名と理由を添えて許可する
 limitations:
   - item: ベースラインの照合
     content: ファイル・ルール・列で照合するため、ファイルを改名・移動するとベースラインに入れた違反が新規として出る
   - item: 抑止の理由
-    content: 抑止のコメントの理由の本文の有無は検査しない
+    content: 抑止コメントに理由の本文があるかは検査しない
 selection:
   candidates: basedpyright・mypy（`disallow_any_explicit` + mypy-baseline）・pyrefly（`explicit-any` + 試験段階のベースライン）。pyright は明示の `Any` を検知するルールが無い。
-  decision: 今の pyright の `pyrightconfig.json` をそのまま読み込み、明示の `Any` の検知とベースラインを本体が持つ。外部ライブラリ『basedpyright』（rule-inject の LIB-122-7）の比較と同じ結論。
+  decision: 今の pyright の `pyrightconfig.json` をそのまま読み込み、明示の `Any` を検知する機能とベースラインを本体が持つ。外部ライブラリ『basedpyright』（rule-inject の LIB-122-7）で行った比較と同じ結論。
   consequences: pyright は置き換えて併用しない。
 verification:
   state: 済
   date: '2026-12-18'
-  detail: '1.40.2 で、`pyrightconfig.json` に設定のカタログの 7 つのキー（`reportAny` から `reportMissingTypeStubs`）を加えて `scripts`・`tests`・`plugins/slop-check/hooks/post-tool-use` を検査し、`--writebaseline` で書き出したベースラインで `--baselinemode=lock` が 0 件で通ることを確認した。`strict` のみの設定で `Literal` の値を網羅しない `match` に `reportMatchNotExhaustive` の error が出ることも確認した。違反が減ったベースラインで、`--baselinemode=lock` が単一スレッドの実行で終了コード 3、`--threads 4` の実行で 0 を返却することを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が減った場合も新規の違反がある場合もコピーが変わり、新規の違反がある場合のみ終了コード 1 を返却することを確認した'
+  detail: '1.40.2 で、`pyrightconfig.json` に設定カタログの 7 つのキー（`reportAny` から `reportMissingTypeStubs`）を加えて `scripts`・`tests`・`plugins/slop-check/hooks/post-tool-use` を検査し、`--writebaseline` で書き出したベースラインで `--baselinemode=lock` が 0 件で通ることを確認した。`strict` のみの設定で `Literal` の値を網羅しない `match` に `reportMatchNotExhaustive` の error が出ることも確認した。違反が減ったベースラインで、`--baselinemode=lock` が単一スレッドの実行で終了コード 3、`--threads 4` の実行で 0 を返却することを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が減った場合も新規の違反がある場合もコピーが変わり、新規の違反がある場合のみ終了コード 1 を返却することを確認した'
 tags:
   - name: tool:basedpyright
     main: true

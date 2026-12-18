@@ -1,21 +1,21 @@
 id: SC-352-1
 visibility: internal
 title: 開発者がランナーでテストの層の全件を実行する
-lead: 開発者がテスト実行方法の `run_runner` を実行し、GitHub Actions のランナーでテストの層の全件を回して、手元でログと合否を受け取る。
+lead: 開発者がテスト実行方法の `run_runner` を実行し、GitHub Actions のランナーでテスト層の全件を回して、手元でログと合否を受け取る。
 primary_actor: 開発者（エージェントを含む）
 stakeholders:
   - name: 開発者
     interest: 手元の WSL のメモリを使用せずに層の全件を回し、手元で回した場合と同じ合否とログを受け取る
   - name: レビュワー
     interest: 配置されたテストのログが `run_runner` の出力で、テストランナーの集計を含むことを照合できる
-trigger: 開発者が作業ブランチを push した後に、テスト実行方法の `location` が `runner` の層の `run_runner` を実行する
+trigger: 開発者が作業ブランチを push した後に、テスト実行方法で `location` が `runner` である層の `run_runner` を実行する
 preconditions:
   - develop に、テストの全件実行のワークフローがある
   - 作業ブランチが GitHub へ push してある
   - 手元の `gh` が knowledge のリポジトリへ認証してある
 success_guarantee: ランナーで層の全件を回した結果のログが手元に出て、`run_runner` の終了コードがテストの合否と一致する。
 minimal_guarantee: テストが失敗した場合もログを手元に出してから失敗で終わる。ワークフローを起動できない場合は失敗で終わり、開発者は同じ層の `run_all` を手元で実行できる。依存のキャッシュを復元できない場合は、層の道具を入れてから層の全件を回す。
-frequency: 作業 PR ごとに、テスト作成・実装の全件実行のたびに 1 回
+frequency: 作業 PR ごとに、テスト作成・実装で全件実行するたびに 1 回
 scenarios:
   - name: 正常シナリオ
     setup:
@@ -48,8 +48,8 @@ scenarios:
       <!-- /map -->
     expected:
       - '`run_runner` の終了コードが 0'
-      - 手元に出たログに、テストランナーの最終行の集計（成功・skip の件数）が出る
-      - GitHub Actions の実行の成果物にログがある
+      - 手元に出たログに、テストランナー最終行の集計（成功・skip の件数）が出る
+      - GitHub Actions 実行の成果物にログがある
     test: test_normal
   - name: 異常シナリオ（テストが失敗する）
     setup:
@@ -113,7 +113,7 @@ refs:
     type: references
     when: 実行する層の種類を確認する場合。
 notes:
-  E2E テストの動かし方: 検証用のブランチを push し、テスト実行方法の `run_runner` のコマンドを子プロセスとして起動して、終了コード・標準出力・標準エラーで確認する。ブランチの用意と削除は、規約『GitHub Actions の workflow のテスト』のブランチの用意と削除と同じにする。本番で起動できない場面（無料枠の使い切り・GitHub の障害）は、起動する workflow のファイル名の差し替えで誘発する
+  E2E テストの動かし方: 検証用のブランチを push し、テスト実行方法にある `run_runner` のコマンドを子プロセスとして起動して、終了コード・標準出力・標準エラーで確認する。ブランチの用意と削除は、規約『GitHub Actions の workflow のテスト』にあるブランチの用意と削除と同じにする。本番で起動できない場面（無料枠の使い切り・GitHub の障害）は、起動する workflow ファイル名の差し替えで誘発する
 test_file: tests/e2e/単一ユースケース/test_開発者がランナーでテストの層の全件を実行する.py
 tags:
   - name: topic:ランナー

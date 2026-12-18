@@ -262,7 +262,7 @@ _TEMPLATE_CONFIG = (
     "      <!-- /table -->\n"
 )
 
-# 生成の対象のスキーマ 4 件と、items の古い template-er.yaml・生成した状態の template-config.yaml
+# 生成対象のスキーマ 4 件と、items の古い template-er.yaml・生成した状態の template-config.yaml
 _REPO_FILES = {
     "schemas/design/common.schema.yaml": _COMMON,
     "schemas/design/er.schema.yaml": _ER,

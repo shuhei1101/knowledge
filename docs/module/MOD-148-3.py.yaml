@@ -1,19 +1,19 @@
 id: "MOD-148-3"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / build_word_list.py"
-lead: 手元から呼ぶ「対応表のコピーの作成」。原本の対応表の YAML から、プラグイン slop-check のフックが読み込む JSON のコピーを書き出す（IF-148-2）。
+lead: 手元から呼ぶ「対応表のコピーの作成」。原本の対応表（YAML）から、プラグイン slop-check のフックが読み込む JSON のコピーを書き出す（IF-148-2）。
 constants:
   - name: SOURCE
     title: 原本の対応表
     container: scripts/build_word_list.py
     usecase: 対応表のコピーの作成
-    summary: リポジトリの直下からの原本のパス
+    summary: リポジトリ直下から見た原本のパス
     value: PurePosixPath("docs/word-list/word-list-ai-slop.yaml")
   - name: COPY
     title: 対応表のコピー
     container: scripts/build_word_list.py
     usecase: 対応表のコピーの作成
-    summary: リポジトリの直下からのコピーのパス
+    summary: リポジトリ直下から見たコピーのパス
     value: PurePosixPath("plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json")
   - name: COPY_KEYS
     title: コピーに残すキー
@@ -53,7 +53,7 @@ functions:
         summary: コピーを書き出す
         condition: 2 行の原本と `plugins/slop-check/hooks/post-tool-use/` を持つ一時フォルダを作業ディレクトリにする
         mock: なし（一時ディレクトリ）
-        expected: '`0` を返却し、`COPY` がコピーの中身の作成の結果と一致する'
+        expected: '`0` を返却し、`COPY` がコピーの中身の作成が返却した文字列と一致する'
       - name: test_main_when_source_missing
         case: 正常
         summary: 原本が無い
@@ -78,7 +78,7 @@ functions:
     container: scripts/build_word_list.py
     usecase: 共通
     scope: public
-    summary: 読み込んだ原本から、コピーの JSON の文字列を作る
+    summary: 読み込んだ原本から、コピーにする JSON の文字列を作る
     args:
       - name: doc
         title: 原本
@@ -104,6 +104,6 @@ functions:
         type: requires
         when: "`render_copy` を修正する際に、IF-148-2 の「コピーの書式」の決まりと突き合わせる。"
 notes:
-  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。
+  依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。
 test_files:
   - tests/unit/scripts/test_build_word_list.py
