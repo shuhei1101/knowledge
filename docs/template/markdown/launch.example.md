@@ -28,7 +28,7 @@ claude-balancer のコンテナで、プロジェクトを参照させずに起�
 <!-- table: {"kind": "data"} -->
 | イベント | 対象 | スクリプト | 目的 |
 | --- | --- | --- | --- |
-| SessionStart | clear\|compact | containers/brain/hooks/session_start.py | clear・圧縮のときに、返却済みの記録の削除を依頼する |
+| SessionStart | clear\|compact | containers/brain/hooks/session_start.py | clear・圧縮の際に、返却済みの記録を削除するよう依頼する |
 <!-- /table -->
 
 ## 環境変数
@@ -46,7 +46,7 @@ claude-balancer のコンテナで、プロジェクトを参照させずに起�
 | 導き方 | published_spec |
 <!-- /table -->
 
-## 終了したときの扱い
+## 終了した場合の扱い
 
 <!-- table: {"kind": "data"} -->
 | 理由 | 扱い |
@@ -63,6 +63,6 @@ claude-balancer のコンテナで、プロジェクトを参照させずに起�
 <!-- table: {"kind": "data"} -->
 | 相手の ID | 関係の種類 | いつ参照するか |
 | --- | --- | --- |
-| AG-1 | part_of | 起動の構成を変えるときに、起動するエージェントの定義と突き合わせる。 |
-| MCP-1 | references | 許可するツールを変えるときに、MCP サーバーのツールの一覧を確認する。 |
+| AG-1 | part_of | 起動の構成を変える際に、起動するエージェントの定義と突き合わせる。 |
+| MCP-1 | references | 許可するツールを変える際に、MCP サーバーのツール一覧を確認する。 |
 <!-- /table -->

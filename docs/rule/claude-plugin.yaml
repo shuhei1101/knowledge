@@ -2,7 +2,7 @@
 id: claude-plugin
 kind: rule
 name: Claude プラグインルール
-description: Claude プラグインの分け方、テンプレート・フック・定数・設定ファイルの配置方法、バージョンと反映のタイミングを定め、プラグインを作る・修正するときに参照する。
+description: Claude プラグインの分け方、テンプレート・フック・定数・設定ファイルの配置方法、バージョンと反映のタイミングを定め、プラグインを作る・修正する際に参照する。
 tags:
   - name: scope:claude
   - name: tool:yaml
@@ -47,7 +47,7 @@ items:
     group: プラグインの分け方
     name: 文書の MCP のプラグイン
     body: |-
-      - 各リポジトリは文書の MCP のプラグインを持たない（[文書の MCP サーバーの設計](id:claude-mcp-docs-server) の `## 登録`）
+      - 各リポジトリは文書の MCP を配るプラグインを持たない（[文書の MCP サーバーの設計](id:claude-mcp-docs-server) の `## 登録`）
   - id: template-folder-01
     group: テンプレートフォルダ
     name: 共通の出力をテンプレート化
@@ -134,22 +134,22 @@ items:
     group: 設定ファイル
     name: env に配置する設定の指定
     body: |-
-      - 既定のパス（`settings-file-03`）と違う場所に配置するときだけ、`{ツール名}_CONFIG` でパスを記載する。
-        記載先はユーザースコープの `~/.claude/settings.json` の `env`
-        - 環境変数の名前の付け方は [設定値の置き場所](id:flowchart-config-location) に従う
-        - プラグインは値の先頭の `~` をホームに展開して参照する
+      - 既定のパス（`settings-file-03`）と違う場所に配置する場合のみ、`{ツール名}_CONFIG` でパスを記載する。
+        記載先はユーザースコープにある `~/.claude/settings.json` の `env`
+        - 環境変数名の付け方は [設定値の置き場所](id:flowchart-config-location) に従う
+        - プラグインは値の先頭にある `~` をホームに展開して参照する
         - `env` のプロジェクトスコープ（`.claude/settings.json` / `.claude/settings.local.json`）には記載しない。
           プロジェクトごとの違いは YAML の `projects` に記載する
-        - `env` にパスが無いときは既定のパスを参照し、ファイルも無いときは設定なし（プラグインの既定値）で動く
+        - `env` にパスが無い場合は既定のパスを参照し、ファイルも無い場合は設定なし（プラグインの既定値）で動く
         - MCP サーバーは常駐で `env` が渡らないため、サーバーを起動する環境に同じ環境変数を指定する。
-          `match` に使用する起動したプロジェクトの直下は、[MCP サーバー作成ルール](id:claude-mcp) の常駐サーバーの決まりどおり PreToolUse フックでツールの引数に入れて受ける
+          `match` に使用する起動したプロジェクト直下は、[MCP サーバー作成ルール](id:claude-mcp) にある常駐サーバーの決まりどおり PreToolUse フックでツールの引数に入れて受ける
   - id: settings-file-03
     group: 設定ファイル
     name: 設定の本体の配置先
     body: |-
-      - 本体は `${XDG_CONFIG_HOME:-~/.config}/{プラグイン名}/settings.yaml` に配置する（判定フローチャート『[設定値の置き場所](id:flowchart-config-location)』の環境の値と同じ）
+      - 本体は `${XDG_CONFIG_HOME:-~/.config}/{プラグイン名}/settings.yaml` に配置する（判定フローチャート『[設定値の置き場所](id:flowchart-config-location)』にある環境の値と同じ）
       - 実行中に書き換わる状態・ログは `${XDG_STATE_HOME:-~/.local/state}/{プラグイン名}` に配置する
-        - 場所を変えるときだけ `env` の `{ツール名}_STATE_DIR` で上書きする
+        - 場所を変える場合のみ `env` の `{ツール名}_STATE_DIR` で上書きする
   - id: settings-file-04
     group: 設定ファイル
     name: サンプルファイルの用意
@@ -170,17 +170,17 @@ items:
 
       | `match` | 該当する条件 |
       | --- | --- |
-      | 絶対パス | 起動したプロジェクトの直下（`CLAUDE_PROJECT_DIR`）がそのパスか、その配下のとき。`.claude/worktrees/` の下の worktree も本体のパスで該当する |
-      | プロジェクト名 | リポジトリのフォルダ名が一致したとき。worktree は本体のフォルダ名で照合する |
+      | 絶対パス | 起動したプロジェクト直下（`CLAUDE_PROJECT_DIR`）がそのパスか、その配下の場合。`.claude/worktrees/` 配下の worktree も本体のパスで該当する |
+      | プロジェクト名 | リポジトリのフォルダ名が一致した場合。worktree は本体のフォルダ名で照合する |
 
-      - `projects` の中の相対パスは、起動したプロジェクトの直下から解決する
+      - `projects` 内の相対パスは、起動したプロジェクト直下から解決する
       - 該当した `projects` の要素は、並びの順に `global` へ重ねる。
         辞書はキーごとに重ね、並びは `global` の後ろに `projects` の要素を追加する
   - id: settings-file-06
     group: 設定ファイル
     name: 単純な値は env に配置する
     body: |-
-      - 単純な値 1 つ（プロジェクトごとに変えない、キーと値で記載できる値）だけを受け取るプラグインは、ユーザースコープの `env` で直接受け取ってよい
+      - 単純な値 1 つ（プロジェクトごとに変えない、キーと値で記載できる値）のみを受け取るプラグインは、ユーザースコープの `env` で直接受け取ってよい
         - 受け取る値が増えたり、プロジェクトごとに変える値ができたりしたら、設定ファイルへ移す（`settings-file-08` に該当する値は移さない）
 
       ```yaml
@@ -203,7 +203,7 @@ items:
     name: YAML を参照できない仕組みも参照する値は env に配置する
     body: |-
       - 設定ファイルを持つプラグインでも、`.mcp.json` など YAML を参照できない仕組みも参照する値は、ユーザースコープの `env` に配置する。
-        例は [MCP サーバー作成ルール](id:claude-mcp) の `## 登録` の `{ツール名}_PORT`
+        例は [MCP サーバー作成ルール](id:claude-mcp) の `## 登録` にある `{ツール名}_PORT`
         - サーバーと `.mcp.json` の両方が同じ `env` を参照する
         - 同じ値を設定ファイルと `env` の 2 か所に記載しない
   - id: no-version-01
@@ -217,11 +217,11 @@ items:
     body: |-
       稼働中のワークツリーへ入った `plugins/` 配下とリポジトリの直下の `.claude-plugin/` 配下の変更は、手で反映しない。
       モニターが `update_plugins` と同じ更新を済ませてから再起動する。
-      自動で反映されないとき（`local` で作業ツリーを修正したとき 等）は、設定 `rule_inject.source` によらず手で反映する。
+      自動で反映されない場合（`local` で作業ツリーを修正した場合 等）は、設定 `rule_inject.source` によらず手で反映する。
       変更を commit した後に、MCP ツール `update_plugins` を実行して認証領域へ反映する。
-      どちらの出所でも、実体は認証領域の cache（`{認証領域}/plugins/cache/{マーケットプレース名}/{名前}/{version}`）の複製になる。
+      どちらの出所でも、実体は認証領域にある cache（`{認証領域}/plugins/cache/{マーケットプレース名}/{名前}/{version}`）の複製になる。
       修正した作業ツリーがそのまま参照されることはない。
-      `update_plugins` は、Claude 種別のアカウントの認証領域ごとに実行する。
+      `update_plugins` は、Claude 種別アカウントの認証領域ごとに実行する。
       実行の順は `claude plugin marketplace update` → `claude plugin update`。
   - id: mcp-delivery-01
     group: MCP の配り方

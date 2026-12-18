@@ -2,7 +2,7 @@
 id: dev-yaml
 kind: rule
 name: YAML
-description: YAML の原本の持ち方、スキーマの定義、検査、書き込み、MCP からの書き込みと読み取り、設定ファイルの決まりを定め、YAML の文書やスキーマ、設定ファイルを扱うときに参照する。
+description: YAML 原本の持ち方、スキーマの定義、検査、書き込み、MCP からの書き込みと読み取り、設定ファイルの決まりを定め、YAML の文書やスキーマ、設定ファイルを扱う際に参照する。
 inject_when:
   field: text
   op: contains
@@ -75,7 +75,7 @@ last_reviewed: '2026-11-17'
 related:
   - to: claude-plugin
     type: references
-    when: プラグインが参照する設定ファイルの配置先を決めるとき
+    when: プラグインが参照する設定ファイルの配置先を決める場合
 sources:
   - title: "Anthropic: Writing effective tools for agents"
     url: https://www.anthropic.com/engineering/writing-tools-for-agents
@@ -95,7 +95,7 @@ items:
     name: 概要
     body: |-
       YAML を扱う決まり。
-      データの原本の持ち方、スキーマの記載方法、検査、書き込み、MCP からの書き込みと読み取り、設定ファイルを定める。
+      データ原本の持ち方、スキーマの記載方法、検査、書き込み、MCP からの書き込みと読み取り、設定ファイルを定める。
   - id: data-source-01
     group: データの原本
     name: データの原本の適用範囲
@@ -141,11 +141,11 @@ items:
     name: 単独 YAML でよい場合
     body: |-
       画面から更新せず環境に依存しない単独 YAML（例: `content/banned_words.yaml`）は、2 レイヤーにせず単独 YAML のままでよい。
-      2 レイヤーが必須になるのは「画面から更新」or「環境別」が発生するとき。
+      2 レイヤーが必須になるのは「画面から更新」or「環境別」が発生する場合。
 
-      アプリの設定値（接続先・環境ごとの値・ブランチで試す値）の配置先は [設定値の置き場所](id:flowchart-config-location) が決め、既定値 → 環境の値 → checkout の上書き の 3 レイヤーに重ねる。
-      このセクションの `settings.yaml` は、画面から更新するデータのファイルを指す。
-      3 レイヤーの環境の値（`${XDG_CONFIG_HOME:-~/.config}/{project}/settings.yaml`）とは別のファイル。
+      アプリの設定値（接続先・環境ごとの値・ブランチで試す値）の配置先は [設定値の置き場所](id:flowchart-config-location) が決め、既定値 → 環境の値 → checkout での上書き の 3 レイヤーに重ねる。
+      このセクションの `settings.yaml` は、画面から更新するデータファイルを指す。
+      3 レイヤーのうち環境の値（`${XDG_CONFIG_HOME:-~/.config}/{project}/settings.yaml`）とは別のファイル。
       `content/` に配置する、形式を問わない原本の配置先は [コンテンツの置き場所](id:dev-content-location) が決める。
   - id: shared-yaml-01
     group: データの原本 > frontend / backend は同じ YAML を参照する
@@ -178,35 +178,35 @@ items:
     group: スキーマ
     name: スキーマの定義方法
     body: |-
-      YAML の構造は、種類ごとにスキーマの YAML で定義する。
-      プロジェクトが構造を決めてアプリが読み込む YAML（データの原本・`content/` の YAML・プロンプト）に適用する。
+      YAML の構造は、種類ごとにスキーマ YAML で定義する。
+      プロジェクトが構造を決めてアプリが読み込む YAML（データ原本・`content/` の YAML・プロンプト）に適用する。
       外部のツールが構造を決める YAML（CI・compose など）と、`pydantic-settings` で参照する設定（[設定](id:python-shared-settings)）には適用しない。
   - id: schema-04
     group: スキーマ
     name: スキーマのファイルの記載方法
     body: |-
-      - スキーマのファイルの記載方法は knowledge の `schemas/meta.schema.yaml` に従う
+      - スキーマファイルの記載方法は knowledge の `schemas/meta.schema.yaml` に従う
   - id: schema-07
     group: スキーマ
     name: 共有するスキーマの原本
     body: |-
-      - 複数のリポジトリが参照する YAML のスキーマは、1 つのリポジトリが `schemas/{種類}.schema.yaml` を原本として持つ。
+      - 複数のリポジトリが参照する YAML スキーマは、1 つのリポジトリが `schemas/{種類}.schema.yaml` を原本として持つ。
   - id: schema-08
     group: スキーマ
     name: 原本のスキーマの取り込み
     body: |-
-      - 原本以外のリポジトリは、そのスキーマだけに依存し（コードに依存しない）、原本のリポジトリのタグを指定して取り込み、取り込んだバージョンを記録する。
+      - 原本以外のリポジトリは、そのスキーマのみに依存し（コードに依存しない）、原本リポジトリのタグを指定して取り込み、取り込んだバージョンを記録する。
   - id: schema-09
     group: スキーマ
-    name: スキーマを変えるときの手順
+    name: スキーマを変える場合の手順
     body: |-
-      - スキーマを変えるときは、原本のリポジトリに Issue を起票する。
+      - スキーマを変える場合は、原本のリポジトリに Issue を起票する。
         原本以外のリポジトリは、取り込むバージョンを上げる。
   - id: inspection-01
     group: 検査
     name: 検査の対象と時点
     body: |-
-      読み込むとき（起動の事前確認など）に、`## スキーマ` を適用する全ての YAML をスキーマで検証する。
+      読み込む場合（起動時の事前確認など）に、`## スキーマ` を適用する全ての YAML をスキーマで検証する。
   - id: inspection-02
     group: 検査
     name: 違反の出力形式
@@ -216,17 +216,17 @@ items:
     group: 検査
     name: 書き換えない検査のツール
     body: |-
-      - ファイルを書き換えずに違反を並べるだけの検査のツールを配置する
+      - ファイルを書き換えずに違反を並べるのみの検査ツールを配置する
   - id: inspection-04
     group: 検査
     name: 独自の検査
     body: |-
-      - スキーマで確認されない決まり（ID の重複・参照の実在など）は独自の検査に記載し、スキーマの検査と 1 つの検査のツールにまとめる
+      - スキーマで確認されない決まり（ID の重複・参照の実在など）は独自の検査に記載し、スキーマの検査と 1 つの検査ツールにまとめる
   - id: writing-01
     group: 書き込み
     name: 書き込みの原則
     body: |-
-      プログラム（MCP・アプリの UI / API・ローカルの開発 DB など）が YAML を記載するときは、次を守る。
+      プログラム（MCP・アプリの UI / API・ローカル開発 DB など）が YAML を記載する場合は、次を守る。
   - id: writing-02
     group: 書き込み
     name: 書き込み前の検査
@@ -266,36 +266,36 @@ items:
     group: MCP からの書き込み
     name: expected_version の必須化
     body: |-
-      - 書き込みに、参照したときの文書のバージョン（中身から作る値）を `expected_version` として必須にし、合わなければ記載せずに、再読み込みして再度呼び出すよう返却する。
+      - 書き込みに、参照した時点の文書バージョン（中身から作る値）を `expected_version` として必須にし、合わなければ記載せずに、再読み込みして再度呼び出すよう返却する。
         バージョンはファイルではなく文書ごとに持つ。
-        この決まりは YAML の原本の項目を書き換えるときに適用し、DB への追記には適用しない
+        この決まりは YAML 原本の項目を書き換える際に適用し、DB への追記には適用しない
   - id: mcp-write-05
     group: MCP からの書き込み
     name: 違反は isError で返却する
     body: |-
       - 違反のエラーは `isError` で返却する
-        `dry_run` で記載せずに検査と差分だけを返却できるようにする
+        `dry_run` で記載せずに検査と差分のみを返却できるようにする
   - id: mcp-write-06
     group: MCP からの書き込み
     name: 返り値は差分と結果のみ
     body: |-
-      - 返り値は変更後のバージョン・短い差分・検査の結果にし、全文を返却しない
+      - 返り値は変更後のバージョン・短い差分・検査結果にし、全文を返却しない
   - id: mcp-write-07
     group: MCP からの書き込み
-    name: 作業ツリーを書き換えるだけで commit しない
+    name: 作業ツリーを書き換えるのみで commit しない
     body: |-
-      - 書き込みのツールは、呼んだセッションの作業ツリー（PreToolUse フックが引数に入れる。[MCP サーバー作成ルール](id:claude-mcp) の常駐サーバーの決まり）のファイルを書き換えるだけにし、commit しない。
+      - 書き込みツールは、呼んだセッションの作業ツリー（PreToolUse フックが引数に入れる。[MCP サーバー作成ルール](id:claude-mcp) の常駐サーバーの決まり）のファイルのみを書き換え、commit しない。
   - id: mcp-write-08
     group: MCP からの書き込み
     name: 他のリポジトリへの書き込みは権限で決める
     body: |-
-      - 他のリポジトリへ書き込めるかは、端末の設定の作業場所ごとの権限（参照できる・記載できる作業場所の glob）で決める。
+      - 他のリポジトリへ書き込めるかは、端末設定にある作業場所ごとの権限（参照できる・記載できる作業場所の glob）で決める。
   - id: mcp-write-09
     group: MCP からの書き込み
-    name: Git のリポジトリはクローンか worktree で作業中のときだけ
+    name: Git のリポジトリはクローンか worktree で作業中の場合のみ
     body: |-
-      - Git のリポジトリへは、そのクローンか worktree で作業中のときだけ記載し、記載する先はその作業ツリーにする。
-        作業中でないときは、記載せずに断る。
+      - Git リポジトリへは、そのクローンか worktree で作業中の場合のみ記載し、記載する先はその作業ツリーにする。
+        作業中でない場合は、記載せずに断る。
   - id: mcp-write-10
     group: MCP からの書き込み
     name: Git 管理外の書き込み先
@@ -305,7 +305,7 @@ items:
     group: MCP からの読み取り
     name: 読み取りのツールの作り方
     body: |-
-      読み取りのツールの作り方は [文書の MCP サーバーの設計](id:claude-mcp-docs-server) の `## 読み取りのツール` に従う。
+      読み取りツールの作り方は [文書の MCP サーバーの設計](id:claude-mcp-docs-server) の `## 読み取りのツール` に従う。
       YAML では次を追加する。
   - id: mcp-read-02
     group: MCP からの読み取り
@@ -316,7 +316,7 @@ items:
     group: MCP からの読み取り
     name: 使用されているタグの集計
     body: |-
-      - 使用されているタグは、検索の集計（`group_by: tags`）でタグごとの件数を返却する
+      - 使用されているタグは、検索での集計（`group_by: tags`）でタグごとの件数を返却する
   - id: mcp-read-04
     group: MCP からの読み取り
     name: AND と OR の絞り込み
@@ -327,13 +327,13 @@ items:
     group: MCP からの読み取り
     name: ツール説明をスキーマから作る
     body: |-
-      - 読み取りのツールの説明も、スキーマから組み立てる。
+      - 読み取りツールの説明も、スキーマから組み立てる。
         使用できる絞り込みと、タグで絞る前に `group_by: tags` で使用されているタグを検索すること（引数なしの `search` がタグごとの件数を返却する）を記載する
   - id: config-file-01
     group: 設定ファイル
     name: 設定の YAML はテーブルの構造にする
     body: |-
-      - 設定の YAML は、まとまり（文書・検査・変換など）を配列にし、主キーの `id` でつなぐ。
+      - 設定 YAML は、まとまり（文書・検査・変換など）を配列にし、主キーの `id` でつなぐ。
   - id: config-file-02
     group: 設定ファイル
     name: ファイルの指定は paths に並べる
@@ -349,7 +349,7 @@ items:
     name: 端末の設定ファイル
     body: |-
       - 端末ごとの選択は、`${XDG_CONFIG_HOME:-~/.config}/{名前}/settings.yaml`（Git の外）に配置する。
-        端末の設定は、リポジトリの設定ファイルのパスを指す。
+        端末の設定は、リポジトリにある設定ファイルのパスを指す。
   - id: config-file-05
     group: 設定ファイル
     name: 設定ファイルのバージョン
@@ -359,13 +359,13 @@ items:
     group: 設定ファイル
     name: 設定の移し替え
     body: |-
-      - ツールは、バージョンごとの移し替えの手順（`migrations/{バージョン}/`）を持つ。
+      - ツールは、バージョンごとの移し替え手順（`migrations/{バージョン}/`）を持つ。
         旧バージョンの設定は、手順を示して移し替えてから使用する。
   - id: config-file-07
     group: 設定ファイル
-    name: 設定のほうがバージョンが上のとき
+    name: 設定のほうがバージョンが上の場合
     body: |-
-      - 設定のほうがツールよりバージョンが上のときは、ツールの更新を案内して止まる。
+      - 設定のほうがツールよりバージョンが上の場合は、ツールの更新を案内して止まる。
   - id: config-file-08
     group: 設定ファイル
     name: 既存の決まりとの書き分け
@@ -374,8 +374,8 @@ items:
 
       | 既存の決まり | 既存の対象 | この規約の対象 |
       | --- | --- | --- |
-      | `worktree-safe-01` | アプリが実行時に UI / API から書き込む YAML。どの worktree から記載しても main repo の同じファイルに着地させる | MCP のツールで文書の原本を書き換えるとき。呼んだセッションの作業ツリーに記載する（`mcp-write-07`） |
-      | claude-plugin の `settings-file-01`〜`05`・`two-layer-choice-04`・[設定値の置き場所](id:flowchart-config-location) | プラグイン・アプリの環境の値。`${XDG_CONFIG_HOME:-~/.config}/{名前}/settings.yaml` に配置する | 端末の設定が、リポジトリの設定ファイルのパスを指す（`config-file-03`・`config-file-04`） |
+      | `worktree-safe-01` | アプリが実行時に UI / API から書き込む YAML。どの worktree から記載しても main repo の同じファイルに着地させる | MCP ツールで文書の原本を書き換える場合。呼んだセッションの作業ツリーに記載する（`mcp-write-07`） |
+      | claude-plugin の `settings-file-01`〜`05`・`two-layer-choice-04`・[設定値の置き場所](id:flowchart-config-location) | プラグイン・アプリの環境の値。`${XDG_CONFIG_HOME:-~/.config}/{名前}/settings.yaml` に配置する | 端末の設定が、リポジトリにある設定ファイルのパスを指す（`config-file-03`・`config-file-04`） |
       | claude-plugin の `no-version-01` | プラグインの manifest に version を配置しない | `config-file-05` の `version` は設定ファイルのもの。プラグインの manifest には適用しない |
 
       <!-- /table -->

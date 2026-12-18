@@ -1,0 +1,206 @@
+id: IF-685-1
+visibility: internal
+title: 文体のルールの注入
+tags:
+  - name: topic:文体
+    main: true
+  - name: topic:ルール
+  - name: topic:セッション
+  - name: topic:フック
+  - name: topic:コンテキスト
+  - name: action:注入
+  - name: tool:claude-code
+entry:
+  kind: operation
+  value: プラグイン slop-check にある `hooks/hooks.json` の `SessionStart` に登録したコマンド（Claude Code がセッションの開始・再開・クリアと、コンテキスト圧縮の後に子プロセスとして起動する。境界は標準入出力と終了コード）
+lead: セッションの開始時に、文体ルールのコピーから注入文を読み込み、`additionalContext` でエージェントのコンテキストへ返却する。セッションの開始は止めない。
+identifier: slop-check-style-rules
+idempotent: true
+read_only: true
+side_effects: なし（ファイルを書き換えない）
+callers:
+  - SC-685-1#scenarios[正常シナリオ]
+  - SC-685-1#scenarios[正常シナリオ（コンテキストの圧縮の後）]
+  - SC-685-1#scenarios[異常シナリオ（文体のルールが読み込めない）]
+exclusivity: 制限なし（読み込むのみで、同時に起動されても結果は変わらない）
+request:
+  - name: stdin
+    type: dict
+    required: true
+    location: body
+    description: Claude Code が SessionStart で渡す入力の JSON
+    notes: 標準入力で受け取り、中身は使用しない。`source`（`startup`・`resume`・`clear`・`compact`）の値に依らず同じ注入文を返却する
+  - name: CLAUDE_PLUGIN_ROOT
+    type: Path
+    required: true
+    location: argument
+    description: プラグイン slop-check のフォルダ。文体ルールのコピー `hooks/session-start/writing-style-rules.json` をここから読み込む
+    notes: 環境変数で受け取る
+response:
+  - name: stdout
+    type: dict
+    description: 注入文を持つ JSON。コピーが読み込めない場合は何も出さない
+  - name: stdout.hookSpecificOutput.hookEventName
+    type: Literal["SessionStart"]
+    description: フックの種類
+  - name: stdout.hookSpecificOutput.additionalContext
+    type: str
+    description: 注入文。文体ルールのコピーにある `text` をそのまま返却する（1 行目は規約『文章の書き方』にある 5 ルールの適用範囲を示す文、続けて 5 ルールと悪い例・良い例の表）
+    notes: 制約「注入文」のとおり、単語の対応表にある行を含まない
+  - name: stderr
+    type: str
+    description: コピーが読み込めない場合の理由（読み込めなかったコピーのパスを含む 1 行）
+  - name: exit_code
+    type: Literal[0]
+    description: 常に 0。セッションの開始を止めない
+response_example: |-
+  ```json
+  {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "文書・ルール・Issue / PR の本文・チャットの返答の全てに、次の文体のルールを適用する。\n\n| # | ルール | 悪い例 | 良い例 |\n| --- | --- | --- | --- |\n| 1 | 硬い文体で記載し、口語を使用しない | … | … |\n…"}}
+  ```
+response_notes: '`systemMessage`・`decision` は返却しない。Claude Code は、終了コード 0 の場合に標準出力の JSON から `additionalContext` を取り出し、セッションのコンテキストへ入れる'
+exceptions:
+  - name: なし（正常終了）
+    condition: 注入文を返却した
+  - name: コピーが読み込めない（終了コード 0）
+    condition: 文体ルールのコピーが無いか、JSON として読み込めないか、`text` が空でない文字列でない。何も出力せず、標準エラーに理由を出す
+constraints:
+  - item: 文体のルールのコピー
+    constraint: '`${CLAUDE_PLUGIN_ROOT}/hooks/session-start/writing-style-rules.json`。「文体のルールのコピーの作成」が規約『文章の書き方』から作る'
+    decided_by: IF-685-2#constraints[コピーの書式]
+    notes: '規約『プロンプトファイル』の `layout-03` と規約『フック作成ガイド』の `rules-01`（フックが参照する文はプラグインの `content/prompts/` にある YAML）から逸脱する。フックを Python 標準ライブラリのみで動かすため YAML を読み込めず、注入文の原本を規約『文章の書き方』の 1 か所にして、対応表のコピーと同じく生成した JSON のコピーを読み込むため（PR #685 のレビューで確定）'
+  - item: 注入文
+    constraint: コピーの `text` を加工せずに返却する。注入文の本文をフックのスクリプトに持たない
+    notes: '本文の原本を規約『文章の書き方』の 1 か所にし、規約を修正した際に注入文の修正が漏れるのを「全ての文書の検査」で止める（PR #685 の計画書）'
+  - item: 対象の契機
+    constraint: '`hooks.json` の `SessionStart` に `matcher` を配置せず、`startup`・`resume`・`clear`・`compact` の全てで起動する'
+    notes: 圧縮でフックの文脈が要約に消えるため、`compact` の後にも注入する（判定フローチャート『機能を呼ぶインターフェースの選び方』の※[interface-choice-n5]）
+  - item: 処理時間
+    constraint: 制限なし（`hooks.json` に `timeout` を配置せず、Claude Code 既定の打ち切りに任せる。打ち切られてもセッションの開始は止まらない）
+  - item: コピーの場所の設定
+    constraint: 持たない（プラグインのフォルダにあるコピーのみを読み込む）
+    notes: 対応表の `SLOP_CHECK_WORD_LIST` に該当する環境変数は設けない。文体のルールは規約の項目で、直コミットの後はプラグインの更新で有効にする
+flows:
+  - name: 正常系
+    summary: セッションの開始で、コピーの注入文を `additionalContext` で返却する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: プラグインのフォルダ
+        description: 文体ルールのコピーを持つ一時フォルダ
+        notes: '`text` に 1 行目「文書・ルール・Issue / PR の本文・チャットの返答の全てに、次の文体のルールを適用する。」と 5 ルールの表'
+      - name: 標準入力
+        description: SessionStart の入力
+        notes: '`source: startup`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as 文体のルールの注入
+        participant F as 文体のルールのコピー
+        C->>H: 標準入力に SessionStart の入力
+        H->>F: コピーを読み込む
+        F-->>H: 注入文
+        H-->>C: hookSpecificOutput.additionalContext に注入文、終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の `hookSpecificOutput.hookEventName` が `SessionStart`
+      - 標準出力の `hookSpecificOutput.additionalContext` が、コピーの `text` と一致する
+      - 標準出力に `systemMessage` と `decision` が無い
+      - 標準エラーが空
+    test: test_normal
+  - name: 正常系（コンテキストの圧縮の後）
+    summary: '`source` が `compact` でも、同じ注入文を返却する'
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: プラグインのフォルダ
+        description: 正常系と同じ一時フォルダ
+      - name: 標準入力
+        description: SessionStart の入力
+        notes: '`source: compact`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as 文体のルールの注入
+        participant F as 文体のルールのコピー
+        C->>H: 標準入力に SessionStart の入力（compact）
+        H->>F: コピーを読み込む
+        F-->>H: 注入文
+        H-->>C: hookSpecificOutput.additionalContext に注入文、終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力が、正常系の標準出力と一致する
+    test: test_normal_when_context_compacted
+  - name: 異常系（コピーが無い）
+    summary: 文体ルールのコピーが無ければ、何も出さずに終了コード 0 で終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: プラグインのフォルダ
+        description: 文体ルールのコピーを持たない一時フォルダ
+      - name: 標準入力
+        description: SessionStart の入力
+        notes: '`source: startup`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as 文体のルールの注入
+        participant F as 文体のルールのコピー
+        C->>H: 標準入力に SessionStart の入力
+        H->>F: コピーを読み込む
+        F-->>H: ファイルが無い
+        H-->>C: 出力なし、標準エラーに理由、終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力が空
+      - 標準エラーに、読み込めなかったコピーのパスが出る
+    test: test_error_when_copy_missing
+  - name: 異常系（コピーが読み込めない）
+    summary: コピーが JSON として読み込めないか `text` が空なら、何も出さずに終了コード 0 で終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: プラグインのフォルダ
+        description: 中身が JSON でない文体ルールのコピーを持つ一時フォルダ
+        notes: 中身は `{`
+      - name: 標準入力
+        description: SessionStart の入力
+        notes: '`source: startup`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as 文体のルールの注入
+        participant F as 文体のルールのコピー
+        C->>H: 標準入力に SessionStart の入力
+        H->>F: コピーを読み込む
+        F-->>H: JSON として読み込めない
+        H-->>C: 出力なし、標準エラーに理由、終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力が空
+      - 標準エラーに、読み込めなかったコピーのパスが出る
+    test: test_error_when_copy_invalid
+test_file: tests/integration/slop-check/test_style_rules.py

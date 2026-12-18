@@ -4,9 +4,9 @@
 #     "ruamel.yaml==0.19.1",
 # ]
 # ///
-"""正本の対応表の YAML から、プラグイン slop-check のフックが読む JSON のコピーを書き出す。
+"""正本である対応表の YAML から、プラグイン slop-check のフックが読む JSON のコピーを書き出す。
 
-リポジトリの直下で起動する。正本の対応表を変えたら実行し、コピーを一緒に commit する。
+リポジトリ直下で起動する。正本の対応表を変えたら実行し、コピーを一緒に commit する。
 
 Usage:
 # 対応表のコピーを作り直す
@@ -29,7 +29,7 @@ from _common import DocumentError, load_document
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-# リポジトリの直下からの正本の対応表とコピーのパス
+# 正本の対応表とコピーのパス（リポジトリ直下から）
 SOURCE = PurePosixPath("docs/word-list/word-list-ai-slop.yaml")
 COPY = PurePosixPath("plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json")
 
@@ -50,7 +50,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         root = Path.cwd()
-        # 正本が読めないときは、前回のコピーを残す
+        # 正本が読めない場合は、前回のコピーを残す
         try:
             doc = load_document((root / SOURCE).read_text(encoding="utf-8"))
         except (OSError, DocumentError) as error:
@@ -71,7 +71,7 @@ def _plain(value: object) -> object:
 
 
 def render_copy(doc: CommentedMap) -> str:
-    """読んだ正本から、コピーの JSON の文字列を作る。"""
+    """読んだ正本から、コピーする JSON の文字列を作る。"""
     rows: list[dict[str, object]] = []
     entries = cast("Mapping[str, object]", doc).get("entries")
     if isinstance(entries, CommentedSeq):
@@ -79,7 +79,7 @@ def render_copy(doc: CommentedMap) -> str:
             if not isinstance(entry, CommentedMap):
                 continue
             mapping = cast("Mapping[str, object]", entry)
-            # 残すキーだけを固定の順で、値があるものだけ取り出す
+            # 残すキーのみを固定の順で、値があるもののみ取り出す
             rows.append(
                 {key: _plain(mapping[key]) for key in COPY_KEYS if mapping.get(key) is not None}
             )

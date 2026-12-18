@@ -2,7 +2,7 @@
 id: template-module
 kind: template
 name: "テンプレート: モジュール構成"
-description: サブシステムと分類 1 つ分の構成要素を記載するモジュール構成の書式を定め、モジュール構成を作る・修正するときに参照する。
+description: サブシステムと分類 1 つ分の構成要素を記載するモジュール構成の書式を定め、モジュール構成を作る・修正する際に参照する。
 tags:
   - name: scope:テンプレート
   - name: topic:サブシステム
@@ -25,10 +25,10 @@ items:
     name: 決まり
     body: |-
       - 1 ファイル = 物理ファイル 1 つにする。
-      - 全ての要素の `container` は同じ物理ファイルを指す。
+      - 要素の `container` は全て同じ物理ファイルを指す。
       - 配置場所は `モジュール構成/{container}.yaml` にする。
       - 分類の構成図と分類全体の決まりは、分類をまとめる設計書に配置する。
-      - 分類をまとめる設計書は `モジュール構成/分類/` の下に配置し、要素を持たず `diagrams`・`notes` だけを持つ。
+      - 分類をまとめる設計書は `モジュール構成/分類/` の下に配置し、要素を持たず `diagrams`・`notes` のみを持つ。
       - ファイルの配置はフォルダ構成の設計書に記載する。
   - id: item-list-01
     name: 項目
@@ -37,26 +37,26 @@ items:
 
       | 名前 | title | 型 | 必須 | 選択肢 | 制約 | description | 使用先 | examples |
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書の参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `IF-12` / `IF-3038-1` |
-      | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲のメタデータにする。 | - |
+      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `IF-12` / `IF-3038-1` |
+      | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
-      | tags[].main | 主題 | boolean | - | - | - | 最も分量の多い主題のタグだけ `true` にする。 | 検索で、文書の主題のタグとして扱う。 | - |
+      | tags[].main | 主題 | boolean | - | - | - | 分量が最も多い主題のタグのみ `true` にする。 | 検索で、文書の主題タグとして扱う。 | - |
       | aliases | 別名 | array | - | - | - | 検索でヒットさせたい言い換え。 | project-index の検索で、文書を名前と同じように検索できる言い換えにする。 | - |
       | title | タイトル | string | 必須 | - | - | 分類の名前（物理ファイルの設計書は物理ファイルの名前）。 | 生成で、ページの見出しにする。<br>project-index の検索で、文書の名前にする。 | - |
-      | lead | 冒頭リード | string | - | - | - | 対象を 1〜3 行で説明する。 | 生成で、ページの冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | - |
-      | test_files | 対応テストファイル | array | - | - | - | 属する物理ファイルの単体テストのファイル（実行環境ごとに 1 テストファイル、規約『V字モデル』）。<br>テストを作ったときに記入する（設計の時点では空でよい）。 | テストで、単体テストを作るファイルにする。<br>検査で、テストのファイルと単体テストの関数があるかを確認する。 | `[tests/unit/render/table.test.ts, tests/unit/render/table.browser.test.ts]` / `[frontend/src/shared/lib/format.test.ts]` |
-      | external_test_files | 対応疎通テストファイル | array | - | - | - | 疎通テスト（`connectivity_tests`）を持つ関数・メソッドの、外部疎通テストのファイル（`tests/external/` の下、規約『V字モデル』）。<br>疎通テストを作ったときに記入する（設計の時点では空でよい）。 | テストで、外部疎通のテストを作るファイルにする。<br>検査で、テストのファイルと疎通テストの関数があるかを確認する。 | - |
-      | diagrams | 構成図 | array | - | - | - | 矢印で繋がる塊 1 つ = 1 枚の図。 | 生成で、構成図にする。<br>レビューで、要素どうしの依存の向きを確認する。 | - |
-      | diagrams[].name | 塊の論理名 | string | 必須 | - | - | 図が 1 枚なら `全体`。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
-      | diagrams[].diagram | 図 | string | 必須 | - | - | mdmark の map の図。Mermaid の `flowchart` で、要素をノード、依存を矢印にする。 | 生成で、構成図にする。 | - |
+      | lead | 冒頭リード | string | - | - | - | 対象を 1〜3 行で説明する。 | 生成で、ページ冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | - |
+      | test_files | 対応テストファイル | array | - | - | - | 属する物理ファイルの単体テストファイル（実行環境ごとに 1 テストファイル、規約『V字モデル』）。<br>テストを作った際に記入する（設計の時点では空でよい）。 | テストで、単体テストを作るファイルにする。<br>検査で、テストのファイルと単体テストの関数があるかを確認する。 | `[tests/unit/render/table.test.ts, tests/unit/render/table.browser.test.ts]` / `[frontend/src/shared/lib/format.test.ts]` |
+      | external_test_files | 対応疎通テストファイル | array | - | - | - | 疎通テスト（`connectivity_tests`）を持つ関数・メソッドの、外部疎通テストのファイル（`tests/external/` の下、規約『V字モデル』）。<br>疎通テストを作った際に記入する（設計の時点では空でよい）。 | テストで、外部疎通のテストを作るファイルにする。<br>検査で、テストのファイルと疎通テストの関数があるかを確認する。 | - |
+      | diagrams | 構成図 | array | - | - | - | 矢印で繋がる塊 1 つ = 1 枚の図。 | 生成で、構成図にする。<br>レビューで、要素どうしが依存する向きを確認する。 | - |
+      | diagrams[].name | 塊の論理名 | string | 必須 | - | - | 図が 1 枚なら `全体`。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
+      | diagrams[].diagram | 図 | string | 必須 | - | - | mdmark の map 図。Mermaid の `flowchart` で、要素をノード、依存を矢印にする。 | 生成で、構成図にする。 | - |
       | data_models | データモデル | array | - | - | - | プロパティ主体の型（dataclass・BaseModel・TypedDict・TS の type 等）。 | 実装で、プロパティ主体の型（dataclass・BaseModel・TypedDict 等）にする。<br>生成で、要素ごとのセクションにする。 | - |
-      | data_models[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | data_models[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | data_models[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | data_models[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | data_models[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | data_models[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | data_models[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | data_models[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | data_models[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | data_models[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | data_models[].inherits | 継承元 | string | - | - | - | 継承する型・実装する Protocol の名前。 | 実装で、継承・実装する型にする。 | - |
       | data_models[].properties | プロパティ | array | - | - | - | 型が持つフィールド。1 要素 = 1 フィールド。 | 実装で、型のフィールドにする。 | - |
@@ -64,36 +64,36 @@ items:
       | data_models[].properties[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
       | data_models[].properties[].type | 型 | string | 必須 | - | - | 取りうる値が有限の文字列はリテラル型で列挙する。 | 実装で、型にする。 | - |
       | data_models[].properties[].access | 可視性 | string | - | - | - | `public` / `protected` / `private`。可視性の無い言語は `公開` / `内部 (_)` / `非公開 (__)`。 | 実装で、可視性（公開・内部）にする。 | - |
-      | data_models[].properties[].default | デフォルト | string | - | - | - | 生成時の値。無いときは記載しない。 | 実装で、省いたときの値にする。 | - |
+      | data_models[].properties[].default | デフォルト | string | - | - | - | 生成時の値。無い場合は記載しない。 | 実装で、省いた場合の値にする。 | - |
       | data_models[].properties[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | data_models[].properties[].example | 例 | string | - | - | - | 値の具体例。 | テストで、Factory の値にする。 | - |
       | data_models[].properties[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | data_models[].methods | メソッド | array | - | - | - | 型が持つメソッド。書式は関数と同じ。 | 実装で、型のメソッドにする。 | - |
-      | data_models[].methods[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | data_models[].methods[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | data_models[].methods[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | data_models[].methods[].container | コンテナ | string | - | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | data_models[].methods[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | data_models[].methods[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | data_models[].methods[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | data_models[].methods[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | data_models[].methods[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | data_models[].methods[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | data_models[].methods[].kind | 種別 | string | 必須 | `関数` / `メソッド` / `フック` | - | 要素の種別（関数・メソッド・フック 等）。 | 実装で、要素の種別（クラス・抽象クラス・インタフェース・フック 等）を決める。 | - |
       | data_models[].methods[].inherits | 継承元 | string | - | - | - | 実装する関数型・インタフェースの論理名（別の設計書なら参照）。 | 実装で、継承・実装する型にする。 | - |
-      | data_models[].methods[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前の先頭の `_` の有無と公開の範囲にする。<br>レビューで、外から呼ばれる関数だけが `public` かを確認する。 | - |
+      | data_models[].methods[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前先頭の `_` の有無と公開範囲にする。<br>レビューで、外から呼ばれる関数のみが `public` かを確認する。 | - |
       | data_models[].methods[].is_async | 非同期 | boolean | - | - | - | 非同期関数か。 | 実装で、`async` の関数にするかを決める。 | - |
       | data_models[].methods[].thread_safe | 並行で呼べる | boolean | - | - | - | 並行で呼んでよいか。 | 実装で、ロックの要否を決める。<br>呼び出し元の実装で、並行で呼んでよいかを判断する。 | - |
       | data_models[].methods[].side_effects | 副作用 | string | - | - | - | 引数の書き換え・外への書き込み。 | 実装で、引数の書き換えと外への書き込みにする。<br>単体テストで、副作用を確認する項目にする。 | - |
       | data_models[].methods[].args | 引数 | array | - | - | - | 引数の表。引数の無い関数は持たない。 | 実装で、関数の引数にする。<br>呼び出し元の実装で、指定する値を決める。 | - |
       | data_models[].methods[].args[].name | 引数名 | string | 必須 | - | - | コード上の引数名。 | 実装で、コード上の名前にする。 | - |
       | data_models[].methods[].args[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | data_models[].methods[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られるときはリテラルの列挙で記載する。 | 実装で、型にする。 | - |
+      | data_models[].methods[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られる場合はリテラルの列挙で記載する。 | 実装で、型にする。 | - |
       | data_models[].methods[].args[].required | 必須 | boolean | - | - | - | 省けない項目なら `true`。 | 実装で、省けるかを決める。 | - |
-      | data_models[].methods[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
-      | data_models[].methods[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いたときの値にする。 | - |
-      | data_models[].methods[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存の注入のどれで指定するかを決める。 | - |
+      | data_models[].methods[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | data_models[].methods[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いた場合の値にする。 | - |
+      | data_models[].methods[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存注入のどれで指定するかを決める。 | - |
       | data_models[].methods[].args[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | data_models[].methods[].args[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | data_models[].methods[].args_example | 引数例 | string | - | - | - | 呼び出しのコード 1〜数行（コードブロック）。 | 呼び出し元の実装で、呼び出しの見本にする。 | - |
-      | data_models[].methods[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たないときは型を `None` にする。 | 実装で、戻り値にする。 | - |
+      | data_models[].methods[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たない場合は型を `None` にする。 | 実装で、戻り値にする。 | - |
       | data_models[].methods[].returns.type | 型 | string | 必須 | - | - | void / None も記載する。 | 実装で、戻り値の型にする。 | - |
       | data_models[].methods[].returns.description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 呼び出し元の実装で、戻り値で分岐する条件を決める。 | - |
       | data_models[].methods[].returns.notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、返却する戻り値が満たす条件を、検証の処理か docstring にする。 | - |
@@ -102,7 +102,7 @@ items:
       | data_models[].methods[].exceptions | 例外 | array | - | - | - | 送出する例外。 | 実装で、送出する例外にする。<br>単体テストで、例外ごとのケースにする。 | - |
       | data_models[].methods[].exceptions[].name | 例外名 | string | 必須 | - | - | 送出する例外のクラス名。 | 実装で、例外のクラスにする。 | - |
       | data_models[].methods[].exceptions[].condition | 発生条件 | string | 必須 | - | - | 送出する条件。 | 実装で、例外を送出する条件にする。 | - |
-      | data_models[].methods[].exceptions[].message | メッセージ | string | - | - | - | 例外のメッセージの文言。可変の部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
+      | data_models[].methods[].exceptions[].message | メッセージ | string | - | - | - | 例外メッセージの文言。可変部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
       | data_models[].methods[].exceptions[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、例外を送出する前に満たす前提を、処理か docstring にする。 | - |
       | data_models[].methods[].test_setup | セットアップ | array | - | - | - | 複数のテストが共有する準備。 | 単体テストで、ケースが共有する fixture にする。 | - |
       | data_models[].methods[].test_setup[].name | セットアップ | string | 必須 | - | - | fixture の名前（論理名）。 | 単体テストで、fixture の名前にする。 | - |
@@ -111,49 +111,49 @@ items:
       | data_models[].methods[].unit_tests | 単体テスト | array | - | - | - | 単体テストのケース。 | 単体テストで、ケースごとのテスト関数にする。<br>検査で、テストのファイルに関数があるかを確認する。 | - |
       | data_models[].methods[].unit_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_[a-z0-9_]+$` | テスト関数の名前。 | 単体テストで、テスト関数の名前にする。 | - |
       | data_models[].methods[].unit_tests[].case | 正常/異常 | string | 必須 | `正常` / `異常` | - | 正常系のケースか、異常系のケースか。 | 単体テストで、正常と異常のケースを分ける。 | - |
-      | data_models[].methods[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 単体テストで、関数の docstring の要約にする。 | - |
-      | data_models[].methods[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock の応答の設定もここに記載する。 | 単体テストで、入力と Mock の応答の設定にする。 | - |
-      | data_models[].methods[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存だけ。差し替えないときも `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
+      | data_models[].methods[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 単体テストで、関数に書く docstring の要約にする。 | - |
+      | data_models[].methods[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock 応答の設定もここに記載する。 | 単体テストで、入力と Mock 応答の設定にする。 | - |
+      | data_models[].methods[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存のみ。差し替えない場合も `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
       | data_models[].methods[].unit_tests[].expected | 期待値 | string | 必須 | - | - | 戻り値・送出する例外と、Mock に渡った引数・呼び出しの有無。 | 単体テストで、確認する戻り値・例外・Mock に渡った引数にする。 | - |
-      | data_models[].methods[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行のとき、対応する例外の行の発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
+      | data_models[].methods[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行の場合、対応する例外行にある発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
       | data_models[].methods[].unit_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 単体テストで、ケースの準備（fixture・Mock）にする。 | - |
-      | data_models[].methods[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパーの関数だけが持つ。使用するパラメータの値の組を 1 組 = 1 テストで並べる。 | 外部疎通のテストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
-      | data_models[].methods[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通のテストで、テスト関数の名前にする。 | - |
-      | data_models[].methods[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通のテストで、呼ぶ API にする。 | - |
-      | data_models[].methods[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 外部疎通のテストで、関数の docstring の要約にする。 | - |
-      | data_models[].methods[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通のテストで、確認する項目にする。 | - |
-      | data_models[].methods[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無いときも `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
-      | data_models[].methods[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通のテストで、ケースの準備（認証・環境変数）にする。 | - |
-      | data_models[].methods[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しの依存の向きを確認する。<br>設計で、変更の影響を調べるときに呼び出し元を逆にたどる。 | - |
+      | data_models[].methods[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパー関数のみが持つ。使用するパラメータ値の組を 1 組 = 1 テストで並べる。 | 外部疎通テストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
+      | data_models[].methods[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通テストで、テスト関数の名前にする。 | - |
+      | data_models[].methods[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通テストで、呼ぶ API にする。 | - |
+      | data_models[].methods[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 外部疎通テストで、関数に書く docstring の要約にする。 | - |
+      | data_models[].methods[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通テストで、確認する項目にする。 | - |
+      | data_models[].methods[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無い場合も `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
+      | data_models[].methods[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通テストで、ケースの準備（認証・環境変数）にする。 | - |
+      | data_models[].methods[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しが依存する向きを確認する。<br>設計で、変更の影響を調べる際に呼び出し元を逆にたどる。 | - |
       | data_models[].methods[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | data_models[].methods[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | data_models[].methods[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | data_models[].methods[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | data_models[].methods[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | data_models[].methods[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | data_models[].methods[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | data_models[].methods[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | data_models[].methods[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | data_models[].methods[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | data_models[].methods[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | data_models[].methods[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | data_models[].methods[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | data_models[].methods[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | data_models[].methods[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | data_models[].methods[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | data_models[].methods[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | data_models[].methods[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | data_models[].methods[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | data_models[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | data_models[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | data_models[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | data_models[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | data_models[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | data_models[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | data_models[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | data_models[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | data_models[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | data_models[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | data_models[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | data_models[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | data_models[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | data_models[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | data_models[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | data_models[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | data_models[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | data_models[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | data_models[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | enums | Enum | array | - | - | - | 取りうる値の列挙。`Literal` の型エイリアスも含む。 | 実装で、Enum・`Literal` の型にする。<br>生成で、要素ごとのセクションにする。 | - |
-      | enums[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | enums[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | enums[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | enums[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | enums[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | enums[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | enums[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | enums[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | enums[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | enums[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | enums[].values | 値一覧 | array | - | - | minItems: `1` | Enum のメンバー。1 要素 = 1 メンバー。 | 実装で、Enum のメンバーにする。 | - |
       | enums[].values[].value | 値 | string | 必須 | - | - | 実際に持つ値。 | 実装で、メンバーが持つ値にする。 | - |
@@ -162,23 +162,23 @@ items:
       | enums[].values[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、どのメンバーを使用するかの条件を決める。 | - |
       | enums[].values[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、メンバーを使用する前に満たす前提を、検証の処理か docstring にする。 | - |
       | enums[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | enums[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | enums[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | enums[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | enums[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | enums[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | enums[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | enums[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | enums[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | enums[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | enums[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | enums[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | enums[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | enums[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | enums[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | enums[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | enums[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | enums[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | enums[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | classes | クラス | array | - | - | - | 振る舞いを持つクラス・抽象クラス・インタフェース。 | 実装で、振る舞いを持つクラス・インタフェースにする。<br>生成で、要素ごとのセクションにする。 | - |
-      | classes[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | classes[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | classes[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | classes[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | classes[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | classes[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | classes[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | classes[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | classes[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | classes[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | classes[].kind | 種別 | string | - | `クラス` / `抽象クラス` / `インタフェース` | - | 要素の種別（クラス・抽象クラス・インタフェース・フック 等）。 | 実装で、要素の種別（クラス・抽象クラス・インタフェース・フック 等）を決める。 | - |
       | classes[].inherits | 継承元 | string | - | - | - | 継承する型・実装する Protocol の名前。 | 実装で、継承・実装する型にする。 | - |
@@ -187,36 +187,36 @@ items:
       | classes[].properties[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
       | classes[].properties[].type | 型 | string | 必須 | - | - | 取りうる値が有限の文字列はリテラル型で列挙する。 | 実装で、型にする。 | - |
       | classes[].properties[].access | 可視性 | string | - | - | - | `public` / `protected` / `private`。可視性の無い言語は `公開` / `内部 (_)` / `非公開 (__)`。 | 実装で、可視性（公開・内部）にする。 | - |
-      | classes[].properties[].default | デフォルト | string | - | - | - | 生成時の値。無いときは記載しない。 | 実装で、省いたときの値にする。 | - |
+      | classes[].properties[].default | デフォルト | string | - | - | - | 生成時の値。無い場合は記載しない。 | 実装で、省いた場合の値にする。 | - |
       | classes[].properties[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | classes[].properties[].example | 例 | string | - | - | - | 値の具体例。 | テストで、Factory の値にする。 | - |
       | classes[].properties[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
-      | classes[].methods | メソッド | array | - | - | - | インタフェース・抽象クラスの契約のメソッドは引数と戻り値だけを持つ。 | 実装で、クラスのメソッドにする。 | - |
-      | classes[].methods[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | classes[].methods | メソッド | array | - | - | - | インタフェース・抽象クラスで契約を定めるメソッドは引数と戻り値のみを持つ。 | 実装で、クラスのメソッドにする。 | - |
+      | classes[].methods[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | classes[].methods[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | classes[].methods[].container | コンテナ | string | - | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | classes[].methods[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | classes[].methods[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | classes[].methods[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | classes[].methods[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | classes[].methods[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | classes[].methods[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | classes[].methods[].kind | 種別 | string | 必須 | `関数` / `メソッド` / `フック` | - | 要素の種別（関数・メソッド・フック 等）。 | 実装で、要素の種別（クラス・抽象クラス・インタフェース・フック 等）を決める。 | - |
       | classes[].methods[].inherits | 継承元 | string | - | - | - | 実装する関数型・インタフェースの論理名（別の設計書なら参照）。 | 実装で、継承・実装する型にする。 | - |
-      | classes[].methods[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前の先頭の `_` の有無と公開の範囲にする。<br>レビューで、外から呼ばれる関数だけが `public` かを確認する。 | - |
+      | classes[].methods[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前先頭の `_` の有無と公開範囲にする。<br>レビューで、外から呼ばれる関数のみが `public` かを確認する。 | - |
       | classes[].methods[].is_async | 非同期 | boolean | - | - | - | 非同期関数か。 | 実装で、`async` の関数にするかを決める。 | - |
       | classes[].methods[].thread_safe | 並行で呼べる | boolean | - | - | - | 並行で呼んでよいか。 | 実装で、ロックの要否を決める。<br>呼び出し元の実装で、並行で呼んでよいかを判断する。 | - |
       | classes[].methods[].side_effects | 副作用 | string | - | - | - | 引数の書き換え・外への書き込み。 | 実装で、引数の書き換えと外への書き込みにする。<br>単体テストで、副作用を確認する項目にする。 | - |
       | classes[].methods[].args | 引数 | array | - | - | - | 引数の表。引数の無い関数は持たない。 | 実装で、関数の引数にする。<br>呼び出し元の実装で、指定する値を決める。 | - |
       | classes[].methods[].args[].name | 引数名 | string | 必須 | - | - | コード上の引数名。 | 実装で、コード上の名前にする。 | - |
       | classes[].methods[].args[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | classes[].methods[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られるときはリテラルの列挙で記載する。 | 実装で、型にする。 | - |
+      | classes[].methods[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られる場合はリテラルの列挙で記載する。 | 実装で、型にする。 | - |
       | classes[].methods[].args[].required | 必須 | boolean | - | - | - | 省けない項目なら `true`。 | 実装で、省けるかを決める。 | - |
-      | classes[].methods[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
-      | classes[].methods[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いたときの値にする。 | - |
-      | classes[].methods[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存の注入のどれで指定するかを決める。 | - |
+      | classes[].methods[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | classes[].methods[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いた場合の値にする。 | - |
+      | classes[].methods[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存注入のどれで指定するかを決める。 | - |
       | classes[].methods[].args[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | classes[].methods[].args[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | classes[].methods[].args_example | 引数例 | string | - | - | - | 呼び出しのコード 1〜数行（コードブロック）。 | 呼び出し元の実装で、呼び出しの見本にする。 | - |
-      | classes[].methods[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たないときは型を `None` にする。 | 実装で、戻り値にする。 | - |
+      | classes[].methods[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たない場合は型を `None` にする。 | 実装で、戻り値にする。 | - |
       | classes[].methods[].returns.type | 型 | string | 必須 | - | - | void / None も記載する。 | 実装で、戻り値の型にする。 | - |
       | classes[].methods[].returns.description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 呼び出し元の実装で、戻り値で分岐する条件を決める。 | - |
       | classes[].methods[].returns.notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、返却する戻り値が満たす条件を、検証の処理か docstring にする。 | - |
@@ -225,7 +225,7 @@ items:
       | classes[].methods[].exceptions | 例外 | array | - | - | - | 送出する例外。 | 実装で、送出する例外にする。<br>単体テストで、例外ごとのケースにする。 | - |
       | classes[].methods[].exceptions[].name | 例外名 | string | 必須 | - | - | 送出する例外のクラス名。 | 実装で、例外のクラスにする。 | - |
       | classes[].methods[].exceptions[].condition | 発生条件 | string | 必須 | - | - | 送出する条件。 | 実装で、例外を送出する条件にする。 | - |
-      | classes[].methods[].exceptions[].message | メッセージ | string | - | - | - | 例外のメッセージの文言。可変の部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
+      | classes[].methods[].exceptions[].message | メッセージ | string | - | - | - | 例外メッセージの文言。可変部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
       | classes[].methods[].exceptions[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、例外を送出する前に満たす前提を、処理か docstring にする。 | - |
       | classes[].methods[].test_setup | セットアップ | array | - | - | - | 複数のテストが共有する準備。 | 単体テストで、ケースが共有する fixture にする。 | - |
       | classes[].methods[].test_setup[].name | セットアップ | string | 必須 | - | - | fixture の名前（論理名）。 | 単体テストで、fixture の名前にする。 | - |
@@ -234,96 +234,96 @@ items:
       | classes[].methods[].unit_tests | 単体テスト | array | - | - | - | 単体テストのケース。 | 単体テストで、ケースごとのテスト関数にする。<br>検査で、テストのファイルに関数があるかを確認する。 | - |
       | classes[].methods[].unit_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_[a-z0-9_]+$` | テスト関数の名前。 | 単体テストで、テスト関数の名前にする。 | - |
       | classes[].methods[].unit_tests[].case | 正常/異常 | string | 必須 | `正常` / `異常` | - | 正常系のケースか、異常系のケースか。 | 単体テストで、正常と異常のケースを分ける。 | - |
-      | classes[].methods[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 単体テストで、関数の docstring の要約にする。 | - |
-      | classes[].methods[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock の応答の設定もここに記載する。 | 単体テストで、入力と Mock の応答の設定にする。 | - |
-      | classes[].methods[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存だけ。差し替えないときも `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
+      | classes[].methods[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 単体テストで、関数に書く docstring の要約にする。 | - |
+      | classes[].methods[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock 応答の設定もここに記載する。 | 単体テストで、入力と Mock 応答の設定にする。 | - |
+      | classes[].methods[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存のみ。差し替えない場合も `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
       | classes[].methods[].unit_tests[].expected | 期待値 | string | 必須 | - | - | 戻り値・送出する例外と、Mock に渡った引数・呼び出しの有無。 | 単体テストで、確認する戻り値・例外・Mock に渡った引数にする。 | - |
-      | classes[].methods[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行のとき、対応する例外の行の発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
+      | classes[].methods[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行の場合、対応する例外行にある発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
       | classes[].methods[].unit_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 単体テストで、ケースの準備（fixture・Mock）にする。 | - |
-      | classes[].methods[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパーの関数だけが持つ。使用するパラメータの値の組を 1 組 = 1 テストで並べる。 | 外部疎通のテストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
-      | classes[].methods[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通のテストで、テスト関数の名前にする。 | - |
-      | classes[].methods[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通のテストで、呼ぶ API にする。 | - |
-      | classes[].methods[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 外部疎通のテストで、関数の docstring の要約にする。 | - |
-      | classes[].methods[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通のテストで、確認する項目にする。 | - |
-      | classes[].methods[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無いときも `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
-      | classes[].methods[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通のテストで、ケースの準備（認証・環境変数）にする。 | - |
-      | classes[].methods[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しの依存の向きを確認する。<br>設計で、変更の影響を調べるときに呼び出し元を逆にたどる。 | - |
+      | classes[].methods[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパー関数のみが持つ。使用するパラメータ値の組を 1 組 = 1 テストで並べる。 | 外部疎通テストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
+      | classes[].methods[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通テストで、テスト関数の名前にする。 | - |
+      | classes[].methods[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通テストで、呼ぶ API にする。 | - |
+      | classes[].methods[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 外部疎通テストで、関数に書く docstring の要約にする。 | - |
+      | classes[].methods[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通テストで、確認する項目にする。 | - |
+      | classes[].methods[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無い場合も `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
+      | classes[].methods[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通テストで、ケースの準備（認証・環境変数）にする。 | - |
+      | classes[].methods[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しが依存する向きを確認する。<br>設計で、変更の影響を調べる際に呼び出し元を逆にたどる。 | - |
       | classes[].methods[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | classes[].methods[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | classes[].methods[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | classes[].methods[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | classes[].methods[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | classes[].methods[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | classes[].methods[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | classes[].methods[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | classes[].methods[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | classes[].methods[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | classes[].methods[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | classes[].methods[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | classes[].methods[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | classes[].methods[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | classes[].methods[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | classes[].methods[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | classes[].methods[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | classes[].methods[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | classes[].methods[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
-      | classes[].implementations | 実装 | array | - | - | - | インタフェース・抽象クラスだけが持つ。この契約を満たすクラス。 | 実装で、契約を満たすクラスと、それを使用する条件にする。 | - |
+      | classes[].implementations | 実装 | array | - | - | - | インタフェース・抽象クラスのみが持つ。この契約を満たすクラス。 | 実装で、契約を満たすクラスと、それを使用する条件にする。 | - |
       | classes[].implementations[].target | 実装 | string | 必須 | - | - | この契約を満たす実装の論理名（別の設計書なら参照）。 | 実装で、契約を満たすクラス・関数を作る対象にする。 | - |
       | classes[].implementations[].notes | 補足 | string | - | - | - | どの条件で使用されるか。 | 実装で、その実装を使用する条件にする。 | - |
       | classes[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | classes[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | classes[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | classes[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | classes[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | classes[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | classes[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | classes[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | classes[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | classes[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | classes[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | classes[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | classes[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | classes[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | classes[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | classes[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | classes[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | classes[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | classes[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | constants | 定数 | array | - | - | - | 定数。 | 実装で、定数にする。<br>生成で、要素ごとのセクションにする。 | - |
-      | constants[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | constants[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | constants[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | constants[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | constants[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | constants[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | constants[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | constants[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | constants[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | constants[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | constants[].value | 値 | string | - | - | - | 単純な即値。 | 実装で、定数の値にする。 | - |
-      | constants[].entries | 値 | array | - | - | - | 辞書・配列の定数の要素。1 要素 = 1 つの要素。 | 実装で、辞書・配列の定数の要素にする。 | - |
+      | constants[].entries | 値 | array | - | - | - | 定数（辞書・配列）の要素。1 要素 = 1 つの要素。 | 実装で、定数（辞書・配列）の要素にする。 | - |
       | constants[].entries[].key | キー | string | 必須 | - | - | 配列は添字。 | 実装で、要素のキー・添字にする。 | - |
       | constants[].entries[].value | 値 | string | 必須 | - | - | 要素の値。辞書の定数ではキーに対応する値。 | 実装で、要素の値にする。 | - |
       | constants[].entries[].description | 説明 | string | - | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、どの要素を使用するかの条件を決める。 | - |
       | constants[].entries[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、要素を使用する前に満たす前提を、検証の処理か docstring にする。 | - |
       | constants[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | constants[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | constants[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | constants[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | constants[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | constants[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | constants[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | constants[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | constants[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | constants[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | constants[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | constants[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | constants[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | constants[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | constants[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | constants[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | constants[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | constants[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | constants[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | functions | 関数 | array | - | - | - | 関数・フック。1 関数 = 1 要素で、`container` に所属ファイルを記載する。 | 実装で、関数・フックにする。<br>生成で、要素ごとのセクションにする。 | - |
-      | functions[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | functions[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | functions[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | functions[].container | コンテナ | string | - | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | functions[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | functions[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | functions[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | functions[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | functions[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | functions[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | functions[].kind | 種別 | string | 必須 | `関数` / `メソッド` / `フック` | - | 要素の種別（関数・メソッド・フック 等）。 | 実装で、要素の種別（クラス・抽象クラス・インタフェース・フック 等）を決める。 | - |
       | functions[].inherits | 継承元 | string | - | - | - | 実装する関数型・インタフェースの論理名（別の設計書なら参照）。 | 実装で、継承・実装する型にする。 | - |
-      | functions[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前の先頭の `_` の有無と公開の範囲にする。<br>レビューで、外から呼ばれる関数だけが `public` かを確認する。 | - |
+      | functions[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前先頭の `_` の有無と公開範囲にする。<br>レビューで、外から呼ばれる関数のみが `public` かを確認する。 | - |
       | functions[].is_async | 非同期 | boolean | - | - | - | 非同期関数か。 | 実装で、`async` の関数にするかを決める。 | - |
       | functions[].thread_safe | 並行で呼べる | boolean | - | - | - | 並行で呼んでよいか。 | 実装で、ロックの要否を決める。<br>呼び出し元の実装で、並行で呼んでよいかを判断する。 | - |
       | functions[].side_effects | 副作用 | string | - | - | - | 引数の書き換え・外への書き込み。 | 実装で、引数の書き換えと外への書き込みにする。<br>単体テストで、副作用を確認する項目にする。 | - |
       | functions[].args | 引数 | array | - | - | - | 引数の表。引数の無い関数は持たない。 | 実装で、関数の引数にする。<br>呼び出し元の実装で、指定する値を決める。 | - |
       | functions[].args[].name | 引数名 | string | 必須 | - | - | コード上の引数名。 | 実装で、コード上の名前にする。 | - |
       | functions[].args[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | functions[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られるときはリテラルの列挙で記載する。 | 実装で、型にする。 | - |
+      | functions[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られる場合はリテラルの列挙で記載する。 | 実装で、型にする。 | - |
       | functions[].args[].required | 必須 | boolean | - | - | - | 省けない項目なら `true`。 | 実装で、省けるかを決める。 | - |
-      | functions[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
-      | functions[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いたときの値にする。 | - |
-      | functions[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存の注入のどれで指定するかを決める。 | - |
+      | functions[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | functions[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いた場合の値にする。 | - |
+      | functions[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存注入のどれで指定するかを決める。 | - |
       | functions[].args[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | functions[].args[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | functions[].args_example | 引数例 | string | - | - | - | 呼び出しのコード 1〜数行（コードブロック）。 | 呼び出し元の実装で、呼び出しの見本にする。 | - |
-      | functions[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たないときは型を `None` にする。 | 実装で、戻り値にする。 | - |
+      | functions[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たない場合は型を `None` にする。 | 実装で、戻り値にする。 | - |
       | functions[].returns.type | 型 | string | 必須 | - | - | void / None も記載する。 | 実装で、戻り値の型にする。 | - |
       | functions[].returns.description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 呼び出し元の実装で、戻り値で分岐する条件を決める。 | - |
       | functions[].returns.notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、返却する戻り値が満たす条件を、検証の処理か docstring にする。 | - |
@@ -332,7 +332,7 @@ items:
       | functions[].exceptions | 例外 | array | - | - | - | 送出する例外。 | 実装で、送出する例外にする。<br>単体テストで、例外ごとのケースにする。 | - |
       | functions[].exceptions[].name | 例外名 | string | 必須 | - | - | 送出する例外のクラス名。 | 実装で、例外のクラスにする。 | - |
       | functions[].exceptions[].condition | 発生条件 | string | 必須 | - | - | 送出する条件。 | 実装で、例外を送出する条件にする。 | - |
-      | functions[].exceptions[].message | メッセージ | string | - | - | - | 例外のメッセージの文言。可変の部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
+      | functions[].exceptions[].message | メッセージ | string | - | - | - | 例外メッセージの文言。可変部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
       | functions[].exceptions[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、例外を送出する前に満たす前提を、処理か docstring にする。 | - |
       | functions[].test_setup | セットアップ | array | - | - | - | 複数のテストが共有する準備。 | 単体テストで、ケースが共有する fixture にする。 | - |
       | functions[].test_setup[].name | セットアップ | string | 必須 | - | - | fixture の名前（論理名）。 | 単体テストで、fixture の名前にする。 | - |
@@ -341,171 +341,171 @@ items:
       | functions[].unit_tests | 単体テスト | array | - | - | - | 単体テストのケース。 | 単体テストで、ケースごとのテスト関数にする。<br>検査で、テストのファイルに関数があるかを確認する。 | - |
       | functions[].unit_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_[a-z0-9_]+$` | テスト関数の名前。 | 単体テストで、テスト関数の名前にする。 | - |
       | functions[].unit_tests[].case | 正常/異常 | string | 必須 | `正常` / `異常` | - | 正常系のケースか、異常系のケースか。 | 単体テストで、正常と異常のケースを分ける。 | - |
-      | functions[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 単体テストで、関数の docstring の要約にする。 | - |
-      | functions[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock の応答の設定もここに記載する。 | 単体テストで、入力と Mock の応答の設定にする。 | - |
-      | functions[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存だけ。差し替えないときも `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
+      | functions[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 単体テストで、関数に書く docstring の要約にする。 | - |
+      | functions[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock 応答の設定もここに記載する。 | 単体テストで、入力と Mock 応答の設定にする。 | - |
+      | functions[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存のみ。差し替えない場合も `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
       | functions[].unit_tests[].expected | 期待値 | string | 必須 | - | - | 戻り値・送出する例外と、Mock に渡った引数・呼び出しの有無。 | 単体テストで、確認する戻り値・例外・Mock に渡った引数にする。 | - |
-      | functions[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行のとき、対応する例外の行の発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
+      | functions[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行の場合、対応する例外行にある発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
       | functions[].unit_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 単体テストで、ケースの準備（fixture・Mock）にする。 | - |
-      | functions[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパーの関数だけが持つ。使用するパラメータの値の組を 1 組 = 1 テストで並べる。 | 外部疎通のテストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
-      | functions[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通のテストで、テスト関数の名前にする。 | - |
-      | functions[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通のテストで、呼ぶ API にする。 | - |
-      | functions[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 外部疎通のテストで、関数の docstring の要約にする。 | - |
-      | functions[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通のテストで、確認する項目にする。 | - |
-      | functions[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無いときも `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
-      | functions[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通のテストで、ケースの準備（認証・環境変数）にする。 | - |
-      | functions[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しの依存の向きを確認する。<br>設計で、変更の影響を調べるときに呼び出し元を逆にたどる。 | - |
+      | functions[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパー関数のみが持つ。使用するパラメータ値の組を 1 組 = 1 テストで並べる。 | 外部疎通テストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
+      | functions[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通テストで、テスト関数の名前にする。 | - |
+      | functions[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通テストで、呼ぶ API にする。 | - |
+      | functions[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 外部疎通テストで、関数に書く docstring の要約にする。 | - |
+      | functions[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通テストで、確認する項目にする。 | - |
+      | functions[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無い場合も `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
+      | functions[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通テストで、ケースの準備（認証・環境変数）にする。 | - |
+      | functions[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しが依存する向きを確認する。<br>設計で、変更の影響を調べる際に呼び出し元を逆にたどる。 | - |
       | functions[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | functions[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | functions[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | functions[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | functions[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | functions[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | functions[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | functions[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | functions[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | functions[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | functions[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | functions[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | functions[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | functions[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | functions[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | functions[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | functions[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | functions[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | functions[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
-      | function_types | 関数型 | array | - | - | - | 関数のシグネチャの型（DI・Mock の差し替え用）。処理・例外・単体テストは実装の側が持つ。 | 実装で、DI・Mock の差し替えに使用する関数のシグネチャの型にする。<br>生成で、要素ごとのセクションにする。 | - |
-      | function_types[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | function_types | 関数型 | array | - | - | - | 関数シグネチャの型（DI・Mock の差し替え用）。処理・例外・単体テストは実装側が持つ。 | 実装で、DI・Mock の差し替えに使用する関数シグネチャの型にする。<br>生成で、要素ごとのセクションにする。 | - |
+      | function_types[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | function_types[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | function_types[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | function_types[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | function_types[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | function_types[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | function_types[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | function_types[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | function_types[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | function_types[].args | 引数 | array | - | - | - | シグネチャの引数。1 要素 = 1 引数。 | 実装で、シグネチャの引数にする。 | - |
       | function_types[].args[].name | 引数名 | string | 必須 | - | - | コード上の引数名。 | 実装で、コード上の名前にする。 | - |
       | function_types[].args[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | function_types[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られるときはリテラルの列挙で記載する。 | 実装で、型にする。 | - |
+      | function_types[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られる場合はリテラルの列挙で記載する。 | 実装で、型にする。 | - |
       | function_types[].args[].required | 必須 | boolean | - | - | - | 省けない項目なら `true`。 | 実装で、省けるかを決める。 | - |
-      | function_types[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
-      | function_types[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いたときの値にする。 | - |
-      | function_types[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存の注入のどれで指定するかを決める。 | - |
+      | function_types[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | function_types[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いた場合の値にする。 | - |
+      | function_types[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存注入のどれで指定するかを決める。 | - |
       | function_types[].args[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | function_types[].args[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | function_types[].returns | 戻り値 | object | - | - | - | シグネチャの戻り値。 | 実装で、シグネチャの戻り値にする。 | - |
-      | function_types[].returns.type | 型 | string | 必須 | - | - | 言語の型の表記。 | 実装で、戻り値の型にする。 | - |
+      | function_types[].returns.type | 型 | string | 必須 | - | - | 言語での型の表記。 | 実装で、戻り値の型にする。 | - |
       | function_types[].returns.description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、返却する値を決め、戻り値の docstring にする。 | - |
       | function_types[].returns.notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、返却する戻り値が満たす条件を、検証の処理か docstring にする。 | - |
       | function_types[].implementations | 実装 | array | - | - | - | シグネチャを満たす関数と、それを使用する条件。1 要素 = 1 関数。 | 実装で、シグネチャを満たす関数と、それを使用する条件にする。 | - |
       | function_types[].implementations[].target | 実装 | string | 必須 | - | - | この契約を満たす実装の論理名（別の設計書なら参照）。 | 実装で、契約を満たすクラス・関数を作る対象にする。 | - |
       | function_types[].implementations[].notes | 補足 | string | - | - | - | どの条件で使用されるか。 | 実装で、その実装を使用する条件にする。 | - |
       | function_types[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | function_types[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | function_types[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | function_types[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | function_types[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | function_types[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | function_types[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | function_types[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | function_types[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | function_types[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | function_types[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | function_types[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | function_types[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | function_types[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | function_types[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | function_types[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | function_types[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | function_types[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | function_types[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | components | 画面・コンポーネント | array | - | - | - | 画面とコンポーネント（1 定義 = 1 ファイル）。Custom Element は `props` の代わりに `attributes` / `properties` / `events` を持つ。 | 実装で、画面・コンポーネントにする。<br>生成で、要素ごとのセクションにする。 | - |
-      | components[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | components[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | components[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | components[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | components[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | components[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | components[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | components[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | components[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | components[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | components[].kind | 種別 | string | - | `画面` / `コンポーネント` | - | 要素の種別（コンポーネント・Custom Element・フック 等）。 | 実装で、要素の種別（クラス・抽象クラス・インタフェース・フック 等）を決める。 | - |
       | components[].props | props | array | - | - | - | コンポーネントが受け取る props。1 要素 = 1 つの prop。 | 実装で、コンポーネントの props にする。 | - |
       | components[].props[].name | プロパティ名 | string | 必須 | - | - | コード上の名前（物理名）。 | 実装で、コード上の名前にする。 | - |
       | components[].props[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | components[].props[].type | 型 | string | 必須 | - | - | 言語の型の表記。 | 実装で、型にする。 | - |
+      | components[].props[].type | 型 | string | 必須 | - | - | 言語での型の表記。 | 実装で、型にする。 | - |
       | components[].props[].required | 必須 | boolean | - | - | - | 省けない項目なら `true`。 | 実装で、省けるかを決める。 | - |
-      | components[].props[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
-      | components[].props[].default | デフォルト | string | - | - | - | 省いたときの値。 | 実装で、省いたときの値にする。 | - |
+      | components[].props[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | components[].props[].default | デフォルト | string | - | - | - | 省いた場合の値。 | 実装で、省いた場合の値にする。 | - |
       | components[].props[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | components[].props[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | components[].attributes | attributes | array | - | - | - | Custom Element の HTML 属性。1 要素 = 1 属性。 | 実装で、Custom Element の属性にする。 | - |
       | components[].attributes[].name | 属性名 | string | 必須 | - | - | HTML の属性名（物理名）。 | 実装で、コード上の名前にする。 | - |
       | components[].attributes[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | components[].attributes[].type | 型 | string | - | - | - | 言語の型の表記。 | 実装で、型にする。 | - |
+      | components[].attributes[].type | 型 | string | - | - | - | 言語での型の表記。 | 実装で、型にする。 | - |
       | components[].attributes[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | components[].attributes[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
-      | components[].properties | properties | array | - | - | - | Custom Element の JavaScript のプロパティ。1 要素 = 1 プロパティ。 | 実装で、Custom Element のプロパティにする。 | - |
+      | components[].properties | properties | array | - | - | - | Custom Element の JavaScript プロパティ。1 要素 = 1 プロパティ。 | 実装で、Custom Element のプロパティにする。 | - |
       | components[].properties[].name | プロパティ名 | string | 必須 | - | - | コード上の名前（物理名）。 | 実装で、コード上の名前にする。 | - |
       | components[].properties[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | components[].properties[].type | 型 | string | - | - | - | 言語の型の表記。 | 実装で、型にする。 | - |
+      | components[].properties[].type | 型 | string | - | - | - | 言語での型の表記。 | 実装で、型にする。 | - |
       | components[].properties[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | components[].properties[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | components[].events | events | array | - | - | - | コンポーネントが発火するイベント。1 要素 = 1 イベント。 | 実装で、コンポーネントが発火するイベントにする。 | - |
       | components[].events[].name | イベント名 | string | 必須 | - | - | イベントの名前（物理名）。 | 実装で、イベントの名前にする。 | - |
       | components[].events[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | components[].events[].detail | detail の型 | string | - | - | - | イベントの `detail` の型。`detail` を持たないときは記載しない。 | 実装で、イベントの `detail` の型にする。 | - |
+      | components[].events[].detail | detail の型 | string | - | - | - | イベントが持つ `detail` の型。`detail` を持たない場合は記載しない。 | 実装で、イベントが持つ `detail` の型にする。 | - |
       | components[].events[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、イベントを発火する条件にする。 | - |
       | components[].events[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、イベントを発火する前に満たす前提を、処理か docstring にする。 | - |
-      | components[].state | state | array | - | - | - | ローカルの状態を持たないときは持たない。 | 実装で、コンポーネントのローカルの状態にする。 | - |
+      | components[].state | state | array | - | - | - | ローカルの状態を持たない場合は持たない。 | 実装で、コンポーネントのローカル状態にする。 | - |
       | components[].state[].name | 状態名 | string | 必須 | - | - | コード上の名前（物理名）。 | 実装で、コード上の名前にする。 | - |
       | components[].state[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | components[].state[].type | 型 | string | 必須 | - | - | 言語の型の表記。 | 実装で、型にする。 | - |
-      | components[].state[].initial | 初期値 | string | - | - | - | 作ったときの値。 | 実装で、初期値にする。 | - |
+      | components[].state[].type | 型 | string | 必須 | - | - | 言語での型の表記。 | 実装で、型にする。 | - |
+      | components[].state[].initial | 初期値 | string | - | - | - | 作った場合の値。 | 実装で、初期値にする。 | - |
       | components[].state[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | components[].state[].notes | 補足 | string | - | - | - | 表現手段（`useState` / `useForm` 等）。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | components[].unit_tests | 単体テスト | array | - | - | - | 単体テストのケース。1 要素 = 1 テスト関数。 | 単体テストで、ケースごとのテスト関数にする。<br>検査で、テストのファイルに関数があるかを確認する。 | - |
       | components[].unit_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_[a-z0-9_]+$` | テスト関数の名前。 | 単体テストで、テスト関数の名前にする。 | - |
       | components[].unit_tests[].case | 正常/異常 | string | 必須 | `正常` / `異常` | - | 正常系のケースか、異常系のケースか。 | 単体テストで、正常と異常のケースを分ける。 | - |
-      | components[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 単体テストで、関数の docstring の要約にする。 | - |
-      | components[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock の応答の設定もここに記載する。 | 単体テストで、入力と Mock の応答の設定にする。 | - |
-      | components[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存だけ。差し替えないときも `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
+      | components[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 単体テストで、関数に書く docstring の要約にする。 | - |
+      | components[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock 応答の設定もここに記載する。 | 単体テストで、入力と Mock 応答の設定にする。 | - |
+      | components[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存のみ。差し替えない場合も `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
       | components[].unit_tests[].expected | 期待値 | string | 必須 | - | - | 戻り値・送出する例外と、Mock に渡った引数・呼び出しの有無。 | 単体テストで、確認する戻り値・例外・Mock に渡った引数にする。 | - |
-      | components[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行のとき、対応する例外の行の発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
+      | components[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行の場合、対応する例外行にある発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
       | components[].unit_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 単体テストで、ケースの準備（fixture・Mock）にする。 | - |
       | components[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | components[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | components[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | components[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | components[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | components[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | components[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | components[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | components[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | components[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | components[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | components[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | components[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | components[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | components[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | components[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | components[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | components[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | components[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | stores | ストア | array | - | - | - | 状態管理のオブジェクト（Zustand / Redux 等）。 | 実装で、状態管理のストアにする。<br>生成で、要素ごとのセクションにする。 | - |
-      | stores[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | stores[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | stores[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | stores[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | stores[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | stores[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | stores[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | stores[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | stores[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | stores[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
-      | stores[].state | state | array | - | - | - | ストアが持つ状態のフィールド。1 要素 = 1 フィールド。 | 実装で、ストアの状態のフィールドにする。 | - |
+      | stores[].state | state | array | - | - | - | ストアが持つ状態のフィールド。1 要素 = 1 フィールド。 | 実装で、ストア状態のフィールドにする。 | - |
       | stores[].state[].name | フィールド名 | string | 必須 | - | - | コード上の名前（物理名）。 | 実装で、コード上の名前にする。 | - |
       | stores[].state[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | stores[].state[].type | 型 | string | 必須 | - | - | 言語の型の表記。 | 実装で、型にする。 | - |
-      | stores[].state[].initial | 初期値 | string | - | - | - | 作ったときの値。 | 実装で、初期値にする。 | - |
+      | stores[].state[].type | 型 | string | 必須 | - | - | 言語での型の表記。 | 実装で、型にする。 | - |
+      | stores[].state[].initial | 初期値 | string | - | - | - | 作った場合の値。 | 実装で、初期値にする。 | - |
       | stores[].state[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | stores[].state[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | stores[].actions | action | array | - | - | - | ストアの状態を変える action。書式は関数と同じ。 | 実装で、ストアの action にする。 | - |
-      | stores[].actions[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | stores[].actions[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | stores[].actions[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | stores[].actions[].container | コンテナ | string | - | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | stores[].actions[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | stores[].actions[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | stores[].actions[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | stores[].actions[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | stores[].actions[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | stores[].actions[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
       | stores[].actions[].kind | 種別 | string | 必須 | `関数` / `メソッド` / `フック` | - | 要素の種別（関数・メソッド・フック 等）。 | 実装で、要素の種別（クラス・抽象クラス・インタフェース・フック 等）を決める。 | - |
       | stores[].actions[].inherits | 継承元 | string | - | - | - | 実装する関数型・インタフェースの論理名（別の設計書なら参照）。 | 実装で、継承・実装する型にする。 | - |
-      | stores[].actions[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前の先頭の `_` の有無と公開の範囲にする。<br>レビューで、外から呼ばれる関数だけが `public` かを確認する。 | - |
+      | stores[].actions[].scope | 公開範囲 | string | - | `public` / `internal` | - | `public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。 | 実装で、名前先頭の `_` の有無と公開範囲にする。<br>レビューで、外から呼ばれる関数のみが `public` かを確認する。 | - |
       | stores[].actions[].is_async | 非同期 | boolean | - | - | - | 非同期関数か。 | 実装で、`async` の関数にするかを決める。 | - |
       | stores[].actions[].thread_safe | 並行で呼べる | boolean | - | - | - | 並行で呼んでよいか。 | 実装で、ロックの要否を決める。<br>呼び出し元の実装で、並行で呼んでよいかを判断する。 | - |
       | stores[].actions[].side_effects | 副作用 | string | - | - | - | 引数の書き換え・外への書き込み。 | 実装で、引数の書き換えと外への書き込みにする。<br>単体テストで、副作用を確認する項目にする。 | - |
       | stores[].actions[].args | 引数 | array | - | - | - | 引数の表。引数の無い関数は持たない。 | 実装で、関数の引数にする。<br>呼び出し元の実装で、指定する値を決める。 | - |
       | stores[].actions[].args[].name | 引数名 | string | 必須 | - | - | コード上の引数名。 | 実装で、コード上の名前にする。 | - |
       | stores[].actions[].args[].title | 論理名 | string | - | - | - | 日本語で表した名前。 | 生成で、表の論理名にする。 | - |
-      | stores[].actions[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られるときはリテラルの列挙で記載する。 | 実装で、型にする。 | - |
+      | stores[].actions[].args[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られる場合はリテラルの列挙で記載する。 | 実装で、型にする。 | - |
       | stores[].actions[].args[].required | 必須 | boolean | - | - | - | 省けない項目なら `true`。 | 実装で、省けるかを決める。 | - |
-      | stores[].actions[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
-      | stores[].actions[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いたときの値にする。 | - |
-      | stores[].actions[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存の注入のどれで指定するかを決める。 | - |
+      | stores[].actions[].args[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | stores[].actions[].args[].default | デフォルト | string | - | - | - | 省略時の値。必須の引数には記載しない。 | 実装で、省いた場合の値にする。 | - |
+      | stores[].actions[].args[].passing | 指定方法 | string | - | `positional` / `keyword` / `injected` | - | `positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。 | 実装で、位置・キーワード・依存注入のどれで指定するかを決める。 | - |
       | stores[].actions[].args[].description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 実装で、入れる値を決め、docstring・コメントの説明にする。 | - |
       | stores[].actions[].args[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、満たす前提を検証の処理か docstring にする。 | - |
       | stores[].actions[].args_example | 引数例 | string | - | - | - | 呼び出しのコード 1〜数行（コードブロック）。 | 呼び出し元の実装で、呼び出しの見本にする。 | - |
-      | stores[].actions[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たないときは型を `None` にする。 | 実装で、戻り値にする。 | - |
+      | stores[].actions[].returns | 戻り値 | object | - | - | - | 関数の戻り値。戻り値を持たない場合は型を `None` にする。 | 実装で、戻り値にする。 | - |
       | stores[].actions[].returns.type | 型 | string | 必須 | - | - | void / None も記載する。 | 実装で、戻り値の型にする。 | - |
       | stores[].actions[].returns.description | 説明 | string | 必須 | - | - | 値が何を表すか（意味・単位・取りうる範囲）。 | 呼び出し元の実装で、戻り値で分岐する条件を決める。 | - |
       | stores[].actions[].returns.notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、返却する戻り値が満たす条件を、検証の処理か docstring にする。 | - |
@@ -514,7 +514,7 @@ items:
       | stores[].actions[].exceptions | 例外 | array | - | - | - | 送出する例外。 | 実装で、送出する例外にする。<br>単体テストで、例外ごとのケースにする。 | - |
       | stores[].actions[].exceptions[].name | 例外名 | string | 必須 | - | - | 送出する例外のクラス名。 | 実装で、例外のクラスにする。 | - |
       | stores[].actions[].exceptions[].condition | 発生条件 | string | 必須 | - | - | 送出する条件。 | 実装で、例外を送出する条件にする。 | - |
-      | stores[].actions[].exceptions[].message | メッセージ | string | - | - | - | 例外のメッセージの文言。可変の部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
+      | stores[].actions[].exceptions[].message | メッセージ | string | - | - | - | 例外メッセージの文言。可変部分は `{名前}` で記載する。 | 実装で、例外のメッセージにする。 | - |
       | stores[].actions[].exceptions[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、例外を送出する前に満たす前提を、処理か docstring にする。 | - |
       | stores[].actions[].test_setup | セットアップ | array | - | - | - | 複数のテストが共有する準備。 | 単体テストで、ケースが共有する fixture にする。 | - |
       | stores[].actions[].test_setup[].name | セットアップ | string | 必須 | - | - | fixture の名前（論理名）。 | 単体テストで、fixture の名前にする。 | - |
@@ -523,73 +523,73 @@ items:
       | stores[].actions[].unit_tests | 単体テスト | array | - | - | - | 単体テストのケース。 | 単体テストで、ケースごとのテスト関数にする。<br>検査で、テストのファイルに関数があるかを確認する。 | - |
       | stores[].actions[].unit_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_[a-z0-9_]+$` | テスト関数の名前。 | 単体テストで、テスト関数の名前にする。 | - |
       | stores[].actions[].unit_tests[].case | 正常/異常 | string | 必須 | `正常` / `異常` | - | 正常系のケースか、異常系のケースか。 | 単体テストで、正常と異常のケースを分ける。 | - |
-      | stores[].actions[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 単体テストで、関数の docstring の要約にする。 | - |
-      | stores[].actions[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock の応答の設定もここに記載する。 | 単体テストで、入力と Mock の応答の設定にする。 | - |
-      | stores[].actions[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存だけ。差し替えないときも `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
+      | stores[].actions[].unit_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 単体テストで、関数に書く docstring の要約にする。 | - |
+      | stores[].actions[].unit_tests[].condition | 条件 | string | 必須 | - | - | テストの条件。Mock 応答の設定もここに記載する。 | 単体テストで、入力と Mock 応答の設定にする。 | - |
+      | stores[].actions[].unit_tests[].mock | Mock | string | 必須 | - | - | 差し替えるファイル外・プロセス外にある依存のみ。差し替えない場合も `なし` と記載する。 | 単体テストで、差し替える依存にする。 | - |
       | stores[].actions[].unit_tests[].expected | 期待値 | string | 必須 | - | - | 戻り値・送出する例外と、Mock に渡った引数・呼び出しの有無。 | 単体テストで、確認する戻り値・例外・Mock に渡った引数にする。 | - |
-      | stores[].actions[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行のとき、対応する例外の行の発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
+      | stores[].actions[].unit_tests[].exception | 対応する例外 | string | - | - | - | 自関数で送出する例外を確認する行の場合、対応する例外行にある発生条件の要旨。 | レビューで、例外の行ごとにテストがあるかを確認する。 | - |
       | stores[].actions[].unit_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 単体テストで、ケースの準備（fixture・Mock）にする。 | - |
-      | stores[].actions[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパーの関数だけが持つ。使用するパラメータの値の組を 1 組 = 1 テストで並べる。 | 外部疎通のテストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
-      | stores[].actions[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通のテストで、テスト関数の名前にする。 | - |
-      | stores[].actions[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通のテストで、呼ぶ API にする。 | - |
-      | stores[].actions[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することの 1 行の要約。 | 外部疎通のテストで、関数の docstring の要約にする。 | - |
-      | stores[].actions[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通のテストで、確認する項目にする。 | - |
-      | stores[].actions[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無いときも `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
-      | stores[].actions[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通のテストで、ケースの準備（認証・環境変数）にする。 | - |
-      | stores[].actions[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しの依存の向きを確認する。<br>設計で、変更の影響を調べるときに呼び出し元を逆にたどる。 | - |
+      | stores[].actions[].connectivity_tests | 疎通テスト | array | - | - | - | 実 API を呼ぶラッパー関数のみが持つ。使用するパラメータ値の組を 1 組 = 1 テストで並べる。 | 外部疎通テストで、パラメータの組ごとのテスト関数にする。<br>検査で、疎通テストのファイルに関数があるかを確認する。 | - |
+      | stores[].actions[].connectivity_tests[].name | テスト名 | string | 必須 | - | pattern: `^test_ext_[a-z0-9_]+$` | `test_ext_{関数の物理名}_when_{パラメータ値}`。 | 外部疎通テストで、テスト関数の名前にする。 | - |
+      | stores[].actions[].connectivity_tests[].api | 対象 API | string | 必須 | - | - | 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。 | 外部疎通テストで、呼ぶ API にする。 | - |
+      | stores[].actions[].connectivity_tests[].summary | 概要 | string | 必須 | - | - | テストで確認することを 1 行にまとめた要約。 | 外部疎通テストで、関数に書く docstring の要約にする。 | - |
+      | stores[].actions[].connectivity_tests[].checks | 確認内容 | string | 必須 | - | - | 認証・エンドポイント・使用するパラメータの値・応答の形式など。 | 外部疎通テストで、確認する項目にする。 | - |
+      | stores[].actions[].connectivity_tests[].cost | 料金・副作用 | string | 必須 | - | - | 1 回あたりの料金と副作用。無い場合も `なし` と記載する。 | 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。 | - |
+      | stores[].actions[].connectivity_tests[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 外部疎通テストで、ケースの準備（認証・環境変数）にする。 | - |
+      | stores[].actions[].callees | 呼び出し先 | array | - | - | - | 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。 | 実装で、処理から呼ぶ関数・メソッドにする。<br>レビューで、呼び出しが依存する向きを確認する。<br>設計で、変更の影響を調べる際に呼び出し元を逆にたどる。 | - |
       | stores[].actions[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | stores[].actions[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | stores[].actions[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | stores[].actions[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | stores[].actions[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | stores[].actions[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | stores[].actions[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | stores[].actions[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | stores[].actions[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | stores[].actions[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | stores[].actions[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | stores[].actions[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | stores[].actions[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | stores[].actions[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | stores[].actions[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | stores[].actions[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | stores[].actions[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | stores[].actions[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | stores[].actions[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | stores[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | stores[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | stores[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | stores[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | stores[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | stores[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | stores[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | stores[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | stores[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | stores[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | stores[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | stores[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | stores[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | stores[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | stores[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | stores[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | stores[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | stores[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | stores[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | styles | スタイル | array | - | - | - | CSS のクラス群 1 まとまり。 | 実装で、CSS のクラス群にする。<br>生成で、要素ごとのセクションにする。 | - |
-      | styles[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指すときのキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。 | - |
+      | styles[].name | 物理名 | string | 必須 | - | - | ソースコード上の名前。項目のパスで指す場合のキー。 | 実装で、ソースコードの名前にする。<br>設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。 | - |
       | styles[].title | 論理名 | string | 必須 | - | - | 図と見出しに出す名前。 | 生成で、図と見出しの名前にする。 | - |
       | styles[].container | コンテナ | string | 必須 | - | - | 所属ファイル。 | 実装で、要素を記載するファイルにする。<br>検査で、設計書の全ての要素が同じ物理ファイルを指すかを確認する。 | `oauth/service.ts` |
       | styles[].usecase | ユースケース | string | - | - | - | 属するユースケース名。複数で共用するものは `共通`。 | 生成で、ユースケースごとの一覧にする。<br>レビューで、ユースケースの変更が及ぶ要素を探す。 | - |
-      | styles[].role | 役割 | string | - | - | - | 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
-      | styles[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素の一覧の説明にする。 | - |
+      | styles[].role | 役割 | string | - | - | - | 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。 | レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。 | - |
+      | styles[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で何を担うか。 | 生成で、要素一覧の説明にする。 | - |
       | styles[].description | 説明 | string | - | - | - | Markdown で記載する本文。定数は `!{名前}` で埋め込める。 | 実装で、要素の処理と docstring に、満たす前提と挙動を反映する。 | - |
-      | styles[].values | 値 | array | - | - | - | クラスごとの CSS の宣言。1 要素 = 1 クラス。 | 実装で、クラスごとの宣言にする。 | - |
+      | styles[].values | 値 | array | - | - | - | クラスごとの CSS 宣言。1 要素 = 1 クラス。 | 実装で、クラスごとの宣言にする。 | - |
       | styles[].values[].class_name | クラス名 | string | 必須 | - | - | CSS のクラス名（先頭の `.` を付けない）。 | 実装で、CSS のクラス名にする。 | - |
-      | styles[].values[].target | 適用対象 | string | 必須 | - | - | クラスを付ける要素（画面設計の要素・部品の名前）。 | 実装で、クラスを付ける要素にする。 | - |
-      | styles[].values[].value | 値 | string | 必須 | - | - | クラスの CSS の宣言（`property: value;` を並べる）。 | 実装で、CSS の宣言にする。 | - |
+      | styles[].values[].target | 適用対象 | string | 必須 | - | - | クラスを付ける要素（画面設計にある要素・部品の名前）。 | 実装で、クラスを付ける要素にする。 | - |
+      | styles[].values[].value | 値 | string | 必須 | - | - | クラスの CSS 宣言（`property: value;` を並べる）。 | 実装で、CSS の宣言にする。 | - |
       | styles[].values[].notes | 補足 | string | - | - | - | 説明に収まらない前提・制約。 | 実装で、宣言が有効になる条件（親のクラス・メディアクエリ 等）にする。 | - |
       | styles[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | styles[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | styles[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | styles[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | styles[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | styles[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | styles[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
-      | styles[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるものだけを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
+      | styles[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | styles[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | styles[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | styles[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | styles[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | styles[].decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | styles[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | styles[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | styles[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
+      | styles[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
       | styles[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
+      | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | decisions | 検討事項 | array | - | - | - | 根拠になった検討事項（話し合いの記録）の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
       | notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
 
       <!-- /table -->
@@ -600,122 +600,122 @@ items:
 
       | 名前 | 決まり | 悪い例 | 理由 |
       | --- | --- | --- | --- |
-      | id | 設計書を作るときに振り、改名・移動でも変えない。 | - | - |
+      | id | 設計書を作る際に振り、改名・移動でも変えない。 | - | - |
       | title | 種類の名前（`データ: `・`ER 図: ` など）・フォルダの名前を前置きに付けない。 | - | - |
-      | lead | 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。<br>対象そのものが変わったときだけ書き換える。 | 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。 | 仕様を冒頭リードに記載している。仕様は各項目へ分ける |
-      | test_files | 1 つの物理ファイルを複数の実行環境（Node とブラウザなど）でテストするときだけ、実行環境ごとのファイルを並べる。<br>規約『フォルダ構成』で対象の横に配置する React の単体テストは、対象の横のファイル（`*.test.ts`・`*.test.tsx`）を記載する。 | - | - |
-      | diagrams | 1 枚のノードが 15 を超えるときは観点で分ける。 | - | - |
+      | lead | 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。<br>対象そのものが変わった場合のみ書き換える。 | 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。 | 仕様を冒頭リードに記載している。仕様は各項目へ分ける |
+      | test_files | 1 つの物理ファイルを複数の実行環境（Node とブラウザなど）でテストする場合のみ、実行環境ごとのファイルを並べる。<br>規約『フォルダ構成』で対象の横に配置する React の単体テストは、対象の横に置くファイル（`*.test.ts`・`*.test.tsx`）を記載する。 | - | - |
+      | diagrams | 1 枚のノードが 15 を超える場合は観点で分ける。 | - | - |
       | diagrams[].diagram | `<!-- map -->` から `<!-- /map -->` の範囲に、```mermaid のコードブロックを 1 つ記載する。<br>1 行目に向きを記載する（`flowchart LR`）。<br>ノードのラベルは要素の論理名にし、関数・属性を `<br>` で区切って続ける。<br>依存は点線 `-.->` にする。<br>定数・先頭 `_` の要素と、他の要素と矢印で繋がらない要素は記載しない。 | - | - |
-      | data_models[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | data_models[].methods[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | data_models[].methods[].side_effects | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | data_models[].methods[].args[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
-      | data_models[].methods[].args_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | data_models[].methods[].returns_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | data_models[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | data_models[].methods[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | data_models[].methods[].side_effects | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | data_models[].methods[].args[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | data_models[].methods[].args_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | data_models[].methods[].returns_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | data_models[].methods[].process | 呼び出す関数は文末の括弧内に論理名で添える。<br>択一の分岐は 1 つの番号の下に `- {条件}の場合、{内容}` で並べる。<br>ログは配下に `- `[{レベル}]` {出力する事実}（{値}）` で記載する。 | - | - |
-      | data_models[].methods[].exceptions[].condition | 同じ例外を複数の箇所から送出するときは箇所ごとに別の要素にする。 | - | - |
+      | data_models[].methods[].exceptions[].condition | 同じ例外を複数の箇所から送出する場合は箇所ごとに別の要素にする。 | - | - |
       | data_models[].methods[].unit_tests | 条件分岐の単位で 1 行以上にする。<br>自関数で送出する例外は異常の行にする。<br>キャッチせずに伝播する例外には行を配置しない。 | - | - |
       | data_models[].methods[].unit_tests[].name | `test_{関数の物理名}_when_{条件}`（条件分岐の無い唯一のケースは `test_{関数の物理名}`）にする。<br>期待値は名前に入れない。<br>先頭が `_` の関数は `_` を除外する。 | test_main_returns_1 | 期待値が名前に入っている |
       | data_models[].methods[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | data_models[].methods[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | data_models[].methods[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | data_models[].methods[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | data_models[].methods[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | data_models[].methods[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | data_models[].methods[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
       | data_models[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | data_models[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | data_models[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | data_models[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | data_models[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | data_models[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | data_models[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | enums[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | enums[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | enums[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | enums[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | enums[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | enums[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | enums[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | enums[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | enums[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | classes[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | classes[].methods[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | classes[].methods[].side_effects | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | classes[].methods[].args[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
-      | classes[].methods[].args_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | classes[].methods[].returns_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | classes[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | classes[].methods[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | classes[].methods[].side_effects | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | classes[].methods[].args[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | classes[].methods[].args_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | classes[].methods[].returns_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | classes[].methods[].process | 呼び出す関数は文末の括弧内に論理名で添える。<br>択一の分岐は 1 つの番号の下に `- {条件}の場合、{内容}` で並べる。<br>ログは配下に `- `[{レベル}]` {出力する事実}（{値}）` で記載する。 | - | - |
-      | classes[].methods[].exceptions[].condition | 同じ例外を複数の箇所から送出するときは箇所ごとに別の要素にする。 | - | - |
+      | classes[].methods[].exceptions[].condition | 同じ例外を複数の箇所から送出する場合は箇所ごとに別の要素にする。 | - | - |
       | classes[].methods[].unit_tests | 条件分岐の単位で 1 行以上にする。<br>自関数で送出する例外は異常の行にする。<br>キャッチせずに伝播する例外には行を配置しない。 | - | - |
       | classes[].methods[].unit_tests[].name | `test_{関数の物理名}_when_{条件}`（条件分岐の無い唯一のケースは `test_{関数の物理名}`）にする。<br>期待値は名前に入れない。<br>先頭が `_` の関数は `_` を除外する。 | test_main_returns_1 | 期待値が名前に入っている |
       | classes[].methods[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | classes[].methods[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | classes[].methods[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | classes[].methods[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | classes[].methods[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | classes[].methods[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | classes[].methods[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
       | classes[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | classes[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | classes[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | classes[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | classes[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | classes[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | classes[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | constants | 単純な即値は `value` だけを持ち、辞書・配列は `entries` を持つ。<br>設定値はここではなく設計書『設定』に記載する。 | - | - |
-      | constants[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | constants | 単純な即値は `value` のみを持ち、辞書・配列は `entries` を持つ。<br>設定値はここではなく設計書『設定』に記載する。 | - | - |
+      | constants[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | constants[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | constants[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | constants[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | constants[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | constants[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | constants[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | constants[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | functions[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | functions[].side_effects | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | functions[].args[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
-      | functions[].args_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | functions[].returns_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | functions[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | functions[].side_effects | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | functions[].args[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | functions[].args_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | functions[].returns_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | functions[].process | 呼び出す関数は文末の括弧内に論理名で添える。<br>択一の分岐は 1 つの番号の下に `- {条件}の場合、{内容}` で並べる。<br>ログは配下に `- `[{レベル}]` {出力する事実}（{値}）` で記載する。 | - | - |
-      | functions[].exceptions[].condition | 同じ例外を複数の箇所から送出するときは箇所ごとに別の要素にする。 | - | - |
+      | functions[].exceptions[].condition | 同じ例外を複数の箇所から送出する場合は箇所ごとに別の要素にする。 | - | - |
       | functions[].unit_tests | 条件分岐の単位で 1 行以上にする。<br>自関数で送出する例外は異常の行にする。<br>キャッチせずに伝播する例外には行を配置しない。 | - | - |
       | functions[].unit_tests[].name | `test_{関数の物理名}_when_{条件}`（条件分岐の無い唯一のケースは `test_{関数の物理名}`）にする。<br>期待値は名前に入れない。<br>先頭が `_` の関数は `_` を除外する。 | test_main_returns_1 | 期待値が名前に入っている |
       | functions[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | functions[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | functions[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | functions[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | functions[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | functions[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | functions[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | function_types[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | function_types[].args[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | function_types[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | function_types[].args[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
       | function_types[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | function_types[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | function_types[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | function_types[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | function_types[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | function_types[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | function_types[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | components[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | components[].props[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | components[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | components[].props[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
       | components[].unit_tests[].name | `test_{関数の物理名}_when_{条件}`（条件分岐の無い唯一のケースは `test_{関数の物理名}`）にする。<br>期待値は名前に入れない。<br>先頭が `_` の関数は `_` を除外する。 | test_main_returns_1 | 期待値が名前に入っている |
       | components[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | components[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | components[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | components[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | components[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | components[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | components[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | stores[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | stores[].actions[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | stores[].actions[].side_effects | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | stores[].actions[].args[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
-      | stores[].actions[].args_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | stores[].actions[].returns_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | stores[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | stores[].actions[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | stores[].actions[].side_effects | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | stores[].actions[].args[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | stores[].actions[].args_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | stores[].actions[].returns_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | stores[].actions[].process | 呼び出す関数は文末の括弧内に論理名で添える。<br>択一の分岐は 1 つの番号の下に `- {条件}の場合、{内容}` で並べる。<br>ログは配下に `- `[{レベル}]` {出力する事実}（{値}）` で記載する。 | - | - |
-      | stores[].actions[].exceptions[].condition | 同じ例外を複数の箇所から送出するときは箇所ごとに別の要素にする。 | - | - |
+      | stores[].actions[].exceptions[].condition | 同じ例外を複数の箇所から送出する場合は箇所ごとに別の要素にする。 | - | - |
       | stores[].actions[].unit_tests | 条件分岐の単位で 1 行以上にする。<br>自関数で送出する例外は異常の行にする。<br>キャッチせずに伝播する例外には行を配置しない。 | - | - |
       | stores[].actions[].unit_tests[].name | `test_{関数の物理名}_when_{条件}`（条件分岐の無い唯一のケースは `test_{関数の物理名}`）にする。<br>期待値は名前に入れない。<br>先頭が `_` の関数は `_` を除外する。 | test_main_returns_1 | 期待値が名前に入っている |
       | stores[].actions[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | stores[].actions[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | stores[].actions[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | stores[].actions[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | stores[].actions[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | stores[].actions[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | stores[].actions[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
       | stores[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | stores[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | stores[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | stores[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | stores[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | stores[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | stores[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
-      | styles[].description | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | styles[].description | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | styles[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | styles[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | styles[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | styles[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
-      | styles[].reason | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | styles[].reason | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | styles[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
       | refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | refs[].when | `when` を記載できない関連は張らない。 | - | - |
       | notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
 
@@ -736,7 +736,7 @@ items:
         container: features/schemas/loader.py
         usecase: 共通
         role: 読み込み
-        summary: 作業ツリーの Schema のファイルを名前 → 中身で取得する
+        summary: 作業ツリーの Schema ファイルを名前 → 中身で取得する
         args:
         - name: root
           title: リポジトリの直下
@@ -746,7 +746,7 @@ items:
         returns:
           type: dict[str, str]
           description: ファイル名 → 中身
-        process: 1. `{root}/{TEMPLATES_DIR}` の直下の `*{SCHEMA_SUFFIX}` をファイル名の順に UTF-8 で読み込んで返却する
+        process: 1. `{root}/{TEMPLATES_DIR}` の直下にある `*{SCHEMA_SUFFIX}` をファイル名順に UTF-8 で読み込んで返却する
         exceptions:
         - name: FileNotFoundError
           condition: '`{root}/{TEMPLATES_DIR}` が無い'
@@ -754,10 +754,10 @@ items:
         unit_tests:
         - name: test_read_schema_files
           case: 正常
-          summary: 直下の Schema だけを取得する
+          summary: 直下の Schema のみを取得する
           condition: 直下に Schema 2 つと md 1 つ、下のフォルダに Schema 1 つ
           mock: なし（一時ディレクトリ）
-          expected: 直下の Schema 2 つだけ
+          expected: 直下の Schema 2 つのみ
         - name: test_read_schema_files_when_missing
           case: 異常
           summary: フォルダが無い

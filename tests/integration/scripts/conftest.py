@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-# リポジトリの直下と、入口のスクリプトの置き場所
+# リポジトリ直下と、入口スクリプトの置き場所
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = REPO_ROOT / "scripts"
 
-# 子プロセスを待つ上限の秒数。スクリプトの処理時間の上限（20 秒）に、起動と lint の CLI の起動（WSL の /mnt/c で 1 回 50 秒前後）の時間を加えた値
+# 子プロセスを待つ上限の秒数。スクリプトが持つ処理時間の上限（20 秒）に、起動と lint CLI の起動（WSL の /mnt/c で 1 回 50 秒前後）の時間を加えた値
 _WAIT_SEC = 120
 
 # リポジトリの拡張したメタスキーマ
@@ -22,7 +22,7 @@ META_SCHEMA = (Path(__file__).resolve().parents[3] / "schemas/meta.schema.yaml")
     encoding="utf-8"
 )
 
-# 規約の文書のスキーマが $ref で指す共通のスキーマ
+# 規約文書のスキーマが $ref で指す共通スキーマ
 COMMON_SCHEMA = textwrap.dedent(
     """\
     $schema: https://json-schema.org/draft/2020-12/schema
@@ -49,7 +49,7 @@ COMMON_SCHEMA = textwrap.dedent(
     """
 )
 
-# 規約の文書のスキーマ
+# 規約文書のスキーマ
 RULE_SCHEMA = textwrap.dedent(
     """\
     $schema: https://json-schema.org/draft/2020-12/schema
@@ -62,7 +62,7 @@ RULE_SCHEMA = textwrap.dedent(
     """
 )
 
-# 規約の文書を docs/rule/ から引き、文書の違反の検査も当てる project-index.yaml
+# 規約文書を docs/rule/ から引き、文書の違反の検査も当てる project-index.yaml
 CONFIG_YAML = textwrap.dedent(
     """\
     version: "3"
@@ -119,7 +119,7 @@ def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
 
 @pytest.fixture(autouse=True)
 def _isolate_cache_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """子プロセスの XDG_CACHE_HOME を一時フォルダにし、実行した人の索引のキャッシュを作らない。"""
+    """子プロセスの XDG_CACHE_HOME を一時フォルダにし、実行した人の索引キャッシュを作らない。"""
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
 
 
@@ -137,7 +137,7 @@ def run_script() -> RunScript:
         script_dir: Path = SCRIPTS,
         path: str | None = None,
     ) -> Completed:
-        # path を指定したときは、子プロセスの PATH をその値だけにする
+        # path を指定した場合は、子プロセスの PATH をその値のみにする
         if path is None:
             path = os.environ.get("PATH", "")
         # 差し替えのコマンドを置いたフォルダは PATH の先頭に置く

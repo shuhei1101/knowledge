@@ -4,10 +4,10 @@
 #     "ruamel.yaml==0.19.1",
 # ]
 # ///
-"""project-index.yaml の documents[] の visibility: public の文書を、mdmark の build で 1 枚の HTML にまとめる。
+"""project-index.yaml の documents[] で visibility: public の文書を、mdmark の build で 1 枚の HTML にまとめる。
 
-公開文書の配信のワークフローと手元から、リポジトリの直下で起動する。変換は converters[].run を子プロセスで呼び、
-文書の ID への参照を、公開の文書なら 1 枚の中のリンク、それ以外なら develop の YAML の URL に書き換える。
+公開文書の配信のワークフローと手元から、リポジトリ直下で起動する。変換は converters[].run を子プロセスで呼び、
+文書 ID への参照を、公開の文書なら 1 枚内のリンク、それ以外なら develop にある YAML の URL に書き換える。
 
 Usage:
 # 公開の文書を _site/index.html にまとめる（_site は中身を消してから書く）
@@ -48,32 +48,32 @@ from _common import (
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-# 公開しない文書への参照のリンクの頭
+# 公開しない文書を参照するリンクの頭
 DEVELOP_BLOB_URL = "https://github.com/shuhei1101/knowledge/blob/develop/"
 
 # Pages のトップになる HTML
 OUTPUT_HTML = "index.html"
 
-# 一時フォルダに書く mdmark の設定のファイル名
+# 一時フォルダに書く mdmark 設定のファイル名
 _BUNDLE_CONFIG = "mdmark.config.yaml"
 
 # overview の項目は見出しを持たない
 _OVERVIEW_ID = "overview"
 
-# 変換のスクリプトが項目の見出しにする深さ（group の段が無い項目）と、見出しの最大の深さ
+# 変換のスクリプトが項目の見出しにする深さ（group の段が無い項目）と、見出しで最大の深さ
 _ITEM_HEADING = 2
 _MAX_HEADING = 6
 
-# group の段の区切り
+# group の段を区切る文字列
 _GROUP_SEPARATOR = " > "
 
-# ATX の見出しの行（mdmark が見出しにする行と同じ）
+# ATX 見出しの行（mdmark が見出しにする行と同じ）
 _ATX_HEADING = re.compile(r"^(#{1,6})(?:\s+(.*?))?\s*$")
 
-# 見出しの ID から除く文字（文字・数字・_・-・空白のほか）
+# 見出し ID から除く文字（文字・数字・_・-・空白のほか）
 _SLUG_REMOVE = re.compile(r"[^\w\- ]")
 
-# 文書の ID への参照（](id:{ID}) と ](id:{ID}#{項目})）
+# 文書 ID への参照（](id:{ID}) と ](id:{ID}#{項目})）
 _REFERENCE = re.compile(r"\]\(id:([^)#\s]+)(?:#([^)\s]+))?\)")
 
 # 終了コード。1 = 作れない成果物・想定していない例外、2 = 作り始めなかった
@@ -83,11 +83,11 @@ _EXIT_NOT_STARTED = 2
 
 @dataclass(frozen=True)
 class Source:
-    """documents[] の変換の行から引いた文書 1 件と、参照の書き換えに使う値。"""
+    """documents[] で変換を持つ行から引いた文書 1 件と、参照の書き換えに使う値。"""
 
     # 文書の id
     id: str
-    # リポジトリの直下からのパス
+    # リポジトリ直下からのパス
     path: PurePosixPath
     # visibility が public か
     public: bool
@@ -106,7 +106,7 @@ class BuildError(Exception):
 
 
 def _use_utf8(stream: object) -> None:
-    """標準出力・標準エラーを UTF-8 にする（Windows の既定のエンコーディングで書かない）。"""
+    """標準出力・標準エラーを UTF-8 にする（Windows 既定のエンコーディングで書かない）。"""
     if isinstance(stream, io.TextIOWrapper):
         stream.reconfigure(encoding="utf-8")
 
@@ -135,13 +135,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("visibility: public の文書がありません", file=sys.stderr)
             return _EXIT_NOT_STARTED
 
-        # 出力のフォルダは作り直し、失敗したときは空のまま残す
+        # 出力のフォルダは作り直し、失敗した場合は空のまま残す
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
 
         with tempfile.TemporaryDirectory() as temp:
             workdir = Path(temp)
-            # 全ての公開の文書を変換してから参照を書き換える（項目の見出しの ID を先に揃える）
+            # 公開の文書を全て変換してから参照を書き換える（項目見出しの ID を先に揃える）
             markdowns = {source.id: convert_source(root, source) for source in public}
             anchors = {
                 source.id: item_anchors(markdowns[source.id], source.items) for source in public
@@ -200,7 +200,7 @@ def _items(value: object) -> tuple[tuple[str, str, int], ...]:
             continue
         group = item.get("group")
         levels = group.split(_GROUP_SEPARATOR) if isinstance(group, str) and group.strip() else []
-        # 変換のスクリプトは group の段の 1 つ下の深さを項目の見出しにする
+        # 変換のスクリプトは、group の段より 1 つ下の深さを項目の見出しにする
         items.append((item_id, name, min(_ITEM_HEADING + len(levels), _MAX_HEADING)))
     return tuple(items)
 
@@ -210,7 +210,7 @@ def list_sources(
     rows: Sequence[DocumentRow],
     converters: Mapping[str, tuple[str, ...]],
 ) -> list[Source]:
-    """converter を持つ documents[] の行の文書を読み、参照の書き換えに使う値と並べて返す。"""
+    """converter を持つ documents[] の行から文書を読み、参照の書き換えに使う値と並べて返す。"""
     sources: dict[PurePosixPath, Source] = {}
     for row in rows:
         converter = row.get("converter")
@@ -241,7 +241,7 @@ def list_sources(
 
 
 def convert_source(root: Path, source: Source) -> str:
-    """文書の YAML を変換のコマンドの標準入力へ渡し、標準出力の Markdown を返す。"""
+    """文書 YAML を変換コマンドの標準入力へ渡し、標準出力の Markdown を返す。"""
     text = (root / source.path).read_text(encoding="utf-8")
     try:
         result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
@@ -269,13 +269,13 @@ def convert_source(root: Path, source: Source) -> str:
 
 
 def github_slug(text: str) -> str:
-    """見出しの文字から、mdmark と同じ GitHub の規則の ID を作る。"""
+    """見出しの文字から、mdmark と同じ GitHub の規則で ID を作る。"""
     return _SLUG_REMOVE.sub("", text.strip().lower()).replace(" ", "-")
 
 
 def item_anchors(markdown: str, items: Sequence[tuple[str, str, int]]) -> dict[str, str]:
     """変換した Markdown の見出しを文書の項目と突き合わせ、項目の id → 見出しの ID を返す。"""
-    # コードブロックの外の見出しを、（深さ、文字、ID）で上から並べる
+    # コードブロック外の見出しを、（深さ、文字、ID）で上から並べる
     headings: list[tuple[int, str, str]] = []
     counts: dict[str, int] = {}
     lines = markdown.splitlines()
@@ -294,7 +294,7 @@ def item_anchors(markdown: str, items: Sequence[tuple[str, str, int]]) -> dict[s
             counts[slug] = 0
         headings.append((len(matched.group(1)), text, slug))
 
-    # 項目を順に、直前に対応づけた見出しより後の、同じ文字と深さの最初の見出しに対応づける
+    # 項目を順に、直前に対応づけた見出しより後で、文字と深さが同じ最初の見出しに対応づける
     anchors: dict[str, str] = {}
     start = 0
     for item_id, name, depth in items:
@@ -313,7 +313,7 @@ def rewrite_references(
     sources: Mapping[str, Source],
     anchors: Mapping[str, Mapping[str, str]],
 ) -> str:
-    """Markdown の文書の ID への参照を、1 枚の中のリンクか develop の YAML の URL に書き換える。"""
+    """Markdown にある文書 ID への参照を、1 枚内のリンクか develop にある YAML の URL に書き換える。"""
 
     def _replace(matched: re.Match[str]) -> str:
         target_id, item = matched.group(1), matched.group(2)
@@ -321,7 +321,7 @@ def rewrite_references(
         if target is None:
             message = f"{source.path}: 参照先の文書がありません: {target_id}"
             raise BuildError(message)
-        # 公開しない文書: develop の YAML へのリンク（項目は落とす）
+        # 公開しない文書: develop にある YAML へのリンク（項目は落とす）
         if not target.public:
             return f"]({DEVELOP_BLOB_URL}{target.path})"
         # 公開の文書: 項目の見出しがあればその見出しへ、無ければ文書へ（overview は見出しを持たない）

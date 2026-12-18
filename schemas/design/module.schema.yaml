@@ -5,10 +5,10 @@ description: |-
   設計書の中を横断する一覧（ユースケース・役割・コンテナ・種別・名前・概要）は、各要素の項目から生成する。
 x-rules:
   - 1 ファイル = 物理ファイル 1 つにする。
-  - 全ての要素の `container` は同じ物理ファイルを指す。
+  - 要素の `container` は全て同じ物理ファイルを指す。
   - 配置場所は `モジュール構成/{container}.yaml` にする。
   - 分類の構成図と分類全体の決まりは、分類をまとめる設計書に配置する。
-  - 分類をまとめる設計書は `モジュール構成/分類/` の下に配置し、要素を持たず `diagrams`・`notes` だけを持つ。
+  - 分類をまとめる設計書は `モジュール構成/分類/` の下に配置し、要素を持たず `diagrams`・`notes` のみを持つ。
   - ファイルの配置はフォルダ構成の設計書に記載する。
 x-kind: module
 x-folder: docs/module
@@ -27,7 +27,7 @@ properties:
     title: ID
     description: 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。
     x-rules:
-      - 設計書を作るときに振り、改名・移動でも変えない。
+      - 設計書を作る際に振り、改名・移動でも変えない。
   visibility:
     $ref: common.schema.yaml#/$defs/doc_visibility
     title: 公開範囲
@@ -49,11 +49,11 @@ properties:
     title: 冒頭リード
     description: 対象を 1〜3 行で説明する。
     x-used-by:
-      - 生成で、ページの冒頭の説明にする。
+      - 生成で、ページ冒頭の説明にする。
       - project-index の検索で、文書の概要文にする。
     x-rules:
       - 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。
-      - 対象そのものが変わったときだけ書き換える。
+      - 対象そのものが変わった場合のみ書き換える。
     x-bad-examples:
       - value: 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。
         reason: 仕様を冒頭リードに記載している。仕様は各項目へ分ける
@@ -61,14 +61,14 @@ properties:
     type: array
     title: 対応テストファイル
     description: |-
-      属する物理ファイルの単体テストのファイル（実行環境ごとに 1 テストファイル、規約『V字モデル』）。
-      テストを作ったときに記入する（設計の時点では空でよい）。
+      属する物理ファイルの単体テストファイル（実行環境ごとに 1 テストファイル、規約『V字モデル』）。
+      テストを作った際に記入する（設計の時点では空でよい）。
     x-used-by:
       - テストで、単体テストを作るファイルにする。
       - 検査で、テストのファイルと単体テストの関数があるかを確認する。
     x-rules:
-      - 1 つの物理ファイルを複数の実行環境（Node とブラウザなど）でテストするときだけ、実行環境ごとのファイルを並べる。
-      - 規約『フォルダ構成』で対象の横に配置する React の単体テストは、対象の横のファイル（`*.test.ts`・`*.test.tsx`）を記載する。
+      - 1 つの物理ファイルを複数の実行環境（Node とブラウザなど）でテストする場合のみ、実行環境ごとのファイルを並べる。
+      - 規約『フォルダ構成』で対象の横に配置する React の単体テストは、対象の横に置くファイル（`*.test.ts`・`*.test.tsx`）を記載する。
     uniqueItems: true
     examples:
       - - tests/unit/render/table.test.ts
@@ -81,7 +81,7 @@ properties:
     title: 対応疎通テストファイル
     description: |-
       疎通テスト（`connectivity_tests`）を持つ関数・メソッドの、外部疎通テストのファイル（`tests/external/` の下、規約『V字モデル』）。
-      疎通テストを作ったときに記入する（設計の時点では空でよい）。
+      疎通テストを作った際に記入する（設計の時点では空でよい）。
     x-used-by:
       - テストで、外部疎通のテストを作るファイルにする。
       - 検査で、テストのファイルと疎通テストの関数があるかを確認する。
@@ -93,9 +93,9 @@ properties:
     description: 矢印で繋がる塊 1 つ = 1 枚の図。
     x-used-by:
       - 生成で、構成図にする。
-      - レビューで、要素どうしの依存の向きを確認する。
+      - レビューで、要素どうしが依存する向きを確認する。
     x-rules:
-      - 1 枚のノードが 15 を超えるときは観点で分ける。
+      - 1 枚のノードが 15 を超える場合は観点で分ける。
     x-heading: 構成図
     x-shape: sections
     x-key: name
@@ -112,11 +112,11 @@ properties:
           description: 図が 1 枚なら `全体`。
           x-used-by:
             - 実装で、ソースコードの名前にする。
-            - 設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。
+            - 設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。
         diagram:
           $ref: common.schema.yaml#/$defs/map
           title: 図
-          description: mdmark の map の図。Mermaid の `flowchart` で、要素をノード、依存を矢印にする。
+          description: mdmark の map 図。Mermaid の `flowchart` で、要素をノード、依存を矢印にする。
           x-used-by:
             - 生成で、構成図にする。
           x-rules:
@@ -147,10 +147,10 @@ properties:
         name: &id001
           type: string
           title: 物理名
-          description: ソースコード上の名前。項目のパスで指すときのキー。
+          description: ソースコード上の名前。項目のパスで指す場合のキー。
           x-used-by:
             - 実装で、ソースコードの名前にする。
-            - 設計で、ほかの設計書の参照（`functions[main]`）から要素を指す。
+            - 設計で、ほかの設計書にある参照（`functions[main]`）から要素を指す。
         title: &id002
           type: string
           title: 論理名
@@ -176,7 +176,7 @@ properties:
         role: &id005
           type: string
           title: 役割
-          description: 設計上のパターン・ロールの短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。
+          description: 設計上のパターン・ロールを表す短いラベル（`DTO` / `リポジトリ` / `サービス` 等）。
           x-used-by:
             - レビューで、役割（DTO・リポジトリ・サービス）に合う責務と依存の向きかを確認する。
         summary: &id006
@@ -184,7 +184,7 @@ properties:
           title: 概要
           description: 1 行で何を担うか。
           x-used-by:
-            - 生成で、要素の一覧の説明にする。
+            - 生成で、要素一覧の説明にする。
         description: &id007
           $ref: common.schema.yaml#/$defs/markdown
           title: 説明
@@ -240,9 +240,9 @@ properties:
               default:
                 type: string
                 title: デフォルト
-                description: 生成時の値。無いときは記載しない。
+                description: 生成時の値。無い場合は記載しない。
                 x-used-by:
-                  - 実装で、省いたときの値にする。
+                  - 実装で、省いた場合の値にする。
               description:
                 type: string
                 title: 説明
@@ -277,10 +277,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -370,10 +370,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -439,7 +439,7 @@ properties:
         methods:
           type: array
           title: メソッド
-          description: インタフェース・抽象クラスの契約のメソッドは引数と戻り値だけを持つ。
+          description: インタフェース・抽象クラスで契約を定めるメソッドは引数と戻り値のみを持つ。
           x-used-by:
             - 実装で、クラスのメソッドにする。
           x-heading: メソッド
@@ -450,7 +450,7 @@ properties:
         implementations:
           type: array
           title: 実装
-          description: インタフェース・抽象クラスだけが持つ。この契約を満たすクラス。
+          description: インタフェース・抽象クラスのみが持つ。この契約を満たすクラス。
           x-used-by:
             - 実装で、契約を満たすクラスと、それを使用する条件にする。
           x-heading: 実装
@@ -479,10 +479,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -501,7 +501,7 @@ properties:
       - 実装で、定数にする。
       - 生成で、要素ごとのセクションにする。
     x-rules:
-      - 単純な即値は `value` だけを持ち、辞書・配列は `entries` を持つ。
+      - 単純な即値は `value` のみを持ち、辞書・配列は `entries` を持つ。
       - 設定値はここではなく設計書『設定』に記載する。
     x-heading: 定数
     x-shape: sections
@@ -531,9 +531,9 @@ properties:
         entries:
           type: array
           title: 値
-          description: 辞書・配列の定数の要素。1 要素 = 1 つの要素。
+          description: 定数（辞書・配列）の要素。1 要素 = 1 つの要素。
           x-used-by:
-            - 実装で、辞書・配列の定数の要素にする。
+            - 実装で、定数（辞書・配列）の要素にする。
           x-heading: 値
           x-shape: table
           x-key: key
@@ -573,10 +573,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -602,9 +602,9 @@ properties:
   function_types:
     type: array
     title: 関数型
-    description: 関数のシグネチャの型（DI・Mock の差し替え用）。処理・例外・単体テストは実装の側が持つ。
+    description: 関数シグネチャの型（DI・Mock の差し替え用）。処理・例外・単体テストは実装側が持つ。
     x-used-by:
-      - 実装で、DI・Mock の差し替えに使用する関数のシグネチャの型にする。
+      - 実装で、DI・Mock の差し替えに使用する関数シグネチャの型にする。
       - 生成で、要素ごとのセクションにする。
     x-heading: 関数型
     x-shape: sections
@@ -657,7 +657,7 @@ properties:
               type:
                 type: string
                 title: 型
-                description: 実装言語の型名。取りうる値が限られるときはリテラルの列挙で記載する。
+                description: 実装言語の型名。取りうる値が限られる場合はリテラルの列挙で記載する。
                 x-used-by:
                   - 実装で、型にする。
               required:
@@ -673,13 +673,13 @@ properties:
                 title: デフォルト
                 description: 省略時の値。必須の引数には記載しない。
                 x-used-by:
-                  - 実装で、省いたときの値にする。
+                  - 実装で、省いた場合の値にする。
               passing:
                 type: string
                 title: 指定方法
                 description: '`positional`（位置）/ `keyword`（キーワード引数）/ `injected`（依存の注入）。'
                 x-used-by:
-                  - 実装で、位置・キーワード・依存の注入のどれで指定するかを決める。
+                  - 実装で、位置・キーワード・依存注入のどれで指定するかを決める。
                 enum:
                 - positional
                 - keyword
@@ -712,7 +712,7 @@ properties:
             type:
               type: string
               title: 型
-              description: 言語の型の表記。
+              description: 言語での型の表記。
               x-used-by:
                 - 実装で、戻り値の型にする。
             description:
@@ -742,10 +742,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -823,7 +823,7 @@ properties:
               type:
                 type: string
                 title: 型
-                description: 言語の型の表記。
+                description: 言語での型の表記。
                 x-used-by:
                   - 実装で、型にする。
               required:
@@ -837,9 +837,9 @@ properties:
               default:
                 type: string
                 title: デフォルト
-                description: 省いたときの値。
+                description: 省いた場合の値。
                 x-used-by:
-                  - 実装で、省いたときの値にする。
+                  - 実装で、省いた場合の値にする。
               description:
                 type: string
                 title: 説明
@@ -883,7 +883,7 @@ properties:
               type:
                 type: string
                 title: 型
-                description: 言語の型の表記。
+                description: 言語での型の表記。
                 x-used-by:
                   - 実装で、型にする。
               description:
@@ -901,7 +901,7 @@ properties:
         properties:
           type: array
           title: properties
-          description: Custom Element の JavaScript のプロパティ。1 要素 = 1 プロパティ。
+          description: Custom Element の JavaScript プロパティ。1 要素 = 1 プロパティ。
           x-used-by:
             - 実装で、Custom Element のプロパティにする。
           x-heading: properties
@@ -929,7 +929,7 @@ properties:
               type:
                 type: string
                 title: 型
-                description: 言語の型の表記。
+                description: 言語での型の表記。
                 x-used-by:
                   - 実装で、型にする。
               description:
@@ -975,9 +975,9 @@ properties:
               detail:
                 type: string
                 title: detail の型
-                description: イベントの `detail` の型。`detail` を持たないときは記載しない。
+                description: イベントが持つ `detail` の型。`detail` を持たない場合は記載しない。
                 x-used-by:
-                  - 実装で、イベントの `detail` の型にする。
+                  - 実装で、イベントが持つ `detail` の型にする。
               description:
                 type: string
                 title: 説明
@@ -993,9 +993,9 @@ properties:
         state:
           type: array
           title: state
-          description: ローカルの状態を持たないときは持たない。
+          description: ローカルの状態を持たない場合は持たない。
           x-used-by:
-            - 実装で、コンポーネントのローカルの状態にする。
+            - 実装で、コンポーネントのローカル状態にする。
           x-heading: state
           x-shape: table
           x-key: name
@@ -1022,13 +1022,13 @@ properties:
               type:
                 type: string
                 title: 型
-                description: 言語の型の表記。
+                description: 言語での型の表記。
                 x-used-by:
                   - 実装で、型にする。
               initial:
                 type: string
                 title: 初期値
-                description: 作ったときの値。
+                description: 作った場合の値。
                 x-used-by:
                   - 実装で、初期値にする。
               description:
@@ -1091,19 +1091,19 @@ properties:
               summary:
                 type: string
                 title: 概要
-                description: テストで確認することの 1 行の要約。
+                description: テストで確認することを 1 行にまとめた要約。
                 x-used-by:
-                  - 単体テストで、関数の docstring の要約にする。
+                  - 単体テストで、関数に書く docstring の要約にする。
               condition:
                 type: string
                 title: 条件
-                description: テストの条件。Mock の応答の設定もここに記載する。
+                description: テストの条件。Mock 応答の設定もここに記載する。
                 x-used-by:
-                  - 単体テストで、入力と Mock の応答の設定にする。
+                  - 単体テストで、入力と Mock 応答の設定にする。
               mock:
                 type: string
                 title: Mock
-                description: 差し替えるファイル外・プロセス外にある依存だけ。差し替えないときも `なし` と記載する。
+                description: 差し替えるファイル外・プロセス外にある依存のみ。差し替えない場合も `なし` と記載する。
                 x-used-by:
                   - 単体テストで、差し替える依存にする。
               expected:
@@ -1115,7 +1115,7 @@ properties:
               exception:
                 type: string
                 title: 対応する例外
-                description: 自関数で送出する例外を確認する行のとき、対応する例外の行の発生条件の要旨。
+                description: 自関数で送出する例外を確認する行の場合、対応する例外行にある発生条件の要旨。
                 x-used-by:
                   - レビューで、例外の行ごとにテストがあるかを確認する。
               notes:
@@ -1129,10 +1129,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -1174,7 +1174,7 @@ properties:
           title: state
           description: ストアが持つ状態のフィールド。1 要素 = 1 フィールド。
           x-used-by:
-            - 実装で、ストアの状態のフィールドにする。
+            - 実装で、ストア状態のフィールドにする。
           x-heading: state
           x-shape: table
           x-key: name
@@ -1201,13 +1201,13 @@ properties:
               type:
                 type: string
                 title: 型
-                description: 言語の型の表記。
+                description: 言語での型の表記。
                 x-used-by:
                   - 実装で、型にする。
               initial:
                 type: string
                 title: 初期値
-                description: 作ったときの値。
+                description: 作った場合の値。
                 x-used-by:
                   - 実装で、初期値にする。
               description:
@@ -1238,10 +1238,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -1281,7 +1281,7 @@ properties:
         values:
           type: array
           title: 値
-          description: クラスごとの CSS の宣言。1 要素 = 1 クラス。
+          description: クラスごとの CSS 宣言。1 要素 = 1 クラス。
           x-used-by:
             - 実装で、クラスごとの宣言にする。
           x-heading: 値
@@ -1304,13 +1304,13 @@ properties:
               target:
                 type: string
                 title: 適用対象
-                description: クラスを付ける要素（画面設計の要素・部品の名前）。
+                description: クラスを付ける要素（画面設計にある要素・部品の名前）。
                 x-used-by:
                   - 実装で、クラスを付ける要素にする。
               value:
                 type: string
                 title: 値
-                description: 'クラスの CSS の宣言（`property: value;` を並べる）。'
+                description: 'クラスの CSS 宣言（`property: value;` を並べる）。'
                 x-used-by:
                   - 実装で、CSS の宣言にする。
               notes:
@@ -1324,10 +1324,10 @@ properties:
         decisions:
           type: array
           title: 検討事項
-          description: 根拠になった話し合いの記録の検討事項の ID。
+          description: 根拠になった検討事項（話し合いの記録）の ID。
           x-used-by:
-            - 生成で、話し合いの記録の検討事項へのリンクにする。
-            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+            - 生成で、話し合いの記録にある検討事項へのリンクにする。
+            - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -1343,10 +1343,10 @@ properties:
   decisions:
     type: array
     title: 検討事項
-    description: 根拠になった話し合いの記録の検討事項の ID。
+    description: 根拠になった検討事項（話し合いの記録）の ID。
     x-used-by:
-      - 生成で、話し合いの記録の検討事項へのリンクにする。
-      - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+      - 生成で、話し合いの記録にある検討事項へのリンクにする。
+      - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
     items:
       $ref: common.schema.yaml#/$defs/decision
   notes:
@@ -1397,8 +1397,8 @@ $defs:
         title: 公開範囲
         description: '`public`（外から呼ぶ）/ `internal`（先頭 `_` などの内部の関数）。'
         x-used-by:
-          - 実装で、名前の先頭の `_` の有無と公開の範囲にする。
-          - レビューで、外から呼ばれる関数だけが `public` かを確認する。
+          - 実装で、名前先頭の `_` の有無と公開範囲にする。
+          - レビューで、外から呼ばれる関数のみが `public` かを確認する。
         enum:
         - public
         - internal
@@ -1442,7 +1442,7 @@ $defs:
       returns:
         type: object
         title: 戻り値
-        description: 関数の戻り値。戻り値を持たないときは型を `None` にする。
+        description: 関数の戻り値。戻り値を持たない場合は型を `None` にする。
         x-used-by:
           - 実装で、戻り値にする。
         x-heading: 戻り値
@@ -1518,11 +1518,11 @@ $defs:
               x-used-by:
                 - 実装で、例外を送出する条件にする。
               x-rules:
-                - 同じ例外を複数の箇所から送出するときは箇所ごとに別の要素にする。
+                - 同じ例外を複数の箇所から送出する場合は箇所ごとに別の要素にする。
             message:
               type: string
               title: メッセージ
-              description: 例外のメッセージの文言。可変の部分は `{名前}` で記載する。
+              description: 例外メッセージの文言。可変部分は `{名前}` で記載する。
               x-used-by:
                 - 実装で、例外のメッセージにする。
             notes:
@@ -1582,9 +1582,9 @@ $defs:
       connectivity_tests:
         type: array
         title: 疎通テスト
-        description: 実 API を呼ぶラッパーの関数だけが持つ。使用するパラメータの値の組を 1 組 = 1 テストで並べる。
+        description: 実 API を呼ぶラッパー関数のみが持つ。使用するパラメータ値の組を 1 組 = 1 テストで並べる。
         x-used-by:
-          - 外部疎通のテストで、パラメータの組ごとのテスト関数にする。
+          - 外部疎通テストで、パラメータの組ごとのテスト関数にする。
           - 検査で、疎通テストのファイルに関数があるかを確認する。
         x-heading: 疎通テスト
         x-shape: table
@@ -1604,7 +1604,7 @@ $defs:
               title: テスト名
               description: '`test_ext_{関数の物理名}_when_{パラメータ値}`。'
               x-used-by:
-                - 外部疎通のテストで、テスト関数の名前にする。
+                - 外部疎通テストで、テスト関数の名前にする。
               pattern: ^test_ext_[a-z0-9_]+$
               x-test-function: external_test_files
             api:
@@ -1612,23 +1612,23 @@ $defs:
               title: 対象 API
               description: 外部疎通のテストで呼ぶ外部 API・外部ライブラリの名前。
               x-used-by:
-                - 外部疎通のテストで、呼ぶ API にする。
+                - 外部疎通テストで、呼ぶ API にする。
             summary:
               type: string
               title: 概要
-              description: テストで確認することの 1 行の要約。
+              description: テストで確認することを 1 行にまとめた要約。
               x-used-by:
-                - 外部疎通のテストで、関数の docstring の要約にする。
+                - 外部疎通テストで、関数に書く docstring の要約にする。
             checks:
               type: string
               title: 確認内容
               description: 認証・エンドポイント・使用するパラメータの値・応答の形式など。
               x-used-by:
-                - 外部疎通のテストで、確認する項目にする。
+                - 外部疎通テストで、確認する項目にする。
             cost:
               type: string
               title: 料金・副作用
-              description: 1 回あたりの料金と副作用。無いときも `なし` と記載する。
+              description: 1 回あたりの料金と副作用。無い場合も `なし` と記載する。
               x-used-by:
                 - 実行で、実行の前に料金と副作用からユーザーの確認が要るかを判断する。
             notes:
@@ -1636,15 +1636,15 @@ $defs:
               title: 補足
               description: 説明に収まらない前提・制約。
               x-used-by:
-                - 外部疎通のテストで、ケースの準備（認証・環境変数）にする。
+                - 外部疎通テストで、ケースの準備（認証・環境変数）にする。
       callees:
         type: array
         title: 呼び出し先
         description: 処理から呼ぶ関数・メソッドを `{ID}#{項目のパス}` で記載する。
         x-used-by:
           - 実装で、処理から呼ぶ関数・メソッドにする。
-          - レビューで、呼び出しの依存の向きを確認する。
-          - 設計で、変更の影響を調べるときに呼び出し元を逆にたどる。
+          - レビューで、呼び出しが依存する向きを確認する。
+          - 設計で、変更の影響を調べる際に呼び出し元を逆にたどる。
         items:
           $ref: common.schema.yaml#/$defs/ref
       refs:
@@ -1652,10 +1652,10 @@ $defs:
       decisions:
         type: array
         title: 検討事項
-        description: 根拠になった話し合いの記録の検討事項の ID。
+        description: 根拠になった検討事項（話し合いの記録）の ID。
         x-used-by:
-          - 生成で、話し合いの記録の検討事項へのリンクにする。
-          - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+          - 生成で、話し合いの記録にある検討事項へのリンクにする。
+          - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
         items:
           $ref: common.schema.yaml#/$defs/decision
       reason:
@@ -1679,7 +1679,7 @@ examples:
     container: features/schemas/loader.py
     usecase: 共通
     role: 読み込み
-    summary: 作業ツリーの Schema のファイルを名前 → 中身で取得する
+    summary: 作業ツリーの Schema ファイルを名前 → 中身で取得する
     args:
     - name: root
       title: リポジトリの直下
@@ -1689,7 +1689,7 @@ examples:
     returns:
       type: dict[str, str]
       description: ファイル名 → 中身
-    process: 1. `{root}/{TEMPLATES_DIR}` の直下の `*{SCHEMA_SUFFIX}` をファイル名の順に UTF-8 で読み込んで返却する
+    process: 1. `{root}/{TEMPLATES_DIR}` の直下にある `*{SCHEMA_SUFFIX}` をファイル名順に UTF-8 で読み込んで返却する
     exceptions:
     - name: FileNotFoundError
       condition: '`{root}/{TEMPLATES_DIR}` が無い'
@@ -1697,10 +1697,10 @@ examples:
     unit_tests:
     - name: test_read_schema_files
       case: 正常
-      summary: 直下の Schema だけを取得する
+      summary: 直下の Schema のみを取得する
       condition: 直下に Schema 2 つと md 1 つ、下のフォルダに Schema 1 つ
       mock: なし（一時ディレクトリ）
-      expected: 直下の Schema 2 つだけ
+      expected: 直下の Schema 2 つのみ
     - name: test_read_schema_files_when_missing
       case: 異常
       summary: フォルダが無い

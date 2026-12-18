@@ -2,7 +2,7 @@
 id: template-mcp-server
 kind: template
 name: 'テンプレート: MCP サーバーの定義'
-description: MCP サーバー 1 つの、接続の仕方・提供するツール・エージェントごとの使用の仕方を記載する書式を定め、MCP サーバーの定義の設計書を作る・修正するときに参照する。
+description: MCP サーバー 1 つの、接続の仕方・提供するツール・エージェントごとの使用の仕方を記載する書式を定め、MCP サーバーの定義の設計書を作る・修正する際に参照する。
 tags:
   - name: scope:テンプレート
   - name: topic:mcp
@@ -17,8 +17,8 @@ items:
   - id: overview
     name: 概要
     body: |-
-      MCP サーバー 1 つの、接続の仕方・提供するツール・エージェントごとの使用の仕方を記載する設計書。
-      ツールの引数・戻り値・副作用は『インターフェース定義』に、instructions・ツールの description・引数の description の本文はプロンプトファイルに記載する。
+      MCP サーバー 1 つの、接続の仕方・提供するツール・エージェントごとの使い方を記載する設計書。
+      ツールの引数・戻り値・副作用は『インターフェース定義』に、instructions・ツールと引数の description は本文をプロンプトファイルに記載する。
   - id: rules-01
     name: 決まり
     body: |-
@@ -32,45 +32,45 @@ items:
       | 名前 | title | 型 | 必須 | 選択肢 | 制約 | description | 使用先 | examples |
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
       | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 設計で、『エージェントの定義』の `progress.server`・エージェントフローの `steps[].calls[].server` から指す。 | `MCP-1` |
-      | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲のメタデータにする。 | - |
+      | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
-      | tags[].main | 主題 | boolean | - | - | - | 最も分量の多い主題のタグだけ `true` にする。 | 検索で、文書の主題のタグとして扱う。 | - |
+      | tags[].main | 主題 | boolean | - | - | - | 分量が最も多い主題のタグのみ `true` にする。 | 検索で、文書の主題タグとして扱う。 | - |
       | aliases | 別名 | array | - | - | - | 検索でヒットさせたい言い換え。 | project-index の検索で、文書を名前と同じように検索できる言い換えにする。 | - |
       | title | タイトル | string | 必須 | - | - | MCP サーバーの名前。 | 生成で、ページの見出しにする。<br>project-index の検索で、文書の名前にする。 | `aituber の MCP` |
-      | lead | 冒頭リード | string | 必須 | - | - | MCP サーバーを 1〜3 行で説明する。 | 生成で、ページの冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | `記録を検索・取得・書き込みする` |
-      | server | サーバー名 | string | 必須 | - | pattern: `^[a-z0-9]+(-[a-z0-9]+)*$` | クライアントの設定に記載するサーバー名。 | 変換で、クライアントの設定のキーと、ツールの完全な名前（Claude Code では `mcp__{server}__{tool}`）を作る。<br>実装で、プロンプトファイルの id（`mcp/{server}`）を導く。 | `aituber` |
+      | lead | 冒頭リード | string | 必須 | - | - | MCP サーバーを 1〜3 行で説明する。 | 生成で、ページ冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | `記録を検索・取得・書き込みする` |
+      | server | サーバー名 | string | 必須 | - | pattern: `^[a-z0-9]+(-[a-z0-9]+)*$` | クライアントの設定に記載するサーバー名。 | 変換で、クライアント設定のキーと、ツールの完全な名前（Claude Code では `mcp__{server}__{tool}`）を作る。<br>実装で、プロンプトファイルの id（`mcp/{server}`）を導く。 | `aituber` |
       | repository | リポジトリ | string | 必須 | - | pattern: `^[^/\s]+/[^/\s]+$` | サーバーを実装するリポジトリ（`owner/name`）。 | 計画で、サーバーの変更を起票するリポジトリにする。 | `shuhei1101/aituber` |
-      | external | 外部のサーバー | boolean | - | - | - | ほかのリポジトリのサーバーを使用するだけなら `true`。記載しなければ `false`。 | 設計で、`true` なら `tools` を記載せず、`connection`・`clients` だけを記載する。 | - |
-      | connection | 接続 | object | 必須 | - | - | クライアントからの接続の仕方。 | 変換で、クライアントの MCP の設定を作る。 | - |
-      | connection.type | 種類 | string | 必須 | `stdio` / `http` | - | `stdio` か `http`。 | 変換で、クライアントの MCP の設定の種類にする。 | - |
-      | connection.command | コマンド | string | - | - | - | `type` が `stdio` のときに起動するコマンド。 | 変換で、クライアントの MCP の設定の `command` にする。 | `uv run aituber-mcp` |
-      | connection.url | URL | string | - | - | - | `type` が `http` のときに接続する URL。可変の部分は `{環境変数の名前}` にする。 | 変換で、クライアントの MCP の設定の `url` にし、可変の部分の値は『起動の構成』の `env` から取得する。 | `http://127.0.0.1:{AITUBER_PORT}/mcp` |
-      | connection.env | 環境変数 | array | - | - | - | `type` が `stdio` のときに、サーバーのプロセスに指定する環境変数の名前。 | 変換で、クライアントの MCP の設定の `env` にする。 | `[AITUBER_DB_PATH]` |
+      | external | 外部のサーバー | boolean | - | - | - | ほかのリポジトリのサーバーを使用するのみなら `true`。記載しなければ `false`。 | 設計で、`true` なら `tools` を記載せず、`connection`・`clients` のみを記載する。 | - |
+      | connection | 接続 | object | 必須 | - | - | クライアントからの接続の仕方。 | 変換で、クライアントの MCP 設定を作る。 | - |
+      | connection.type | 種類 | string | 必須 | `stdio` / `http` | - | `stdio` か `http`。 | 変換で、クライアントが持つ MCP 設定の種類にする。 | - |
+      | connection.command | コマンド | string | - | - | - | `type` が `stdio` の際に起動するコマンド。 | 変換で、クライアントが持つ MCP 設定の `command` にする。 | `uv run aituber-mcp` |
+      | connection.url | URL | string | - | - | - | `type` が `http` の際に接続する URL。可変の部分は `{環境変数の名前}` にする。 | 変換で、クライアントが持つ MCP 設定の `url` にし、可変部分の値は『起動の構成』の `env` から取得する。 | `http://127.0.0.1:{AITUBER_PORT}/mcp` |
+      | connection.env | 環境変数 | array | - | - | - | `type` が `stdio` の際に、サーバーのプロセスに指定する環境変数の名前。 | 変換で、クライアントが持つ MCP 設定の `env` にする。 | `[AITUBER_DB_PATH]` |
       | tools | ツール | array | - | - | minItems: `1` | サーバーが提供するツール。`external` が `true` でなければ記載する。 | 実装で、サーバーに登録するツールの一覧にする。 | - |
       | tools[].name | 名前 | string | 必須 | - | pattern: `^[a-z][a-z0-9_]*$` | ツールの名前。 | 実装で、ツールの登録名にする。<br>検査で、プロンプトファイルとインターフェース定義の名前と一致するかを確認する。 | `search` |
-      | tools[].interface | インターフェース定義 | string | 必須 | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | ツールの引数・戻り値・副作用を記載した『インターフェース定義』への参照。 | 実装で、ツールの引数・戻り値・副作用にする。<br>実装で、インターフェース定義の `read_only`・`destructive` からツールの `annotations` の `readOnlyHint`・`destructiveHint` を導く。 | `IF-21#` |
-      | clients | クライアント | array | - | - | - | エージェントごとの使用の仕方。 | 変換で、エージェントの起動の設定に MCP の設定・許可するツール・引数を入れる処理を作る。 | - |
-      | clients[].agent | エージェント | string | 必須 | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | サーバーを使用する『エージェントの定義』への参照。 | 変換で、そのエージェントの起動の設定にサーバーを記載する。 | `AG-1#` |
-      | clients[].allow | 許可するツール | array | 必須 | - | minItems: `1` | 使用させるツールの `tools[].name`。 | 変換で、『起動の構成』の許可するツールの一覧にする。<br>検査で、エージェントフローが呼ぶツールと進み具合の書き込みのツールがあるかを確認する。 | `[search, write_progress]` |
-      | clients[].inject | 入れる引数 | array | - | - | - | 呼び出しのときに入れる引数。 | 変換で、呼び出しの前に引数を入れる処理（Claude Code ではフック）を作る。 | - |
+      | tools[].interface | インターフェース定義 | string | 必須 | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | ツールの引数・戻り値・副作用を記載した『インターフェース定義』への参照。 | 実装で、ツールの引数・戻り値・副作用にする。<br>実装で、インターフェース定義の `read_only`・`destructive` からツールの `annotations` にある `readOnlyHint`・`destructiveHint` を導く。 | `IF-21#` |
+      | clients | クライアント | array | - | - | - | エージェントごとの使い方。 | 変換で、エージェントの起動設定に MCP 設定・許可するツール・引数を入れる処理を作る。 | - |
+      | clients[].agent | エージェント | string | 必須 | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | サーバーを使用する『エージェントの定義』への参照。 | 変換で、そのエージェントの起動設定にサーバーを記載する。 | `AG-1#` |
+      | clients[].allow | 許可するツール | array | 必須 | - | minItems: `1` | 使用させるツールの `tools[].name`。 | 変換で、『起動の構成』の許可するツールの一覧にする。<br>検査で、エージェントフローが呼ぶツールと進み具合を書き込むツールがあるかを確認する。 | `[search, write_progress]` |
+      | clients[].inject | 入れる引数 | array | - | - | - | 呼び出しの際に入れる引数。 | 変換で、呼び出しの前に引数を入れる処理（Claude Code ではフック）を作る。 | - |
       | clients[].inject[].arg | 引数 | string | 必須 | - | - | 引数の名前。 | 変換で、値を入れる引数の名前にする。 | `session_id` |
       | clients[].inject[].from | 値の参照先 | object | 必須 | - | - | 引数・ヘッダーに入れる値を取得する場所と名前。 | 変換で、引数・ヘッダーに入れる値を取得する方法にする。 | - |
       | clients[].inject[].from.source | 取得元 | string | 必須 | `env` / `session` / `call` | - | `env`（環境変数）/ `session`（セッションの情報）/ `call`（起動する側が呼び出しごとに生成する値）。 | 変換で、値を取得する場所にする。 | - |
-      | clients[].inject[].from.name | 名前 | string | 必須 | - | - | 環境変数・セッションの情報・呼び出しごとの値の名前。 | 変換で、値を取得するときの名前にする。 | `session_id` |
-      | clients[].headers | ヘッダー | array | - | - | - | 接続のときに付けるヘッダー。LLM に見せない値（呼び出しの ID など）を指定する。 | 変換で、『起動の構成』で生成する MCP の設定の `headers` にする。 | - |
-      | clients[].headers[].name | 名前 | string | 必須 | - | - | ヘッダーの名前。 | 変換で、MCP の設定の `headers` のキーにする。 | `X-Aituber-Call-Id` |
+      | clients[].inject[].from.name | 名前 | string | 必須 | - | - | 環境変数・セッション情報・呼び出しごとの値を指す名前。 | 変換で、値を取得する場合の名前にする。 | `session_id` |
+      | clients[].headers | ヘッダー | array | - | - | - | 接続の際に付けるヘッダー。LLM に見せない値（呼び出しの ID など）を指定する。 | 変換で、『起動の構成』で生成する MCP 設定の `headers` にする。 | - |
+      | clients[].headers[].name | 名前 | string | 必須 | - | - | ヘッダーの名前。 | 変換で、MCP 設定で `headers` のキーにする。 | `X-Aituber-Call-Id` |
       | clients[].headers[].from | 値の参照先 | object | 必須 | - | - | 引数・ヘッダーに入れる値を取得する場所と名前。 | 変換で、引数・ヘッダーに入れる値を取得する方法にする。 | - |
       | clients[].headers[].from.source | 取得元 | string | 必須 | `env` / `session` / `call` | - | `env`（環境変数）/ `session`（セッションの情報）/ `call`（起動する側が呼び出しごとに生成する値）。 | 変換で、値を取得する場所にする。 | - |
-      | clients[].headers[].from.name | 名前 | string | 必須 | - | - | 環境変数・セッションの情報・呼び出しごとの値の名前。 | 変換で、値を取得するときの名前にする。 | `session_id` |
-      | clients[].exclude | 除く引数 | array | - | - | - | 呼び出しのときに除く引数の名前。 | 変換で、呼び出しの前に引数を除く処理を作る。 | `[dry_run]` |
+      | clients[].headers[].from.name | 名前 | string | 必須 | - | - | 環境変数・セッション情報・呼び出しごとの値を指す名前。 | 変換で、値を取得する場合の名前にする。 | `session_id` |
+      | clients[].exclude | 除く引数 | array | - | - | - | 呼び出しの際に除く引数の名前。 | 変換で、呼び出しの前に引数を除く処理を作る。 | `[dry_run]` |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
-      | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
-      | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
-      | decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
+      | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
+      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
+      | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
+      | decisions | 検討事項 | array | - | - | - | 話し合いの記録にある、根拠になった検討事項の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
       | notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
 
       <!-- /table -->
@@ -81,15 +81,15 @@ items:
 
       | 名前 | 決まり | 悪い例 | 理由 |
       | --- | --- | --- | --- |
-      | id | 設計書を作るときに振り、改名・移動でも変えない。 | - | - |
+      | id | 設計書を作る際に振り、改名・移動でも変えない。 | - | - |
       | title | 種類の名前（`データ: `・`ER 図: ` など）・フォルダの名前を前置きに付けない。 | - | - |
       | lead | 初回に記載した内容のまま保ち、後から情報を追加しない。 | - | - |
-      | tools[].interface | ID は指す設計書の最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` だけでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指すときは `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>同じ `x-key` の値の要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` のときだけ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中の対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
-      | clients[].agent | ID は指す設計書の最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` だけでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指すときは `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>同じ `x-key` の値の要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` のときだけ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中の対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
+      | tools[].interface | ID は指す設計書で最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` のみでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指す場合は `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>`x-key` の値が同じ要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` の場合のみ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中で対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
+      | clients[].agent | ID は指す設計書で最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` のみでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指す場合は `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>`x-key` の値が同じ要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` の場合のみ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中で対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
       | clients[].inject | 『起動の構成』には記載せず、ここから生成する。 | - | - |
       | clients[].exclude | 『起動の構成』には記載せず、ここから生成する。 | - | - |
       | refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | refs[].when | `when` を記載できない関連は張らない。 | - | - |
       | notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
 
@@ -136,5 +136,5 @@ items:
       refs:
       - to: AG-1
         type: references
-        when: ツールを追加・削除するときに、ツールを使用するエージェントの段階を確認する。
+        when: ツールを追加・削除する際に、ツールを使用するエージェントの段階を確認する。
       ```

@@ -76,4 +76,4 @@ flowchart LR
 ## 横断の方針
 
 バックエンドはログ・トレースを OTLP で observability へ送出する。
-送信先は設定 `telemetry.otlp_endpoint` に持ち、値が無いときは送出しない。
+送信先は設定 `telemetry.otlp_endpoint` に持ち、値が無い場合は送出しない。

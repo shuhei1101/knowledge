@@ -115,7 +115,7 @@ _TEMPLATE_ER = (
     "id: template-er\n"
     "kind: template\n"
     'name: "テンプレート: ER 図"\n'
-    "description: ER 図の書式を定め、ER 図を記載するときに参照する。\n"
+    "description: ER 図の書式を定め、ER 図を記載する際に参照する。\n"
     "aliases:\n"
     "  - ER 図のテンプレート\n"
     "tags:\n"
@@ -130,7 +130,7 @@ _TEMPLATE_CONFIG = (
     "id: template-config\n"
     "kind: template\n"
     'name: "テンプレート: 設定"\n'
-    "description: 設定の書式を定め、設定を記載するときに参照する。\n"
+    "description: 設定の書式を定め、設定を記載する際に参照する。\n"
     "tags:\n"
     "  - name: topic:設定\n"
     "items: []\n"
@@ -146,12 +146,12 @@ def _fake_convert(
     data: Mapping[str, object],
     schema: Mapping[str, object],
 ) -> str:
-    """dev-docs の変換の代わりに、種類と文書を 1 行にした文字列を返却する。"""
+    """dev-docs 変換の代わりに、種類と文書を 1 行にした文字列を返却する。"""
     del path, schema
     return f"{kind}:{json.dumps(data, ensure_ascii=False, sort_keys=True)}\n"
 
 
-# 全ての種類のスキーマと YAML のテンプレートと、config の雛形だけを持つ Markdown のテンプレートのフォルダ
+# 全種類のスキーマと YAML テンプレートと、config の雛形のみを持つ Markdown テンプレートのフォルダ
 _REPO_FILES = {
     "schemas/design/common.schema.yaml": _COMMON,
     "schemas/design/er.schema.yaml": _ER,
@@ -179,7 +179,7 @@ def test_main(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """ずれた種類だけを書き出す（正常系）。"""
+    """ずれた種類のみを書き出す（正常系）。"""
     # 準備
     root = repo_factory(_REPO_FILES)
     monkeypatch.chdir(root)
@@ -444,7 +444,7 @@ def test_render_files_index() -> None:
     # 準備
     meta = TemplateMeta(
         name="テンプレート: ER 図",
-        description="ER 図の書式を定め、ER 図を記載するときに参照する。",
+        description="ER 図の書式を定め、ER 図を記載する際に参照する。",
         tags=("topic:er図", "topic:テンプレート"),
     )
     rows: list[tuple[PurePosixPath, DocumentRole, TemplateMeta]] = [
@@ -463,13 +463,13 @@ def test_render_files_index() -> None:
             {
                 "path": "er.example.md",
                 "name": "テンプレート（Markdown）の記載例: ER 図",
-                "description": "ER 図の書式を定め、ER 図を記載するときに参照する。",
+                "description": "ER 図の書式を定め、ER 図を記載する際に参照する。",
                 "tags": ["topic:er図", "topic:テンプレート"],
             },
             {
                 "path": "er.md",
                 "name": "テンプレート（Markdown）: ER 図",
-                "description": "ER 図の書式を定め、ER 図を記載するときに参照する。",
+                "description": "ER 図の書式を定め、ER 図を記載する際に参照する。",
                 "tags": ["topic:er図", "topic:テンプレート"],
             },
         ]

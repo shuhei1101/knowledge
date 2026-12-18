@@ -3,10 +3,10 @@ visibility: internal
 title: "対応表のコピーの作成"
 entry:
   kind: operation
-  value: リポジトリの直下で起動するコマンド（CLI）。開発者の手元と、project-index の単語の対応表の行の `after_write` の生成から呼ぶ
+  value: リポジトリの直下で起動するコマンド（CLI）。開発者の手元と、project-index で単語対応表の行に設定した `after_write` の生成から呼ぶ
 flows:
   - name: 正常系
-    summary: 原本の対応表の YAML から、フックが読み込む JSON のコピーを書き出す
+    summary: 原本である対応表の YAML から、フックが読み込む JSON のコピーを書き出す
     setup:
       - name: Mock
         description: 差し替えない
@@ -30,7 +30,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - '`plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` の `entries` が原本の 2 行と同じ並びで、各行が `id`・`ng`・`ok`・`pattern`・`allow`・`note` だけを持つ'
+      - '`plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` の `entries` が原本の 2 行と同じ並びで、各行が `id`・`ng`・`ok`・`pattern`・`allow`・`note` のみを持つ'
       - 2 回続けて起動しても、コピーのバイト列が変わらない
     test: test_normal
   - name: 異常系（原本が読み込めない・終了コード 2）
@@ -39,7 +39,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`docs/word-list/word-list-ai-slop.yaml` を持たず、前回のコピーだけを持つ一時フォルダ'
+        description: '`docs/word-list/word-list-ai-slop.yaml` を持たず、前回のコピーのみを持つ一時フォルダ'
     flow: |-
       <!-- map -->
 
@@ -58,7 +58,7 @@ flows:
     expected:
       - 終了コードが 2
       - 標準エラーに、読み込めなかった原本のパスが出る
-      - 前回のコピーのバイト列が変わらない
+      - 前回書き出したコピーのバイト列が変わらない
     test: test_error_when_source_missing
   - name: 正常系（生成として呼ばれる）
     summary: 書き込んだ対応表のパスを引数に受けても、原本からコピーを再作成する
@@ -88,7 +88,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - コピーのバイト列が、引数なしで起動したときと同じ
+      - コピーのバイト列が、引数なしで起動した場合と同じ
     test: test_normal_when_called_as_generator
 lead: 原本の対応表 `docs/word-list/word-list-ai-slop.yaml` から、プラグイン slop-check のフックが読み込む JSON のコピーを書き出す。
 identifier: build-word-list
@@ -103,19 +103,19 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge のリポジトリの直下
-    notes: 作業ディレクトリとして受け取る。生成として呼ばれたときは、書き込んだ knowledge のワークツリーの直下
+    description: knowledge リポジトリの直下
+    notes: 作業ディレクトリとして受け取る。生成として呼ばれた場合は、書き込んだ knowledge ワークツリーの直下
   - name: paths
     type: list[str]
     required: false
     location: argument
-    default: なし（開発者の手元から呼ぶとき）
-    description: project-index の生成として呼ばれたときに受け取る、書き込んだ対応表のパス
+    default: なし（開発者の手元から呼ぶ場合）
+    description: project-index の生成として呼ばれた際に受け取る、書き込んだ対応表のパス
     notes: 位置引数で受け取り、使用しない。コピーは引数に依らず原本から再作成する
 response:
   - name: stderr
     type: str
-    description: 終了コード 2 のときの理由
+    description: 終了コード 2 の場合の理由
   - name: exit_code
     type: Literal[0, 2]
     description: 0 = コピーを書き出した。2 = 原本が読み込めず、コピーを書き換えなかった
@@ -131,6 +131,6 @@ constraints:
   - item: 原本の検査
     constraint: しない（スキーマと `examples` の検査は「全ての文書の検査」と `write_docs` が担う）
   - item: 生成の登録
-    constraint: '`project-index.yaml` の `generators[]` に ID `build-word-list`・`run: [uv, run, --frozen, --script, scripts/build_word_list.py]` で登録し、`documents[]` の `word-list` の行だけの `after_write` で指す'
+    constraint: '`project-index.yaml` の `generators[]` に ID `build-word-list`・`run: [uv, run, --frozen, --script, scripts/build_word_list.py]` で登録し、`documents[]` のうち `word-list` の行にある `after_write` のみで指す'
     notes: 直コミットでは、project-index が生成物のコピーも同じコミットに入れる
 test_file: tests/integration/scripts/test_build_word_list.py

@@ -22,7 +22,7 @@
 
 **種別**: folder
 
-**配置するもの**: コード（src レイアウトのため、パッケージ 1 つだけを配置する）
+**配置するもの**: コード（src レイアウトのため、パッケージ 1 つのみを配置する）
 
 **配下のエントリ**
 
@@ -43,7 +43,7 @@
 <!-- table: {"kind": "data"} -->
 | type | name | contents | id_root | children |
 | --- | --- | --- | --- | --- |
-| folder | node-docs | ノードのエージェントフローと、そのスキーマ | ✓ | type: file、name: schema.yaml、contents: エージェントフローのスキーマ<br>type: folder、name: shared、contents: 複数のノードが埋め込む手順の部品、content_types: ['agent_flow']、naming: ['{part}.yaml']、used_by: ['AG-1#', 'AG-2#']<br>type: folder、name: brain、contents: 活動ごとのブレインノードの手順、children: [{'type': 'folder', 'name': 'stream', 'contents': '配信のブレインノードの手順', 'content_types': ['agent_flow', 'brain'], 'naming': ['{stage}.yaml'], 'placeholders': [{'name': 'stage', 'from': 'AG-1#stages'}], 'used_by': ['AG-1#']}, {'type': 'folder', 'name': 'chat', 'contents': '雑談のブレインノードの手順', 'content_types': ['agent_flow', 'brain'], 'naming': ['{stage}.yaml'], 'placeholders': [{'name': 'stage', 'from': 'AG-2#stages'}], 'used_by': ['AG-2#']}] |
+| folder | node-docs | ノードのエージェントフローと、そのスキーマ | ✓ | type: file、name: schema.yaml、contents: エージェントフローのスキーマ<br>type: folder、name: shared、contents: 複数のノードが埋め込む手順の部品、content_types: ['agent_flow']、naming: ['{part}.yaml']、used_by: ['AG-1#', 'AG-2#']<br>type: folder、name: brain、contents: 活動ごとのブレインノードが持つ手順、children: [{'type': 'folder', 'name': 'stream', 'contents': '配信ブレインノードの手順', 'content_types': ['agent_flow', 'brain'], 'naming': ['{stage}.yaml'], 'placeholders': [{'name': 'stage', 'from': 'AG-1#stages'}], 'used_by': ['AG-1#']}, {'type': 'folder', 'name': 'chat', 'contents': '雑談ブレインノードの手順', 'content_types': ['agent_flow', 'brain'], 'naming': ['{stage}.yaml'], 'placeholders': [{'name': 'stage', 'from': 'AG-2#stages'}], 'used_by': ['AG-2#']}] |
 <!-- /table -->
 
 ### dist
@@ -72,5 +72,5 @@
 <!-- table: {"kind": "data"} -->
 | 相手の ID | 関係の種類 | いつ参照するか |
 | --- | --- | --- |
-| ARCH-1 | references | サブシステムのフォルダを追加・移動するときに、アーキテクチャ図のサブシステムの分け方を確認する。 |
+| ARCH-1 | references | サブシステムのフォルダを追加・移動する際に、アーキテクチャ図にあるサブシステムの分け方を確認する。 |
 <!-- /table -->

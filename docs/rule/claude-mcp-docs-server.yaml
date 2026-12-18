@@ -2,7 +2,7 @@
 id: claude-mcp-docs-server
 kind: rule
 name: 文書の MCP サーバーの設計
-description: 文書の MCP（project-index）のサーバーとツールの単位・mdmark と YAML の役割の分担・読み取りと差分と関連のツール・検索の手段を定め、文書の MCP のツールを作る・修正するときに参照する。
+description: 文書の MCP（project-index）について、サーバーとツールの単位・mdmark と YAML の役割分担・読み取りと差分と関連のツール・検索の手段を定め、文書の MCP が持つツールを作る・修正する際に参照する。
 tags:
   - name: scope:claude
   - name: tool:mcp
@@ -39,7 +39,7 @@ items:
   - id: server-tool-unit-01
     group: サーバーとツールの単位
     name: 文書の MCP のサーバーは project-index の 1 つ
-    body: '- 文書の MCP のサーバーは project-index の 1 つにし、配信元ごとに分けない（`## 登録`）'
+    body: '- 文書の MCP サーバーは project-index の 1 つにし、配信元ごとに分けない（`## 登録`）'
   - id: server-tool-unit-02
     group: サーバーとツールの単位
     name: ツールは操作で分ける
@@ -54,9 +54,9 @@ items:
     group: サーバーとツールの単位
     name: 別ツールにする操作
     body: |-
-      - 操作の意味が種類に固有のものと、削除など rule-inject や権限で止めたい操作だけ、別のツールにする
+      - 操作の意味が種類に固有のものと、削除など rule-inject や権限で止めたい操作のみ、別のツールにする
         - 記録を探すのではなく、ID などから今の状態を計算して返却する取得（例: キャラクターの今の状態）
-        - 種類ごとに中身と検査が違う、業務のデータの追記（例: ノードが記載する行動の選択肢）
+        - 種類ごとに中身と検査が違う、業務データの追記（例: ノードが記載する行動の選択肢）
       - 記録を探して参照するツール（コメント・ログ・ノウハウなど）は、文書でなくても `search` と ID で取るツールにまとめる
   - id: mdmark-yaml-role-01
     group: mdmark と YAML の原本・MCP の役割の分担
@@ -66,12 +66,12 @@ items:
     group: mdmark と YAML の原本・MCP の役割の分担
     name: mdmark の役割
     body: |-
-      - mdmark は Markdown の記法と共通スタイルの描画だけを受け持ち、YAML を参照しない
-        用語集の表の印など Markdown の機能は mdmark に残す
+      - mdmark は Markdown の記法と共通スタイルの描画のみを受け持ち、YAML を参照しない
+        用語集の表にある印など Markdown の機能は mdmark に残す
   - id: mdmark-yaml-role-03
     group: mdmark と YAML の原本・MCP の役割の分担
     name: YAML から Markdown への変換
-    body: '- 配信するときは、各プロジェクトのスクリプトが YAML を mdmark の記法の Markdown に変換し、mdmark で描く'
+    body: '- 配信する場合は、各プロジェクトのスクリプトが YAML を mdmark 記法の Markdown に変換し、mdmark で描く'
   - id: mdmark-yaml-role-04
     group: mdmark と YAML の原本・MCP の役割の分担
     name: mdmark と YAML の非依存
@@ -83,7 +83,7 @@ items:
   - id: read-tool-03
     group: 読み取りのツール
     name: view と include の指定
-    body: "- `view`（`brief` / `standard` / `full`）で返却する量を選べ、`include` / `exclude`（項目名の enum の配列）で追加・除外できるようにする。\n  既定は `search` が `brief`、1 件を取るツールが `standard`。\n  省いた項目は `omitted` で返却し、取り方を添える"
+    body: "- `view`（`brief` / `standard` / `full`）で返却する量を選べ、`include` / `exclude`（項目名の enum 配列）で追加・除外できるようにする。\n  既定は `search` が `brief`、1 件を取るツールが `standard`。\n  省いた項目は `omitted` で返却し、取り方を添える"
   - id: read-tool-04
     group: 読み取りのツール
     name: brief の返却する項目
@@ -91,7 +91,7 @@ items:
   - id: read-tool-05
     group: 読み取りのツール
     name: 切り詰め時の案内
-    body: '- 切り詰めたときは、`total` と返却した件数に加えて、絞り込める引数を案内する'
+    body: '- 切り詰めた場合は、`total` と返却した件数に加えて、絞り込める引数を案内する'
   - id: read-tool-06
     group: 読み取りのツール
     name: 引数なし search の結果
@@ -100,8 +100,8 @@ items:
     group: 読み取りのツール
     name: count_only
     body: |-
-      - `search` に任意の `count_only` を持たせ、一覧を返却せずに総件数・合計文字数・タグごとの件数だけを返却できるようにする。
-        手順で先に呼ぶことは強制せず、エージェントがヒットの多さを確認して絞り込むときに使用する
+      - `search` に任意の `count_only` を持たせ、一覧を返却せずに総件数・合計文字数・タグごとの件数のみを返却できるようにする。
+        手順で先に呼ぶことは強制せず、エージェントがヒットの多さを確認して絞り込む際に使用する
   - id: read-tool-08
     group: 読み取りのツール
     name: 主題タグの優先
@@ -111,7 +111,7 @@ items:
     name: ids による複数取得
     body: |-
       - 1 件を取るツールは `ids` の配列で複数を受け、指定した順に返却する。
-        合計が 50,000 文字を超えるときは 1 件も返却せず、分けて呼ぶよう返却する（Claude Code は 50,000 文字を超える結果をファイルに退避する）。
+        合計が 50,000 文字を超える場合は 1 件も返却せず、分けて呼ぶよう返却する（Claude Code は 50,000 文字を超える結果をファイルに退避する）。
         見つからない ID があれば全体を失敗にし、近い ID を添える
   - id: read-tool-10
     group: 読み取りのツール
@@ -128,10 +128,10 @@ items:
     group: 読み取りのツール
     name: 文書ごとの場所と範囲
     body: |-
-      - 本文を返却するときは、文書ごとに場所（文書のファイルの絶対パスか URL）と範囲（`full`・`section`・`summary`）を記載する
+      - 本文を返却する場合は、文書ごとに場所（文書ファイルの絶対パスか URL）と範囲（`full`・`section`・`summary`）を記載する
         - markdown は文書ごとに `<document path="..." scope="...">` で包み、json は各項目に `path`・`scope` を持たせる
-        - `full` は全文を返却したときだけ付ける。
-          `section` はセクションを指定した取得（`read-tool-10`）、`summary` は `view` が `brief` など説明だけを返却したとき（`read-tool-03`）に付ける
+        - `full` は全文を返却した場合のみ付ける。
+          `section` はセクションを指定した取得（`read-tool-10`）、`summary` は `view` が `brief` など説明のみを返却した場合（`read-tool-03`）に付ける
         - 記載方法の詳細は rule-inject の [MCPの結果の書式](https://github.com/shuhei1101/rule-inject/blob/develop/docs/guide/MCP%E3%81%AE%E7%B5%90%E6%9E%9C%E3%81%AE%E6%9B%B8%E5%BC%8F.md) に従う
   - id: read-tool-12
     group: 読み取りのツール
@@ -144,20 +144,20 @@ items:
     name: 用語照合ツール
     body: |-
       - 用語・エイリアスの照合に使用する単語の一覧（単語・正規化した単語・ID・種類・概要・関連する文書）を返却するツールを配置する。
-        指定したバージョンから変わっていなければ、変わっていないことだけを返却する。
+        指定したバージョンから変わっていなければ、変わっていないことのみを返却する。
         mod が使用するので、`format` の既定は `json` にする
   - id: diff-tool-01
     group: 差分のツール
     name: 既読時点の記録
     body: |-
-      - サーバーがエージェントの既読時点を記録し、`changes_since_read` で前回から変わった項目・キー・変更前の値の一覧を返却する
+      - サーバーがエージェントの既読時点を記録し、`changes_since_read` で前回から変わった項目・キー・変更前の値を一覧で返却する
         エージェントにバージョンを持たせない
   - id: diff-tool-02
     group: 差分のツール
     name: 区間の差分一覧
     body: |-
       - 区間（`from`・`to`）で追加・変更・削除された文書の一覧を返却するツールを配置する
-        区間を自分で指すときは、`changes_since_read` ではなくこのツールを使用する
+        区間を自分で指す場合は、`changes_since_read` ではなくこのツールを使用する
         `include_diff` で文書ごとの差分も返却する
   - id: diff-tool-03
     group: 差分のツール
@@ -171,8 +171,8 @@ items:
     name: 差分モード
     body: |-
       - 1 件を取るツールに差分モード（`diff_from`・`diff_to`・`context_lines`、既定 3）を持たせ、git と同じ `+`・`-` の行で返却する
-        `rev` だけの変化は出さず、参照の ID には名前を添える
-        `format: json` のときは、変わったキーごとの変更前後の値と、本文の変わった行の配列を返却する
+        `rev` のみの変化は出さず、参照の ID には名前を添える
+        `format: json` の場合は、変わったキーごとに変更前後の値と、本文で変わった行の配列を返却する
   - id: diff-tool-05
     group: 差分のツール
     name: 変更通知に頼らない
@@ -193,7 +193,7 @@ items:
     group: 検索の手段
     name: ベクトル検索の追加
     body: |-
-      - ベクトル検索を追加するときは DB サーバーを起動せず、埋め込みはメモリか Git 管理外のキャッシュに配置する
+      - ベクトル検索を追加する場合は DB サーバーを起動せず、埋め込みはメモリか Git 管理外のキャッシュに配置する
         YAML と Git には入れない
   - id: relation-impact-tool-01
     group: 関連と影響範囲のツール
@@ -208,7 +208,7 @@ items:
     name: 関連候補の記録
     body: |-
       - 関連の候補は、同じコミットの変更・同じ会話の編集・同じ会話の閲覧を分けて記録し、上位 3 件を概要文つきで出す。
-        採用されたものだけ文書の関連に記載する
+        採用されたもののみ文書の関連に記載する
   - id: relation-impact-tool-04
     group: 関連と影響範囲のツール
     name: Issue の対応範囲の特定
@@ -222,8 +222,8 @@ items:
   - id: registration-04
     group: 登録
     name: 文書の MCP のプラグイン
-    body: '- 各リポジトリは、文書の MCP のプラグインとマーケットプレイスを持たない'
+    body: '- 各リポジトリは、文書の MCP を配るプラグインとマーケットプレイスを持たない'
   - id: registration-05
     group: 登録
     name: 文書の MCP の接続先
-    body: '- 文書の MCP の接続先は project-index のサーバーの 1 つで、配信元はツールの引数 `source` で指す'
+    body: '- 文書の MCP は project-index サーバー 1 つに接続し、配信元はツールの引数 `source` で指す'

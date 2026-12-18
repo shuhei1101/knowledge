@@ -2,7 +2,7 @@
 id: dev-versioning
 kind: rule
 name: バージョニング
-description: リリースのバージョン番号の桁の算出・タグの打ち方・破壊的変更の判定基準・0.x から 1.0.0 へ上げる判断を定め、リリースのバージョンを決めるときやタグを打つときに参照する。
+description: リリースのバージョン番号の桁を算出する方法・タグの打ち方・破壊的変更の判定基準・0.x から 1.0.0 へ上げる判断を定め、リリースのバージョンを決める場合やタグを打つ際に参照する。
 tags:
   - name: scope:dev
   - name: topic:バージョン
@@ -30,14 +30,14 @@ items:
     name: バージョンの正はタグ
     body: |-
       - バージョンの正はタグ。
-        リポジトリの中のファイルにバージョンを記載するときは、タグの値の複製にし、リリースとスプリントの区切りのたびにタグの値に統一する
-      - スプリントで出すときは、スプリントのバージョンの正はスプリントの計画で、release ブランチ名とタグはその複製
+        リポジトリ内のファイルにバージョンを記載する場合は、タグの値の複製にし、リリースとスプリントの区切りのたびにタグの値に統一する
+      - スプリントで出す場合は、スプリントのバージョンは、スプリントの計画を正とし、release ブランチ名とタグはその複製
   - id: digit-01
     group: 桁の算出
     name: 桁の決め方
     body: |-
       スプリントのバージョンは、計画時にそのスプリントへ入れた Issue の `type:*` ラベルで判定する。
-      hotfix のマージ commit だけは、対象 Issue 1 件の `type:*` ラベルで判定する。
+      hotfix のマージ commit のみは、対象 Issue 1 件の `type:*` ラベルで判定する。
 
       <!-- table: {"kind": "data"} -->
 
@@ -45,13 +45,13 @@ items:
       | --- | --- |
       | `破壊的変更` ラベルが 1 つでもある | MAJOR |
       | `type:feat` が 1 つでもある | MINOR |
-      | `type:bug` / `type:design` / `type:refactor` / `type:docs` / `type:chore` / `type:test` だけ | PATCH |
+      | `type:bug` / `type:design` / `type:refactor` / `type:docs` / `type:chore` / `type:test` のみ | PATCH |
       | Issue が 1 件も入っていない | PATCH |
 
       <!-- /table -->
   - id: digit-02
     group: 桁の算出
-    name: 計画が変わったとき
+    name: 計画が変わった場合
     body: |-
       - 「Issue が 1 件も入っていない」は、スプリントを繰り上げる時点で決める値に適用する
       - release を切る前にスプリントへ Issue が入ったら、入っている Issue の `type:*`・`破壊的変更` で桁を再計算し、スプリントのバージョンを書き換える
@@ -59,13 +59,13 @@ items:
     group: 桁の算出
     name: 0.x の間
     body: |-
-      - 0.x の間は破壊的変更でも MINOR を上げ、MAJOR は 1.0.0 を出すと決めたときだけ上げる（[0.x から 1.0.0 へ](id:dev-versioning#major-01)）
+      - 0.x の間は破壊的変更でも MINOR を上げ、MAJOR は 1.0.0 を出すと決めた場合のみ上げる（[0.x から 1.0.0 へ](id:dev-versioning#major-01)）
   - id: tag-01
     group: タグの打ち方
     name: 打つ commit と値
     body: |-
-      - メジャーのスプリント（`{X}.0.0`。X は 1 以上）は、master へ `--no-ff` でマージした commit に `v{バージョン}` のタグを打つ
-      - メジャーでないスプリントは、スプリントの区切りで develop の commit に `v{バージョン}` のタグを打つ。
+      - メジャースプリント（`{X}.0.0`。X は 1 以上）は、master へ `--no-ff` でマージした commit に `v{バージョン}` のタグを打つ
+      - メジャーでないスプリントは、スプリントの区切りに develop の commit へ `v{バージョン}` のタグを打つ。
         打つ前に develop で結合テストを全件実行する
       - release はそのスプリントのバージョンをそのまま打つ。
         間に hotfix が入っても動かさない
@@ -78,7 +78,7 @@ items:
       `git fetch origin --prune --prune-tags --tags` を実行する。
       続けて `git tag --list "v*" --merged {ブランチ} --sort=-v:refname` で並べる。
       release とスプリントの区切りでは、`{ブランチ}` を `origin/develop` にした並びのうち、打った `v{バージョン}` より後ろにある最初のものを直前のタグにする。
-      hotfix の桁の決定では、`{ブランチ}` を `origin/master` にした並びの先頭のものを直前のタグにする。
+      hotfix で桁を決める際は、`{ブランチ}` を `origin/master` にした並びの先頭のものを直前のタグにする。
       該当が無ければ直前のタグは無いものとして扱う。
   - id: breaking-01
     group: 破壊的変更の判定基準
@@ -93,10 +93,10 @@ items:
       - 0.x の間は互換を保証しない（MINOR で壊してよい）
       - 1.0.0 にするかはユーザーが判断する。
         判断材料は「壊すと自分以外が困る状態になったか」
-      - 上げるときは Issue を起票する
+      - 上げる場合は Issue を起票する
   - id: major-02
     group: 0.x から 1.0.0 へ
     name: メジャーのリリースの前のテストの精査
     body: |-
-      - メジャーのスプリントでは、スプリントの作業が全て develop へ入った後、release を切る前に、単体・結合・E2E のテストを精査する作業 PR を実行する
+      - メジャースプリントでは、スプリントの作業が全て develop へ入った後、release を切る前に、単体・結合・E2E のテストを精査する作業 PR を実行する
       - 精査の観点はチェックシート [メジャーリリース前のテスト精査](id:checksheet-major-release-test-review) に従う

@@ -13,7 +13,7 @@ META_SCHEMA = (Path(__file__).resolve().parents[3] / "schemas/meta.schema.yaml")
     encoding="utf-8"
 )
 
-# 規約の文書のスキーマが $ref で指す共通のスキーマ
+# 規約文書のスキーマが $ref で指す共通スキーマ
 COMMON_SCHEMA = textwrap.dedent(
     """\
     $schema: https://json-schema.org/draft/2020-12/schema
@@ -40,7 +40,7 @@ COMMON_SCHEMA = textwrap.dedent(
     """
 )
 
-# 規約の文書のスキーマ
+# 規約文書のスキーマ
 RULE_SCHEMA = textwrap.dedent(
     """\
     $schema: https://json-schema.org/draft/2020-12/schema
@@ -55,7 +55,7 @@ RULE_SCHEMA = textwrap.dedent(
     """
 )
 
-# 規約の文書を docs/rule/ から引き、文書の違反の検査も当てる project-index.yaml
+# 規約文書を docs/rule/ から引き、文書の違反の検査も当てる project-index.yaml
 CONFIG_YAML = textwrap.dedent(
     """\
     version: "3"

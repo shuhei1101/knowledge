@@ -2,23 +2,25 @@
 files:
   - path: .claude-plugin/plugin.json
     name: プラグイン slop-check の定義
-    description: プラグイン slop-check の名前・説明・作者を受け持ち、プラグインの名前や説明を変えるときに参照する。
+    description: プラグイン slop-check の名前・説明・作者を受け持ち、プラグインの名前や説明を変える際に参照する。
     tags: [topic:プラグイン, tool:claude-code]
     related:
       - to: claude-plugin
         type: see_also
   - path: hooks/hooks.json
     name: slop-check のフックの登録
-    description: 書き込むツールの後に照合のスクリプトを起動する PostToolUse のフックの登録を受け持ち、フックの対象のツールや起動のしかたを変えるときに参照する。
+    description: 書き込むツールの後に照合スクリプトを起動する PostToolUse フックと、文体のルールを注入する SessionStart フックの登録を受け持ち、フック対象のツールや起動のしかたを変える際に参照する。
     tags: [topic:フック, tool:claude-code]
     related:
       - to: IF-148-1
+        type: implements
+      - to: IF-685-1
         type: implements
       - to: claude-hook
         type: see_also
   - path: hooks/post-tool-use/slop_check.py
     name: 書き込んだ中身の照合のフック
-    description: 書き込むツールの中身を AI slop の単語の対応表で照合し、ヒットした単語と置き換え先の通知を返す。照合の範囲や通知の文を変えるときに参照する。
+    description: 書き込むツールの中身を AI slop 単語の対応表で照合し、ヒットした単語と置き換え先の通知を返す。照合の範囲や通知の文を変える際に参照する。
     tags: [topic:対応表, topic:フック, tool:claude-code]
     related:
       - to: MOD-148-2
@@ -27,16 +29,34 @@ files:
         type: implements
   - path: hooks/post-tool-use/word-list-ai-slop.json
     name: AI slop の単語の対応表のコピー
-    description: 原本の対応表 docs/word-list/word-list-ai-slop.yaml から書き出した、フックが読む NG と OK の単語のコピーを受け持ち、照合で使う単語の中身を確認するときに参照する。
+    description: 原本の対応表 docs/word-list/word-list-ai-slop.yaml から書き出した、フックが読む NG と OK の単語のコピーを受け持ち、照合で使う単語の中身を確認する際に参照する。
     tags: [topic:対応表]
     related:
       - to: IF-148-2
         type: see_also
       - to: word-list-ai-slop
         type: see_also
+  - path: hooks/session-start/inject_style_rules.py
+    name: 文体のルールの注入のフック
+    description: 文体のルールのコピーにある注入文を、SessionStart の additionalContext で返却する。注入する文の読み込み先や出力を変える際に参照する。
+    tags: [topic:文体, topic:フック, topic:セッション, action:注入, tool:claude-code]
+    related:
+      - to: MOD-685-1
+        type: implements
+      - to: IF-685-1
+        type: implements
+  - path: hooks/session-start/writing-style-rules.json
+    name: 文体のルールのコピー
+    description: 規約『文章の書き方』の項目 style-rules-01 から書き出した、SessionStart フックが注入する文体の 5 ルールのコピーを受け持ち、注入する文の中身を確認する際に参照する。
+    tags: [topic:文体, topic:ルール, topic:コピー]
+    related:
+      - to: IF-685-2
+        type: see_also
+      - to: convention-writing-style
+        type: see_also
   - path: ruff.toml
     name: slop-check の ruff の設定
-    description: フックを Python 3.12 の構文に合わせる ruff の設定と、print を許すファイルを受け持ち、フックの lint の設定を変えるときに参照する。
+    description: フックを Python 3.12 の構文に合わせる ruff の設定と、print を許すファイルを受け持ち、フックの lint 設定を変える際に参照する。
     tags: [topic:lint, tool:ruff]
     related:
       - to: MOD-148-1

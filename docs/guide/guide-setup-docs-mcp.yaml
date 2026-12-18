@@ -2,7 +2,7 @@
 id: guide-setup-docs-mcp
 kind: guide
 name: knowledge を project-index の配信元に登録する
-description: knowledge を project-index の配信元に登録して dev-docs の画面と文書の MCP で文書を検索する手順と、反映・確認・元に戻す方法を示し、どの端末・作業場所からでも規約を検索・取得したいときに参照する。
+description: knowledge を project-index の配信元に登録して dev-docs の画面と文書の MCP で文書を検索する手順と、反映・確認・元に戻す方法を示し、どの端末・作業場所からでも規約を検索・取得したい際に参照する。
 tags:
   - name: scope:使い方
   - name: topic:セットアップ手順
@@ -35,7 +35,7 @@ last_reviewed: '2026-10-31'
 items:
   - id: overview
     name: 概要
-    body: どの端末・作業場所からでも、knowledge の規約を dev-docs の画面で参照し、project-index の文書の MCP で検索・取得したいときに実行する。
+    body: どの端末・作業場所からでも、knowledge の規約を dev-docs の画面で参照し、project-index の文書 MCP で検索・取得したい際に実行する。
   - id: prerequisite-01
     group: 前提
     name: '前提: project-index と dev-docs のプラグインの導入'
@@ -43,7 +43,7 @@ items:
       - 端末に uv・git・Claude Code がある
       - project-index のリポジトリをクローンしてある
       - プラグイン `project-index` をユーザースコープで入れてある（project-index の [project-indexを入れる](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/project-index%E3%82%92%E5%85%A5%E3%82%8C%E3%82%8B.md) の手順 1〜2）
-      - 画面で参照するときは、dev-docs のプラグイン `dev-docs` も入れてある（dev-docs の [dev-docsを入れる](https://github.com/shuhei1101/dev-docs/blob/develop/docs/guide/dev-docs%E3%82%92%E5%85%A5%E3%82%8C%E3%82%8B.md) の手順 1〜2）
+      - 画面で参照する場合は、dev-docs のプラグイン `dev-docs` も入れてある（dev-docs の [dev-docsを入れる](https://github.com/shuhei1101/dev-docs/blob/develop/docs/guide/dev-docs%E3%82%92%E5%85%A5%E3%82%8C%E3%82%8B.md) の手順 1〜2）
   - id: step-global-setup-01
     group: 手順 > 端末を準備する
     name: global-setup の実行
@@ -52,7 +52,7 @@ items:
       /project-index:global-setup {project-index のクローンの絶対パス}
       ```
 
-      端末の設定の場所を聞かれたら、既定の `~/.config/project-index/settings.yaml` を選ぶ。
+      端末設定の場所を聞かれたら、既定の `~/.config/project-index/settings.yaml` を選ぶ。
       既に端末の設定がある端末でも同じコマンドを実行する。
       既にある `sources[]` の行は削除されない。
   - id: step-global-setup-02
@@ -60,7 +60,7 @@ items:
     name: MCP の再接続
     body: |-
       Claude Code で `/mcp` を開き、`project-index` に再接続する。
-      再接続しないと、そのセッションから文書の MCP のツールを呼べない。
+      再接続しないと、そのセッションから文書 MCP のツールを呼べない。
   - id: step-clone-01
     group: 手順 > knowledge を clone する
     name: リポジトリの clone
@@ -79,14 +79,14 @@ items:
       /project-index:setup {knowledge のクローンの絶対パス}
       ```
 
-      点検は管理の MCP の `check_project` で行う。
+      点検は管理 MCP の `check_project` で行う。
       knowledge の `project-index.yaml`・スキーマ・`scripts/` に違反があると、キーのパスと理由を示して止まり、`sources[]` に行が追加されない。
   - id: step-setup-02
     group: 手順 > knowledge を配信元に登録する
     name: 参照・書き込みできる範囲の回答
     body: |-
-      聞かれた `scope.read` には全ての作業場所を配置するフォルダの glob、`scope.write` には knowledge のクローンのパスを回答する。
-      記載する内容の表を了承すると、端末の設定の `sources[]` に次の行が追加される。
+      聞かれた `scope.read` には全ての作業場所を配置するフォルダの glob、`scope.write` には knowledge クローンのパスを回答する。
+      記載する内容の表を了承すると、端末設定の `sources[]` に次の行が追加される。
 
       ```yaml
       sources:
@@ -96,8 +96,8 @@ items:
             write: ["{knowledge のクローンの絶対パス}"]
       ```
 
-      配信元の ID は、knowledge の `project-index.yaml` の `name`（`knowledge`）になる。
-      worktree（`.claude/worktrees/*`）の中の作業場所はクローンにいるものとして判定するので、`scope.write` に worktree を並べなくてよい。
+      配信元の ID は、knowledge にある `project-index.yaml` の `name`（`knowledge`）になる。
+      worktree（`.claude/worktrees/*`）内の作業場所はクローンにいるものとして判定するので、`scope.write` に worktree を並べなくてよい。
       `scope.read` にヒットしない作業場所からは、knowledge の文書を参照できない。
   - id: step-screen-01
     group: 手順 > 画面で参照する
@@ -111,23 +111,23 @@ items:
     group: 手順 > MCP で検索・取得する
     name: source に knowledge を指定する
     body: |-
-      Claude Code から project-index の文書の MCP の `search_docs` に `source: knowledge` と単語・タグを指定して検索する。
+      Claude Code から project-index の文書 MCP の `search_docs` へ `source: knowledge` と単語・タグを指定して検索する。
       ヒットした文書の ID を指定して本文を取得する。
-      `source` を省くと作業中の配信元を指すので、knowledge のクローンの外では knowledge の文書が返らない。
+      `source` を省くと作業中の配信元を指すので、knowledge クローンの外では knowledge の文書が返らない。
       ツールの引数は project-index の [文書のMCP](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E6%96%87%E6%9B%B8%E3%81%AEMCP.md) にある。
   - id: step-mcp-02
     group: 手順 > MCP で検索・取得する
     name: 書き込みは scope.write の中から
     body: |-
-      `write_docs`・`delete_docs` は、knowledge のクローンか worktree の中の作業場所から呼ぶ。
+      `write_docs`・`delete_docs` は、knowledge クローンか worktree 内の作業場所から呼ぶ。
       それ以外の作業場所から呼ぶと、書き込まずに断られる。
       スキーマと検査のスクリプト（`scripts/`）に合格しない内容は、書き込まずに `isError` で返る。
   - id: step-direct-commit-01
     group: 手順 > knowledge へ直コミットできるようにする
     name: 直コミットを呼べる作業場所の記載
     body: |-
-      ノウハウ・単語の対応表・用語集・規約などの文書と、管理用の YAML の行のメタデータを knowledge のクローンの外部の作業場所から登録するときに実行する。
-      端末の設定の `knowledge` の行に `direct_commit.scope` を追加し、管理の MCP の `reload` を呼ぶ。
+      ノウハウ・単語の対応表・用語集・規約などの文書と、管理用 YAML にある行のメタデータを knowledge クローンの外にある作業場所から登録する際に実行する。
+      端末設定にある `knowledge` の行に `direct_commit.scope` を追加し、管理 MCP の `reload` を呼ぶ。
 
       ```yaml
       sources:
@@ -136,17 +136,17 @@ items:
             scope: ["{直コミットを呼ぶ作業場所を配置するフォルダ}/**"]
       ```
 
-      直コミットできるのは、`project-index.yaml` の `direct_commit.kinds[]` の種類だけ。
-      管理用の YAML の種類はメタデータだけを直コミットでき、行が指す本文のファイルは作業 PR で登録する。
+      直コミットできるのは、`project-index.yaml` にある `direct_commit.kinds[]` の種類のみ。
+      管理用 YAML の種類はメタデータのみを直コミットでき、行が指す本文のファイルは作業 PR で登録する。
       テンプレート・スキル・変更履歴・設計書・目次も作業 PR で登録する。
       記載しないと、`write_docs` に `commit` を指定した呼び出しが `DirectCommitNotPermittedError` で断られる。
   - id: step-direct-commit-02
     group: 手順 > knowledge へ直コミットできるようにする
     name: slop-check の対応表の場所の記載
     body: |-
-      プラグイン slop-check を入れた端末で、直コミットした単語の対応表をプラグインを更新せずに照合へ使用するときに実行する。
-      ユーザースコープの `~/.claude/settings.json` の `env` に `SLOP_CHECK_WORD_LIST` を追加する。
-      値は knowledge の develop のワークツリーの対応表のコピーのパスにする。
+      プラグイン slop-check を入れた端末で、直コミットした単語の対応表をプラグインを更新せずに照合へ使用する際に実行する。
+      ユーザースコープにある `~/.claude/settings.json` の `env` に `SLOP_CHECK_WORD_LIST` を追加する。
+      値は knowledge の develop ワークツリーにある対応表コピーのパスにする。
 
       ```json
       {
@@ -157,13 +157,13 @@ items:
       ```
 
       次に起動したセッションから有効になる。
-      記載しないか、指したファイルが無いときは、プラグインのフォルダの対応表のコピーで照合する。
+      記載しないか、指したファイルが無い場合は、プラグインフォルダにある対応表コピーで照合する。
   - id: reflection-01
     group: 反映
     name: 反映のタイミング
     body: |-
-      - 端末の設定の `sources[]`: `即時`（`/project-index:setup` が最後に管理の MCP の `reload` を呼ぶ）
-      - knowledge の `project-index.yaml`・スキーマ・`scripts/`: 管理の MCP の `reload` を呼ぶまで、変える前の設定で配信する。
+      - 端末設定の `sources[]`: `即時`（`/project-index:setup` が最後に管理 MCP の `reload` を呼ぶ）
+      - knowledge の `project-index.yaml`・スキーマ・`scripts/`: 管理 MCP の `reload` を呼ぶまで、変える前の設定で配信する。
         確認の方法は project-index の [配信元を配信する](https://github.com/shuhei1101/project-index/blob/develop/docs/guide/%E9%85%8D%E4%BF%A1%E5%85%83%E3%82%92%E9%85%8D%E4%BF%A1%E3%81%99%E3%82%8B.md) にある
   - id: check-served-01
     group: 確認 > knowledge が配信中になっている
@@ -171,28 +171,28 @@ items:
     body: |-
       ブラウザで `http://127.0.0.1:8781/_settings` を開く。
 
-      knowledge の行の状態が `配信中` と出る。
+      knowledge 行の状態が `配信中` と出る。
   - id: check-search-01
     group: 確認 > クローンの外から knowledge の文書を検索できる
     name: クローンの外からの検索の確認
     body: |-
-      knowledge のクローンの外部の作業場所で Claude Code を起動し、`search_docs` に `source: knowledge` を指定する。
+      knowledge クローンの外にある作業場所で Claude Code を起動し、`search_docs` に `source: knowledge` を指定する。
 
       knowledge の規約が、名前・説明・タグつきで返る。
   - id: check-direct-commit-01
     group: 確認 > knowledge へ直コミットできる
     name: 直コミットできる種類の確認
     body: |-
-      `direct_commit.scope` にヒットする knowledge のクローンの外部の作業場所で Claude Code を起動し、引数なしの `describe` を呼ぶ。
+      `direct_commit.scope` にヒットする knowledge クローンの外にある作業場所で Claude Code を起動し、引数なしの `describe` を呼ぶ。
 
-      `knowledge` の行の直コミットの列に、`project-index.yaml` の `direct_commit.kinds[]` の種類が出る。
+      `knowledge` 行の直コミット列に、`project-index.yaml` にある `direct_commit.kinds[]` の種類が出る。
   - id: rollback-01
     group: 元に戻す
     name: 元に戻す
     body: |-
-      設定画面（`/_settings`）で、knowledge の行の削除のボタンを押す。
+      設定画面（`/_settings`）で、knowledge 行の削除ボタンを押す。
       端末の設定から knowledge の行が削除され、配信から除外される。
-      行を残したまま配信を止めるときは、鉛筆のボタンで `配信` のスイッチをオフにする。
+      行を残したまま配信を止める場合は、鉛筆のボタンで `配信` のスイッチをオフにする。
 
       | 残るもの | 扱い |
       | --- | --- |

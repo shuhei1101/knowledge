@@ -1,4 +1,4 @@
-"""入口が trigger のインターフェース定義と、GitHub Actions の workflow のファイルの突き合わせ。
+"""入口が trigger のインターフェース定義と、GitHub Actions の workflow ファイルとの突き合わせ。
 
 check_all.py が同じフォルダから import する。
 """
@@ -21,10 +21,10 @@ if TYPE_CHECKING:
 # 突き合わせる workflow のファイルを配置するフォルダ
 WORKFLOWS_DIR = PurePosixPath(".github/workflows")
 
-# on のイベントの下で、値を entry.value が含むかを比べるキー
+# on にあるイベントの下で、値を entry.value が含むかを比べるキー
 TRIGGER_FILTERS = ("branches", "branches-ignore", "tags", "paths", "paths-ignore", "types")
 
-# workflow のファイルの拡張子
+# workflow ファイルの拡張子
 _WORKFLOW_SUFFIXES = (".yml", ".yaml")
 
 # 入口の種類のうち、workflow の起動を表すもの
@@ -57,7 +57,7 @@ _CLOSERS = "])}"
 # 括弧の中を表す文字
 _MASK = "\0"
 
-# 突き合わせの結果: （行、項目のパス、workflow の側の値）
+# 突き合わせの結果: （行、項目のパス、workflow 側の値）
 type Mismatch = tuple[int, str, str]
 
 
@@ -69,7 +69,7 @@ class Flowchart:
     nodes: dict[str, str]
     # subgraph の ID → その中で定義したノードの ID
     subgraphs: dict[str, frozenset[str]]
-    # （線の元の ID、線の先の ID、ラベル）。ラベルが無ければ空文字列
+    # （線の始点の ID、線の終点の ID、ラベル）。ラベルが無ければ空文字列
     edges: tuple[tuple[str, str, str], ...]
 
 
@@ -132,12 +132,12 @@ def _load_workflow(path: Path) -> Mapping[str, object] | None:
 
 
 def workflow_path(value: str) -> PurePosixPath | None:
-    """entry.value の最初のコードスパンが workflow のファイルを指すとき、そのパスを返却する。"""
+    """entry.value で最初のコードスパンが workflow のファイルを指す場合、そのパスを返却する。"""
     match = _CODE_SPAN.search(value)
     if match is None:
         return None
     path = PurePosixPath(match[1])
-    # WORKFLOWS_DIR の直下の YAML だけを workflow のファイルとして扱う
+    # WORKFLOWS_DIR 直下の YAML のみを workflow のファイルとして扱う
     if path.parent != WORKFLOWS_DIR or path.suffix not in _WORKFLOW_SUFFIXES:
         return None
     return path
@@ -151,7 +151,7 @@ def _text(value: object) -> str:
 
 
 def _filter_values(event: object) -> list[str]:
-    """イベントの下の起動を絞る条件の値を並べる。"""
+    """イベントの下にある、起動を絞る条件の値を並べる。"""
     # schedule は cron を持つ要素の配列
     elements = as_list(event)
     if elements is not None:
@@ -179,7 +179,7 @@ def check_trigger(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mis
     value = str(entry.get("value", ""))
     line = line_of(doc, ("entry", "value"))
     on = workflow.get("on")
-    # on は文字列 1 つ・イベント名の配列・イベントごとの設定のマッピングのどれか
+    # on は文字列 1 つ・イベント名の配列・イベントごとの設定を持つマッピングのどれか
     events: list[tuple[str, object]]
     if isinstance(on, str):
         events = [(on, None)]
@@ -195,7 +195,7 @@ def check_trigger(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mis
 
 
 def check_request(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mismatch]:
-    """request を on.workflow_dispatch.inputs の名前の並び・型・必須・既定値と比べる。"""
+    """request を on.workflow_dispatch.inputs にある名前の並び・型・必須・既定値と比べる。"""
     on = as_mapping(workflow.get("on")) or {}
     dispatch = as_mapping(on.get("workflow_dispatch")) or {}
     inputs = as_mapping(dispatch.get("inputs")) or {}
@@ -212,7 +212,7 @@ def check_request(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mis
             "type": _text(settings.get("type", "string")),
             "required": _text(settings.get("required", False)),
         }
-        # 既定値は workflow が持つときだけ比べる
+        # 既定値は workflow が持つ場合のみ比べる
         if "default" in settings:
             expected["default"] = _text(settings["default"])
         for key, value in expected.items():
@@ -223,7 +223,7 @@ def check_request(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mis
 
 
 def check_exclusivity(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mismatch]:
-    """exclusivity が concurrency の group の値と cancel-in-progress: {値} を含むかを比べる。"""
+    """exclusivity が concurrency にある group の値と cancel-in-progress: {値} を含むかを比べる。"""
     exclusivity = str(_view(doc).get("exclusivity", ""))
     line = key_line(doc, "exclusivity") if "exclusivity" in doc else key_line(doc, "entry")
     concurrency = workflow.get("concurrency")
@@ -232,7 +232,7 @@ def check_exclusivity(doc: CommentedMap, workflow: Mapping[str, object]) -> list
         if "cancel-in-progress" in exclusivity:
             return [(line, "exclusivity", "concurrency がありません")]
         return []
-    # 文字列の concurrency は group だけを持つ
+    # 文字列の concurrency は group のみを持つ
     settings = as_mapping(concurrency) or {}
     group = concurrency if isinstance(concurrency, str) else _text(settings.get("group", ""))
     cancel = _text(settings.get("cancel-in-progress", False))
@@ -248,7 +248,7 @@ def _expression(value: object) -> str:
 
 
 def _flowchart_of(value: object) -> Flowchart | None:
-    """項目の値の map から flowchart を読み取る。読み取れなければ None。"""
+    """項目の値にある map から flowchart を読み取る。読み取れなければ None。"""
     if not isinstance(value, str):
         return None
     mermaid = extract_map_mermaid(value)
@@ -256,7 +256,7 @@ def _flowchart_of(value: object) -> Flowchart | None:
 
 
 def check_steps(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mismatch]:
-    """overall_flow・flows[].flow のノード・subgraph・線のラベルを、step の name・ジョブの ID・if と比べる。"""
+    """overall_flow・flows[].flow にあるノード・subgraph・線のラベルを、step の name・ジョブの ID・if と比べる。"""
     results: list[Mismatch] = []
     overall_line = (
         key_line(doc, "overall_flow") if "overall_flow" in doc else key_line(doc, "entry")
@@ -265,7 +265,7 @@ def check_steps(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Misma
         str(job_id): as_mapping(job) or {}
         for job_id, job in (as_mapping(workflow.get("jobs")) or {}).items()
     }
-    # ジョブごとの step の name と、if を持つ step（ジョブの ID、name、式）
+    # ジョブごとに並べた step の name と、if を持つ step（ジョブの ID、name、式）
     names_by_job: dict[str, list[str]] = {}
     step_ifs: list[tuple[str, str, str]] = []
     for job_id, job in jobs.items():
@@ -297,7 +297,7 @@ def check_steps(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Misma
             _compare_overall(chart, overall_line, jobs, names_by_job, all_names, step_ifs)
         )
 
-    # flows[].flow の step は、全てのジョブの step の name のどれか
+    # flows[].flow の step は、いずれかのジョブが持つ step の name
     for index, flow in enumerate(as_list(_view(doc).get("flows")) or []):
         flow_chart = _flowchart_of((as_mapping(flow) or {}).get("flow"))
         if flow_chart is None:
@@ -318,7 +318,7 @@ def _compare_overall(
     all_names: set[str],
     step_ifs: Sequence[tuple[str, str, str]],
 ) -> list[Mismatch]:
-    """全体の流れの flowchart を、ジョブ・step の name・if と比べる。"""
+    """全体の流れを描いた flowchart を、ジョブ・step の name・if と比べる。"""
     results: list[Mismatch] = []
     labels = set(chart.nodes.values())
     # workflow にあって全体の流れに無い step と、全体の流れにあって workflow に無いノード
@@ -333,7 +333,7 @@ def _compare_overall(
         (line, "overall_flow", f"subgraph {graph_id} のジョブがありません")
         for graph_id in sorted(set(chart.subgraphs) - set(jobs))
     )
-    # subgraph の中のノードは、そのジョブの step
+    # subgraph 内のノードは、そのジョブの step
     for graph_id, node_ids in sorted(chart.subgraphs.items()):
         if graph_id not in names_by_job:
             continue
@@ -362,13 +362,13 @@ def _compare_overall(
 
 
 def _node_ids(chart: Flowchart, job_id: str, name: str) -> set[str]:
-    """ジョブの subgraph の中で、ラベルが step の name のノードの ID を返却する。"""
+    """ジョブの subgraph 内で、ラベルが step の name であるノードの ID を返却する。"""
     members = chart.subgraphs.get(job_id, frozenset(chart.nodes))
     return {node_id for node_id in members if chart.nodes.get(node_id) == name}
 
 
 def _mask(line: str) -> str:
-    """括弧の中と |...| の中の文字を _MASK に置き換えた、同じ長さの文字列を返却する。"""
+    """括弧内と |...| 内の文字を _MASK に置き換えた、同じ長さの文字列を返却する。"""
     masked: list[str] = []
     depth = 0
     in_pipe = False
@@ -385,7 +385,7 @@ def _mask(line: str) -> str:
                 continue
             masked.append(_MASK if in_pipe else char)
             continue
-        # 括弧の中: 入れ子の深さだけを数える
+        # 括弧の中: 入れ子の深さのみを数える
         if char in _OPENERS:
             depth += 1
         elif char in _CLOSERS:
@@ -395,7 +395,7 @@ def _mask(line: str) -> str:
 
 
 def _label(shape: str) -> str | None:
-    """ノードの形状の括弧の中のラベルを返却する。括弧が無ければ None。"""
+    """ノードの形状を表す括弧内のラベルを返却する。括弧が無ければ None。"""
     for opener, closer in zip(_OPENERS, _CLOSERS, strict=True):
         if shape.startswith(opener) and shape.endswith(closer):
             return shape[1:-1].strip().strip('"')
@@ -409,10 +409,10 @@ def _parse_nodes(
     terminals: set[str],
     members: set[str] | None,
 ) -> list[str]:
-    """線で区切った 1 区間のノードを解釈し、ノードの ID の並びを返却する。"""
+    """線で区切った 1 区間のノードを解釈し、ノードの ID を並べて返却する。"""
     ids: list[str] = []
     start = 0
-    # & で並んだノードは 1 つずつに分ける（括弧の中の & は分けない）
+    # & で並んだノードは 1 つずつに分ける（括弧内の & は分けない）
     positions = [index for index, char in enumerate(masked) if char == "&"]
     for end in [*positions, len(segment)]:
         token = segment[start:end].strip()
@@ -438,9 +438,9 @@ def _parse_nodes(
 def _parse_line(
     line: str, nodes: dict[str, str], terminals: set[str], members: set[str] | None
 ) -> list[tuple[str, str, str]]:
-    """flowchart の 1 行のノードを読み取り、行の中の線を返却する。"""
+    """flowchart の 1 行からノードを読み取り、行内の線を返却する。"""
     masked = _mask(line)
-    # 線の位置は括弧と |...| の外だけで探す
+    # 線の位置は括弧と |...| の外のみで探す
     groups: list[list[str]] = []
     labels: list[str] = []
     start = 0
@@ -456,7 +456,7 @@ def _parse_line(
         labels.append(label.strip().strip('"'))
         start = edge.end()
     groups.append(_parse_nodes(line[start:], masked[start:], nodes, terminals, members))
-    # 隣り合う区間のノードの組みごとに線を作る
+    # 隣り合う区間で、ノードの組みごとに線を作る
     return [
         (source, target, label)
         for left, right, label in zip(groups, groups[1:], labels, strict=False)

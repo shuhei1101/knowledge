@@ -35,12 +35,12 @@ _KATACHI = {
 _BAN = {"id": "ban", "ng": "版", "ok": ["バージョン"], "pattern": "(?<![㐀-鿿々])版(?![㐀-鿿々])"}
 _ATERU = {"id": "ateru", "ng": "当てる", "ok": ["適用"], "pattern": "当て", "allow": ["割り当て"]}
 
-# 照合の対象の行をすべて持つ対応表
+# 照合対象の行をすべて持つ対応表
 _ALL = [_NAOSU, _TASU, _KATACHI, _BAN]
 
 
 def _input(tool_name: str, tool_input: Mapping[str, object]) -> str:
-    """PostToolUse の入力の JSON を作る。"""
+    """PostToolUse 入力の JSON を作る。"""
     return json.dumps(
         {"hook_event_name": "PostToolUse", "tool_name": tool_name, "tool_input": tool_input},
         ensure_ascii=False,
@@ -48,7 +48,7 @@ def _input(tool_name: str, tool_input: Mapping[str, object]) -> str:
 
 
 def _rows(stdout: str) -> list[str]:
-    """通知の文の表の行（見出しと区切りを除く）を返す。"""
+    """通知文にある表の行（見出しと区切りを除く）を返す。"""
     context = json.loads(stdout)["hookSpecificOutput"]["additionalContext"]
     return [
         line
@@ -58,7 +58,7 @@ def _rows(stdout: str) -> list[str]:
 
 
 def test_normal(run_hook: RunHook, plugin_factory: PluginFactory) -> None:
-    """Write の中身にヒットした単語の行だけの表を持つ通知の文を返す（正常系）。"""
+    """Write の中身にヒットした単語の行のみで作った表を持つ通知文を返す（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU, _KATACHI, _BAN])
     stdin = _input("Write", {"file_path": "/work/a.md", "content": "この形で直す。もう一度直す。"})
@@ -131,7 +131,7 @@ def test_normal_when_edited_file_unreadable(
 
 
 def test_normal_when_notebook_edit(run_hook: RunHook, plugin_factory: PluginFactory) -> None:
-    """NotebookEdit はセルの変更後の中身を照合する（正常系）。"""
+    """NotebookEdit はセル変更後の中身を照合する（正常系）。"""
     # 準備
     root = plugin_factory(_ALL)
     stdin = _input("NotebookEdit", {"notebook_path": "/work/a.ipynb", "new_source": "# 版を出す"})
@@ -144,7 +144,7 @@ def test_normal_when_notebook_edit(run_hook: RunHook, plugin_factory: PluginFact
 
 
 def test_normal_when_mcp_tool(run_hook: RunHook, plugin_factory: PluginFactory) -> None:
-    """対象の MCP ツールは、識別子のキーを除いた全ての文字列の値を照合する（正常系）。"""
+    """対象の MCP ツールは、識別子キーを除いた全ての文字列値を照合する（正常系）。"""
     # 準備
     root = plugin_factory(_ALL)
     stdin = _input(
@@ -256,7 +256,7 @@ def test_normal_when_dev_docs_mcp_tool(run_hook: RunHook, plugin_factory: Plugin
 
 
 def test_normal_when_display_not_set(run_hook: RunHook, plugin_factory: PluginFactory) -> None:
-    """環境変数が無ければ、画面への 1 行を出さずに通知の文だけを返却する（正常系）。"""
+    """環境変数が無ければ、画面への 1 行を出さずに通知の文のみを返却する（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU, _KATACHI, _BAN])
     stdin = _input("Write", {"file_path": "/work/a.md", "content": "この形で直す。もう一度直す。"})
@@ -277,7 +277,7 @@ def test_normal_when_display_not_set(run_hook: RunHook, plugin_factory: PluginFa
 def test_normal_when_display_value_not_one(
     run_hook: RunHook, plugin_factory: PluginFactory
 ) -> None:
-    """環境変数が 1 以外の値なら、画面への 1 行を出さずに通知の文だけを返却する（正常系）。"""
+    """環境変数が 1 以外の値なら、画面への 1 行を出さずに通知の文のみを返却する（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU, _KATACHI, _BAN])
     stdin = _input("Write", {"file_path": "/work/a.md", "content": "この形で直す。もう一度直す。"})
@@ -295,14 +295,14 @@ def test_normal_when_display_value_not_one(
     assert "systemMessage" not in output
 
 
-# 環境変数が指すコピーにだけある行
+# 環境変数が指すコピーにのみある行
 _SHIGO = {"id": "shigo", "ng": "試語", "ok": ["試験の語"]}
 
 
 def test_normal_when_word_list_env_set(
     run_hook: RunHook, plugin_factory: PluginFactory, tmp_path: Path
 ) -> None:
-    """環境変数が指す対応表のコピーがあれば、プラグインのフォルダのコピーの代わりにそれで照合する（正常系）。"""
+    """環境変数が指す対応表のコピーがあれば、プラグインのフォルダにあるコピーの代わりにそれで照合する（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU])
     copy = tmp_path / "worktree" / "word-list-ai-slop.json"
@@ -319,7 +319,7 @@ def test_normal_when_word_list_env_set(
 def test_normal_when_word_list_env_missing_file(
     run_hook: RunHook, plugin_factory: PluginFactory, tmp_path: Path
 ) -> None:
-    """環境変数が指すファイルが無ければ、プラグインのフォルダのコピーで照合する（正常系）。"""
+    """環境変数が指すファイルが無ければ、プラグインのフォルダにあるコピーで照合する（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU])
     stdin = _input("Write", {"file_path": "/work/a.md", "content": "設定を直す。"})

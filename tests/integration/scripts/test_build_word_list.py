@@ -1,4 +1,4 @@
-"""対応表のコピーの作成（scripts/build_word_list.py）の結合テスト。"""
+"""対応表のコピーの作成（scripts/build_word_list.py）を対象にした結合テスト。"""
 
 import json
 from collections.abc import Callable
@@ -8,14 +8,14 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from conftest import Completed
 
-# conftest の fixture の型
+# conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 
 # 正本とコピーの置き場所
 _SOURCE = Path("docs/word-list/word-list-ai-slop.yaml")
 _COPY = Path("plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json")
 
-# 2 行の正本の対応表
+# 2 行を持つ正本の対応表
 _WORD_LIST = (
     "id: word-list-ai-slop\n"
     "kind: word-list\n"
@@ -42,7 +42,7 @@ _WORD_LIST = (
 
 
 def _repo(root: Path, *, source: bool) -> Path:
-    """正本の対応表（source が真のとき）とコピーの置き場所を持つリポジトリの直下を作る。"""
+    """正本の対応表（source が真の場合）とコピーの置き場所を持つリポジトリ直下を作る。"""
     (root / _COPY).parent.mkdir(parents=True)
     if source:
         (root / _SOURCE).parent.mkdir(parents=True)
@@ -51,7 +51,7 @@ def _repo(root: Path, *, source: bool) -> Path:
 
 
 def test_normal(run_script: RunScript, tmp_path: Path) -> None:
-    """正本の対応表の YAML から、フックが読む JSON のコピーを書き出す（正常系）。"""
+    """正本の対応表 YAML から、フックが読む JSON のコピーを書き出す（正常系）。"""
     # 準備
     root = _repo(tmp_path / "repo", source=True)
     # 実行

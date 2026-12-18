@@ -15,7 +15,7 @@
 
 **説明**: pytest で実行する。DB / API に依存しない。
 
-- 外部依存なし（純粋関数と Mock だけ）
+- 外部依存なし（純粋関数と Mock のみ）
 
 **全件実行**
 
@@ -77,13 +77,13 @@ uv run pytest {外部疎通テストファイルパス} --run-external
 
 **実行場所**: local
 
-**外部への依存と費用**: テストごとの料金は外部API の設計書の料金を参照する
+**外部への依存と費用**: テストごとの料金は外部API の設計書にある料金を参照する
 
 ## lint
 
 **ID**: TL-3
 
-**説明**: ruff で linter・formatter の check を、mypy で型検査を、import-linter で依存の向きを検査する。型検査と依存の向きの検査はプロジェクト全体に回す。
+**説明**: ruff で linter・formatter の check を、mypy で型検査を、import-linter で依存の向きを検査する。型検査と依存方向の検査はプロジェクト全体に回す。
 
 - 検査の設定は `pyproject.toml` が持つ
 

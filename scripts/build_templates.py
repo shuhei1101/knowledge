@@ -5,10 +5,10 @@
 #     "ruamel.yaml==0.19.1",
 # ]
 # ///
-"""schemas/design/ の設計書の種類のスキーマから、docs/template/ の対応するテンプレートの items を書き出す。
+"""schemas/design/ にある種類ごとの設計書スキーマから、docs/template/ の対応するテンプレートの items を書き出す。
 
-リポジトリの直下で起動する。設計書のスキーマを変えたら実行し、テンプレートを一緒に commit する。
-全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うものだけを書き出す。
+リポジトリ直下で起動する。設計書のスキーマを変えたら実行し、テンプレートを一緒に commit する。
+全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うもののみを書き出す。
 
 Usage:
 # 設計書のテンプレートを作り直す
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
     from referencing._core import Resolver
 
-# リポジトリの直下からの設計書のスキーマとテンプレートのフォルダ
+# 設計書スキーマとテンプレートのフォルダ（リポジトリ直下からのパス）
 SCHEMAS_DIR = PurePosixPath("schemas/design")
 TEMPLATES_DIR = PurePosixPath("docs/template")
 
@@ -74,7 +74,7 @@ TEMPLATE_IDS = {
     "test_procedure": "template-test-procedure",
 }
 
-# キーの表の制約の列に、この順で出すキーワード
+# キーの表で、制約の列にこの順で出すキーワード
 CONSTRAINT_KEYS = (
     "const",
     "pattern",
@@ -87,7 +87,7 @@ CONSTRAINT_KEYS = (
     "maximum",
 )
 
-# 標準エラーと全ての文書の検査の違反に出す、生成し直すコマンド
+# 標準エラーと「全ての文書の検査」の違反に出す、生成し直すコマンド
 COMMAND = "uv run --frozen --script scripts/build_templates.py"
 
 # 値の中がスキーマではないキーワード（$ref の確認で辿らない）
@@ -110,11 +110,11 @@ _KEY_TABLE_COLUMNS = (
 )
 _KEY_RULES_COLUMNS = ("名前", "決まり", "悪い例", "理由")
 
-# 表の範囲のマーカー
+# 表の範囲を示すマーカー
 _TABLE_OPEN = '<!-- table: {"kind": "data"} -->'
 _TABLE_CLOSE = "<!-- /table -->"
 
-# コードフェンスのバッククォートの最小の数
+# コードフェンスに使うバッククォートの最小数
 _MIN_FENCE_LENGTH = 3
 
 # 終了コード。2 = スキーマかテンプレートが読めずどのファイルも書き換えなかった、1 = 想定していない例外
@@ -128,7 +128,7 @@ class KeyRow:
 
     # parent.child・parent[].child の名前
     name: str
-    # $ref を解決した先のキーのスキーマに、キーの側の値を重ねたもの
+    # $ref を解決した先にあるキーのスキーマに、キー側の値を重ねたもの
     schema: Mapping[str, object]
     # 親の required に名前があるか
     required: bool
@@ -136,7 +136,7 @@ class KeyRow:
 
 @dataclass(frozen=True, slots=True)
 class SchemaSet:
-    """schemas/design/ の全てのスキーマと、ファイル名を URI にした $ref の登録。"""
+    """schemas/design/ にある全てのスキーマと、ファイル名を URI にした $ref の登録。"""
 
     # ファイル名 → スキーマ（ファイル名の順）
     docs: dict[str, Mapping[str, object]]
@@ -149,20 +149,20 @@ class BuildError(Exception):
 
     def __init__(self, path: str, reason: str) -> None:
         super().__init__(f"{path}: {reason}")
-        # 原因のファイルのリポジトリの直下からのパス
+        # 原因のファイルの、リポジトリ直下からのパス
         self.path = path
         # 理由
         self.reason = reason
 
 
 def _use_utf8(stream: object) -> None:
-    """標準出力を UTF-8 にする（Windows の既定のエンコーディングで書かない）。"""
+    """標準出力を UTF-8 にする（Windows 既定のエンコーディングで書かない）。"""
     if isinstance(stream, io.TextIOWrapper):
         stream.reconfigure(encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うものだけ書き出す。"""
+    """全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うもののみ書き出す。"""
     parser = argparse.ArgumentParser(
         description="設計書のスキーマから、対応するテンプレートの items を書き出す"
     )
@@ -209,7 +209,7 @@ def _plan(root: Path) -> list[tuple[PurePosixPath, CommentedMap, list[dict[str, 
 
 
 def load_schemas(root: Path, *, check_refs: bool = True) -> SchemaSet:
-    """schemas/design/ の全てのスキーマを読み、ファイル名を URI にして登録し、$ref を確かめる。"""
+    """schemas/design/ にある全てのスキーマを読み、ファイル名を URI にして登録し、$ref を確かめる。"""
     folder = root / SCHEMAS_DIR
     if not folder.is_dir():
         raise BuildError(str(SCHEMAS_DIR), "スキーマを読めません: フォルダがありません")
@@ -243,7 +243,7 @@ def load_schemas(root: Path, *, check_refs: bool = True) -> SchemaSet:
 
 
 def _iter_refs(node: object) -> Iterator[str]:
-    """スキーマの全ての深さの $ref の値を返す。"""
+    """スキーマから、全ての深さにある $ref の値を返す。"""
     items = as_list(node)
     if items is not None:
         for value in items:
@@ -256,11 +256,11 @@ def _iter_refs(node: object) -> Iterator[str]:
     if isinstance(ref, str):
         yield ref
     for key, value in schema.items():
-        # データの値（examples・enum など）の中はスキーマではない
+        # データの値（examples・enum など）内はスキーマではない
         if key in DATA_KEYWORDS:
             continue
         named = as_mapping(value) if key in _NAMED_SCHEMA_KEYWORDS else None
-        # 名前 → スキーマの対応は、値のスキーマだけを辿る
+        # 名前 → スキーマの対応は、値のスキーマのみを辿る
         if named is not None:
             for child in named.values():
                 yield from _iter_refs(child)
@@ -283,7 +283,7 @@ def build_items(name: str, schemas: SchemaSet) -> list[dict[str, str]]:
             {"id": "rules-01", "name": "決まり", "body": "\n".join(f"- {rule}" for rule in rules)}
         )
 
-    # キーの $ref が解決できないときは、どのスキーマのどの $ref かを返す
+    # キーの $ref が解決できない場合は、どのスキーマのどの $ref かを返す
     try:
         rows = list(_iter_keys(schema, resolver))
     except Unresolvable as error:
@@ -298,7 +298,7 @@ def build_items(name: str, schemas: SchemaSet) -> list[dict[str, str]]:
 
     examples = as_list(schema.get("examples")) or []
     for number, example in enumerate(examples, start=1):
-        # 記載例が 2 件以上のときだけ名前に番号を付ける
+        # 記載例が 2 件以上の場合のみ名前に番号を付ける
         title = "記載例" if len(examples) == 1 else f"記載例 {number}"
         block = _dump_block(example)
         fence = "`" * _fence_length(block)
@@ -313,14 +313,14 @@ def build_items(name: str, schemas: SchemaSet) -> list[dict[str, str]]:
 
 
 def _strings(value: object) -> list[str]:
-    """文字列の配列なら文字列だけを返す。配列でなければ空。"""
+    """文字列の配列なら文字列のみを返す。配列でなければ空。"""
     return [item for item in as_list(value) or [] if isinstance(item, str)]
 
 
 def resolve_ref(
     schema: Mapping[str, object], resolver: Resolver[Schema]
 ) -> tuple[Mapping[str, object], Resolver[Schema], frozenset[int]]:
-    """$ref を辿った先に、キーの側の値を重ねたスキーマと、その先の解決器と、辿った先の id() の集合を返す。"""
+    """$ref を辿った先に、キー側の値を重ねたスキーマと、その先の解決器と、辿った先を表す id() の集合を返す。"""
     ref = schema.get("$ref")
     if not isinstance(ref, str):
         return schema, resolver, frozenset()
@@ -341,8 +341,8 @@ def _iter_keys(
 ) -> Iterator[KeyRow]:
     """properties を深さ優先でスキーマの並びのとおりにたどり、$ref を解決したキーの行を返す。
 
-    ancestors は、たどっている途中の親が解決した $ref の先の id()。
-    同じ先を再び指すキー（再帰する $ref）は、行だけを返して子はたどらない。
+    ancestors は、たどっている途中の親が解決した $ref の先を表す id()。
+    同じ先を再び指すキー（再帰する $ref）は、行のみを返して子はたどらない。
     """
     properties = as_mapping(schema.get("properties")) or {}
     required = set(_strings(schema.get("required")))
@@ -353,7 +353,7 @@ def _iter_keys(
         merged, sub_resolver, key_targets = resolve_ref(sub, resolver)
         name = f"{prefix}{key}"
         yield KeyRow(name=name, schema=merged, required=key in required)
-        # 配列の要素の $ref も、子へ潜る前に解決しておく
+        # 配列要素の $ref も、子へ潜る前に解決する
         element = as_mapping(merged.get("items"))
         element_schema: Mapping[str, object] = {}
         element_resolver = sub_resolver
@@ -368,7 +368,7 @@ def _iter_keys(
         # オブジェクトの子は parent.child でたどる
         if as_mapping(merged.get("properties")) is not None:
             yield from _iter_keys(merged, sub_resolver, f"{name}.", child_ancestors)
-        # 配列の要素の子は parent[].child でたどる
+        # 配列要素の子は parent[].child でたどる
         if as_mapping(element_schema.get("properties")) is not None:
             yield from _iter_keys(element_schema, element_resolver, f"{name}[].", child_ancestors)
 
@@ -388,14 +388,14 @@ def _render_table(columns: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
 
 
 def _type_of(schema: Mapping[str, object]) -> str | None:
-    """型の列の値を返す。型が無ければ None。"""
+    """型の列に出す値を返す。型が無ければ None。"""
     type_value = schema.get("type")
     if isinstance(type_value, str):
         return type_value
     types = _strings(type_value)
     if types:
         return " / ".join(types)
-    # type が無く anyOf・oneOf だけを持つときは、各要素の type をつなぐ
+    # type が無く anyOf・oneOf のみを持つ場合は、各要素の type をつなぐ
     options = as_list(schema.get("anyOf")) or as_list(schema.get("oneOf")) or []
     option_types = [
         option_type
@@ -406,7 +406,7 @@ def _type_of(schema: Mapping[str, object]) -> str | None:
 
 
 def _code(value: object) -> str:
-    """値を 1 行のインラインコードにする（値がバッククォートを含むときは 2 つで囲む）。"""
+    """値を 1 行のインラインコードにする（値がバッククォートを含む場合は 2 つで囲む）。"""
     text = _flow(value)
     if "`" in text:
         return f"`` {text} ``"
@@ -422,7 +422,7 @@ def _join_code(values: object) -> str | None:
 
 
 def _render_key_table(rows: Sequence[KeyRow]) -> str:
-    """キーの行から、キーの表の Markdown を作る。"""
+    """キーの行から、キーの表を Markdown で作る。"""
     body: list[list[str]] = []
     for row in rows:
         schema = row.schema
@@ -448,7 +448,7 @@ def _render_key_table(rows: Sequence[KeyRow]) -> str:
 
 
 def _render_key_rules(rows: Sequence[KeyRow]) -> str | None:
-    """決まりか悪い例を持つキーの行から、キーごとの決まりの表の Markdown を作る。"""
+    """決まりか悪い例を持つキーの行から、キーごとの決まりの表を Markdown で作る。"""
     body: list[list[str]] = []
     for row in rows:
         rules = _strings(row.schema.get("x-rules"))
@@ -487,7 +487,7 @@ def _flow(value: object) -> str:
     stream = io.StringIO()
     yaml.dump(value, stream)  # pyright: ignore[reportUnknownMemberType]
     text = stream.getvalue()
-    # スカラーは文書の終わりの「...」が付くので外す
+    # スカラーには文書の終わりを表す「...」が付くので外す
     text = text.removesuffix("...\n")
     return text.strip()
 
@@ -500,7 +500,7 @@ def _inline(value: object) -> str:
 
 
 def _format_cell(value: object) -> str:
-    """表のセル 1 つの値を、表の中に置ける 1 行の文字列にする。"""
+    """表のセル 1 つに入る値を、表内に置ける 1 行の文字列にする。"""
     if value is None:
         return "-"
     text = _inline(value)
@@ -521,9 +521,9 @@ def _literal(value: object) -> object:
 
 
 def _fence_length(text: str) -> int:
-    """text を囲むコードフェンスのバッククォートの数を返す。
+    """text を囲むコードフェンスに使うバッククォートの数を返す。
 
-    インデントの後のバッククォートの並びも外側のフェンスを閉じるため、各行の先頭の空白を除いてから数える。
+    インデント後のバッククォートの並びも外側のフェンスを閉じるため、各行先頭の空白を除いてから数える。
     """
     longest = 0
     for line in text.splitlines():
@@ -542,7 +542,7 @@ def _dump_block(value: object) -> str:
 
 
 def read_items(doc: CommentedMap) -> list[dict[str, str]]:
-    """テンプレートの文書の items を id・name・body の組の並びにする。"""
+    """テンプレート文書の items を id・name・body の組の並びにする。"""
     items: list[dict[str, str]] = []
     for item in as_list(cast("Mapping[str, object]", doc).get("items")) or []:
         mapping = as_mapping(item) or {}
@@ -551,7 +551,7 @@ def read_items(doc: CommentedMap) -> list[dict[str, str]]:
 
 
 def replace_items(path: Path, doc: CommentedMap, items: Sequence[Mapping[str, str]]) -> bool:
-    """テンプレートの文書の items が組み立てた items と違えば置き換えて書き出す。"""
+    """テンプレート文書の items が組み立てた items と違えば置き換えて書き出す。"""
     if read_items(doc) == [dict(item) for item in items]:
         return False
     # 引用符・コメント・キーの並びを残すため、引用符を保つ往復の読み書きで読み直す

@@ -2,7 +2,7 @@ id: LIB-673-1
 visibility: internal
 title: ruamel.yaml.clib
 kind: ライブラリ
-lead: ruamel.yaml の読み込みの字句の解析と構文の解析を C（libyaml）で行う拡張。入れると、`YAML(typ="safe")` の読み込みが C の実装になる。
+lead: ruamel.yaml が読み込む際の字句解析と構文解析を C（libyaml）で行う拡張。入れると、`YAML(typ="safe")` の読み込みが C の実装になる。
 purl: pkg:pypi/ruamel.yaml.clib
 dependency_scope: 任意
 adoption: 採用
@@ -10,12 +10,12 @@ used_in:
   - scripts/
 verification:
   state: 未確認
-  detail: '設計の工程で、Python 3.14・ruamel.yaml 0.19.1 に 0.2.15 を入れた `YAML(typ="safe", pure=False)` が `yes`・`on`・`1:30` を文字列のまま読み込み（YAML 1.2 の解釈）、配信元の `docs/**/*.yaml` の 921 件を 0.43 秒で読み込むことを手元で確認した（入れないときの同じ読み込みは 2.5〜3.0 秒）。あわせて、C の実装がフローの中の `:` を持つ plain scalar（`tags: [topic:x]`）を `ScannerError` にし、`pure=True` では読み込めることを確認した（921 件では `docs/files.yaml` だけが該当する）。スクリプトに入れた後の確認は実装の工程で行う'
+  detail: '設計工程で、Python 3.14・ruamel.yaml 0.19.1 に 0.2.15 を入れた `YAML(typ="safe", pure=False)` が `yes`・`on`・`1:30` を文字列のまま読み込み（YAML 1.2 の解釈）、配信元にある `docs/**/*.yaml` の 921 件を 0.43 秒で読み込むことを手元で確認した（入れない場合の同じ読み込みは 2.5〜3.0 秒）。あわせて、C の実装がフロー内の `:` を持つ plain scalar（`tags: [topic:x]`）を `ScannerError` にし、`pure=True` では読み込めることを確認した（921 件では `docs/files.yaml` のみが該当する）。スクリプトに入れた後の確認は実装工程で行う'
 version:
   current: 0.2.15
   latest: 0.2.15
   checked_on: '2026-12-15'
-  source: '`scripts/knowledge_checks.py`・`scripts/check_all.py` の PEP 723 のメタデータと `scripts/*.py.lock`'
+  source: '`scripts/knowledge_checks.py`・`scripts/check_all.py` の PEP 723 メタデータと `scripts/*.py.lock`'
   pinning: 完全なバージョンで固定する
 license: MIT（商用利用可）
 official_url: https://pypi.org/project/ruamel.yaml.clib/
@@ -26,9 +26,9 @@ catalogs:
     entries:
       - name: YAML(typ="safe").load
         kind: 関数
-        purpose: 行の情報の要らない文書の YAML を、`dict`・`list` と安全な型だけで、C の実装で読み込む
-        description: 'ruamel.yaml.clib が入っていれば `pure` の既定（`False`）で C の実装を使用し、入っていなければ Python の実装で読み込む。どちらも YAML 1.2 で解釈する。C の実装は字句の解析を libyaml で行い、フローの中の `:` を持つ plain scalar（`tags: [topic:x]`・`a: {k: x:y}`・`a: [http://x]`）を `ScannerError` にする。Python の実装と round-trip は読み込める。C の実装で読み込めない文書は `YAML(typ="safe", pure=True)` で再読み込みする'
+        purpose: 行情報の要らない文書の YAML を、`dict`・`list` と安全な型のみで、C の実装で読み込む
+        description: 'ruamel.yaml.clib が入っていれば `pure` の既定（`False`）で C の実装を使用し、入っていなければ Python の実装で読み込む。どちらも YAML 1.2 で解釈する。C の実装は字句解析を libyaml で行い、フロー内の `:` を持つ plain scalar（`tags: [topic:x]`・`a: {k: x:y}`・`a: [http://x]`）を `ScannerError` にする。Python の実装と round-trip は読み込める。C の実装で読み込めない文書は `YAML(typ="safe", pure=True)` で再読み込みする'
 selection:
-  candidates: ruamel.yaml.clib（ruamel.yaml の C の読み込み）、PyYAML の `CSafeLoader`
-  decision: ruamel.yaml と同じ YAML 1.2 の解釈のまま読み込みを速くできる。PyYAML の `CSafeLoader` は YAML 1.1 の解釈で、`yes`・`on` を真偽値、`1:30` を 60 進数として読み込み、project-index と食い違う（[reviewer の指摘](https://github.com/shuhei1101/knowledge/pull/673)）。C の実装はフローの中の `:` を持つ plain scalar を読み込めないため、C の実装で読み込めない文書だけを Python の実装で再読み込みし、ほかの読み込み（`load_safe`）は Python の実装に固定する（[reviewer の指摘](https://github.com/shuhei1101/knowledge/pull/673#discussion_r4927367909)）
-install: '`scripts/knowledge_checks.py`・`scripts/check_all.py` の冒頭のスクリプトの依存に `ruamel.yaml.clib==0.2.15` を追加し、`uv lock --script scripts/knowledge_checks.py`・`uv lock --script scripts/check_all.py` でロックする'
+  candidates: ruamel.yaml.clib（ruamel.yaml を C で読み込む）、PyYAML の `CSafeLoader`
+  decision: ruamel.yaml と同じ YAML 1.2 の解釈のまま読み込みを速くできる。PyYAML の `CSafeLoader` は YAML 1.1 の解釈で、`yes`・`on` を真偽値、`1:30` を 60 進数として読み込み、project-index と食い違う（[reviewer の指摘](https://github.com/shuhei1101/knowledge/pull/673)）。C の実装はフロー内の `:` を持つ plain scalar を読み込めないため、C の実装で読み込めない文書のみを Python の実装で再読み込みし、ほかの読み込み（`load_safe`）は Python の実装に固定する（[reviewer の指摘](https://github.com/shuhei1101/knowledge/pull/673#discussion_r4927367909)）
+install: '`scripts/knowledge_checks.py`・`scripts/check_all.py` の冒頭で宣言するスクリプトの依存に `ruamel.yaml.clib==0.2.15` を追加し、`uv lock --script scripts/knowledge_checks.py`・`uv lock --script scripts/check_all.py` でロックする'

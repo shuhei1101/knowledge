@@ -7,7 +7,7 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: スキーマ
-        description: 設計書の種類の全てのテンプレートがスキーマから生成した状態の knowledge のクローンで、`schemas/design/er.schema.yaml` のキーの `x-rules` に 1 件追加し、他のスキーマは変えていないもの
+        description: 全ての設計書テンプレートがスキーマから生成した状態の knowledge クローンで、`schemas/design/er.schema.yaml` のキー `x-rules` に 1 件追加し、他のスキーマは変えていないもの
     flow: |-
       <!-- map -->
 
@@ -24,7 +24,7 @@ scenarios:
           G->>G: 概要・キーの表・決まりと悪い例・記載例の items を組み立てる
         end
         loop 組み立てた items が今の items と違うテンプレート
-          G->>T: items だけを置き換えて書き出す
+          G->>T: items のみを置き換えて書き出す
         end
         G-->>D: 書き換えたテンプレートのパスを出して終了コード 0
       ```
@@ -33,8 +33,8 @@ scenarios:
     expected:
       - '`docs/template/template-er.yaml` の `items` に、追加した `x-rules` の決まりが出る'
       - '`docs/template/template-er.yaml` の `items` 以外のキー（`id`・`name`・`description`・`tags`・`status`・`visibility`・`rev`）は実行の前と同じ値'
-      - 設計書の種類の他のテンプレートのファイルは実行の前とバイト単位で同じ
-      - 標準出力に `docs/template/template-er.yaml` だけが出る
+      - 他の設計書テンプレートのファイルは実行前とバイト単位で同じ
+      - 標準出力に `docs/template/template-er.yaml` のみが出る
       - 続けて全ての文書の検査を実行すると成功で終わる
     test: test_normal
   - name: 異常シナリオ（スキーマが読み込めない）
@@ -42,7 +42,7 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: スキーマ
-        description: '`schemas/design/er.schema.yaml` のキーの `$ref` が、無い `$defs` を指す knowledge のクローン'
+        description: '`schemas/design/er.schema.yaml` のキー `$ref` が、無い `$defs` を指す knowledge クローン'
     flow: |-
       <!-- map -->
 
@@ -60,7 +60,7 @@ scenarios:
     expected:
       - 終了コードが 2
       - 標準エラーに、スキーマのパスと解決できない `$ref` の項目が出る
-      - 設計書の種類の全てのテンプレートのファイルは実行の前とバイト単位で同じ
+      - 全ての設計書テンプレートのファイルは実行前とバイト単位で同じ
     test: test_error_when_schema_unresolvable
   - name: 異常シナリオ（対応するテンプレートが無い）
     setup:
@@ -85,19 +85,19 @@ scenarios:
     expected:
       - 終了コードが 2
       - 標準エラーに、無いテンプレートの ID（`template-er`）とスキーマのパス（`schemas/design/er.schema.yaml`）が出る
-      - 設計書の種類の残りのテンプレートのファイルは実行の前とバイト単位で同じ
+      - 残りの設計書テンプレートのファイルは実行前とバイト単位で同じ
     test: test_error_when_template_missing
-lead: 開発者が設計書のスキーマを変えた後に生成のコマンドを実行し、`docs/template/` の設計書の種類のテンプレートの本文をスキーマから書き出す。
+lead: 開発者が設計書のスキーマを変えた後に生成のコマンドを実行し、`docs/template/` にある設計書テンプレートの本文をスキーマから書き出す。
 primary_actor: 開発者
 trigger: 開発者が `schemas/design/` のスキーマを変えて、生成のコマンドを実行する
 preconditions:
-  - '`schemas/design/` の設計書の種類のスキーマごとに、`docs/template/` に対応するテンプレートの文書がある'
-success_guarantee: 全ての設計書の種類のテンプレートの `items` が、スキーマから組み立てたものと一致する。`items` 以外のキーは変わらない。
+  - '`schemas/design/` の設計書スキーマごとに、`docs/template/` に対応するテンプレートの文書がある'
+success_guarantee: 全ての設計書テンプレートの `items` が、スキーマから組み立てたものと一致する。`items` 以外のキーは変わらない。
 minimal_guarantee: スキーマが読み込めないか、対応するテンプレートが無ければ、どのファイルも書き換えずに終了コード 2 で終わり、原因のパスが標準エラーに出る。
 notes:
-  E2E テストの動かし方: 生成のコマンドを、一時フォルダへコピーした knowledge のクローンで子プロセスとして起動し、終了コード・標準出力・標準エラーと、実行の前後のファイルの中身で確認する
+  E2E テストの動かし方: 生成のコマンドを、一時フォルダへコピーした knowledge クローンで子プロセスとして起動し、終了コード・標準出力・標準エラーと、実行前後のファイルの中身で確認する
 test_file: tests/e2e/単一ユースケース/test_開発者がスキーマから設計書のテンプレートを生成する.py
 refs:
   - to: SC-574-1
     type: change_together
-    when: スキーマの扱い（$ref の解決・対応するテンプレートの確認）を Markdown のテンプレートの生成とそろえるときに参照する。
+    when: スキーマの扱い（$ref の解決・対応するテンプレートの確認）を Markdown のテンプレートの生成とそろえる際に参照する。

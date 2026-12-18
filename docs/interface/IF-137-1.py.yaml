@@ -6,13 +6,13 @@ entry:
   value: リポジトリの直下で起動するコマンド（CLI）。公開文書の配信のワークフローと開発者の手元から呼ぶ
 flows:
   - name: 正常系
-    summary: 公開の文書だけを 1 枚の HTML にまとめ、終了コード 0 で終わる
+    summary: 公開の文書のみを 1 枚の HTML にまとめ、終了コード 0 で終わる
     setup:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
         description: '`project-index.yaml`・スキーマ・変換のスクリプトと、`visibility: public` の文書 2 件・`visibility: internal` の文書 1 件を持つ一時フォルダ'
-        notes: 公開の文書の 1 件が、もう 1 件の公開の文書の項目と internal の文書を 1 つずつ参照する
+        notes: 公開文書の 1 件が、もう 1 件の公開文書の項目と internal の文書を 1 つずつ参照する
     flow: |-
       <!-- map -->
 
@@ -37,9 +37,9 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 出力のフォルダにあるファイルは `index.html` だけ
-      - '`index.html` に公開の文書 2 件の本文が入り、internal の文書の本文は入らない'
-      - 公開の文書の項目への参照は `index.html` の中のリンクになり、internal の文書への参照は GitHub の develop の YAML の URL になる
+      - 出力のフォルダにあるファイルは `index.html` のみ
+      - '`index.html` に公開文書 2 件の本文が入り、internal 文書の本文は入らない'
+      - 公開文書の項目への参照は `index.html` 内のリンクになり、internal 文書への参照は GitHub の develop にある YAML の URL になる
     test: test_normal
   - name: 異常系（変換が失敗する・終了コード 1）
     summary: 変換のスクリプトが失敗した文書で止め、出力を残さずに終わる
@@ -65,7 +65,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - 標準エラーに失敗した文書のパスと、変換のスクリプトの標準エラーが出る
+      - 標準エラーに失敗した文書のパスと、変換スクリプトの標準エラーが出る
       - 出力のフォルダに `index.html` が無い
     test: test_error_when_converter_fails
   - name: 異常系（参照先が無い・終了コード 1）
@@ -93,7 +93,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - 標準エラーに参照元の文書のパスと、見つからない ID が出る
+      - 標準エラーに参照元文書のパスと、見つからない ID が出る
       - 出力のフォルダに `index.html` が無い
     test: test_error_when_reference_missing
   - name: 異常系（mdmark の build が失敗する・終了コード 1）
@@ -129,7 +129,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`visibility: internal` の文書だけを持つ一時フォルダ'
+        description: '`visibility: internal` の文書のみを持つ一時フォルダ'
     flow: |-
       <!-- map -->
 
@@ -184,7 +184,7 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge のリポジトリの直下。`project-index.yaml` と文書の YAML を読み込む
+    description: knowledge リポジトリの直下。`project-index.yaml` と文書の YAML を読み込む
     notes: 作業ディレクトリとして受け取る
   - name: --out
     type: Path
@@ -195,19 +195,19 @@ request:
 response:
   - name: '{--out}/index.html'
     type: ファイル
-    description: 公開の文書を全て 1 枚にまとめた HTML。開くと `documents[]` の並びで最初の公開の文書を出す
+    description: 公開の文書を全て 1 枚にまとめた HTML。開くと `documents[]` の並びで最初の公開文書を出す
   - name: stdout
     type: str
-    description: 'mdmark の `build` の結果の行（`書き出した: {出力}（文書 {件数} 件）`）'
+    description: 'mdmark の `build` が出す結果の行（`書き出した: {出力}（文書 {件数} 件）`）'
   - name: stderr
     type: str
-    description: 終了コード 1・2 のときの理由。変換の失敗は失敗した文書のパスと変換のスクリプトの標準エラー
+    description: 終了コード 1・2 の場合の理由。変換の失敗は失敗した文書のパスと変換スクリプトの標準エラー
   - name: exit_code
     type: Literal[0, 1, 2]
     description: 0 = 出力を作った。1 = 変換か mdmark の `build` が失敗した。2 = `project-index.yaml` が読み込めないか、公開の文書が 0 件で、成果物を作り始めなかった
 exceptions:
   - name: なし（正常終了）
-    condition: 全ての公開の文書を変換し、`index.html` を書き込んだ（終了コード 0）
+    condition: 全ての公開文書を変換し、`index.html` を書き込んだ（終了コード 0）
   - name: 終了コード 1
     condition: 変換のスクリプトが 0 以外で終わった文書がある、参照先の ID が `documents[]` の文書に無い、または mdmark の `build` が 0 以外で終わった。最初の失敗で止め、出力のフォルダに `index.html` を残さない
   - name: 終了コード 2
@@ -221,11 +221,11 @@ constraints:
     constraint: '`(id:{ID})`・`(id:{ID}#{項目})` を、参照先が公開の文書なら `./{ID}.md`（項目があれば `#{見出しの ID}`）、それ以外なら `https://github.com/shuhei1101/knowledge/blob/develop/{参照先の YAML のパス}` に書き換える'
     notes: 見出しの ID は、変換のスクリプトがその項目に出す見出しの文字から、mdmark と同じ GitHub の規則で作る
   - item: mdmark の呼び方
-    constraint: '`npx -y github:shuhei1101/mdmark#{参照} build --config {一時フォルダの設定}`。参照は外部ライブラリ『mdmark』の採用バージョンで、既定は `develop`（mdmark の develop の最新）、固定するときはタグ（`v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA。commit の SHA は、mdmark の develop の配布物を再作成した commit（件名が `develop の配布物を再作成する（{元の短縮 SHA}）`）に限る。一時フォルダの設定に `version` は記載しない（mdmark の `upgrade` だけが読み込む）'
+    constraint: '`npx -y github:shuhei1101/mdmark#{参照} build --config {一時フォルダの設定}`。参照は外部ライブラリ『mdmark』の採用バージョンで、既定は `develop`（mdmark の develop にある最新）、固定する場合はタグ（`v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA。commit の SHA は、mdmark の develop で配布物を再作成した commit（件名が `develop の配布物を再作成する（{元の短縮 SHA}）`）に限る。一時フォルダの設定に `version` は記載しない（mdmark の `upgrade` のみが読み込む）'
   - item: 1 文書あたりの処理時間
     constraint: 20 秒。超えた変換は失敗として扱い、終了コード 1 で終える
     decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
   - item: 全体の処理時間
-    constraint: CI のジョブの 5 分に収める（スクリプト自身は打ち切らない）
+    constraint: CI ジョブの 5 分に収める（スクリプト自身は打ち切らない）
     decided_by: NFR-72-1#requirements[CI の 1 回の所要時間]
 test_file: tests/integration/scripts/test_build_pages.py

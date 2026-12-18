@@ -1,11 +1,11 @@
-"""書き込むツールの中身を AI slop の単語の対応表で照合し、ヒットした単語の通知を返す PostToolUse のフック。
+"""書き込むツールの中身を AI slop 単語の対応表で照合し、ヒットした単語の通知を返す PostToolUse のフック。
 
-標準入力の PostToolUse の入力から書き込んだ中身を取り出し、ヒットした行があれば NG と OK の表を持つ通知の文を
-`hookSpecificOutput.additionalContext` で、環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` のときは検知した単語の 1 行を
+標準入力で受けた PostToolUse の入力から書き込んだ中身を取り出し、ヒットした行があれば NG と OK の表を持つ通知の文を
+`hookSpecificOutput.additionalContext` で、環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` の場合は検知した単語の 1 行を
 `systemMessage` で標準出力へ出す。
-環境変数 `SLOP_CHECK_WORD_LIST` が指す対応表のコピーがあれば、プラグインのフォルダのコピーの代わりに読み込む。
+環境変数 `SLOP_CHECK_WORD_LIST` が指す対応表のコピーがあれば、プラグインフォルダにあるコピーの代わりに読み込む。
 書き込みは止めず、終了コードは常に 0。
-Python の標準ライブラリだけで書き、端末の python3（3.12 以上）で起動する。
+Python 標準ライブラリのみで書き、端末の python3（3.12 以上）で起動する。
 
 Usage:
 # PostToolUse の入力を標準入力で渡す
@@ -24,20 +24,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-# 対応表のコピーのファイル名（このファイルと同じフォルダに置く）
+# 対応表コピーのファイル名（このファイルと同じフォルダに置く）
 WORD_LIST_FILE = "word-list-ai-slop.json"
 
-# 組み込みの書き込むツール → 中身を持つ tool_input のキー（Edit はファイル全体を読めないときだけ使う）
+# 組み込みの書き込むツール → 中身を持つ tool_input のキー（Edit はファイル全体を読めない場合のみ使う）
 BUILTIN_TOOLS: dict[str, str] = {
     "Write": "content",
     "Edit": "new_string",
     "NotebookEdit": "new_source",
 }
 
-# MCP のツール名の最初の単語（最初の _ の前）がこれに該当するツールは、読み取りのツールとして照合しない
+# MCP ツール名の最初の単語（最初の _ より前）がこれに該当するツールは、読み取りツールとして照合しない
 READ_VERBS = frozenset({"search", "get", "list", "read", "describe", "trace", "query", "retrieve"})
 
-# 照合しない MCP の引数のキー（識別子を持つキー）。これに加えて _id で終わるキーも除く
+# 照合しない MCP 引数のキー（識別子を持つキー）。これに加えて _id で終わるキーも除く
 EXCLUDED_KEYS = frozenset(
     {
         "id",
@@ -63,16 +63,16 @@ WORD_LIST_PATH = re.compile(
     r"(?:^|/)docs/word-list/[^/]+\.ya?ml$|(?:^|/)hooks/post-tool-use/word-list-[^/]+\.json$"
 )
 
-# 通知の文の前半（表の前の 2 行と表の見出し）
+# 通知文の前半（表より前の 2 行と表の見出し）
 NOTICE_HEAD = (
     "AI がよく使う単語（AI slop）が入っています。OK の単語に置き換えてください。\n"
-    "NG の単語でないと意味が通らない理由があるときだけ、そのままにしてかまいません。\n"
+    "NG の単語でないと意味が通らない理由がある場合のみ、そのままにしてかまいません。\n"
     "\n"
     "| NG | OK |\n"
     "| --- | --- |"
 )
 
-# 通知の文の後半（規約を project-index か dev-docs の search_docs で参照する案内）
+# 通知文の後半（規約を project-index か dev-docs の search_docs で参照する案内）
 NOTICE_TAIL = (
     "\n"
     "まだ読んでいなければ、用途に合う規約を読んでください。\n"
@@ -87,31 +87,31 @@ NOTICE_TAIL = (
 # 利用者の画面に出す 1 行の先頭
 SYSTEM_MESSAGE_HEAD = "AI slop を検知: "
 
-# 値が SHOW_ADDED_VALUE のときだけ利用者の画面に 1 行を出す環境変数
+# 値が SHOW_ADDED_VALUE の場合のみ利用者の画面に 1 行を出す環境変数
 SHOW_ADDED_ENV = "SLOP_CHECK_SHOW_ADDED"
 SHOW_ADDED_VALUE = "1"
 
-# 指すファイルがあれば、プラグインのフォルダのコピーの代わりに読み込む対応表のコピーのパスの環境変数
+# 指すファイルがあれば、プラグインフォルダにあるコピーの代わりに読み込む、対応表コピーのパスを持つ環境変数
 WORD_LIST_ENV = "SLOP_CHECK_WORD_LIST"
 
-# MCP ツールの名前の接頭辞と、サーバーの部分とツール名の区切り
+# MCP ツール名の接頭辞と、サーバー部分とツール名の区切り
 _MCP_PREFIX = "mcp__"
 _MCP_SEPARATOR = "__"
 
-# プラグインの MCP サーバーの部分の接頭辞（plugin_{プラグイン}_{サーバー}）
+# プラグインが持つ MCP サーバー部分の接頭辞（plugin_{プラグイン}_{サーバー}）
 _PLUGIN_PREFIX = "plugin_"
 
-# project-index・dev-docs の書き込むツールの名前
+# project-index・dev-docs で書き込むツールの名前
 _WRITE_DOCS = "write_docs"
 
-# 対応表の文書の ID の接頭辞と種類
+# 対応表の文書が持つ ID の接頭辞と種類
 _WORD_LIST_ID_PREFIX = "word-list-"
 _WORD_LIST_KIND = "word-list"
 
 
 @dataclass(frozen=True)
 class Entry:
-    """対応表のコピーの 1 行を、照合に使う構造にしたもの。"""
+    """対応表コピーの 1 行を、照合に使う構造にしたもの。"""
 
     id: str
     ng: str
@@ -126,15 +126,15 @@ class Entry:
 
 
 def _use_utf8(stream: object) -> None:
-    """標準入出力を UTF-8 にする（Windows の既定のエンコーディングで読み書きしない）。"""
+    """標準入出力を UTF-8 にする（Windows 既定のエンコーディングで読み書きしない）。"""
     if isinstance(stream, io.TextIOWrapper):
         stream.reconfigure(encoding="utf-8")
 
 
 def default_word_list(environ: Mapping[str, str] | None = None) -> Path:
-    """環境変数から、読み込む対応表のコピーのパスを返却する。"""
+    """環境変数から、読み込む対応表コピーのパスを返却する。"""
     values = os.environ if environ is None else environ
-    # 環境変数が指すファイルがあれば、プラグインのフォルダのコピーより優先する
+    # 環境変数が指すファイルがあれば、プラグインフォルダにあるコピーより優先する
     word_list = values.get(WORD_LIST_ENV)
     if word_list:
         path = Path(word_list).expanduser()
@@ -147,17 +147,15 @@ def default_word_list(environ: Mapping[str, str] | None = None) -> Path:
 
 
 def main(argv: Sequence[str] | None = None, *, word_list: Path | None = None) -> int:
-    """標準入力の PostToolUse の入力を照合し、ヒットがあれば通知の文と利用者向けの 1 行の JSON を出す。"""
-    parser = argparse.ArgumentParser(
-        description="書き込んだ中身を AI slop の単語の対応表で照合する"
-    )
+    """標準入力で受けた PostToolUse の入力を照合し、ヒットがあれば通知文と利用者向けの 1 行を持つ JSON を出す。"""
+    parser = argparse.ArgumentParser(description="書き込んだ中身を AI slop 単語の対応表で照合する")
     parser.parse_args(argv)
     _use_utf8(sys.stdin)
     _use_utf8(sys.stdout)
     _use_utf8(sys.stderr)
 
     try:
-        # 入力が読めないときは、書き込みの結果を変えずに終わる
+        # 入力が読めない場合は、書き込みの結果を変えずに終わる
         try:
             payload: object = json.loads(sys.stdin.read())
         except ValueError as error:
@@ -193,11 +191,11 @@ def main(argv: Sequence[str] | None = None, *, word_list: Path | None = None) ->
                     "additionalContext": build_notice(hits),
                 },
             }
-            # 画面への表示を有効にした端末だけ、利用者の画面に 1 行を出す
+            # 画面への表示を有効にした端末のみ、利用者の画面に 1 行を出す
             if shows_added():
                 output["systemMessage"] = build_system_message(hits, tool_name)
             print(json.dumps(output, ensure_ascii=False))
-    except Exception:  # noqa: BLE001 - 想定していない例外も書き込みの結果を変えずに traceback だけ出す
+    except Exception:  # noqa: BLE001 - 想定していない例外も書き込みの結果を変えずに traceback のみ出す
         traceback.print_exc()
     return 0
 
@@ -216,7 +214,7 @@ def _tool_of(payload: object) -> tuple[str | None, Mapping[str, object] | None]:
 
 
 def _split_mcp(tool_name: str) -> tuple[str, str] | None:
-    """MCP ツールの名前を、サーバーの部分とツール名に分ける。MCP ツールでなければ None。"""
+    """MCP ツール名を、サーバー部分とツール名に分ける。MCP ツールでなければ None。"""
     if not tool_name.startswith(_MCP_PREFIX):
         return None
     server, separator, name = tool_name[len(_MCP_PREFIX) :].rpartition(_MCP_SEPARATOR)
@@ -233,7 +231,7 @@ def is_target(tool_name: str) -> bool:
     if parts is None:
         return False
     _, name = parts
-    # ツール名の最初の _ の前の単語が読み取りの動詞でなければ、書き込むツールとして照合する
+    # ツール名で最初の _ より前の単語が読み取りの動詞でなければ、書き込むツールとして照合する
     return name.split("_", 1)[0] not in READ_VERBS
 
 
@@ -244,7 +242,7 @@ def is_word_list_write(tool_name: str, tool_input: Mapping[str, object]) -> bool
         key = "notebook_path" if tool_name == "NotebookEdit" else "file_path"
         path = tool_input.get(key)
         return isinstance(path, str) and WORD_LIST_PATH.search(path.replace("\\", "/")) is not None
-    # write_docs: 全ての操作が対応表の文書に向いているときだけ
+    # write_docs: 全ての操作が対応表の文書に向いている場合のみ
     parts = _split_mcp(tool_name)
     if parts is None or parts[1] != _WRITE_DOCS:
         return False
@@ -279,12 +277,12 @@ def extract_text(tool_name: str, tool_input: Mapping[str, object]) -> str:
     if tool_name in BUILTIN_TOOLS:
         value = tool_input.get(BUILTIN_TOOLS[tool_name])
         return value if isinstance(value, str) else ""
-    # MCP ツール: 識別子のキーを除いた全ての文字列の値
+    # MCP ツール: 識別子のキーを除いた、全ての文字列値
     return "\n".join(collect_strings(tool_input))
 
 
 def collect_strings(value: object) -> list[str]:
-    """辞書・配列をたどり、除くキーの下を飛ばして文字列の値を出現の順に集める。"""
+    """辞書・配列をたどり、除くキーの下を飛ばして文字列の値を出現順に集める。"""
     if isinstance(value, str):
         return [value]
     strings: list[str] = []
@@ -308,7 +306,7 @@ def _strings(value: object) -> tuple[str, ...]:
 
 
 def compile_entry(row: Mapping[str, object]) -> Entry:
-    """対応表の 1 行の辞書から、照合に使う行を作る。pattern が読めなければ re.error を送出する。"""
+    """対応表 1 行分の辞書から、照合に使う行を作る。pattern が読めなければ re.error を送出する。"""
     ng = str(row["ng"])
     pattern = row.get("pattern")
     note = row.get("note")
@@ -337,7 +335,7 @@ def load_entries(path: Path) -> list[Entry]:
         try:
             entries.append(compile_entry(mapping))
         except re.error as error:
-            # 読めない行だけを飛ばし、残りの行で照合を続ける
+            # 読めない行のみを飛ばし、残りの行で照合を続ける
             print(
                 f"対応表の行 {mapping.get('id')} の pattern を読めません: {error}", file=sys.stderr
             )
@@ -346,14 +344,14 @@ def load_entries(path: Path) -> list[Entry]:
 
 def entry_hits(text: str, entry: Entry) -> bool:
     """文字列に、allow に当たらないヒットが 1 つ以上あるかを返す。"""
-    # allow の各文字列の出現の範囲
+    # allow の各文字列が出現する範囲
     allowed = [
         (found.start(), found.end())
         for word in entry.allow
         for found in re.finditer(re.escape(word), text)
     ]
     for hit in entry.matcher.finditer(text):
-        # ヒットの開始位置を含む allow の出現が無ければ、そのヒットを残す
+        # ヒット開始位置を含む allow の出現が無ければ、そのヒットを残す
         if not any(start <= hit.start() < end for start, end in allowed):
             return True
     return False
@@ -374,13 +372,13 @@ def build_notice(hits: Sequence[Entry]) -> str:
 
 
 def tool_label(tool_name: str) -> str:
-    """ツール名から、利用者向けの 1 行の括弧の中に出す書き込みの名前を作る。"""
+    """ツール名から、利用者向けの 1 行で括弧内に出す書き込みの名前を作る。"""
     parts = _split_mcp(tool_name)
     # 組み込みのツール: ツール名のまま
     if parts is None:
         return tool_name
     server, name = parts
-    # プラグインの MCP サーバー: plugin_ の後ろの最初の _ までをプラグインの名前にする
+    # プラグインの MCP サーバー: plugin_ より後ろで最初の _ までをプラグイン名にする
     if server.startswith(_PLUGIN_PREFIX):
         server = server[len(_PLUGIN_PREFIX) :].partition("_")[0]
     return f"{server} の {name}"
@@ -395,7 +393,7 @@ def build_system_message(hits: Sequence[Entry], tool_name: str) -> str:
 def shows_added(environ: Mapping[str, str] | None = None) -> bool:
     """利用者の画面へ 1 行を出すかを、環境変数から返却する。"""
     values = os.environ if environ is None else environ
-    # 値が SHOW_ADDED_VALUE と一致するときだけ表示する（無いとき・他の値のときは表示しない）
+    # 値が SHOW_ADDED_VALUE と一致する場合のみ表示する（無い場合・他の値の場合は表示しない）
     return values.get(SHOW_ADDED_ENV) == SHOW_ADDED_VALUE
 
 

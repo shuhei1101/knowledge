@@ -1,8 +1,8 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: MCP サーバーの定義
 description: |-
-  MCP サーバー 1 つの、接続の仕方・提供するツール・エージェントごとの使用の仕方を記載する設計書。
-  ツールの引数・戻り値・副作用は『インターフェース定義』に、instructions・ツールの description・引数の description の本文はプロンプトファイルに記載する。
+  MCP サーバー 1 つの、接続の仕方・提供するツール・エージェントごとの使い方を記載する設計書。
+  ツールの引数・戻り値・副作用は『インターフェース定義』に、instructions・ツールと引数の description は本文をプロンプトファイルに記載する。
 x-rules:
   - 1 ファイル = 1 MCP サーバーにする。
   - instructions・ツールと引数の description は、`kind` が `mcp` のプロンプトファイル（id は `mcp/{server}`）に記載し、この設計書には記載しない。
@@ -26,7 +26,7 @@ properties:
     x-used-by:
       - 設計で、『エージェントの定義』の `progress.server`・エージェントフローの `steps[].calls[].server` から指す。
     x-rules:
-      - 設計書を作るときに振り、改名・移動でも変えない。
+      - 設計書を作る際に振り、改名・移動でも変えない。
     examples:
     - MCP-1
   visibility:
@@ -52,7 +52,7 @@ properties:
     title: 冒頭リード
     description: MCP サーバーを 1〜3 行で説明する。
     x-used-by:
-      - 生成で、ページの冒頭の説明にする。
+      - 生成で、ページ冒頭の説明にする。
       - project-index の検索で、文書の概要文にする。
     x-rules:
       - 初回に記載した内容のまま保ち、後から情報を追加しない。
@@ -63,7 +63,7 @@ properties:
     title: サーバー名
     description: クライアントの設定に記載するサーバー名。
     x-used-by:
-      - 変換で、クライアントの設定のキーと、ツールの完全な名前（Claude Code では `mcp__{server}__{tool}`）を作る。
+      - 変換で、クライアント設定のキーと、ツールの完全な名前（Claude Code では `mcp__{server}__{tool}`）を作る。
       - 実装で、プロンプトファイルの id（`mcp/{server}`）を導く。
     pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
     examples:
@@ -80,15 +80,15 @@ properties:
   external:
     type: boolean
     title: 外部のサーバー
-    description: ほかのリポジトリのサーバーを使用するだけなら `true`。記載しなければ `false`。
+    description: ほかのリポジトリのサーバーを使用するのみなら `true`。記載しなければ `false`。
     x-used-by:
-      - 設計で、`true` なら `tools` を記載せず、`connection`・`clients` だけを記載する。
+      - 設計で、`true` なら `tools` を記載せず、`connection`・`clients` のみを記載する。
   connection:
     type: object
     title: 接続
     description: クライアントからの接続の仕方。
     x-used-by:
-      - 変換で、クライアントの MCP の設定を作る。
+      - 変換で、クライアントの MCP 設定を作る。
     x-shape: attributes
     additionalProperties: false
     required:
@@ -99,32 +99,32 @@ properties:
         title: 種類
         description: '`stdio` か `http`。'
         x-used-by:
-          - 変換で、クライアントの MCP の設定の種類にする。
+          - 変換で、クライアントが持つ MCP 設定の種類にする。
         enum:
         - stdio
         - http
       command:
         type: string
         title: コマンド
-        description: '`type` が `stdio` のときに起動するコマンド。'
+        description: '`type` が `stdio` の際に起動するコマンド。'
         x-used-by:
-          - 変換で、クライアントの MCP の設定の `command` にする。
+          - 変換で、クライアントが持つ MCP 設定の `command` にする。
         examples:
         - uv run aituber-mcp
       url:
         type: string
         title: URL
-        description: '`type` が `http` のときに接続する URL。可変の部分は `{環境変数の名前}` にする。'
+        description: '`type` が `http` の際に接続する URL。可変の部分は `{環境変数の名前}` にする。'
         x-used-by:
-          - 変換で、クライアントの MCP の設定の `url` にし、可変の部分の値は『起動の構成』の `env` から取得する。
+          - 変換で、クライアントが持つ MCP 設定の `url` にし、可変部分の値は『起動の構成』の `env` から取得する。
         examples:
         - http://127.0.0.1:{AITUBER_PORT}/mcp
       env:
         type: array
         title: 環境変数
-        description: '`type` が `stdio` のときに、サーバーのプロセスに指定する環境変数の名前。'
+        description: '`type` が `stdio` の際に、サーバーのプロセスに指定する環境変数の名前。'
         x-used-by:
-          - 変換で、クライアントの MCP の設定の `env` にする。
+          - 変換で、クライアントが持つ MCP 設定の `env` にする。
         items:
           type: string
           pattern: ^[A-Z][A-Z0-9_]*$
@@ -183,15 +183,15 @@ properties:
           description: ツールの引数・戻り値・副作用を記載した『インターフェース定義』への参照。
           x-used-by:
             - 実装で、ツールの引数・戻り値・副作用にする。
-            - 実装で、インターフェース定義の `read_only`・`destructive` からツールの `annotations` の `readOnlyHint`・`destructiveHint` を導く。
+            - 実装で、インターフェース定義の `read_only`・`destructive` からツールの `annotations` にある `readOnlyHint`・`destructiveHint` を導く。
           examples:
           - IF-21#
   clients:
     type: array
     title: クライアント
-    description: エージェントごとの使用の仕方。
+    description: エージェントごとの使い方。
     x-used-by:
-      - 変換で、エージェントの起動の設定に MCP の設定・許可するツール・引数を入れる処理を作る。
+      - 変換で、エージェントの起動設定に MCP 設定・許可するツール・引数を入れる処理を作る。
     x-heading: クライアント
     x-shape: sections
     x-key: agent
@@ -207,7 +207,7 @@ properties:
           title: エージェント
           description: サーバーを使用する『エージェントの定義』への参照。
           x-used-by:
-            - 変換で、そのエージェントの起動の設定にサーバーを記載する。
+            - 変換で、そのエージェントの起動設定にサーバーを記載する。
           examples:
           - AG-1#
         allow:
@@ -216,7 +216,7 @@ properties:
           description: 使用させるツールの `tools[].name`。
           x-used-by:
             - 変換で、『起動の構成』の許可するツールの一覧にする。
-            - 検査で、エージェントフローが呼ぶツールと進み具合の書き込みのツールがあるかを確認する。
+            - 検査で、エージェントフローが呼ぶツールと進み具合を書き込むツールがあるかを確認する。
           minItems: 1
           items:
             type: string
@@ -226,7 +226,7 @@ properties:
         inject:
           type: array
           title: 入れる引数
-          description: 呼び出しのときに入れる引数。
+          description: 呼び出しの際に入れる引数。
           x-used-by:
             - 変換で、呼び出しの前に引数を入れる処理（Claude Code ではフック）を作る。
           x-rules:
@@ -251,9 +251,9 @@ properties:
         headers:
           type: array
           title: ヘッダー
-          description: 接続のときに付けるヘッダー。LLM に見せない値（呼び出しの ID など）を指定する。
+          description: 接続の際に付けるヘッダー。LLM に見せない値（呼び出しの ID など）を指定する。
           x-used-by:
-            - 変換で、『起動の構成』で生成する MCP の設定の `headers` にする。
+            - 変換で、『起動の構成』で生成する MCP 設定の `headers` にする。
           items:
             type: object
             additionalProperties: false
@@ -266,7 +266,7 @@ properties:
                 title: 名前
                 description: ヘッダーの名前。
                 x-used-by:
-                  - 変換で、MCP の設定の `headers` のキーにする。
+                  - 変換で、MCP 設定で `headers` のキーにする。
                 examples:
                 - X-Aituber-Call-Id
               from:
@@ -274,7 +274,7 @@ properties:
         exclude:
           type: array
           title: 除く引数
-          description: 呼び出しのときに除く引数の名前。
+          description: 呼び出しの際に除く引数の名前。
           x-used-by:
             - 変換で、呼び出しの前に引数を除く処理を作る。
           x-rules:
@@ -288,10 +288,10 @@ properties:
   decisions:
     type: array
     title: 検討事項
-    description: 根拠になった話し合いの記録の検討事項の ID。
+    description: 話し合いの記録にある、根拠になった検討事項の ID。
     x-used-by:
-      - 生成で、話し合いの記録の検討事項へのリンクにする。
-      - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
+      - 生成で、話し合いの記録にある検討事項へのリンクにする。
+      - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
     items:
       $ref: common.schema.yaml#/$defs/decision
   notes:
@@ -337,9 +337,9 @@ $defs:
       name:
         type: string
         title: 名前
-        description: 環境変数・セッションの情報・呼び出しごとの値の名前。
+        description: 環境変数・セッション情報・呼び出しごとの値を指す名前。
         x-used-by:
-          - 変換で、値を取得するときの名前にする。
+          - 変換で、値を取得する場合の名前にする。
         examples:
         - session_id
 examples:
@@ -381,4 +381,4 @@ examples:
   refs:
   - to: AG-1
     type: references
-    when: ツールを追加・削除するときに、ツールを使用するエージェントの段階を確認する。
+    when: ツールを追加・削除する際に、ツールを使用するエージェントの段階を確認する。

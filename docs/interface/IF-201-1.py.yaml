@@ -6,7 +6,7 @@ entry:
   value: リポジトリの直下で起動するコマンド（CLI）。開発者の手元から呼ぶ
 flows:
   - name: 正常系
-    summary: スキーマが変わったテンプレートだけ、items を再度組み立てて書き出す
+    summary: スキーマが変わったテンプレートのみ、items を再度組み立てて書き出す
     setup:
       - name: Mock
         description: 差し替えない
@@ -28,16 +28,16 @@ flows:
         G->>F: 種類のスキーマに対応する全てのテンプレートの文書を読み込む
         F-->>G: テンプレートの文書
         G->>G: 種類ごとに items を組み立てる
-        G->>F: items が違う template-er.yaml の items だけを置き換えて書き出す
+        G->>F: items が違う template-er.yaml の items のみを置き換えて書き出す
         G-->>C: 書き換えたテンプレートのパスと終了コード 0
       ```
 
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 標準出力が `docs/template/template-er.yaml` の 1 行だけ
+      - 標準出力が `docs/template/template-er.yaml` の 1 行のみ
       - '`template-er.yaml` の `items` が、`overview`・`rules-01`・`item-list-01`・`key-rules-01`・`example-sample-01` の 5 項目で、各項目の本文が「組み立てる items」の約束どおり'
-      - '`template-er.yaml` の `items` 以外のキーの値・並び・コメントが、実行の前と同じ'
+      - '`template-er.yaml` で `items` 以外のキーの値・並び・コメントが、実行前と同じ'
       - '`template-config.yaml` のバイト列が実行の前と同じ'
       - 続けてもう一度起動すると、標準出力が空で、どのファイルのバイト列も変わらない
     test: test_normal
@@ -47,7 +47,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: 正常系の一時フォルダで、`config.schema.yaml` のキーの `$ref` を `common.schema.yaml#/$defs/無い型` にし、`template-er.yaml` の `items` が更新前のもの
+        description: 正常系の一時フォルダで、`config.schema.yaml` にあるキーの `$ref` を `common.schema.yaml#/$defs/無い型` にし、`template-er.yaml` の `items` が更新前のもの
     flow: |-
       <!-- map -->
 
@@ -148,20 +148,20 @@ flows:
         G->>F: 種類のスキーマに対応する全てのテンプレートの文書を読み込む
         F-->>G: テンプレートの文書
         G->>G: 種類ごとに items を組み立てる（再帰する $ref の先はたどらない）
-        G->>F: items が違う template-config.yaml の items だけを置き換えて書き出す
+        G->>F: items が違う template-config.yaml の items のみを置き換えて書き出す
         G-->>C: 書き換えたテンプレートのパスと終了コード 0
       ```
 
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 標準出力が `docs/template/template-config.yaml` の 1 行だけ
-      - '`template-config.yaml` のキーの表に、`entries`・`entries[].name`・`entries[].children` の行がこの並びで 1 つずつあり、`entries[].children[].name` の行が無い'
+      - 標準出力が `docs/template/template-config.yaml` の 1 行のみ
+      - '`template-config.yaml` にあるキーの表に、`entries`・`entries[].name`・`entries[].children` の行がこの並びで 1 つずつあり、`entries[].children[].name` の行が無い'
     test: test_normal_recursive_ref
-lead: '`schemas/design/` の設計書の種類のスキーマから、`docs/template/` の対応するテンプレートの文書の `items` を組み立てて書き出す。'
+lead: '`schemas/design/` にある、設計書の種類を定めるスキーマから、`docs/template/` で対応するテンプレート文書の `items` を組み立てて書き出す。'
 identifier: build-templates
 idempotent: true
-side_effects: '`docs/template/` の設計書の種類のテンプレートの文書のうち、組み立てた `items` が今の `items` と違うものを書き換える'
+side_effects: '`docs/template/` にある設計書用のテンプレート文書のうち、組み立てた `items` が今の `items` と違うものを書き換える'
 callers:
   - SC-201-1#scenarios[正常シナリオ]
 exclusivity: 制限なし（同じスキーマからは同じバイト列を書き出す）
@@ -170,7 +170,7 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge のリポジトリの直下
+    description: knowledge リポジトリの直下
     notes: 引数は取らず、作業ディレクトリとして受け取る
 response:
   - name: stdout
@@ -179,50 +179,50 @@ response:
     example: docs/template/template-er.yaml
   - name: stderr
     type: str
-    description: 終了コード 2 のときの理由（原因のファイルのパスを含む）
+    description: 終了コード 2 の場合の理由（原因ファイルのパスを含む）
   - name: exit_code
     type: Literal[0, 2]
     description: 0 = 全てのテンプレートが組み立てた items と一致した（書き換えたものを含む）。2 = スキーマかテンプレートが読み込めず、どのファイルも書き換えなかった
 exceptions:
   - name: なし（正常終了）
-    condition: 全ての種類のスキーマの items を組み立て、違うものを書き出した
+    condition: 種類のスキーマ全てから items を組み立て、違うものを書き出した
   - name: 終了コード 2
     condition: スキーマが無い・YAML として読み込めない、`$ref` を解決できない、種類のスキーマに対応するテンプレートの文書が無い・YAML として読み込めない
 constraints:
   - item: 生成の対象
-    constraint: '`schemas/design/*.schema.yaml` のうち、`x-kind` を持ち、テンプレートの対応表に行がある種類のスキーマ。`common.schema.yaml` は `$ref` の解決にだけ使用し、`index.schema.yaml` は対応表に行が無いので生成しない'
+    constraint: '`schemas/design/*.schema.yaml` のうち、`x-kind` を持ち、テンプレートの対応表に行がある種類のスキーマ。`common.schema.yaml` は `$ref` の解決にのみ使用し、`index.schema.yaml` は対応表に行が無いので生成しない'
   - item: テンプレートの対応表
     constraint: |-
-      `x-kind` → テンプレートの ID の固定の対応。
+      `x-kind` → テンプレート ID との固定した対応。
       `agent` → `template-agent`、`agent_flow` → `template-agent-flow`、`architecture` → `template-architecture`、`component` → `template-component`、`config` → `template-config`、`data` → `template-data`、`dataflow` → `template-dataflow`、`dev_command` → `template-dev-command`、`er` → `template-er`、`eval_case` → `template-eval-case`、`eval_criterion` → `template-eval-criterion`、`evaluation` → `template-evaluation`、`external_api` → `template-external-api`、`glossary` → `template-glossary`、`human_escalation` → `template-human-escalation`、`interface` → `template-interface`、`launch` → `template-launch`、`layout` → `template-layout`、`library` → `template-external-library`、`llm_call` → `template-llm-call`、`mcp_server` → `template-mcp-server`、`module` → `template-module`、`nonfunctional` → `template-nonfunctional`、`review_checklist` → `template-review-checklist`、`scenario` → `template-scenario`、`screen` → `template-screen-design`、`state_transition` → `template-state-transition`、`test_procedure` → `template-test-procedure`。
-      テンプレートの文書のパスは `docs/template/{テンプレートの ID}.yaml`
-    notes: 対応表に無い `x-kind` の種類のスキーマを `schemas/design/` に追加したら、対応表とテンプレートの文書も追加する
+      テンプレート文書のパスは `docs/template/{テンプレートの ID}.yaml`
+    notes: 対応表に無い `x-kind` を持つ種類のスキーマを `schemas/design/` に追加したら、対応表とテンプレートの文書も追加する
   - item: 書き出しの順序
-    constraint: 全てのスキーマの読み込み・`$ref` の解決・全てのテンプレートの文書の読み込み・全ての種類の `items` の組み立てを終えてから書き出す。書き出しの前に 1 件でも失敗したら、どのファイルも書き換えない
+    constraint: スキーマを全て読み込み、`$ref` を解決し、テンプレートの文書を全て読み込み、種類ごとに `items` を組み立て終えてから書き出す。書き出しの前に 1 件でも失敗したら、どのファイルも書き換えない
   - item: 組み立てる items
     constraint: |-
       次の並びの項目にする。中身が無い項目は配置しない。
-      `overview`（概要）: スキーマのトップの `description`。
-      `rules-01`（決まり）: スキーマのトップの `x-rules` の箇条書き。
+      `overview`（概要）: スキーマのトップにある `description`。
+      `rules-01`（決まり）: スキーマのトップにある `x-rules` の箇条書き。
       `item-list-01`（項目）: キーの表（「キーの表」の約束）。
       `key-rules-01`（キーごとの決まり）: `x-rules` か `x-bad-examples` を持つキーの表（「キーごとの決まりの表」の約束）。
-      `example-sample-01` から連番（記載例）: スキーマのトップの `examples` の要素ごとに、要素を YAML にした `yaml` のコードフェンス。要素が 2 件以上のときの名前は `記載例 1`・`記載例 2` のように番号を付ける
-    notes: '`item-list-01`・`example-sample-01` は今のテンプレートの項目の ID と同じにして、生成の前後の差分を本文だけにする'
+      `example-sample-01` から連番（記載例）: スキーマのトップにある `examples` の要素ごとに、要素を YAML にした `yaml` のコードフェンス。要素が 2 件以上の場合の名前は `記載例 1`・`記載例 2` のように番号を付ける
+    notes: '`item-list-01`・`example-sample-01` は今のテンプレートにある項目の ID と同じにして、生成前後の差分を本文のみにする'
   - item: キーの表
     constraint: |-
       列は `名前`・`title`・`型`・`必須`・`選択肢`・`制約`・`description`・`使用先`・`examples`。
-      行は `properties` を深さ優先でスキーマの並びのとおりにたどり、オブジェクトの子は `parent.child`、配列の要素の子は `parent[].child` の名前にする。
-      `$ref` は解決した先のキーを使用し、`title`・`description`・`x-used-by`・`examples` はキーの側の値があればそれを優先する。
-      たどっている途中の親が解決した `$ref` と同じ先を、子が再び `$ref` で指すとき（再帰する `$ref`）は、そのキーの行だけを出して、その先の子はたどらない。
-      `型` は `type`（解決した先を含む）。`type` が配列なら要素を ` / ` でつなぎ、`type` が無く `anyOf`・`oneOf` だけを持つなら各要素の `type` を ` / ` でつなぐ。`必須` は親の `required` に名前があれば `必須`、`選択肢` は `enum` の要素を ` / ` でつなぐ。`使用先` は `x-used-by` の要素。
+      行は `properties` を深さ優先でスキーマの並びのとおりにたどり、オブジェクトの子は `parent.child`、配列要素の子は `parent[].child` の名前にする。
+      `$ref` は解決した先のキーを使用し、`title`・`description`・`x-used-by`・`examples` はキー側の値があればそれを優先する。
+      たどっている途中の親が解決した `$ref` と同じ先を、子が再び `$ref` で指す場合（再帰する `$ref`）は、そのキーの行のみを出して、その先の子はたどらない。
+      `型` は `type`（解決した先を含む）。`type` が配列なら要素を ` / ` でつなぎ、`type` が無く `anyOf`・`oneOf` のみを持つなら各要素の `type` を ` / ` でつなぐ。`必須` は親の `required` に名前があれば `必須`、`選択肢` は `enum` の要素を ` / ` でつなぐ。`使用先` は `x-used-by` の要素。
       `制約` は `const`・`pattern`・`format`・`minLength`・`maxLength`・`minItems`・`maxItems`・`minimum`・`maximum` を `{キー}: {値}` で `, ` でつなぐ。
       `if`・`then`・`else`・`allOf`・`anyOf` の条件つきの必須は `必須` にせず、条件は `description` が持つ。
-      `x-hidden: true` のキーも行に出す（設計書を記載するときに要るため）。
+      `x-hidden: true` のキーも行に出す（設計書を記載する際に要るため）。
       表は `<!-- table: {"kind": "data"} -->` で包む
   - item: キーごとの決まりの表
     constraint: |-
       列は `名前`・`決まり`・`悪い例`・`理由`。
-      行は「キーの表」と同じ並びと名前で、`x-rules` か `x-bad-examples` を持つキーだけにする。
+      行は「キーの表」と同じ並びと名前で、`x-rules` か `x-bad-examples` を持つキーのみにする。
       `決まり` は `x-rules` を `<br>` でつなぎ、`悪い例`・`理由` は `x-bad-examples` の 1 件を 1 行にして、2 件目からは `名前`・`決まり` のセルを空にする。
       表は `<!-- table: {"kind": "data"} -->` で包む
   - item: 表のセルの記載方法
@@ -230,20 +230,20 @@ constraints:
       キーの表とキーごとの決まりの表に共通する。
       値の無いセルは `-` にする。
       文字列はそのまま、文字列でない値（数・真偽・オブジェクト・配列）は 1 行の YAML（フロースタイル）のインラインコードにする。
-      複数の要素を持つ値（`examples`・`enum`・型）は、要素ごとに上の記載方法にして ` / ` でつなぐ。`x-rules`・`x-used-by` だけは `<br>` でつなぐ。
-      `examples`・`enum` の要素と `制約` の値は、文字列もインラインコードにする（`<color>`・`\[`・`*` のような値を Markdown として解釈させない）。値がバッククォートを含むときは 2 つのバッククォートで囲む。
-      セルの中の改行は `<br>` にし、`|` は `\|` にする
+      複数の要素を持つ値（`examples`・`enum`・型）は、要素ごとに上の記載方法にして ` / ` でつなぐ。`x-rules`・`x-used-by` のみは `<br>` でつなぐ。
+      `examples`・`enum` の要素と `制約` の値は、文字列もインラインコードにする（`<color>`・`\[`・`*` のような値を Markdown として解釈させない）。値がバッククォートを含む場合は 2 つのバッククォートで囲む。
+      セル内の改行は `<br>` にし、`|` は `\|` にする
   - item: テンプレートの種類のスキーマとの関係
-    constraint: '`schemas/template.schema.yaml` の `items` の `x-rules`（セクション一覧・記述例・補足の構成）は手で記載するテンプレートの決まりで、生成する `items` には適用しない。生成する `items` は `schemas/template.schema.yaml` のスキーマの検査（`id`・`name`・`body` の形式）には合わせる'
+    constraint: '`schemas/template.schema.yaml` で `items` に定めた `x-rules`（セクション一覧・記述例・補足の構成）は手で記載するテンプレートの決まりで、生成する `items` には適用しない。生成する `items` は `schemas/template.schema.yaml` による検査（`id`・`name`・`body` の形式）には合わせる'
   - item: 書き出し
     constraint: |-
-      往復の読み込みと書き込みで、テンプレートの文書の `items` の値だけを置き換え、`items` 以外のキーの値・並び・先頭のコメント（`yaml-language-server` の行）を変えない。
+      往復の読み込みと書き込みで、テンプレートの文書で `items` の値のみを置き換え、`items` 以外のキーの値・並び・先頭のコメント（`yaml-language-server` の行）を変えない。
       `body` はブロックスカラー（`|-`）で書き出す。
       組み立てた `items` が今の `items` と同じなら、ファイルを書き換えない
   - item: 生成の検査
-    constraint: しない（スキーマの検査は「全ての文書の検査」、テンプレートの文書の検査は `write_docs` と「全ての文書の検査」が担う）
+    constraint: しない（スキーマの検査は「全ての文書の検査」、テンプレート文書の検査は `write_docs` と「全ての文書の検査」が担う）
 test_file: tests/integration/scripts/test_build_templates.py
 refs:
   - to: IF-574-1
     type: change_together
-    when: 生成の対象・テンプレートの対応表・キーをたどる順を変えるときに、Markdown のテンプレートの生成と同じ約束にそろえる。
+    when: 生成の対象・テンプレートの対応表・キーをたどる順を変える際に、Markdown のテンプレートの生成と同じ約束にそろえる。

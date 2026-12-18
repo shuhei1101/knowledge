@@ -1,13 +1,13 @@
 id: "MOD-201-1"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / build_templates.py"
-lead: 手元から呼ぶ「設計書のテンプレートの生成」。`schemas/design/` の設計書の種類のスキーマから、`docs/template/` の対応するテンプレートの文書の `items` を組み立てて書き出す（IF-201-1）。
+lead: 手元から呼ぶ「設計書のテンプレートの生成」。`schemas/design/` にある設計書の種類別スキーマから、`docs/template/` で対応するテンプレート文書の `items` を組み立てて書き出す（IF-201-1）。
 data_models:
   - name: KeyRow
     title: キーの行
     container: scripts/build_templates.py
     usecase: 共通
-    summary: キーの表とキーごとの決まりの表の 1 行になる、`$ref` を解決したキー 1 つ
+    summary: キーの表と、キーごとの決まりの表で 1 行になる、`$ref` を解決したキー 1 つ
     description: '`@dataclass(frozen=True, slots=True)`。'
     properties:
       - name: name
@@ -15,7 +15,7 @@ data_models:
         description: '`parent.child`・`parent[].child` の名前'
       - name: schema
         type: Mapping[str, object]
-        description: '`$ref` を解決した先のキーのスキーマに、キーの側の値を重ねたもの'
+        description: '`$ref` を解決した先にあるキーのスキーマに、キー側の値を重ねたもの'
       - name: required
         type: bool
         description: 親の `required` に名前があるか
@@ -41,7 +41,7 @@ data_models:
     properties:
       - name: path
         type: str
-        description: 原因のファイルのリポジトリの直下からのパス
+        description: 原因となったファイルのリポジトリ直下からのパス
       - name: reason
         type: str
         description: 理由
@@ -50,13 +50,13 @@ constants:
     title: 設計書のスキーマのフォルダ
     container: scripts/build_templates.py
     usecase: 共通
-    summary: リポジトリの直下からのパス
+    summary: リポジトリ直下からのパス
     value: PurePosixPath("schemas/design")
   - name: TEMPLATES_DIR
     title: テンプレートのフォルダ
     container: scripts/build_templates.py
     usecase: 共通
-    summary: リポジトリの直下からのパス
+    summary: リポジトリ直下からのパス
     value: PurePosixPath("docs/template")
   - name: TEMPLATE_IDS
     title: テンプレートの対応表
@@ -124,12 +124,12 @@ constants:
       - to: IF-201-1
         item: "constraints[テンプレートの対応表]"
         type: requires
-        when: "`TEMPLATE_IDS` を修正するときに、IF-201-1 の「テンプレートの対応表」の決まりと突き合わせる。"
+        when: "`TEMPLATE_IDS` を修正する際に、IF-201-1 の「テンプレートの対応表」の決まりと突き合わせる。"
   - name: CONSTRAINT_KEYS
     title: 制約の列に出すキー
     container: scripts/build_templates.py
     usecase: 共通
-    summary: キーの表の `制約` の列に、この順で出すキーワード
+    summary: キーの表で `制約` 列に、この順で出すキーワード
     value: ("const", "pattern", "format", "minLength", "maxLength", "minItems", "maxItems", "minimum", "maximum")
   - name: COMMAND
     title: 生成のコマンド
@@ -151,22 +151,22 @@ functions:
     usecase: 設計書のテンプレートの生成
     role: エントリーポイント
     scope: public
-    summary: 全てのスキーマとテンプレートを読み込み、全件の items を組み立ててから、違うものだけ書き出す
-    side_effects: '`TEMPLATES_DIR` の、組み立てた `items` が今の `items` と違うテンプレートの文書を書き換える'
+    summary: 全てのスキーマとテンプレートを読み込み、全件の items を組み立ててから、違うもののみ書き出す
+    side_effects: '`TEMPLATES_DIR` にあり、組み立てた `items` が今の `items` と違うテンプレート文書を書き換える'
     args:
       - name: argv
         title: 引数
         type: Sequence[str] | None
         required: false
         default: None
-        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` だけ）
+        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` のみ）
     returns:
       type: int
       description: 終了コード。`0` = 全てのテンプレートが組み立てた items と一致した（書き換えたものを含む）、`2` = スキーマかテンプレートが読み込めない、`1` = 想定していない例外
     process: |-
       1. argparse で引数を読み込み、標準出力を UTF-8 にする
-      2. 作業ディレクトリの `SCHEMAS_DIR` の全てのスキーマを読み込む（設計書のスキーマの読み込み）
-      3. 対応表に行がある種類のスキーマごとに、`TEMPLATES_DIR / {テンプレートの ID}.yaml` を UTF-8 で読み込み、文書として読み込む（文書の読み込み）
+      2. 作業ディレクトリの `SCHEMAS_DIR` にある全てのスキーマを読み込む（設計書のスキーマの読み込み）
+      3. 対応表に行がある種類のスキーマについて、1 件ずつ、`TEMPLATES_DIR / {テンプレートの ID}.yaml` を UTF-8 で読み込み、文書として読み込む（文書の読み込み）
          - 無い・読み込めないテンプレートの場合（`OSError`・`UnicodeDecodeError`・`DocumentError`）、`BuildError(テンプレートのパス, "テンプレートがありません: {テンプレートの ID}（{スキーマのパス}）")` を送出する
       4. 種類ごとに items を組み立てる（items の組み立て）
          - `BuildError` の場合（2〜4 のどこか）、標準エラーへ `str(error)` を出し、どのファイルも書き換えずに `2` を返却する
@@ -175,7 +175,7 @@ functions:
     unit_tests:
       - name: test_main
         case: 正常
-        summary: items が更新前のテンプレートだけ書き換える
+        summary: items が更新前のテンプレートのみ書き換える
         condition: '`er`・`config`・`common`・`index` のスキーマと、`items` が更新前の `template-er.yaml`、生成した状態の `template-config.yaml` を持つ一時フォルダを作業ディレクトリにする'
         mock: なし（一時ディレクトリ）
         expected: '`0` を返却し、標準出力が `docs/template/template-er.yaml` の 1 行で、`template-config.yaml` のバイト列が変わらない'
@@ -194,7 +194,7 @@ functions:
       - name: test_main_when_schema_broken
         case: 正常
         summary: スキーマが読み込めない
-        condition: '`test_main` の一時フォルダの `config.schema.yaml` を、閉じていない引用符の中身にする'
+        condition: '`test_main` の一時フォルダにある `config.schema.yaml` を、閉じていない引用符を含む中身にする'
         mock: なし（一時ディレクトリ）
         expected: '`2` を返却し、標準エラーに `schemas/design/config.schema.yaml` が出て、`template-er.yaml` のバイト列が変わらない'
     callees:
@@ -205,14 +205,14 @@ functions:
     refs:
       - to: IF-201-1
         type: requires
-        when: "`main` を修正するときに、IF-201-1 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-201-1 の決まりと突き合わせる。"
   - name: load_schemas
     title: 設計書のスキーマの読み込み
     kind: 関数
     container: scripts/build_templates.py
     usecase: 共通
     scope: public
-    summary: '`SCHEMAS_DIR` の全てのスキーマを読み込み、ファイル名を URI にして登録し、全ての `$ref` を解決できるかを確認する'
+    summary: '`SCHEMAS_DIR` にある全てのスキーマを読み込み、ファイル名を URI にして登録し、全ての `$ref` を解決できるかを確認する'
     args:
       - name: root
         title: リポジトリの直下
@@ -224,20 +224,20 @@ functions:
         type: bool
         required: false
         default: 'True'
-        description: '`False` のときは解決できない `$ref` を `BuildError` にしない（「全ての文書の検査」は `$ref` の誤りを別の検査で出す）'
+        description: '`False` の場合は解決できない `$ref` を `BuildError` にしない（「全ての文書の検査」は `$ref` の誤りを別の検査で出す）'
     returns:
       type: SchemaSet
       description: 読み込んだ設計書のスキーマ
     process: |-
-      1. `{root}/{SCHEMAS_DIR}` の直下の `*.schema.yaml` をファイル名の順に UTF-8 で読み込み、安全な型だけで読み込む（行の情報の要らない YAML の読み込み）
+      1. `{root}/{SCHEMAS_DIR}` 直下の `*.schema.yaml` をファイル名の順に UTF-8 で読み込み、安全な型のみで読み込む（行の情報の要らない YAML の読み込み）
       2. ファイル名を URI にして全てを登録する
-      3. `check_refs` のとき、各スキーマの全ての `$ref` を、そのファイル名を基準の URI にして登録から取得する
+      3. `check_refs` の場合、各スキーマにある全ての `$ref` を、そのファイル名を基準 URI にして登録から取得する
     exceptions:
       - name: BuildError
         condition: '`SCHEMAS_DIR` が無い、スキーマが UTF-8 の YAML として読み込めない・最上位がマッピングでない'
         message: '`{パス}: スキーマを読めません: {理由}`'
       - name: BuildError
-        condition: '`check_refs` のときに、解決できない `$ref` がある'
+        condition: '`check_refs` の際に、解決できない `$ref` がある'
         message: '`{パス}: $ref: {値} を解決できません`'
     unit_tests:
       - name: test_load_schemas
@@ -249,7 +249,7 @@ functions:
       - name: test_load_schemas_when_ref_unresolvable
         case: 異常
         summary: 解決できない $ref
-        condition: '`er` のキーの `$ref` が `common.schema.yaml#/$defs/無い型`'
+        condition: '`er` にあるキーの `$ref` が `common.schema.yaml#/$defs/無い型`'
         mock: なし（一時ディレクトリ）
         expected: '`BuildError` で、`path` が `schemas/design/er.schema.yaml`、理由に `$ref` の値がある'
         exception: 解決できない `$ref` がある
@@ -262,7 +262,7 @@ functions:
       - name: test_load_schemas_when_unreadable
         case: 異常
         summary: 読み込めないスキーマ
-        condition: 閉じていない引用符の中身の `er.schema.yaml`
+        condition: 閉じていない引用符を含む `er.schema.yaml`
         mock: なし（一時ディレクトリ）
         expected: '`BuildError` で、`path` が `schemas/design/er.schema.yaml`'
         exception: スキーマが YAML として読み込めない
@@ -272,7 +272,7 @@ functions:
       - to: IF-201-1
         item: "constraints[書き出しの順序]"
         type: requires
-        when: "`load_schemas` を修正するときに、IF-201-1 の「書き出しの順序」の決まりと突き合わせる。"
+        when: "`load_schemas` を修正する際に、IF-201-1 の「書き出しの順序」の決まりと突き合わせる。"
   - name: build_items
     title: items の組み立て
     kind: 関数
@@ -285,23 +285,23 @@ functions:
         title: スキーマのファイル名
         type: str
         required: true
-        description: '`$ref` を解決するときの基準の URI'
+        description: '`$ref` を解決する場合の基準 URI'
       - name: schemas
         title: 読み込んだ設計書のスキーマ
         type: SchemaSet
         required: true
-        description: '`name` のスキーマと、`$ref` の解決先'
+        description: '`name` が指すスキーマと、`$ref` の解決先'
     returns:
       type: list[dict[str, str]]
-      description: '`id`・`name`・`body` だけを持つ項目の並び'
+      description: '`id`・`name`・`body` のみを持つ項目の並び'
     process: |-
       1. `overview`（概要）: トップの `description`
       2. `rules-01`（決まり）: トップの `x-rules` を `- ` の箇条書きにする（無ければ配置しない）
       3. キーをたどり（キーの列挙）、`item-list-01`（項目）にキーの表を、`key-rules-01`（キーごとの決まり）に決まりの表を配置する（表の作成。決まりか悪い例を持つキーが無ければ `key-rules-01` を配置しない）
-      4. トップの `examples` の要素ごとに、`example-sample-01` から連番で、要素をブロックスタイルの YAML にした `yaml` のコードフェンスを配置する。フェンスのバッククォートの数は、YAML の各行の先頭の空白を除いた後のバッククォートの並びの最長より 1 つ多くし、3 つ未満にしない。要素が 2 件以上なら名前を `記載例 {番号}` にする
+      4. トップの `examples` の要素ごとに、`example-sample-01` から連番で、要素をブロックスタイルの YAML にした `yaml` のコードフェンスを配置する。フェンスのバッククォートの数は、YAML の各行で先頭の空白を除いた後に続くバッククォート列の最長より 1 つ多くし、3 つ未満にしない。要素が 2 件以上なら名前を `記載例 {番号}` にする
     exceptions:
       - name: BuildError
-        condition: キーの `$ref` を解決できない（`check_refs=False` で読み込んだときだけ起きる）
+        condition: キーの `$ref` を解決できない（`check_refs=False` で読み込んだ場合のみ起きる）
         message: '`{パス}: $ref: {値} を解決できません`'
     unit_tests:
       - name: test_build_items
@@ -332,9 +332,9 @@ functions:
       - name: test_build_items_when_example_has_code_fence
         case: 正常
         summary: 記載例の値にコードフェンスがある
-        condition: トップの `examples` の文字列の値に 3 つのバッククォートと `bash` で始まるコードフェンスを持ち、ブロックスタイルにした YAML でコードフェンスの行がインデントの後に出るスキーマ
+        condition: トップの `examples` にある文字列の値に 3 つのバッククォートと `bash` で始まるコードフェンスを持ち、ブロックスタイルにした YAML でコードフェンスの行がインデントの後に出るスキーマ
         mock: なし
-        expected: '`example-sample-01` の本文の 1 行目が 4 つのバッククォートと `yaml`、最後の行が 4 つのバッククォート'
+        expected: '`example-sample-01` の本文 1 行目が 4 つのバッククォートと `yaml`、最後の行が 4 つのバッククォート'
     callees:
       - MOD-201-1#functions[_iter_keys]
       - MOD-201-1#functions[_render_key_table]
@@ -343,7 +343,7 @@ functions:
       - to: IF-201-1
         item: "constraints[組み立てる items]"
         type: requires
-        when: "`build_items` を修正するときに、IF-201-1 の「組み立てる items」の決まりと突き合わせる。"
+        when: "`build_items` を修正する際に、IF-201-1 の「組み立てる items」の決まりと突き合わせる。"
   - name: _iter_keys
     title: キーの列挙
     kind: 関数
@@ -361,7 +361,7 @@ functions:
         title: $ref の解決
         type: Resolver[Schema]
         required: true
-        description: 基準の URI を持つ解決
+        description: 基準 URI を持つ解決
       - name: prefix
         title: 親の名前
         type: str
@@ -369,27 +369,27 @@ functions:
         default: '""'
         description: '`parent.`・`parent[].` の接頭'
       - name: ancestors
-        title: たどっている親の $ref の先
+        title: たどっている親の $ref 先
         type: frozenset[int]
         required: false
         default: frozenset()
-        description: たどっている途中の親が解決した `$ref` の先の値の `id()`
+        description: たどっている途中の親が解決した `$ref` 先にある値の `id()`
     returns:
       type: Iterator[KeyRow]
       description: キーの行
     process: |-
-      1. `properties` のキーごとに、`$ref` を解決した先に、キーの側の `title`・`description`・`examples`・`x-rules`・`x-bad-examples`・`x-used-by` を重ねる（`$ref` を解決した先がさらに `$ref` を持てば、その解決器で続けて解決する）
+      1. `properties` のキーごとに、`$ref` を解決した先に、キー側の `title`・`description`・`examples`・`x-rules`・`x-bad-examples`・`x-used-by` を重ねる（`$ref` を解決した先がさらに `$ref` を持てば、その解決器で続けて解決する）
       2. 親の `required` に名前があれば `required` を真にした行を返却する
-      3. 子へ潜る前に、そのキーの `$ref` と、配列のときは `items` の `$ref` を解決した先を集める。先は `resolver.lookup` が返却した `resolved.contents` の `id()` で、`$ref` がさらに `$ref` を持つときは解決した全ての先を集める。そのために `_resolve` は、重ねた dict と解決器に加えて、解決した先の `id()` の集合（`$ref` が無ければ空）も返却する
-      4. 集めた先が 1 つでも `ancestors` にあれば（再帰する `$ref`）、行だけを返却して子はたどらない
+      3. 子へ潜る前に、そのキーの `$ref` と、配列の場合は `items` にある `$ref` を解決した先を集める。先は `resolver.lookup` が返却した `resolved.contents` の `id()` で、`$ref` がさらに `$ref` を持つ場合は解決した全ての先を集める。そのために `_resolve` は、重ねた dict と解決器に加えて、解決した先にある値の `id()` の集合（`$ref` が無ければ空）も返却する
+      4. 集めた先が 1 つでも `ancestors` にあれば（再帰する `$ref`）、行のみを返却して子はたどらない
       5. 子のスキーマがオブジェクトの `properties` を持てば `{名前}.` で、配列の `items` がオブジェクトの `properties` を持てば `{名前}[].` で、`ancestors` に集めた先を加えてたどる
     unit_tests:
       - name: test_iter_keys
         case: 正常
         summary: 入れ子と $ref
-        condition: オブジェクトの子・配列の要素の子・`$ref` で `title`・`x-used-by` だけキーの側にあるキーを持つスキーマ
+        condition: オブジェクトの子・配列要素の子・`$ref` で `title`・`x-used-by` のみキー側にあるキーを持つスキーマ
         mock: なし
-        expected: '名前が `a`・`a.b`・`c`・`c[].d` の順で、`$ref` のキーの `title` がキーの側、`description` が解決した先の値、`x-used-by` がキーの側の値'
+        expected: '名前が `a`・`a.b`・`c`・`c[].d` の順で、`$ref` を持つキーの `title` がキー側、`description` が解決した先の値、`x-used-by` がキー側の値'
       - name: test_iter_keys_when_ref_recursive
         case: 正常
         summary: 再帰する $ref
@@ -402,7 +402,7 @@ functions:
     container: scripts/build_templates.py
     usecase: 共通
     scope: internal
-    summary: 'キーの行から、`<!-- table: {"kind": "data"} -->` で包んだキーの表の Markdown を作る'
+    summary: 'キーの行から、`<!-- table: {"kind": "data"} -->` で包んだ、キーの表の Markdown を作る'
     args:
       - name: rows
         title: キーの行
@@ -414,27 +414,27 @@ functions:
       description: 表の Markdown
     process: |-
       1. 列を `名前`・`title`・`型`・`必須`・`選択肢`・`制約`・`description`・`使用先`・`examples` にする
-      2. `型` は `type`（配列なら要素を ` / ` でつなぐ。無ければ `anyOf`・`oneOf` の要素の `type` を ` / ` でつなぐ）、`制約` は `CONSTRAINT_KEYS` の順に `{キー}: {値}`（値はインラインコード）を `, ` でつなぐ。`選択肢`（`enum`）と `examples` は要素ごとにインラインコードにして ` / ` でつなぐ。`使用先` は `x-used-by` の文字列を `<br>` でつなぐ（無ければ値の無いセル）
+      2. `型` は `type`（配列なら要素を ` / ` でつなぐ。無ければ `anyOf`・`oneOf` にある要素の `type` を ` / ` でつなぐ）、`制約` は `CONSTRAINT_KEYS` の順に `{キー}: {値}`（値はインラインコード）を `, ` でつなぐ。`選択肢`（`enum`）と `examples` は要素ごとにインラインコードにして ` / ` でつなぐ。`使用先` は `x-used-by` にある文字列を `<br>` でつなぐ（無ければ値の無いセル）
       3. 各セルをセルの記載方法にする（セルの記載方法）
     unit_tests:
       - name: test_render_key_table
         case: 正常
         summary: 列と制約と型
-        condition: '`type: [string, "null"]`・`pattern`・`minLength`・`enum`・`examples` 2 件を持つキー、`anyOf` だけを持つキー。`x-used-by` を 2 件持つキーと持たないキー'
+        condition: '`type: [string, "null"]`・`pattern`・`minLength`・`enum`・`examples` 2 件を持つキー、`anyOf` のみを持つキー。`x-used-by` を 2 件持つキーと持たないキー'
         mock: なし
-        expected: '型が `string / null` と `anyOf` の要素の型を ` / ` でつないだ値、制約が `` pattern: `…`, minLength: `…` `` の順、`選択肢`・`examples` が要素ごとのインラインコードの行。`使用先` が 2 件を `<br>` でつないだ値と `-`'
+        expected: '型が `string / null` と、`anyOf` にある要素の型を ` / ` でつないだ値、制約が `` pattern: `…`, minLength: `…` `` の順、`選択肢`・`examples` が要素ごとにインラインコードにした行。`使用先` が 2 件を `<br>` でつないだ値と `-`'
     refs:
       - to: IF-201-1
         item: "constraints[キーの表]"
         type: requires
-        when: "`_render_key_table` を修正するときに、IF-201-1 の「キーの表」の決まりと突き合わせる。"
+        when: "`_render_key_table` を修正する際に、IF-201-1 の「キーの表」の決まりと突き合わせる。"
   - name: _render_key_rules
     title: キーごとの決まりの表の作成
     kind: 関数
     container: scripts/build_templates.py
     usecase: 共通
     scope: internal
-    summary: 決まりか悪い例を持つキーの行から、キーごとの決まりの表の Markdown を作る
+    summary: 決まりか悪い例を持つキーの行から、キーごとの決まりを表す Markdown の表を作る
     args:
       - name: rows
         title: キーの行
@@ -446,7 +446,7 @@ functions:
       description: 表の Markdown。決まりか悪い例を持つキーが無ければ `None`
     process: |-
       1. 列を `名前`・`決まり`・`悪い例`・`理由` にする
-      2. `x-rules` か `x-bad-examples` を持つキーごとに、`決まり` を `x-rules` の `<br>` つなぎにし、`x-bad-examples` の 1 件を 1 行にする（2 件目からは `名前`・`決まり` のセルを空にする）
+      2. `x-rules` か `x-bad-examples` を持つキーごとに、`決まり` を `x-rules` の `<br>` つなぎにし、`x-bad-examples` 1 件を 1 行にする（2 件目からは `名前`・`決まり` のセルを空にする）
       3. 各セルをセルの記載方法にする（セルの記載方法）
     unit_tests:
       - name: test_render_key_rules
@@ -458,21 +458,21 @@ functions:
       - name: test_render_key_rules_when_none
         case: 正常
         summary: 決まりを持つキーが無い
-        condition: '`x-rules`・`x-bad-examples` を持たないキーだけ'
+        condition: '`x-rules`・`x-bad-examples` を持たないキーのみ'
         mock: なし
         expected: '`None`'
     refs:
       - to: IF-201-1
         item: "constraints[キーごとの決まりの表]"
         type: requires
-        when: "`_render_key_rules` を修正するときに、IF-201-1 の「キーごとの決まりの表」の決まりと突き合わせる。"
+        when: "`_render_key_rules` を修正する際に、IF-201-1 の「キーごとの決まりの表」の決まりと突き合わせる。"
   - name: _format_cell
     title: セルの記載方法
     kind: 関数
     container: scripts/build_templates.py
     usecase: 共通
     scope: internal
-    summary: 表のセル 1 つの値を、表の中に配置できる 1 行の文字列にする
+    summary: 表のセル 1 つの値を、表内に配置できる 1 行の文字列にする
     args:
       - name: value
         title: 値
@@ -484,7 +484,7 @@ functions:
       description: セルの文字列
     process: |-
       1. `None` は `-` を返却する
-      2. 文字列はそのまま、文字列でない値はフロースタイルの 1 行の YAML をバッククォートで囲む
+      2. 文字列はそのまま、文字列でない値は 1 行のフロースタイル YAML にしてバッククォートで囲む
       3. 改行を `<br>` に、`|` を `\|` にして返却する
     unit_tests:
       - name: test_format_cell
@@ -497,14 +497,14 @@ functions:
       - to: IF-201-1
         item: "constraints[表のセルの記載方法]"
         type: requires
-        when: "`_format_cell` を修正するときに、IF-201-1 の「表のセルの記載方法」の決まりと突き合わせる。"
+        when: "`_format_cell` を修正する際に、IF-201-1 の「表のセルの記載方法」の決まりと突き合わせる。"
   - name: replace_items
     title: items の置き換え
     kind: 関数
     container: scripts/build_templates.py
     usecase: 設計書のテンプレートの生成
     scope: public
-    summary: テンプレートの文書の `items` が組み立てた items と違えば置き換えて書き出す
+    summary: テンプレート文書の `items` が組み立てた items と違えば置き換えて書き出す
     side_effects: '`path` のファイルを書き換える（違いが無ければ書き換えない）'
     args:
       - name: path
@@ -516,7 +516,7 @@ functions:
         title: テンプレートの文書
         type: CommentedMap
         required: true
-        description: 往復の読み込みと書き込みで読み込んだ文書
+        description: 往復の読み書き（round-trip）で読み込んだ文書
       - name: items
         title: 組み立てた items
         type: Sequence[Mapping[str, str]]
@@ -526,15 +526,15 @@ functions:
       type: bool
       description: 書き換えたか
     process: |-
-      1. 今の `items` を `id`・`name`・`body` の組の並びにし、`items` と同じなら `False` を返却する
-      2. `items` の値を、`body` をブロックスカラー（`|-`）にした並びに置き換え、ruamel.yaml の往復の読み込みと書き込み（インデントは既存の文書と同じマッピング 2・配列 4・オフセット 2、行の幅は折り返さない値）で UTF-8・改行 `\n` で書き出して `True` を返却する
+      1. 今の `items` を `id`・`name`・`body` の組を並べたものにし、`items` と同じなら `False` を返却する
+      2. `items` の値を、`body` をブロックスカラー（`|-`）にした並びに置き換え、ruamel.yaml の往復の読み書き（インデントは既存の文書と同じマッピング 2・配列 4・オフセット 2、行幅は折り返さない値）で UTF-8・改行 `\n` で書き出して `True` を返却する
     unit_tests:
       - name: test_replace_items
         case: 正常
-        summary: items だけが変わる
+        summary: items のみが変わる
         condition: 先頭のコメントと `tags`・`rev` を持ち、`items` が更新前のテンプレート
         mock: なし（一時ディレクトリ）
-        expected: '`True` を返却し、書き出したファイルの先頭のコメント・`items` 以外のキーの値と並びが変わらず、`items` が組み立てた items'
+        expected: '`True` を返却し、書き出したファイルの先頭コメント・`items` 以外のキーの値と並びが変わらず、`items` が組み立てた items'
       - name: test_replace_items_when_same
         case: 正常
         summary: 違いが無い
@@ -545,14 +545,14 @@ functions:
       - to: IF-201-1
         item: "constraints[書き出し]"
         type: requires
-        when: "`replace_items` を修正するときに、IF-201-1 の「書き出し」の決まりと突き合わせる。"
+        when: "`replace_items` を修正する際に、IF-201-1 の「書き出し」の決まりと突き合わせる。"
   - name: resolve_ref
     title: $ref の解決
     kind: 関数
     container: scripts/build_templates.py
     usecase: 共通
     scope: public
-    summary: '`$ref` を辿った先にキーの側の値を重ねたスキーマと、その先の解決器と、辿った先の `id()` の集合を返却する。「Markdown のテンプレートの生成」も import して使用する'
+    summary: '`$ref` を辿った先にキー側の値を重ねたスキーマと、その先の解決器と、辿った先にある値の `id()` の集合を返却する。「Markdown のテンプレートの生成」も import して使用する'
     args:
       - name: schema
         title: スキーマ
@@ -563,16 +563,16 @@ functions:
         title: 解決器
         type: Resolver[Schema]
         required: true
-        description: '`schema` の `$ref` を解決する解決器'
+        description: '`schema` にある `$ref` を解決する解決器'
     returns:
       type: tuple[Mapping[str, object], Resolver[Schema], frozenset[int]]
-      description: 重ねたスキーマ・その先の解決器・辿った先の `id()` の集合。`$ref` が無ければ `schema`・`resolver`・空の集合
+      description: 重ねたスキーマ・その先の解決器・辿った先にある値の `id()` の集合。`$ref` が無ければ `schema`・`resolver`・空の集合
     process: |-
       1. `$ref` が無ければそのまま返却する
       2. `resolver.lookup` で解決した先がさらに `$ref` を持てば、その先の解決器で続けて解決する
-      3. 解決した先に `$ref` 以外のキーの側の値を重ね、辿った先の値そのものの `id()` を集合に加えて返却する
+      3. 解決した先に `$ref` 以外のキー側の値を重ね、辿った先にある値そのものの `id()` を集合に加えて返却する
 notes:
-  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）・`referencing`（`check_all.py` と同じバージョン）を記載し、`_common.py` を同じフォルダから import する。
+  依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）・`referencing`（`check_all.py` と同じバージョン）を記載し、`_common.py` を同じフォルダから import する。
   「全ての文書の検査」との共有: '`check_all.py` は `load_schemas`（`check_refs=False`）と `build_items` を import し、生成と同じ組み立てでずれを検査する（`check_all.py` の `check_design_templates`）。'
 test_files:
   - tests/unit/scripts/test_build_templates.py

@@ -1,0 +1,146 @@
+id: MOD-685-1
+visibility: internal
+title: slop-check / hooks / inject_style_rules.py
+lead: プラグイン slop-check の SessionStart フック。文体ルールのコピーにある `text` を `additionalContext` で返却する（IF-685-1）。
+test_files:
+  - tests/unit/slop-check/test_inject_style_rules.py
+constants:
+  - name: COPY_NAME
+    title: 文体のルールのコピーのファイル名
+    container: plugins/slop-check/hooks/session-start/inject_style_rules.py
+    usecase: 文体のルールの注入
+    summary: '`hooks/session-start/` に配置するコピーのファイル名'
+    value: '"writing-style-rules.json"'
+functions:
+  - name: main
+    title: 文体のルールの注入のエントリーポイント
+    kind: 関数
+    container: plugins/slop-check/hooks/session-start/inject_style_rules.py
+    usecase: 文体のルールの注入
+    role: エントリーポイント
+    scope: public
+    summary: 標準入力を読み捨て、コピーの注入文を SessionStart の JSON で標準出力へ出す
+    args:
+      - name: argv
+        title: 引数
+        type: Sequence[str] | None
+        required: false
+        default: None
+        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` のみ）
+      - name: copy_path
+        title: 文体のルールのコピーのパス
+        type: Path | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`None` は環境変数 `CLAUDE_PLUGIN_ROOT` があれば `{CLAUDE_PLUGIN_ROOT}/hooks/session-start/{COPY_NAME}`、無ければスクリプトと同じフォルダの `Path(__file__).with_name(COPY_NAME)`（MOD-148-2 で対応表の読み込み先を決めるのと同じ解決方法）。単体テストが差し替える'
+    returns:
+      type: int
+      description: 終了コード。常に `0`
+    process: |-
+      1. argparse で引数を読み込み、標準入出力を UTF-8 にする
+      2. 標準入力を最後まで読み捨てる（中身は使用しない）
+      3. コピーの場所を決める
+         - `copy_path` がある場合: そのパス
+         - 環境変数 `CLAUDE_PLUGIN_ROOT` が空でない場合: `{CLAUDE_PLUGIN_ROOT}/hooks/session-start/{COPY_NAME}`
+         - それ以外: `Path(__file__).with_name(COPY_NAME)`
+      4. 注入文を読み込む（注入文の読み込み）
+         - `OSError`・`ValueError` の場合、標準エラーへ `文体のルールのコピーを読み込めません: {パス}: {理由}` を出し `0` を返却する
+      5. `{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": 注入文}}` を `ensure_ascii=False` で標準出力へ出し、`0` を返却する
+         - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `0` を返却する
+    unit_tests:
+      - name: test_main
+        case: 正常
+        summary: 注入文を出す
+        condition: '`text` を持つコピーを `copy_path` に指定し、標準入力に `source: startup` の JSON'
+        mock: なし（一時ディレクトリ・標準入出力の差し替え）
+        expected: '`0` を返却し、標準出力の `hookSpecificOutput` が `hookEventName: SessionStart` と `additionalContext`（コピーの `text`）のみを持つ'
+      - name: test_main_when_stdin_not_json
+        case: 正常
+        summary: 入力を使用しない
+        condition: '`test_main` と同じコピーで、標準入力に JSON でない文字列'
+        mock: なし（一時ディレクトリ・標準入出力の差し替え）
+        expected: '`0` を返却し、標準出力が `test_main` と同じ'
+      - name: test_main_when_copy_missing
+        case: 異常
+        summary: コピーが無い
+        condition: '`copy_path` に存在しないパス'
+        mock: なし（一時ディレクトリ・標準入出力の差し替え）
+        expected: '`0` を返却し、標準出力が空で、標準エラーにコピーのパスが出る'
+      - name: test_main_when_plugin_root_set
+        case: 正常
+        summary: CLAUDE_PLUGIN_ROOT のコピーを読み込む
+        condition: '`copy_path` を指定せず、環境変数 `CLAUDE_PLUGIN_ROOT` に `hooks/session-start/writing-style-rules.json` を持つ一時フォルダ'
+        mock: なし（一時ディレクトリ・環境変数・標準入出力の差し替え）
+        expected: '`0` を返却し、標準出力の `additionalContext` が一時フォルダにあるコピーの `text` と一致する'
+      - name: test_main_when_plugin_root_unset
+        case: 正常
+        summary: スクリプトと同じフォルダのコピーを読み込む
+        condition: '`copy_path` を指定せず、環境変数 `CLAUDE_PLUGIN_ROOT` を削除する'
+        mock: なし（環境変数・標準入出力の差し替え）
+        expected: '`0` を返却し、標準出力の `additionalContext` がスクリプトと同じフォルダにある `writing-style-rules.json` の `text` と一致する'
+    callees:
+      - MOD-685-1#functions[load_style_text]
+    refs:
+      - to: IF-685-1
+        type: requires
+        when: '`main` を修正する際に、IF-685-1 の決まりと突き合わせる。'
+  - name: load_style_text
+    title: 注入文の読み込み
+    kind: 関数
+    container: plugins/slop-check/hooks/session-start/inject_style_rules.py
+    usecase: 文体のルールの注入
+    scope: public
+    summary: 文体ルールのコピーから `text` を読み込む
+    args:
+      - name: path
+        title: コピーのパス
+        type: Path
+        required: true
+        description: 文体ルールのコピーを置いたパス
+    returns:
+      type: str
+      description: コピーの `text` を加工しない文字列
+    exceptions:
+      - name: OSError
+        condition: ファイルが無いか読み込めない
+      - name: ValueError
+        condition: JSON として読み込めない（`json.JSONDecodeError`）
+      - name: ValueError
+        condition: 最上位がオブジェクトでないか、`text` が空でない文字列でない
+        message: text が空でない文字列ではありません
+    process: |-
+      1. `path` を UTF-8 で読み込み、`json.loads` で読み込む
+      2. 最上位が `dict` で、`text` が空でない `str` の場合のみ `text` を返却する。それ以外は `ValueError` を送出する
+    unit_tests:
+      - name: test_load_style_text
+        case: 正常
+        summary: text を返却する
+        condition: '`source`・`text` を持つコピー'
+        mock: なし（一時ディレクトリ）
+        expected: '`text` と同じ文字列'
+      - name: test_load_style_text_when_not_json
+        case: 異常
+        summary: JSON でない
+        condition: 中身が `{`
+        mock: なし（一時ディレクトリ）
+        expected: '`ValueError` を送出する'
+      - name: test_load_style_text_when_text_empty
+        case: 異常
+        summary: text が空
+        condition: '`text` が空文字のコピーと、`text` を持たないコピー'
+        mock: なし（一時ディレクトリ）
+        expected: どちらも `ValueError` を送出する
+    refs:
+      - to: IF-685-1
+        item: exceptions[コピーが読み込めない（終了コード 0）]
+        type: requires
+        when: '`load_style_text` を修正する際に、IF-685-1 の例外条件と突き合わせる。'
+notes:
+  依存: Python の標準ライブラリのみ（`argparse`・`json`・`os`・`sys`・`traceback`・`pathlib`・`collections.abc`）。PEP 723 のメタデータは持たない。MOD-148-1 の「起動の方式」と同じく端末の `python3`（3.12 を下限）で起動し、3.13 以降の構文・API を使用しない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `main` | SessionStart・session-start・注入・inject・additionalContext | slop-check にある `slop_check.py` の `main`（PostToolUse） | 別に新規作成する。入力・出力・契機が違うエントリーポイントで、共通化すると契機で分岐する引数が増える |
+    | `load_style_text` | コピー・copy・load・読み込み・json | `slop_check.py` にある対応表の読み込み（`entries` を `Entry` にする） | 別に新規作成する。読み込むコピーの書式と戻り値が違う |
+    | `COPY_NAME` | writing-style・文体・コピー | `scripts/build_style_rules.py` の `COPY`（MOD-685-2） | 別に新規作成する。フックは標準ライブラリのみで `scripts/` を import しない。一致は結合テストと全ての文書の検査で確認する |

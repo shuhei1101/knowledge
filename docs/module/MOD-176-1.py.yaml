@@ -1,25 +1,25 @@
 id: "MOD-176-1"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / _lint.py"
-lead: 全ての文書の検査と文書の違反の検査で適用する markdownlint-cli2（LIB-176-1）・textlint（LIB-176-2）・yamllint（LIB-176-3）と mdmark（LIB-137-1）の map の点検の、在りかの確認と、文書の Markdown の項目の取り出し・呼び出し・違反の行の対応。
+lead: 全ての文書の検査と文書の違反の検査で適用する markdownlint-cli2（LIB-176-1）・textlint（LIB-176-2）・yamllint（LIB-176-3）と mdmark（LIB-137-1）による map 点検について、在りかの確認と、文書にある Markdown 項目の取り出し・呼び出し・違反の行の対応を持つ。
 data_models:
   - name: LintSource
     title: lint を適用する Markdown
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     role: DTO
-    summary: 一時の `.md` 1 つに書き出す、文書の Markdown の項目か `.md` の文書 1 つ
+    summary: 一時の `.md` 1 つに書き出す、文書の Markdown 項目か `.md` の文書 1 つ
     description: '`dataclass(frozen=True)`。'
     properties:
       - name: path
         type: PurePosixPath
-        description: 文書のリポジトリの直下からのパス
+        description: 文書のリポジトリ直下からのパス
       - name: item_path
         type: str
         description: 項目のパス（`items[3].body`）。`.md` の文書は `-`
       - name: start_line
         type: int
-        description: 本文の 1 行目の文書の行（1 始まり。`iter_strings` の行）。`.md` の文書は 1
+        description: 本文 1 行目に当たる文書の行（1 始まり。`iter_strings` の行）。`.md` の文書は 1
       - name: text
         type: str
         description: 書き出す Markdown
@@ -33,7 +33,7 @@ data_models:
     properties:
       - name: path
         type: PurePosixPath
-        description: 文書のリポジトリの直下からのパス
+        description: 文書のリポジトリ直下からのパス
       - name: line
         type: int
         description: 元の文書の行（1 始まり）
@@ -62,13 +62,13 @@ data_models:
     properties:
       - name: message
         type: str
-        description: CLI の名前と終了コードと標準エラーの最後の 1 行
+        description: CLI の名前と終了コードと標準エラーの最終行
   - name: MdmarkCheckError
     title: 失敗した mdmark の点検
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     role: 例外
-    summary: mdmark の `check --text` の終了コードが 0・1 でないか、標準出力の最後の行が `ずれ {件数} 件` でない
+    summary: mdmark の `check --text` の終了コードが 0・1 でないか、標準出力の最終行が `ずれ {件数} 件` でない
     inherits: Exception
     properties:
       - name: message
@@ -91,7 +91,7 @@ constants:
     title: Markdown の項目のキー
     container: scripts/_lint.py
     usecase: 全ての文書の検査
-    summary: パスの末尾がこのキーの文字列を Markdown の項目として lint を適用する
+    summary: パスの末尾がこのキーである文字列を Markdown の項目として lint を適用する
     value: '"body"'
   - name: DEFAULT_LINT_DIR
     title: lint のフォルダの既定
@@ -103,13 +103,13 @@ constants:
     title: 文書の yamllint の設定のファイル名
     container: scripts/_lint.py
     usecase: 全ての文書の検査
-    summary: '`documents[]` の YAML の文書と `project-index.yaml`・`rules.yaml` に適用する、lint のフォルダの yamllint の設定'
+    summary: '`documents[]` の YAML 文書と `project-index.yaml`・`rules.yaml` に適用する、lint フォルダにある yamllint の設定'
     value: '".yamllint.yaml"'
   - name: YAMLLINT_SCHEMAS_CONFIG
     title: スキーマの yamllint の設定のファイル名
     container: scripts/_lint.py
     usecase: 全ての文書の検査
-    summary: '`schemas/` のスキーマに適用する、lint のフォルダの yamllint の設定。`brackets`・`braces` の `forbid: non-empty` だけを持つ'
+    summary: '`schemas/` のスキーマに適用する、lint フォルダにある yamllint の設定。`brackets`・`braces` の `forbid: non-empty` のみを持つ'
     value: '".yamllint-schemas.yaml"'
   - name: MAP_START
     title: map の開きのマーカー
@@ -124,7 +124,7 @@ functions:
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     scope: public
-    summary: lint のフォルダの `node_modules/.bin/` から markdownlint-cli2・textlint の実行ファイルを探す
+    summary: lint フォルダの `node_modules/.bin/` から markdownlint-cli2・textlint の実行ファイルを探す
     args:
       - name: lint_dir
         title: lint のフォルダ
@@ -155,13 +155,13 @@ functions:
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     scope: public
-    summary: 文書 1 件から、Markdown の項目か `.md` の文書の全体を取り出す
+    summary: 文書 1 件から、Markdown の項目か `.md` の文書全体を取り出す
     args:
       - name: path
         title: 文書のパス
         type: PurePosixPath
         required: true
-        description: リポジトリの直下からのパス
+        description: リポジトリ直下からのパス
       - name: text
         title: 中身
         type: str
@@ -178,7 +178,7 @@ functions:
     unit_tests:
       - name: test_collect_sources
         case: 正常
-        summary: body の項目だけを取り出す
+        summary: body の項目のみを取り出す
         condition: '`name`・`body: |-` を持つ項目が 2 つある文書'
         mock: なし
         expected: 2 件で、`item_path` が `items[0].body`・`items[1].body`、`start_line` が `body:` の行 + 1
@@ -205,13 +205,13 @@ functions:
     usecase: 全ての文書の検査
     role: 外部呼び出し
     scope: public
-    summary: 全ての Markdown を一時の `.md` に書き出し、markdownlint-cli2・textlint を 1 回ずつ呼んで、違反を元の文書の行で返却する
+    summary: 全ての Markdown を一時の `.md` に書き出し、markdownlint-cli2・textlint を 1 回ずつ呼んで、違反を元文書の行で返却する
     args:
       - name: sources
         title: lint を適用する Markdown
         type: Sequence[LintSource]
         required: true
-        description: '`collect_sources` が返却した全ての文書の分'
+        description: '`collect_sources` が全ての文書について返却した分'
       - name: lint_dir
         title: lint のフォルダ
         type: Path
@@ -224,21 +224,21 @@ functions:
         description: '`find_lint_clis` が返却した絶対パス'
     returns:
       type: list[LintFinding]
-      description: markdownlint の違反の後に textlint の違反。行は `start_line` + CLI の行 - 1
+      description: markdownlint の違反に続けて textlint の違反。行は `start_line` + CLI の行 - 1
     process: |-
       1. `sources` が空の場合、空を返却する
       2. 一時フォルダに `_write_sources` で `.md` を書き出す
       3. markdownlint-cli2 を、作業ディレクトリを `lint_dir`、引数を `--config {lint_dir}/.markdownlint-cli2.jsonc` と全ての `.md` の絶対パスにして呼ぶ
          - 終了コードが 0・1 でない場合、`LintOutputError` を送出する
-         - 標準エラーの `{ファイル}:{行}[:{列}] {error|warning} {ルール名}/{別名} {内容}` の行ごとに、ファイル名の添字の `LintSource` で `LintFinding` を作る。`rule` はルール名、`warning` は `warning` の行
+         - 標準エラーの `{ファイル}:{行}[:{列}] {error|warning} {ルール名}/{別名} {内容}` の行ごとに、ファイル名の添字が指す `LintSource` で `LintFinding` を作る。`rule` はルール名、`warning` は `warning` の行
       4. `_call_textlint` で textlint を呼ぶ（`LintOutputError` はそのまま送出する）
       5. 一時フォルダを削除して返却する
     unit_tests:
       - name: test_run_markdown_lints
         case: 正常
-        summary: 違反を元の文書の行で返却する
+        summary: 違反を元文書の行で返却する
         condition: '`start_line` が 26 の 1 件'
-        mock: 'markdownlint-cli2 を、指定された 1 つ目の `.md` の 3 行目の `error MD036/no-emphasis-as-heading` を標準エラーへ出し終了コード 1 で終わるスクリプトに、textlint を、`severity` 1 の `one-sentence-per-line` の 1 行目を JSON で出し終了コード 0 で終わるスクリプトに差し替える'
+        mock: 'markdownlint-cli2 を、指定された 1 つ目の `.md` について 3 行目の `error MD036/no-emphasis-as-heading` を標準エラーへ出し終了コード 1 で終わるスクリプトに、textlint を、`severity` 1 の `one-sentence-per-line` を 1 行目として JSON で出し終了コード 0 で終わるスクリプトに差し替える'
         expected: '`line` が 28・`rule` が `MD036`・`warning` が `False` の 1 件の後に、`line` が 26・`rule` が `one-sentence-per-line`・`warning` が `True` の 1 件'
       - name: test_run_markdown_lints_when_empty
         case: 正常
@@ -251,19 +251,19 @@ functions:
         summary: CLI が落ちた
         condition: 1 件
         mock: textlint を、終了コード 2 で標準エラーに 1 行出すスクリプトに差し替える
-        expected: '`LintOutputError` で、メッセージに `textlint`・終了コード 2・標準エラーの行'
+        expected: '`LintOutputError` で、メッセージに `textlint`・終了コード 2・標準エラーの行を持つ'
         exception: 終了コードが 0・1 でない
     refs:
       - to: LIB-176-1
         type: references
-        when: "`run_markdown_lints` の外部ライブラリの呼び出し方を修正するときに、LIB-176-1 の使用する部分を確認する。"
+        when: "`run_markdown_lints` で外部ライブラリの呼び出し方を修正する際に、LIB-176-1 で使用する部分を確認する。"
       - to: LIB-176-2
         type: references
-        when: "`run_markdown_lints` の外部ライブラリの呼び出し方を修正するときに、LIB-176-2 の使用する部分を確認する。"
+        when: "`run_markdown_lints` で外部ライブラリの呼び出し方を修正する際に、LIB-176-2 で使用する部分を確認する。"
       - to: IF-72-3
         item: "constraints[lint の行]"
         type: requires
-        when: "`run_markdown_lints` を修正するときに、IF-72-3 の「lint の行」の決まりと突き合わせる。"
+        when: "`run_markdown_lints` を修正する際に、IF-72-3 の「lint の行」の決まりと突き合わせる。"
     callees:
       - '#functions[_write_sources]'
       - '#functions[_call_textlint]'
@@ -273,7 +273,7 @@ functions:
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     scope: public
-    summary: lint のフォルダの yamllint の設定（既定は `_YAMLLINT_CONFIG`）を読み込む
+    summary: lint フォルダにある yamllint の設定（既定は `_YAMLLINT_CONFIG`）を読み込む
     args:
       - name: lint_dir
         title: lint のフォルダ
@@ -285,7 +285,7 @@ functions:
         type: str
         required: false
         default: _YAMLLINT_CONFIG
-        description: '`schemas/` のスキーマに適用する設定は `YAMLLINT_SCHEMAS_CONFIG`'
+        description: '`schemas/` のスキーマに適用する設定のファイル名は `YAMLLINT_SCHEMAS_CONFIG`'
     returns:
       type: YamlLintConfig
       description: yamllint の設定
@@ -306,7 +306,7 @@ functions:
     refs:
       - to: LIB-176-3
         type: references
-        when: "`load_yamllint_config` の外部ライブラリの呼び出し方を修正するときに、LIB-176-3 の使用する部分を確認する。"
+        when: "`load_yamllint_config` で外部ライブラリの呼び出し方を修正する際に、LIB-176-3 で使用する部分を確認する。"
   - name: run_yamllint
     title: yamllint の呼び出し
     kind: 関数
@@ -314,13 +314,13 @@ functions:
     usecase: 全ての文書の検査
     role: 外部呼び出し
     scope: public
-    summary: YAML のファイル 1 つに yamllint を適用し、違反を返却する
+    summary: YAML ファイル 1 つに yamllint を適用し、違反を返却する
     args:
       - name: path
         title: ファイルのパス
         type: PurePosixPath
         required: true
-        description: リポジトリの直下からのパス
+        description: リポジトリ直下からのパス
       - name: text
         title: 中身
         type: str
@@ -330,19 +330,19 @@ functions:
         title: yamllint の設定
         type: YamlLintConfig
         required: true
-        description: '`load_yamllint_config` が 1 度だけ作った設定'
+        description: '`load_yamllint_config` が 1 度のみ作った設定'
     returns:
       type: list[LintFinding]
-      description: 行の順の違反。`item_path` は `-`、`tool` は `yamllint`
+      description: 行順に並べた違反。`item_path` は `-`、`tool` は `yamllint`
     process: |-
-      1. `yamllint.linter.run(text, config, str(path))` の違反ごとに `LintFinding` を作る。`rule` は違反の `rule`（YAML として読み込めない誤りで `None` のときは `syntax`）、`warning` は `level` が `warning`
+      1. `yamllint.linter.run(text, config, str(path))` の違反ごとに `LintFinding` を作る。`rule` は違反の `rule`（YAML として読み込めない誤りで `None` の場合は `syntax`）、`warning` は `level` が `warning`
     unit_tests:
       - name: test_run_yamllint
         case: 正常
         summary: コメントの違反
         condition: '`key: foo #bar` の 1 行と、`extends: default`・`comments: {level: error}`・`document-start: disable`・`line-length: disable`・`truthy: {check-keys: false}`（`scripts/lint/.yamllint.yaml` と同じ内容） の設定'
         mock: なし
-        expected: '`line` が 1・`rule` が `comments`・`warning` が `False` の 2 件（コメントの前の空白と、`#` の後の空白）'
+        expected: '`line` が 1・`rule` が `comments`・`warning` が `False` の 2 件（コメント前の空白と、`#` の後の空白）'
       - name: test_run_yamllint_when_clean
         case: 正常
         summary: 違反の無い YAML
@@ -352,7 +352,7 @@ functions:
     refs:
       - to: LIB-176-3
         type: references
-        when: "`run_yamllint` の外部ライブラリの呼び出し方を修正するときに、LIB-176-3 の使用する部分を確認する。"
+        when: "`run_yamllint` で外部ライブラリの呼び出し方を修正する際に、LIB-176-3 で使用する部分を確認する。"
   - name: collect_map_sources
     title: map を含む項目の取り出し
     kind: 関数
@@ -365,7 +365,7 @@ functions:
         title: 文書のパス
         type: PurePosixPath
         required: true
-        description: リポジトリの直下からのパス
+        description: リポジトリ直下からのパス
       - name: text
         title: 中身
         type: str
@@ -382,7 +382,7 @@ functions:
     unit_tests:
       - name: test_collect_map_sources
         case: 正常
-        summary: map を含む項目だけを取り出す
+        summary: map を含む項目のみを取り出す
         condition: map を含む `flows[0].flow`・`overall_flow` と、map を含まない `flows[0].summary` を持つ文書
         mock: なし
         expected: 2 件で、`item_path` が `flows[0].flow`・`overall_flow`、`start_line` が各キーの行 + 1
@@ -406,7 +406,7 @@ functions:
       - to: IF-72-3
         item: "constraints[map の点検の範囲]"
         type: requires
-        when: "`collect_map_sources` を修正するときに、IF-72-3 の「map の点検の範囲」の決まりと突き合わせる。"
+        when: "`collect_map_sources` を修正する際に、IF-72-3 の「map の点検の範囲」の決まりと突き合わせる。"
   - name: run_map_check
     title: map の点検の呼び出し
     kind: 関数
@@ -420,29 +420,29 @@ functions:
         title: map を含む項目
         type: Sequence[LintSource]
         required: true
-        description: '`collect_map_sources` が返却した全ての文書の分'
+        description: '`collect_map_sources` が全ての文書について返却した分'
       - name: command
         title: mdmark を起動するコマンド
         type: Sequence[str]
         required: true
-        description: '`check --text -` の前までのコマンド。全ての文書の検査は `mdmark_npx_command` が返却した npx のコマンド、書き込みの検査は PATH の `mdmark` の絶対パスだけ'
+        description: '`check --text -` の前までのコマンド。全ての文書の検査は `mdmark_npx_command` が返却した npx コマンド、書き込みの検査は PATH にある `mdmark` の絶対パスのみ'
     returns:
       type: list[LintFinding]
-      description: mdmark が出した順の map の違反。`tool` は `mdmark`、`rule` はずれの種類、`warning` は `False`
+      description: mdmark が出した順に並べた map の違反。`tool` は `mdmark`、`rule` はずれの種類、`warning` は `False`
     process: |-
       1. `sources` が空の場合、空を返却する（mdmark を呼ばない）
-      2. `sources` の `text` を、間に空行 2 行（`\n\n\n`）を挟んでつなぐ。項目ごとに、つないだ中の開始行を控える
+      2. `sources` の `text` を、間に空行 2 行（`\n\n\n`）を挟んでつなぐ。項目ごとに、つないだ文字列内の開始行を控える
       3. 一時フォルダを作業ディレクトリにして、`[*command, "check", "--text", "-"]` を、つないだ Markdown を標準入力にして呼ぶ
-         - 終了コードが 0・1 でないか、標準出力の最後の空でない行が `ずれ {件数} 件` でない場合、`MdmarkCheckError`（終了コードと標準エラー）を送出する
-      4. 標準出力の `-:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まる行ごとに、行を含む項目の `LintSource` で `LintFinding` を作る。行は `start_line` + （mdmark の行 - その項目のつないだ中の開始行）。他の種類の行は捨てる
+         - 終了コードが 0・1 でないか、標準出力で最後の空でない行が `ずれ {件数} 件` でない場合、`MdmarkCheckError`（終了コードと標準エラー）を送出する
+      4. 標準出力の `-:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まる行ごとに、行を含む項目の `LintSource` で `LintFinding` を作る。行は `start_line` + （mdmark の行 - つないだ文字列内でその項目が始まる行）。他の種類の行は捨てる
       5. 一時フォルダを削除して返却する
     unit_tests:
       - name: test_run_map_check
         case: 正常
-        summary: map のずれだけを元の文書の行で返却する
+        summary: map のずれのみを元文書の行で返却する
         condition: '`start_line` が 10 と 40 の 2 件（どちらも 5 行）'
-        mock: 'mdmark の CLI を、つないだ中の 2 件目の 3 行目の `map_invalid` と 1 行目の `legacy_mark` と `ずれ 2 件` を標準出力へ出し終了コード 1 で終わるスクリプトに差し替える'
-        expected: '`line` が 42・`rule` が `map_invalid`・`tool` が `mdmark` の 1 件だけ'
+        mock: 'mdmark の CLI を、つないだ文字列内で 2 件目の 3 行目に当たる `map_invalid` と 1 行目の `legacy_mark` と `ずれ 2 件` を標準出力へ出し終了コード 1 で終わるスクリプトに差し替える'
+        expected: '`line` が 42・`rule` が `map_invalid`・`tool` が `mdmark` の 1 件のみ'
       - name: test_run_map_check_when_empty
         case: 正常
         summary: map を含む項目が無い
@@ -454,8 +454,8 @@ functions:
         summary: 点検せずに終了コード 1 で終わった
         condition: 1 件
         mock: 'mdmark の CLI を、標準出力に何も出さず標準エラーに 1 行出して終了コード 1 で終わるスクリプトに差し替える'
-        expected: '`MdmarkCheckError` で、メッセージに終了コード 1 と標準エラーの行'
-        exception: 標準出力の最後の行が `ずれ {件数} 件` でない
+        expected: '`MdmarkCheckError` で、メッセージに終了コード 1 と標準エラーの行を持つ'
+        exception: 標準出力の最終行が `ずれ {件数} 件` でない
       - name: test_run_map_check_when_crashed
         case: 異常
         summary: 終了コードが 0・1 でない
@@ -466,26 +466,26 @@ functions:
     refs:
       - to: LIB-137-1
         type: references
-        when: "`run_map_check` の外部ライブラリの呼び出し方を修正するときに、LIB-137-1 の使用する部分を確認する。"
+        when: "`run_map_check` で外部ライブラリの呼び出し方を修正する際に、LIB-137-1 で使用する部分を確認する。"
       - to: IF-72-3
         item: "constraints[map の点検の呼び出し]"
         type: requires
-        when: "`run_map_check` を修正するときに、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。"
+        when: "`run_map_check` を修正する際に、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[map の違反にするずれ]"
         type: requires
-        when: "`run_map_check` を修正するときに、IF-72-3 の「map の違反にするずれ」の決まりと突き合わせる。"
+        when: "`run_map_check` を修正する際に、IF-72-3 の「map の違反にするずれ」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[map の違反の行]"
         type: requires
-        when: "`run_map_check` を修正するときに、IF-72-3 の「map の違反の行」の決まりと突き合わせる。"
+        when: "`run_map_check` を修正する際に、IF-72-3 の「map の違反の行」の決まりと突き合わせる。"
   - name: extract_map_mermaid
     title: map の中の Mermaid の取り出し
     kind: 関数
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     scope: public
-    summary: map の範囲（`<!-- map -->` から `<!-- /map -->`）の中の ```mermaid のコードブロックの中身を取り出す
+    summary: map の範囲（`<!-- map -->` から `<!-- /map -->`）内にある ```mermaid コードブロックの中身を取り出す
     args:
       - name: text
         title: 項目の値
@@ -494,21 +494,21 @@ functions:
         description: map を含む Markdown
     returns:
       type: str | None
-      description: 最初の map の範囲の最初の ```mermaid のブロックの中身（囲む行を除く）。map の範囲か mermaid のブロックが無ければ `None`
+      description: 最初の map 範囲で最初に現れる ```mermaid ブロックの中身（囲む行を除く）。map の範囲か mermaid ブロックが無ければ `None`
     process: |-
       1. `MAP_START` の後ろから `<!-- /map -->` までを範囲にし、無ければ `None` を返却する
-      2. 範囲の行のコードブロックを列挙し（MOD-72-2 の `code_blocks`）、情報文字列が `mermaid` で閉じを持つ最初のブロックの、開きと閉じの間の行をつないで返却する。無ければ `None` を返却する
+      2. 範囲内のコードブロックを列挙し（MOD-72-2 の `code_blocks`）、情報文字列が `mermaid` で閉じを持つ最初のブロックについて、開きと閉じの間の行をつないで返却する。無ければ `None` を返却する
     unit_tests:
       - name: test_extract_map_mermaid
         case: 正常
         summary: Mermaid を取り出す
-        condition: map の範囲に `flowchart TD` で始まる 3 行の mermaid のブロックを持つ Markdown
+        condition: map の範囲に `flowchart TD` で始まる 3 行の mermaid ブロックを持つ Markdown
         mock: なし
         expected: '`flowchart TD` で始まる 3 行'
       - name: test_extract_map_mermaid_when_missing
         case: 正常
         summary: map が無い
-        condition: map の範囲の外にだけ mermaid のブロックを持つ Markdown
+        condition: map の範囲外にのみ mermaid ブロックを持つ Markdown
         mock: なし
         expected: '`None`'
       - name: test_extract_map_mermaid_when_tilde_fence
@@ -521,7 +521,7 @@ functions:
       - to: IF-72-3
         item: "constraints[workflow の突き合わせ]"
         type: requires
-        when: "`extract_map_mermaid` を修正するときに、IF-72-3 の「workflow の突き合わせ」の決まりと突き合わせる。"
+        when: "`extract_map_mermaid` を修正する際に、IF-72-3 の「workflow の突き合わせ」の決まりと突き合わせる。"
     callees:
       - MOD-72-2#functions[code_blocks]
   - name: _write_sources
@@ -530,7 +530,7 @@ functions:
     container: scripts/_lint.py
     usecase: 共通
     scope: internal
-    summary: Markdown を `sources` の順の添字の `{添字:05d}.md` として一時フォルダに書き出し、絶対パスを並べて返却する
+    summary: Markdown を、`sources` の順に振った添字で `{添字:05d}.md` として一時フォルダに書き出し、絶対パスを並べて返却する
     args:
       - name: sources
         title: lint を適用する Markdown
@@ -545,7 +545,7 @@ functions:
     returns:
       type: list[str]
       description: 書き出した `.md` の絶対パス（`sources` の順）
-    process: 1. `sources` ごとに `{添字:05d}.md` を書き出す。末尾が改行でなければ改行を補う（文書の項目の `|-` が末尾の改行を落とすため）
+    process: 1. `sources` ごとに `{添字:05d}.md` を書き出す。末尾が改行でなければ改行を補う（文書項目の `|-` が末尾の改行を落とすため）
   - name: _call_textlint
     title: textlint の呼び出しと読み込み
     kind: 関数
@@ -553,7 +553,7 @@ functions:
     usecase: 共通
     role: 外部呼び出し
     scope: internal
-    summary: 書き出した `.md` に textlint を 1 回呼び、JSON の出力を元の文書の行の違反にする
+    summary: 書き出した `.md` に textlint を 1 回呼び、JSON の出力を元文書の行に対応づけた違反にする
     args:
       - name: files
         title: 書き出した .md
@@ -581,18 +581,18 @@ functions:
     process: |-
       1. textlint を、作業ディレクトリを `lint_dir`、引数を `--config {lint_dir}/.textlintrc.json --format json` と `files` にして呼ぶ
          - 終了コードが 0・1 でないか、標準出力が JSON として読み込めない場合、`LintOutputError` を送出する
-      2. `[].messages[]` ごとに、`[].filePath` のファイル名の添字の `LintSource` で `LintFinding` を作る。`rule` は `ruleId`、`warning` は `severity` が 1
+      2. `[].messages[]` ごとに、`[].filePath` のファイル名にある添字が指す `LintSource` で `LintFinding` を作る。`rule` は `ruleId`、`warning` は `severity` が 1
     refs:
       - to: LIB-176-2
         type: references
-        when: '`_call_textlint` の外部ライブラリの呼び出し方を修正するときに、LIB-176-2 の使用する部分を確認する。'
+        when: '`_call_textlint` で外部ライブラリの呼び出し方を修正する際に、LIB-176-2 で使用する部分を確認する。'
   - name: mdmark_npx_command
     title: npx の mdmark のコマンドの組み立て
     kind: 関数
     container: scripts/_lint.py
     usecase: 全ての文書の検査
     scope: public
-    summary: '`MDMARK_REF` の mdmark を npx で起動するコマンドを組み立てる'
+    summary: '`MDMARK_REF` が指す mdmark を npx で起動するコマンドを組み立てる'
     args:
       - name: npx
         title: npx の実行ファイル
@@ -606,7 +606,7 @@ functions:
     unit_tests:
       - name: test_mdmark_npx_command
         case: 正常
-        summary: npx の mdmark のコマンド
+        summary: npx で mdmark を起動するコマンド
         condition: '`/usr/bin/npx`'
         mock: なし
         expected: '`["/usr/bin/npx", "-y", "github:shuhei1101/mdmark#{MDMARK_REF}"]`'
@@ -616,6 +616,6 @@ functions:
       - to: IF-72-3
         item: constraints[map の点検の呼び出し]
         type: requires
-        when: '`mdmark_npx_command` を修正するときに、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。'
+        when: '`mdmark_npx_command` を修正する際に、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。'
 test_files:
   - tests/unit/scripts/test_lint.py

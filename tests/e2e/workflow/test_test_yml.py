@@ -1,4 +1,4 @@
-"""テストの全件実行のワークフロー（.github/workflows/test.yml）の結合テスト。本物の GitHub Actions で起動して確認する。"""
+"""テストの全件実行のワークフロー（.github/workflows/test.yml）を対象にした結合テスト。本物の GitHub Actions で起動して確認する。"""
 
 import re
 from collections.abc import Callable, Mapping
@@ -11,7 +11,7 @@ WORKFLOW = "test.yml"
 ARTIFACT = "test-log"
 LOG_FILE = "test.log"
 
-# workflow のファイルの step の名前。GitHub が追加する step（Set up job 等）は確認しない
+# workflow ファイルにある step の名前。GitHub が追加する step（Set up job 等）は確認しない
 STEPS = (
     "ブランチを取得する",
     "uv を入れる",
@@ -25,17 +25,17 @@ STEPS = (
     "ログを成果物に上げる",
 )
 
-# step「mdmark の参照先の commit を取得する」がログに出す参照先の commit と、step「mdmark のキャッシュを復元する」が復元したときに出す行
+# step「mdmark の参照先の commit を取得する」がログに出す参照先の commit と、step「mdmark のキャッシュを復元する」が復元した際に出す行
 _MDMARK_REF_STEP = "mdmark の参照先の commit を取得する"
 _MDMARK_CACHE_STEP = "mdmark のキャッシュを復元する"
 _MDMARK_SHA = re.compile(r"^sha=([0-9a-f]{40})$")
 _MDMARK_RESTORED = "Cache restored from key: mdmark-npx-"
 
-# step「Python のキャッシュを復元する」が uv が入れた Python を復元したときに出す行
+# step「Python のキャッシュを復元する」が uv が入れた Python を復元した際に出す行
 _PYTHON_CACHE_STEP = "Python のキャッシュを復元する"
 _PYTHON_RESTORED = "Cache restored from key: uv-python-"
 
-# pytest の最終行の集計
+# pytest が最終行に出す集計
 _SUMMARY = re.compile(r"^=+ .*\d+ (passed|failed).* in [\d.]+s .*=+$", re.MULTILINE)
 
 # 検証用のブランチを push する前に、worktree へ適用する変更
@@ -47,10 +47,10 @@ type BranchFactory = Callable[[Mutation | None], str]
 # workflow を起動して、実行の ID・結論・step ごとの結論を返却する関数（workflow_runner の fixture）
 type WorkflowRunner = Callable[[str, str, Mapping[str, str]], tuple[str, str, dict[str, str]]]
 
-# 成果物の中のファイルの本文を返却する関数（artifact_reader の fixture）
+# 成果物内のファイルの本文を返却する関数（artifact_reader の fixture）
 type ArtifactReader = Callable[[str, str, str], str]
 
-# 実行の全ての step のログを返却する関数（run_log_reader の fixture）
+# 実行にある全ての step のログを返却する関数（run_log_reader の fixture）
 type RunLogReader = Callable[[str], str]
 
 
@@ -61,12 +61,12 @@ def _assert_steps(steps: Mapping[str, str], expected: Mapping[str, str]) -> None
 
 
 def _step_lines(log: str, step: str) -> list[str]:
-    """`gh run view --log` の出力（ジョブ・step・時刻つきの行）から、step の行の本文を返却する。"""
+    """`gh run view --log` の出力（ジョブ・step・時刻つきの行）から、step の行にある本文を返却する。"""
     lines: list[str] = []
     for line in log.splitlines():
         parts = line.split("\t", 2)
         if len(parts) == 3 and parts[1] == step:
-            # 本文の前の時刻（ISO 8601 と空白）を除く
+            # 本文の前にある時刻（ISO 8601 と空白）を除く
             lines.append(parts[2].split(" ", 1)[-1])
     return lines
 
@@ -93,7 +93,7 @@ def _add_failing_test(worktree: Path) -> None:
 
 
 def _change_lint_lock_hash(worktree: Path) -> None:
-    """scripts/lint/package-lock.json の末尾に改行を追加し、依存の解決を変えずにキャッシュのキーだけを変える。"""
+    """scripts/lint/package-lock.json の末尾に改行を追加し、依存の解決を変えずにキャッシュのキーのみを変える。"""
     lock = worktree / "scripts/lint/package-lock.json"
     lock.write_text(lock.read_text(encoding="utf-8") + "\n", encoding="utf-8")
 
@@ -132,7 +132,7 @@ def test_normal(
 def test_normal_when_integration(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
 ) -> None:
-    """lint の道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層の全件を回し、成功で終わる（正常系）。"""
+    """lint の道具のキャッシュを復元できず、lint の道具を入れてから結合テストの層を全件回し、成功で終わる（正常系）。"""
     # 準備
     branch = branch_factory(_change_lint_lock_hash)
 
@@ -166,8 +166,8 @@ def test_normal_when_cache_restored(
     artifact_reader: ArtifactReader,
     run_log_reader: RunLogReader,
 ) -> None:
-    """前の実行が保存した lint の道具・mdmark・uv が入れた Python のキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
-    # 準備: 同じブランチの 1 回目の実行でキャッシュを保存しておく
+    """前の実行が保存した lint の道具・mdmark・uv が入れた Python のキャッシュを復元し、lint の道具を入れずに結合テストの層を全件回して成功で終わる（正常系）。"""
+    # 準備: 同じブランチで、1 回目の実行がキャッシュを保存する
     branch = branch_factory(_change_lint_lock_hash)
     first_id, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
     assert first == "success"
@@ -191,7 +191,7 @@ def test_normal_when_cache_restored(
             "ログを成果物に上げる": "success",
         },
     )
-    # 前提: 2 回の実行の間に mdmark の参照先が進んでいない（進んだときはキーが変わり、復元しないのが正しい）
+    # 前提: 2 回の実行の間に mdmark の参照先が進んでいない（進んだ場合はキーが変わり、復元しないのが正しい）
     run_log = run_log_reader(run_id)
     first_sha = _mdmark_sha(run_log_reader(first_id))
     assert _mdmark_sha(run_log) == first_sha, (

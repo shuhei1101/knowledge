@@ -40,7 +40,7 @@
 | 識別子 | {識別子} |
 | 必要な権限 | {必要な権限} |
 | 冪等 | true / false |
-| 読み取りだけ | true / false |
+| 読み取りのみ | true / false |
 | 破壊的 | true / false |
 | 副作用 | {副作用} |
 <!-- /table -->

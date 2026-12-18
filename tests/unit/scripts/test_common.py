@@ -62,7 +62,7 @@ def test_load_document_when_not_mapping() -> None:
 
 
 def test_load_safe_when_colon_in_flow() -> None:
-    """フローの中の `:` を持つ plain scalar を読み込む（正常系）。"""
+    """フロー内の `:` を持つ plain scalar を読み込む（正常系）。"""
     # 実行
     result = load_safe("tags: [topic:x]\n")
     # 検証
@@ -139,7 +139,7 @@ def test_read_texts_when_unreadable(tmp_path: Path) -> None:
 
 
 def test_line_of() -> None:
-    """入れ子のキーの行（正常系）。"""
+    """入れ子キーの行（正常系）。"""
     # 準備
     doc = load_document(
         "id: a\nname: 文書\nitems:\n  - id: x\n    name: 一つ目\n  - id: y\n    name: 二つ目\n"
@@ -222,7 +222,7 @@ def test_load_config_when_no_documents(tmp_path: Path) -> None:
 
 
 def test_load_config_when_wrong_type(tmp_path: Path) -> None:
-    """行のキーの型が違う（異常系）。"""
+    """行にあるキーの型が違う（異常系）。"""
     # 準備
     (tmp_path / "project-index.yaml").write_text(
         "name: knowledge\ndocuments:\n  - id: rule\n    paths: docs/*.yaml\n",
@@ -234,7 +234,7 @@ def test_load_config_when_wrong_type(tmp_path: Path) -> None:
 
 
 def test_load_config_when_wrong_item_type(tmp_path: Path) -> None:
-    """配列の要素の型が違う（異常系）。"""
+    """配列要素の型が違う（異常系）。"""
     # 準備
     (tmp_path / "project-index.yaml").write_text(
         "name: knowledge\n"
@@ -278,7 +278,7 @@ def test_list_row_files_when_disabled(tmp_path: Path) -> None:
 
 
 def test_strings() -> None:
-    """文字列だけを返す（正常系）。"""
+    """文字列のみを返す（正常系）。"""
     # 実行
     result = strings(["a", 1, "b"])
     # 検証
@@ -314,7 +314,7 @@ def test_code_blocks_when_tilde() -> None:
 
 
 def test_code_blocks_when_longer_fence() -> None:
-    """長い囲みの中の短いマーカー（正常系）。"""
+    """長い囲み内の短いマーカー（正常系）。"""
     # 準備
     lines = ["````", "```yaml", "```", "````"]
     # 実行
@@ -374,7 +374,7 @@ def test_code_blocks_when_backtick_in_info() -> None:
 
 
 def test_fenced_positions() -> None:
-    """囲みの行の位置（正常系）。"""
+    """囲み行の位置（正常系）。"""
     # 準備
     lines = ["a", "```", "b", "```", "c"]
     # 実行

@@ -49,6 +49,7 @@ from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry, SchemaResource
 from ruamel.yaml.error import YAMLError
 
+import build_style_rules
 from _common import (
     ConfigError,
     DocumentError,
@@ -95,10 +96,10 @@ if TYPE_CHECKING:
 
     from _common import PathPart
 
-# validators[] の文書の違反の検査の id
+# 文書の違反の検査を指す validators[] の id
 CHECKS_ID = "knowledge-checks"
 
-# documents[] に無く、yamllint を当てるリポジトリの直下のファイル
+# documents[] に無く、yamllint を当てるリポジトリ直下のファイル
 YAMLLINT_EXTRA = ("project-index.yaml", "rules.yaml")
 
 # 設計書のスキーマ（knowledge の正本）を置くフォルダ
@@ -107,16 +108,16 @@ DESIGN_SCHEMAS_DIR = PurePosixPath("schemas/design")
 # JSON Schema 2020-12 のメタスキーマに x-rules・x-bad-examples の形を足したメタスキーマ
 META_SCHEMA_PATH = PurePosixPath("schemas/meta.schema.yaml")
 
-# Markdown のテンプレートのフォルダ
+# Markdown テンプレートのフォルダ
 MARKDOWN_TEMPLATES_DIR = PurePosixPath("docs/template/markdown")
 
-# スキーマのキーワードのうち、値が名前 → スキーマの対応のもの
+# スキーマのキーワードのうち、値が名前 → スキーマの対応であるもの
 _NAMED_SCHEMA_KEYWORDS = frozenset({"properties", "patternProperties", "$defs", "dependentSchemas"})
 
 # yamllint を当てる文書の拡張子
 _YAML_SUFFIXES = (".yaml", ".yml")
 
-# workflow のファイルと突き合わせるインターフェース定義の行の schema
+# workflow のファイルと突き合わせる、インターフェース定義の行が持つ schema
 _INTERFACE_SCHEMA = "schemas/design/interface.schema.yaml"
 
 # mdmark を呼ぶ npx のコマンド名
@@ -125,23 +126,23 @@ _NPX = "npx"
 # 互いに $ref で引き合うスキーマの置き場所と名前
 _SCHEMAS_GLOB = "schemas/*.schema.yaml"
 
-# safe で読み込んだ YAML の値（examples の要素）。jsonschema の検査の対象の型に合わせる
+# safe で読み込んだ YAML の値（examples の要素）。jsonschema が検査する対象の型に合わせる
 type JsonValue = str | int | float | bool | Mapping[str, JsonValue] | Sequence[JsonValue] | None
 
-# 文書の違反の検査の rule の先頭の「{行} 行目: 」
+# 文書の違反の検査が返す rule の先頭にある「{行} 行目: 」
 _RULE_LINE = re.compile(r"^(\d+) 行目: (.*)$", re.DOTALL)
 
-# 検査の CLI が引けないときに標準エラーへ出す理由
+# 検査の CLI が引けない際に標準エラーへ出す理由
 _CLI_MISSING = "{name} がありません。開発コマンドの『環境構築（クローン直後）』で入れてください"
 
-# Markdown のテンプレートの生成のスクリプト名と、作り直すコマンド
+# Markdown のテンプレートの生成を担うスクリプト名と、作り直すコマンド
 _MARKDOWN_SCRIPT = "build_markdown_templates.py"
 _MARKDOWN_COMMAND = f"uv run --frozen --script scripts/{_MARKDOWN_SCRIPT}"
 
 # Markdown のテンプレートの生成を打ち切るまでの秒数
 MARKDOWN_TEMPLATES_TIMEOUT_SEC = 180
 
-# 設計書のテンプレートが無い違反の内容の頭
+# 設計書のテンプレートが無い違反が持つ内容の頭
 _TEMPLATE_MISSING = "テンプレートがありません: "
 
 # 終了コード。1 = 違反がある・想定していない例外、2 = 検査を始めなかった
@@ -166,7 +167,7 @@ class MarkdownTemplateError(Exception):
 class Target:
     """documents[] の行から引いた文書 1 件と、当てる検査。"""
 
-    # リポジトリの直下からのパス
+    # リポジトリ直下からのパス
     path: PurePosixPath
     # 行の schema（schemas/rule.schema.yaml など）
     schema: str
@@ -175,7 +176,7 @@ class Target:
 
 
 def _use_utf8(stream: object) -> None:
-    """標準出力を UTF-8 にする（Windows の既定のエンコーディングで書かない）。"""
+    """標準出力を UTF-8 にする（Windows 既定のエンコーディングで書かない）。"""
     if isinstance(stream, io.TextIOWrapper):
         stream.reconfigure(encoding="utf-8")
 
@@ -211,7 +212,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         targets = list_targets(root, rows)
         texts = read_texts([root / target.path for target in targets])
         validators = build_validators(root, dict.fromkeys(target.schema for target in targets))
-        # ID の索引と名前の索引は全ての文書で 1 度だけ作る（全件を読むのでキャッシュは使わない）
+        # ID の索引と名前の索引は全ての文書で 1 度のみ作る（全件を読むのでキャッシュは使わない）
         sources = list_index_sources(root, rows)
         entries = read_index_entries(root, sources, cache=None)
         index = build_id_index(entries)
@@ -225,7 +226,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ):
                 print(f"{target.path}:{line}: {path}: {message}")
                 count += 1
-        # スキーマが自身の検査を通るかと、対応表のコピーと設計書のテンプレートが正本と一致するか
+        # スキーマが自身の検査を通るかと、対応表・文体のルールのコピーと設計書のテンプレートが正本と一致するか
         design_schemas = check_design_schemas(root, meta)
         design_templates = check_design_templates(root)
         markdown_templates, markdown_error = _check_markdown_templates_after(
@@ -235,13 +236,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             *design_schemas,
             *check_document_schemas(root, meta),
             *check_word_list_copy(root),
+            *check_style_rules_copy(root),
             *design_templates,
             *markdown_templates,
             *check_workflows(root, _interface_docs(targets, texts, root)),
         ):
             print(f"{file_path}:{line}: {path}: {message}")
             count += 1
-        # lint の違反は失敗させるルールだけを数え、警告にしたルールは警告として数える
+        # lint の違反は失敗させるルールのみを数え、警告にしたルールは警告として数える
         try:
             findings = check_lints(root, targets, texts, lint_dir, clis)
         except LintOutputError as error:
@@ -270,7 +272,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def _exit_code(count: int, markdown_error: MarkdownTemplateError | None) -> int:
     """違反の数と Markdown のテンプレートを比べられなかった理由から終了コードを決める。"""
-    # 比べられなかった場合、最後の行の後に理由を出して検査を終えられなかったことにする
+    # 比べられなかった場合、最終行の後に理由を出して検査を終えられなかったことにする
     if markdown_error is not None:
         print(markdown_error, file=sys.stderr)
         return _EXIT_NOT_STARTED
@@ -278,7 +280,7 @@ def _exit_code(count: int, markdown_error: MarkdownTemplateError | None) -> int:
 
 
 def _print_lints(findings: Sequence[LintFinding]) -> int:
-    """lint の違反を 1 件 1 行で出し、警告にしたルールの違反の数を返す。"""
+    """lint の違反を 1 件 1 行で出し、警告にしたルールの違反数を返す。"""
     warnings = 0
     for finding in findings:
         prefix = "warning: " if finding.warning else ""
@@ -292,7 +294,7 @@ def _print_lints(findings: Sequence[LintFinding]) -> int:
 
 
 def list_targets(root: Path, rows: Sequence[DocumentRow]) -> list[Target]:
-    """documents[] の行の paths・exclude に当たるファイルを、当てる検査と並べて返す。"""
+    """documents[] の行にある paths・exclude に当たるファイルを、当てる検査と並べて返す。"""
     # 同じファイルは最初に当たった行で 1 件にする
     targets: dict[PurePosixPath, Target] = {}
     for row in rows:
@@ -338,7 +340,7 @@ def _folder_registry(folder: Path) -> SchemaRegistry:
         try:
             contents = as_mapping(load_safe(path.read_text(encoding="utf-8")))
         except OSError, UnicodeDecodeError, YAMLError:
-            # 読めないスキーマは、それを使う行の検査器を作るときに理由を返す
+            # 読めないスキーマは、それを使う行の検査器を作る際に理由を返す
             continue
         if contents is not None:
             resources.append((path.name, DRAFT202012.create_resource(contents)))
@@ -346,7 +348,7 @@ def _folder_registry(folder: Path) -> SchemaRegistry:
 
 
 def _split_line(rule: str) -> tuple[int, str]:
-    """違反の rule の先頭の「{行} 行目: 」を行と残りに分ける。"""
+    """違反が持つ rule の先頭にある「{行} 行目: 」を行と残りに分ける。"""
     matched = _RULE_LINE.match(rule)
     if matched is None:
         return 1, rule
@@ -379,7 +381,7 @@ def check_target(
             parts = list(error.absolute_path)
             results.append((line_of(doc, parts), format_path(parts), f"schema: {error.message}"))
 
-    # 文書の違反の検査は、validators に knowledge-checks を持つ行の文書だけに当てる
+    # 文書の違反の検査は、validators に knowledge-checks を持つ行の文書のみに当てる
     if target.checks:
         for violation in check_document(text, root, index=index, names=names):
             line, rule = _split_line(violation["rule"])
@@ -405,7 +407,7 @@ def check_lints(
         sources.extend(collect_sources(target.path, text))
         if target.path.suffix in _YAML_SUFFIXES:
             yaml_files.append((target.path, text))
-    # documents[] に無い直下の設定ファイルは、在るものだけに当てる
+    # documents[] に無い直下の設定ファイルは、在るもののみに当てる
     for name in YAMLLINT_EXTRA:
         path = root / name
         if path.is_file():
@@ -415,7 +417,7 @@ def check_lints(
     config = load_yamllint_config(lint_dir)
     for path, text in yaml_files:
         findings.extend(run_yamllint(path, text, config))
-    # schemas/ のスキーマには、フロー形式を違反にする設定だけを当てる
+    # schemas/ のスキーマには、フロー形式を違反にする設定のみを当てる
     schemas_config = load_yamllint_config(lint_dir, YAMLLINT_SCHEMAS_CONFIG)
     for path, text in _read_schema_texts(root):
         findings.extend(run_yamllint(path, text, schemas_config))
@@ -435,7 +437,7 @@ def _read_schema_texts(root: Path) -> list[tuple[PurePosixPath, str]]:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError, UnicodeDecodeError:
-            # 読めないスキーマの違反は、設計書のスキーマの検査と文書の種類のスキーマの検査が出す
+            # 読めないスキーマの違反は、設計書スキーマの検査と、種類ごとの文書スキーマの検査が出す
             continue
         texts.append((PurePosixPath(path.relative_to(root).as_posix()), text))
     return texts
@@ -492,7 +494,7 @@ def _read_schemas(
 
 
 def _check_meta(doc: CommentedMap, meta: Draft202012Validator) -> list[tuple[int, str, str]]:
-    """スキーマ 1 件のメタスキーマの違反を、行・項目のパス・内容の組で返す。"""
+    """スキーマ 1 件のメタスキーマ違反を、行・項目のパス・内容の組で返す。"""
     errors = cast("list[ValidationError]", list(meta.iter_errors(doc)))  # pyright: ignore[reportUnknownMemberType]
     results: list[tuple[int, str, str]] = []
     for error in errors:
@@ -502,7 +504,7 @@ def _check_meta(doc: CommentedMap, meta: Draft202012Validator) -> list[tuple[int
 
 
 def check_design_schemas(root: Path, meta: Draft202012Validator) -> list[tuple[str, int, str, str]]:
-    """schemas/design/ の設計書のスキーマに、拡張したメタスキーマ・$ref・examples・x-used-by の検査を当てる。"""
+    """schemas/design/ の設計書スキーマに、拡張したメタスキーマ・$ref・examples・x-used-by の検査を当てる。"""
     # フォルダが無いリポジトリは検査しない
     if not (root / DESIGN_SCHEMAS_DIR).is_dir():
         return []
@@ -544,7 +546,7 @@ def _iter_schemas(
         if key in DATA_KEYWORDS:
             continue
         named = as_mapping(value) if key in _NAMED_SCHEMA_KEYWORDS else None
-        # 名前 → スキーマの対応: キーは名前なので、キーワードと見なさずに値のスキーマを辿る
+        # 名前 → スキーマの対応: キーは名前のため、キーワードと見なさずに値のスキーマを辿る
         if named is not None:
             for child_name, child in named.items():
                 yield from _iter_schemas(child, (*parts, key, child_name))
@@ -560,7 +562,7 @@ def _json_pointer(parts: Sequence[PathPart]) -> str:
 def _check_schema_refs(
     name: str, doc: CommentedMap, registry: SchemaRegistry
 ) -> Iterator[tuple[int, str, str]]:
-    """スキーマ 1 件の $ref の解決と examples の検査の誤りを（行、項目のパス、内容）で返す。"""
+    """スキーマ 1 件の、$ref 解決と examples 検査の誤りを（行、項目のパス、内容）で返す。"""
     resolver = registry.resolver(base_uri=name)
     for parts, schema in _iter_schemas(doc):
         ref = schema.get("$ref")
@@ -599,7 +601,7 @@ def _check_schema_refs(
 
 
 def _inside_if(parts: Sequence[PathPart]) -> bool:
-    """項目のパスがキーワードとしての if の値の中を通るか（if という名前のプロパティは含めない）。"""
+    """項目のパスがキーワードとしての if が持つ値の中を通るか（if という名前のプロパティは含めない）。"""
     return any(
         part == "if" and (index == 0 or parts[index - 1] not in _NAMED_SCHEMA_KEYWORDS)
         for index, part in enumerate(parts)
@@ -609,11 +611,11 @@ def _inside_if(parts: Sequence[PathPart]) -> bool:
 def _check_used_by(
     name: str, doc: CommentedMap, registry: SchemaRegistry
 ) -> Iterator[tuple[int, str, str]]:
-    """スキーマ 1 件の properties の下のキーのうち、使用先（x-used-by）が無いものを（行、項目のパス、内容）で返す。"""
+    """スキーマ 1 件の properties 配下のキーのうち、使用先（x-used-by）が無いものを（行、項目のパス、内容）で返す。"""
     resolver = registry.resolver(base_uri=name)
     for parts, schema in _iter_schemas(doc):
         properties = as_mapping(schema.get("properties"))
-        # if の条件の中のキーは値の条件で、使用先を持たない
+        # if の条件内のキーは値の条件で、使用先を持たない
         if properties is None or _inside_if(parts):
             continue
         for key, value in properties.items():
@@ -640,7 +642,7 @@ def _check_used_by(
 
 def check_word_list_copy(root: Path) -> list[tuple[str, int, str, str]]:
     """正本から作り直したコピーの中身が、置いてあるコピーと一致するかを確かめる。"""
-    # 正本が無い・読めないときの違反は文書の検査で出る
+    # 正本が無い・読めない場合の違反は文書の検査で出る
     try:
         doc = load_document((root / SOURCE).read_text(encoding="utf-8"))
     except OSError, UnicodeDecodeError, DocumentError:
@@ -661,11 +663,49 @@ def check_word_list_copy(root: Path) -> list[tuple[str, int, str, str]]:
     ]
 
 
+def check_style_rules_copy(root: Path) -> list[tuple[str, int, str, str]]:
+    """規約『文章の書き方』から再作成したコピーの中身が、配置してあるコピーと一致するかを確認する。"""
+    source = build_style_rules.SOURCE
+    copy = build_style_rules.COPY
+    # 規約が無い・読み込めない場合の違反は文書の検査で出る
+    try:
+        doc = load_document((root / source).read_text(encoding="utf-8"))
+    except OSError, UnicodeDecodeError, DocumentError:
+        return []
+    body = build_style_rules.find_rules_body(doc)
+    # 文体のルールの項目が無い場合は、フックが注入する原本が無い
+    if body is None:
+        return [
+            (
+                str(source),
+                1,
+                "$",
+                f"規約に項目 {build_style_rules.ITEM_ID} がありません。"
+                "SessionStart のフックが注入する文体のルールの原本です",
+            )
+        ]
+    try:
+        current = (root / copy).read_text(encoding="utf-8")
+    except OSError, UnicodeDecodeError:
+        current = None
+    if current == build_style_rules.render_copy(body):
+        return []
+    return [
+        (
+            str(copy),
+            1,
+            "$",
+            "文体のルールのコピーが規約と一致しません。"
+            "uv run --frozen --script scripts/build_style_rules.py で再作成してください",
+        )
+    ]
+
+
 def check_design_templates(root: Path) -> list[tuple[str, int, str, str]]:
     """種類のスキーマから組み立てた items が、対応するテンプレートの items と一致するかを確かめる。"""
     if not (root / SCHEMAS_DIR).is_dir():
         return []
-    # 読めないスキーマ・解決できない $ref は設計書のスキーマの検査が違反にする
+    # 読めないスキーマ・解決できない $ref は設計書スキーマの検査が違反にする
     try:
         schemas = load_schemas(root, check_refs=False)
     except BuildError:
@@ -707,13 +747,13 @@ def _check_markdown_templates_after(
     design_schemas: Sequence[tuple[str, int, str, str]],
     design_templates: Sequence[tuple[str, int, str, str]],
 ) -> tuple[list[tuple[str, int, str, str]], MarkdownTemplateError | None]:
-    """設計書のスキーマに違反が無く YAML のテンプレートが揃うときだけ Markdown のテンプレートを比べる。"""
+    """設計書のスキーマに違反が無く YAML のテンプレートが揃う場合のみ Markdown のテンプレートを比べる。"""
     if design_schemas or any(row[3].startswith(_TEMPLATE_MISSING) for row in design_templates):
         return [], None
     try:
         return check_markdown_templates(root), None
     except MarkdownTemplateError as error:
-        # 比べられなかった理由は、全ての違反の行を出した後に出す
+        # 比べられなかった理由は、違反の行を全て出した後に出す
         return [], error
 
 
@@ -792,7 +832,7 @@ def _map_sources(
 def _interface_docs(
     targets: Sequence[Target], texts: Mapping[Path, str | None], root: Path
 ) -> list[tuple[PurePosixPath, CommentedMap]]:
-    """インターフェース定義の行の文書のうち、読み込めたものを返却する。"""
+    """インターフェース定義の行が指す文書のうち、読み込めたものを返却する。"""
     docs: list[tuple[PurePosixPath, CommentedMap]] = []
     for target in targets:
         text = texts[root / target.path]

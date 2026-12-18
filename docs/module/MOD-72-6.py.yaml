@@ -1,7 +1,7 @@
 id: "MOD-72-6"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / check_all.py"
-lead: 手元から呼ぶ「全ての文書の検査」。`project-index.yaml` の `documents[]` が指す全ての文書に、スキーマの検査と文書の違反の検査を適用し、`schemas/design/` の設計書のスキーマと `schemas/` の直下のスキーマにスキーマ自身の検査を適用し、workflow のファイルをインターフェース定義と比べ、終了コードで合否を返却する（IF-72-3）。
+lead: 手元から呼ぶ「全ての文書の検査」。`project-index.yaml` の `documents[]` が指す全ての文書に、スキーマの検査と文書の違反の検査を適用し、`schemas/design/` にある設計書のスキーマと `schemas/` 直下のスキーマにスキーマ自身の検査を適用し、workflow ファイルをインターフェース定義と比べ、終了コードで合否を返却する（IF-72-3）。
 data_models:
   - name: Target
     title: 検査する文書
@@ -42,13 +42,13 @@ constants:
     title: 文書の違反の検査の ID
     container: scripts/check_all.py
     usecase: 全ての文書の検査
-    summary: '`validators[]` の文書の違反の検査の `id`'
+    summary: '`validators[]` にある文書の違反の検査の `id`'
     value: '"knowledge-checks"'
   - name: YAMLLINT_EXTRA
-    title: yamllint だけを適用するファイル
+    title: yamllint のみを適用するファイル
     container: scripts/check_all.py
     usecase: 全ての文書の検査
-    summary: '`documents[]` に無く、yamllint を適用するリポジトリの直下のファイル'
+    summary: '`documents[]` に無く、yamllint を適用するリポジトリ直下のファイル'
     value: ("project-index.yaml", "rules.yaml")
   - name: DESIGN_SCHEMAS_DIR
     title: 設計書のスキーマのフォルダ
@@ -72,7 +72,7 @@ constants:
       - to: NFR-72-1
         item: requirements[Markdown のテンプレートの生成の所要時間]
         type: requires
-        when: 値を変えるときに、非機能要件の決定値と突き合わせる。
+        when: 値を変える際に、非機能要件の決定値と突き合わせる。
 functions:
   - name: main
     title: 全ての文書の検査のエントリーポイント
@@ -88,30 +88,30 @@ functions:
         type: Sequence[str] | None
         required: false
         default: None
-        description: コマンドの引数。`None` は `sys.argv[1:]`。`--lint-dir`（既定は `DEFAULT_LINT_DIR`）だけを取る
+        description: コマンドの引数。`None` は `sys.argv[1:]`。`--lint-dir`（既定は `DEFAULT_LINT_DIR`）のみを取る
     returns:
       type: int
       description: 終了コード。`0` = 違反なし、`1` = 違反が 1 件以上か想定していない例外、`2` = 検査を始めなかったか、mdmark の点検か Markdown のテンプレートの生成が失敗した
     process: |-
       1. argparse で引数を読み込み、標準出力を UTF-8 にする
-      2. lint の CLI の在りかを確認し（lint の CLI の在りかの確認）、`shutil.which("npx")` で npx を探す
+      2. lint CLI の在りかを確認し（lint の CLI の在りかの確認）、`shutil.which("npx")` で npx を探す
          - 見つからない CLI がある場合、見つからない CLI ごとに標準エラーへ `{CLI} がありません。開発コマンドの『環境構築（クローン直後）』で入れてください` を出し `2` を返却する
-      3. 作業ディレクトリの `project-index.yaml` の `documents[]` を読み込む（project-index.yaml の読み込み）
+      3. 作業ディレクトリにある `project-index.yaml` の `documents[]` を読み込む（project-index.yaml の読み込み）
          - 読み込めない project-index.yaml の場合、標準エラーへ理由を出し `2` を返却する
       4. 拡張したメタスキーマの検査器を作る（拡張したメタスキーマの読み込み）
          - 使用できない拡張したメタスキーマの場合、標準エラーへ理由を出し `2` を返却する
       5. 検査する文書を列挙し（検査する文書の列挙）、並列に読み込む（ファイルの並列の読み込み）
-      6. スキーマの検査器を作り（スキーマの検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元のファイルを列挙し（索引の元のファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元の値を集め（索引の元の値の収集）、ID の索引と名前の索引を 1 度ずつ作る（ID の索引の作成・名前の索引の作成）
-      7. 文書ごとに検査し（文書 1 件の検査）、違反を `{ファイルのパス}:{行}: {項目のパス}: {内容}` の 1 行ずつ、文書のパスの順に標準出力へ出す
-      8. 設計書のスキーマと `schemas/` の直下のスキーマを検査し（設計書のスキーマの検査・文書の種類のスキーマの検査）、違反を同じ形式の行で出す
+      6. スキーマの検査器を作り（スキーマの検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引の元のファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引の元の値の収集）、ID の索引と名前の索引を 1 度ずつ作る（ID の索引の作成・名前の索引の作成）
+      7. 文書ごとに検査し（文書 1 件の検査）、違反を `{ファイルのパス}:{行}: {項目のパス}: {内容}` の 1 行ずつ、文書パスの順に標準出力へ出す
+      8. 設計書のスキーマと `schemas/` 直下のスキーマを検査し（設計書のスキーマの検査・文書の種類のスキーマの検査）、違反を同じ形式の行で出す
       9. 対応表のコピーを検査し（対応表のコピーの検査）、違反を同じ形式の行で出す
          設計書のテンプレートを検査し（設計書のテンプレートの検査）、違反を同じ形式の行で出す
-         8 の設計書のスキーマの違反が 0 件で、設計書のテンプレートの検査にテンプレートが無い違反が無いとき、Markdown のテンプレートを検査し（Markdown のテンプレートの検査）、違反を同じ形式の行で出す
+         8 で設計書のスキーマに違反が無く、設計書のテンプレートの検査でテンプレートが無い違反が出ない場合、Markdown のテンプレートを検査し（Markdown のテンプレートの検査）、違反を同じ形式の行で出す
          - `MarkdownTemplateError` の場合、理由を記録して続け、最後の行を出した後に標準エラーへ理由を出し `2` を返却する
-         5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を workflow のファイルと突き合わせ（workflow のファイルの突き合わせ）、違反を同じ形式の行で出す
+         5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を workflow ファイルと突き合わせ（workflow のファイルの突き合わせ）、違反を同じ形式の行で出す
       10. lint を適用する（lint の検査）。違反を `{ファイルのパス}:{行}: {項目のパス}: {tool}/{rule}: {message}`、`warning` の違反は `{内容}` の前に `warning: ` を付けた行で、文書のパスと行の順に出す。続けて、中身の読み込めた文書ごとに map を含む項目を取り出し（map を含む項目の取り出し）、npx で mdmark を起動するコマンドを組み立て（npx の mdmark のコマンドの組み立て）、まとめて map の点検を呼び（map の点検の呼び出し）、違反を lint と同じ形式の行で出す
-         - 読み込めない lint の出力の場合、標準エラーへ理由を出し `1` を返却する
-         - 失敗した mdmark の点検の場合、それまでの違反の行を出した後、標準エラーへ `mdmark の点検が失敗しました: {理由}` を出し `2` を返却する
+         - 読み込めない lint 出力の場合、標準エラーへ理由を出し `1` を返却する
+         - mdmark の点検が失敗した場合、それまでの違反の行を出した後、標準エラーへ `mdmark の点検が失敗しました: {理由}` を出し `2` を返却する
       11. 最後に `{文書の数} 件の文書を検査し、違反は {違反の数} 件、警告は {警告の数} 件でした` を出し、違反があれば `1`、無ければ `0` を返却する（警告は数えない）
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
     unit_tests:
@@ -135,7 +135,7 @@ functions:
         expected: '`1` を返却し、`schemas/design/scenario.schema.yaml:{行}: examples[0]: examples: ` で始まる行が出て、最後の行が違反 1 件'
       - name: test_main_when_document_schemas_invalid
         case: 正常
-        summary: '`schemas/` の直下のスキーマに誤りがある'
+        summary: '`schemas/` 直下のスキーマに誤りがある'
         condition: 違反の無いリポジトリの `schemas/rule.schema.yaml` に、文字列の `x-rules` を加える
         mock: lint の CLI の在りかの確認を差し替える。lint の検査を空を返却する関数に差し替える
         expected: '`1` を返却し、`schemas/rule.schema.yaml:{行}: x-rules: metaschema: ` で始まる行が出る'
@@ -147,9 +147,9 @@ functions:
         expected: '`1` を返却し、`markdownlint/MD036: ` の行と `warning: textlint/one-sentence-per-line: ` の行が出て、最後の行が違反 1 件・警告 1 件'
       - name: test_main_when_only_warnings
         case: 正常
-        summary: 警告だけ
+        summary: 警告のみ
         condition: 違反の無いリポジトリ
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を、`warning` の違反 1 件だけを返却する関数に差し替える
+        mock: lint の CLI の在りかの確認を差し替える。lint の検査を、`warning` の違反 1 件のみを返却する関数に差し替える
         expected: '`0` を返却する'
       - name: test_main_when_check_cli_missing
         case: 正常
@@ -172,7 +172,7 @@ functions:
       - name: test_main_when_design_documents
         case: 正常
         summary: 設計書の行
-        condition: 違反の無いリポジトリに、`common.schema.yaml#/$defs/id` を `$ref` で指す `schemas/design/scenario.schema.yaml` と `schemas/design/common.schema.yaml` と、`schema` がそのスキーマの `docs/scenario/` の行と、スキーマに合う設計書 1 件を加える（`schemas/` の直下に `common.schema.yaml` を配置しない）
+        condition: 違反の無いリポジトリに、`common.schema.yaml#/$defs/id` を `$ref` で指す `schemas/design/scenario.schema.yaml` と `schemas/design/common.schema.yaml` と、`schema` がそのスキーマの `docs/scenario/` の行と、スキーマに合う設計書 1 件を加える（`schemas/` 直下に `common.schema.yaml` を配置しない）
         mock: lint の CLI の在りかの確認を差し替える。lint の検査を、受け取った `targets` を記録して空を返却する関数に差し替える
         expected: '`0` を返却し、最後の行が文書 3 件・違反 0 件で、lint の検査に指定した `targets` に設計書がある'
       - name: test_main_when_npx_missing
@@ -186,7 +186,7 @@ functions:
         summary: mdmark の点検が失敗する
         condition: '`description` の無い文書を持つリポジトリ'
         mock: lint の CLI の在りかの確認を差し替える。lint の検査を markdownlint の違反 1 件を返却する関数に、map の点検の呼び出しを `MdmarkCheckError` を送出する関数に差し替える
-        expected: '`2` を返却し、標準出力にスキーマの違反の行と `markdownlint/` の行、標準エラーに `mdmark の点検が失敗しました` が出る'
+        expected: '`2` を返却し、標準出力にスキーマ違反の行と `markdownlint/` の行、標準エラーに `mdmark の点検が失敗しました` が出る'
     callees:
       - '#functions[load_meta_validator]'
       - MOD-176-1#functions[find_lint_clis]
@@ -204,7 +204,7 @@ functions:
     refs:
       - to: IF-72-3
         type: requires
-        when: "`main` を修正するときに、IF-72-3 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-72-3 の決まりと突き合わせる。"
   - name: check_lints
     title: lint の検査
     kind: 関数
@@ -212,13 +212,13 @@ functions:
     usecase: 全ての文書の検査
     role: サービス
     scope: public
-    summary: 設計書を含む全ての文書の Markdown に markdownlint-cli2・textlint、YAML のファイルと `schemas/` のスキーマに yamllint を適用する
+    summary: 設計書を含む全ての文書の Markdown に markdownlint-cli2・textlint、YAML ファイルと `schemas/` のスキーマに yamllint を適用する
     args:
       - name: root
         title: リポジトリの直下
         type: Path
         required: true
-        description: '`YAMLLINT_EXTRA` と `schemas/` のスキーマの起点'
+        description: '`YAMLLINT_EXTRA` と `schemas/` にあるスキーマの起点'
       - name: targets
         title: 検査する文書
         type: Sequence[Target]
@@ -241,7 +241,7 @@ functions:
         description: '`find_lint_clis` が返却した絶対パス'
     returns:
       type: list[LintFinding]
-      description: 文書のパスと行の順の違反
+      description: 文書のパスと行の順に並べた違反
     process: |-
       1. 中身の読み込めた文書ごとに Markdown を取り出し（lint を適用する Markdown の取り出し）、まとめて Markdown の lint を呼ぶ（Markdown の lint の呼び出し）
       2. yamllint の設定を読み込み（yamllint の設定の読み込み）、拡張子が `.yaml`・`.yml` の文書と、`YAMLLINT_EXTRA` のうち在るファイルに yamllint を適用する（yamllint の呼び出し）
@@ -251,21 +251,21 @@ functions:
       - name: test_check_lints
         case: 正常
         summary: 3 つの lint の違反を並べる
-        condition: '`body` が太字だけの段落の文書と、`key: foo #bar` を持つ `rules.yaml`。`lint_dir` に `extends: default`・`comments: {level: error}`・`document-start: disable`・`line-length: disable`・`truthy: {check-keys: false}`（`scripts/lint/.yamllint.yaml` と同じ内容） の `.yamllint.yaml` と、`test_check_lints_when_schemas_use_flow_style` と同じ `.yamllint-schemas.yaml`'
+        condition: '`body` が太字のみの段落の文書と、`key: foo #bar` を持つ `rules.yaml`。`lint_dir` に `extends: default`・`comments: {level: error}`・`document-start: disable`・`line-length: disable`・`truthy: {check-keys: false}`（`scripts/lint/.yamllint.yaml` と同じ内容） の `.yamllint.yaml` と、`test_check_lints_when_schemas_use_flow_style` と同じ `.yamllint-schemas.yaml`'
         mock: Markdown の lint の呼び出しを、受け取った `sources` の 1 件目に `MD036` の違反を返却する関数に差し替える
-        expected: 文書の `MD036` の 1 件と、`rules.yaml` の `comments` の 2 件の 3 件がパスの順に並ぶ
+        expected: 文書の `MD036` の 1 件と、`rules.yaml` の `comments` 2 件の計 3 件がパスの順に並ぶ
       - name: test_check_lints_when_schemas_use_flow_style
         case: 正常
-        summary: スキーマのフロー形式だけを違反にする
+        summary: スキーマのフロー形式のみを違反にする
         condition: '`tags: [{name: scope:規約}]` の行を持つ文書と、`required: [id, title]` の行を持つ `schemas/rule.schema.yaml` と、`properties: {id: {type: string}}` の行を持つ `schemas/design/common.schema.yaml`。`lint_dir` に `test_check_lints` と同じ `.yamllint.yaml` と、`brackets: {forbid: non-empty}`・`braces: {forbid: non-empty}`（`scripts/lint/.yamllint-schemas.yaml` と同じ内容）の `.yamllint-schemas.yaml`'
         mock: Markdown の lint の呼び出しを、空を返却する関数に差し替える
-        expected: '`schemas/design/common.schema.yaml` の `braces` の 2 件と `schemas/rule.schema.yaml` の `brackets` の 1 件の計 3 件がパスの順に並び、文書の違反は無い'
+        expected: '`schemas/design/common.schema.yaml` の `braces` 2 件と `schemas/rule.schema.yaml` の `brackets` 1 件の計 3 件がパスの順に並び、文書の違反は無い'
       - name: test_check_lints_when_schema_unreadable
         case: 正常
         summary: UTF-8 で読み込めないスキーマを飛ばす
         condition: '`test_check_lints_when_schemas_use_flow_style` と同じ `lint_dir` と、UTF-8 として不正なバイト列（`b"\xff"`）の `schemas/design/broken.schema.yaml` と、`required: [id, title]` の行を持つ `schemas/rule.schema.yaml`'
         mock: Markdown の lint の呼び出しを、空を返却する関数に差し替える
-        expected: 例外を出さず、`schemas/rule.schema.yaml` の `brackets` の 1 件だけを返却する
+        expected: 例外を出さず、`schemas/rule.schema.yaml` の `brackets` 1 件のみを返却する
     callees:
       - MOD-176-1#functions[collect_sources]
       - MOD-176-1#functions[run_markdown_lints]
@@ -275,11 +275,11 @@ functions:
       - to: IF-72-3
         item: "constraints[lint の適用先]"
         type: requires
-        when: "`check_lints` を修正するときに、IF-72-3 の「lint の適用先」の決まりと突き合わせる。"
+        when: "`check_lints` を修正する際に、IF-72-3 の「lint の適用先」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[lint の設定]"
         type: requires
-        when: "`check_lints` を修正するときに、IF-72-3 の「lint の設定」の決まりと突き合わせる。"
+        when: "`check_lints` を修正する際に、IF-72-3 の「lint の設定」の決まりと突き合わせる。"
   - name: load_meta_validator
     title: 拡張したメタスキーマの読み込み
     kind: 関数
@@ -313,7 +313,7 @@ functions:
         summary: 正しい拡張したメタスキーマ
         condition: 'リポジトリの `schemas/meta.schema.yaml`'
         mock: なし
-        expected: '検査器が、最上位と `properties` の下の文字列の `x-rules` と `value` の無い `x-bad-examples` の要素と `type: strin` に誤りを返却し、`examples`・`x-bad-examples` の値の中と `properties` の `x-rules` という名前の項目には誤りを返却しない'
+        expected: '検査器が、最上位と `properties` 配下にある文字列の `x-rules` と `value` の無い `x-bad-examples` の要素と `type: strin` に誤りを返却し、`examples`・`x-bad-examples` が持つ値の中と `properties` の `x-rules` という名前の項目には誤りを返却しない'
       - name: test_load_meta_validator_when_missing
         case: 異常
         summary: ファイルが無い
@@ -338,7 +338,7 @@ functions:
       - to: IF-72-3
         item: "exceptions[終了コード 2]"
         type: requires
-        when: "`load_meta_validator` を修正するときに、IF-72-3 の「終了コード 2」の決まりと突き合わせる。"
+        when: "`load_meta_validator` を修正する際に、IF-72-3 の「終了コード 2」の決まりと突き合わせる。"
   - name: check_document_schemas
     title: 文書の種類のスキーマの検査
     kind: 関数
@@ -360,10 +360,10 @@ functions:
         description: 拡張したメタスキーマの読み込みの返り値
     returns:
       type: list[tuple[str, int, str, str]]
-      description: （ファイルのパス、行、項目のパス、内容）。ファイルのパスの順。誤りが無ければ空
+      description: （ファイルのパス、行、項目のパス、内容）。ファイルパスの順。誤りが無ければ空
     process: |-
       1. `schemas/*.schema.yaml` を、ファイル名の順に、設計書のスキーマの検査の 2 と同じ扱いで読み込む
-      2. ファイルごとに `meta` の `iter_errors` の誤りを `(パス, 行, 項目のパス, "metaschema: {message}")` にする
+      2. ファイルごとに `meta` で `iter_errors` が返す誤りを `(パス, 行, 項目のパス, "metaschema: {message}")` にする
       3. ファイルのパス・行の順に並べて返却する
     unit_tests:
       - name: test_check_document_schemas
@@ -377,7 +377,7 @@ functions:
         summary: '`x-rules` の形式が違う'
         condition: 文字列の `x-rules` を持つ `schemas/rule.schema.yaml`
         mock: なし（一時ディレクトリ）
-        expected: '1 件で、項目のパスが `x-rules`、内容が `metaschema: ` で始まり、行が `x-rules` のキーの行'
+        expected: '1 件で、項目のパスが `x-rules`、内容が `metaschema: ` で始まり、行が `x-rules` キーの行'
       - name: test_check_document_schemas_when_broken
         case: 正常
         summary: 読み込めない YAML
@@ -392,11 +392,11 @@ functions:
       - to: IF-72-3
         item: "constraints[文書の種類のスキーマの検査]"
         type: requires
-        when: "`check_document_schemas` を修正するときに、IF-72-3 の「文書の種類のスキーマの検査」の決まりと突き合わせる。"
+        when: "`check_document_schemas` を修正する際に、IF-72-3 の「文書の種類のスキーマの検査」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[スキーマの違反の行]"
         type: requires
-        when: "`check_document_schemas` を修正するときに、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
+        when: "`check_document_schemas` を修正する際に、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
   - name: check_design_schemas
     title: 設計書のスキーマの検査
     kind: 関数
@@ -418,30 +418,30 @@ functions:
         description: 拡張したメタスキーマの読み込みの返り値
     returns:
       type: list[tuple[str, int, str, str]]
-      description: （ファイルのパス、行、項目のパス、内容）。ファイルのパスの順。誤りが無ければ空
+      description: （ファイルのパス、行、項目のパス、内容）。ファイルパスの順。誤りが無ければ空
     process: |-
       1. `DESIGN_SCHEMAS_DIR` が無ければ空を返却する
       2. `DESIGN_SCHEMAS_DIR` の `*.schema.yaml` をファイル名の順に UTF-8 で読み込み、文書として読み込む（文書の読み込み）
          - 読み込めないファイルの場合、`(パス, 1, "$", "ファイルを UTF-8 で読めません")` を加えて、そのファイルは以降の検査から除外する
          - 読み込めない YAML の場合、`(パス, {行}, "$", "YAML として読めません: {理由}")` を加えて、そのファイルは以降の検査から除外する
-      3. 読み込めたファイルを、ファイル名を URI にした `referencing.Registry` に入れる（`build_validators` の `schemas/*.schema.yaml` の登録とは別の登録）
+      3. 読み込めたファイルを、ファイル名を URI にした `referencing.Registry` に入れる（`build_validators` が行う `schemas/*.schema.yaml` の登録とは別の登録）
       4. ファイルごとに次を適用し、誤りごとに `(パス, 行, 項目のパス, 内容)` を加える。行は項目の行の引き当て、項目のパスは項目のパスの組み立てで求める
-         1. メタスキーマ: `meta` の `iter_errors` の誤りを `metaschema: {message}` にする
+         1. メタスキーマ: `meta` で `iter_errors` が返す誤りを `metaschema: {message}` にする
             - メタスキーマの誤りがあるファイルの場合、そのファイルの 2〜4 は適用しない
-         2. `$ref`: スキーマを辿り、文字列の `$ref` ごとに、ファイル名を基準の URI にして登録から取得する。取得できなければ `$ref` のキーの位置で `$ref: {値} を解決できません` にする
-            - スキーマのキーワードとしての `examples`・`enum`・`const`・`default`・`x-bad-examples` の値の中は辿らない
-            - `properties`・`patternProperties`・`$defs`・`dependentSchemas` の値（名前 → スキーマの対応）のキーは名前として扱い、キーワードと見なさずに値のスキーマを辿る（`default`・`examples` という名前のプロパティも辿る）
+         2. `$ref`: スキーマを辿り、文字列の `$ref` ごとに、ファイル名を基準の URI にして登録から取得する。取得できなければ `$ref` キーの位置で `$ref: {値} を解決できません` にする
+            - スキーマのキーワードとしての `examples`・`enum`・`const`・`default`・`x-bad-examples` の値は中を辿らない
+            - `properties`・`patternProperties`・`$defs`・`dependentSchemas` の値（名前 → スキーマの対応）が持つキーは名前として扱い、キーワードと見なさずに値のスキーマを辿る（`default`・`examples` という名前のプロパティも辿る）
          3. `examples`: 2 と同じ辿り方で、キーワードとしての配列の `examples` を持つスキーマごとに、`{"$ref": "{ファイル名}#{JSON Pointer}"}` を登録つきの `Draft202012Validator` にし、要素ごとの `iter_errors` の誤りを、要素の位置に誤りの位置を続けた位置で `examples: {message}` にする
             - 検査の途中で `$ref` を解決できない場合、その要素の誤りは出さない（2 が出す）
-         4. `x-used-by`: 2 と同じ辿り方で、キーワードとしての `properties` の値のスキーマ（キー）ごとに、`x-used-by` を持つかを確認する。無ければキーの位置で `x-used-by: 使用先（x-used-by）が記載されていません` にする
+         4. `x-used-by`: 2 と同じ辿り方で、キーワードとしての `properties` の値にあるスキーマ（キー）ごとに、`x-used-by` を持つかを確認する。無ければキーの位置で `x-used-by: 使用先（x-used-by）が記載されていません` にする
             - キーが文字列の `$ref` を持つ場合、ファイル名を基準の URI にして登録から解決した型が `x-used-by` を持てば違反にしない。解決できない `$ref` は違反にしない（2 が出す）
-            - キーワードとしての `if` の値の中は確認しない（`if` という名前のプロパティは確認する）。`$defs` の直下の型はキーと見なさない
+            - キーワードとしての `if` の値は中を確認しない（`if` という名前のプロパティは確認する）。`$defs` 直下の型はキーと見なさない
       5. ファイルのパス・行の順に並べて返却する
     unit_tests:
       - name: test_check_design_schemas
         case: 正常
         summary: 誤りの無いスキーマ
-        condition: '`common.schema.yaml` と、それを `$ref` で指し、合う `examples` を持つ `scenario.schema.yaml`。この関数の他のテストも含め、`x-used-by` の検査を確認するテストでなければ `properties` の下のキーは `x-used-by` を持つ'
+        condition: '`common.schema.yaml` と、それを `$ref` で指し、合う `examples` を持つ `scenario.schema.yaml`。この関数の他のテストも含め、`x-used-by` の検査を確認するテストでなければ `properties` 配下のキーは `x-used-by` を持つ'
         mock: なし（一時ディレクトリ）
         expected: 空
       - name: test_check_design_schemas_when_invalid
@@ -449,7 +449,7 @@ functions:
         summary: 3 種の誤り
         condition: '`type: strin` を持つスキーマ、`common.schema.yaml#/$defs/missing` を指すスキーマ、`required` のキーを持たない `examples[0]` を持つスキーマと、`common.schema.yaml`'
         mock: なし（一時ディレクトリ）
-        expected: '3 件で、内容がそれぞれ `metaschema: `・`$ref: `・`examples: ` で始まり、行がそれぞれ `type` のキー・`$ref` のキー・`examples[0]` の要素の行'
+        expected: '3 件で、内容がそれぞれ `metaschema: `・`$ref: `・`examples: ` で始まり、行がそれぞれ `type` キー・`$ref` キー・`examples[0]` 要素の行'
       - name: test_check_design_schemas_when_x_keys_invalid
         case: 正常
         summary: '`x-rules`・`x-bad-examples` の形式が違う'
@@ -491,13 +491,13 @@ functions:
         summary: x-used-by が無いキー
         condition: '`x-used-by` を持たない `properties.a`、`x-used-by` を持つ `properties.b`、`x-used-by` を持たない `allOf[0].if.properties.c` を持つスキーマ'
         mock: なし（一時ディレクトリ）
-        expected: '1 件で、項目のパスが `properties.a`、行が `a` のキーの行、内容が `x-used-by: ` で始まる'
+        expected: '1 件で、項目のパスが `properties.a`、行が `a` キーの行、内容が `x-used-by: ` で始まる'
       - name: test_check_design_schemas_when_ref_type_used_by
         case: 正常
-        summary: $ref の先の型の x-used-by
+        summary: $ref 先の型の x-used-by
         condition: '`x-used-by` を持つ `$defs.t` を指す `properties.a` と、`x-used-by` を持たない `$defs.u` を指す `properties.b` と、解決できない `#/$defs/missing` を指す `properties.c` を持ち、どのキーも `x-used-by` を持たないスキーマ'
         mock: なし（一時ディレクトリ）
-        expected: '2 件で、`properties.b` の内容が `x-used-by: ` で始まり、`properties.c` は内容が `$ref: ` で始まる 1 件だけ（`properties.c` の `x-used-by: ` と `$defs.u` の行は出ない）'
+        expected: '2 件で、`properties.b` の内容が `x-used-by: ` で始まり、`properties.c` は内容が `$ref: ` で始まる 1 件のみ（`properties.c` の `x-used-by: ` と `$defs.u` の行は出ない）'
       - name: test_check_design_schemas_when_property_named_if
         case: 正常
         summary: if という名前のプロパティ
@@ -509,7 +509,7 @@ functions:
         summary: メタスキーマの誤りがあるファイルの x-used-by
         condition: '`type: strin` と `x-used-by` を持たない `properties.a` を持つスキーマ'
         mock: なし（一時ディレクトリ）
-        expected: '内容が `metaschema: ` で始まる行だけで、`x-used-by: ` で始まる行が無い'
+        expected: '内容が `metaschema: ` で始まる行のみで、`x-used-by: ` で始まる行が無い'
     callees:
       - MOD-72-2#functions[load_document]
       - MOD-72-2#functions[line_of]
@@ -518,15 +518,15 @@ functions:
       - to: IF-72-3
         item: "constraints[設計書のスキーマの検査]"
         type: requires
-        when: "`check_design_schemas` を修正するときに、IF-72-3 の「設計書のスキーマの検査」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「設計書のスキーマの検査」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[スキーマの違反の行]"
         type: requires
-        when: "`check_design_schemas` を修正するときに、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[`x-rules`・`x-bad-examples` の形式]"
         type: requires
-        when: "`check_design_schemas` を修正するときに、IF-72-3 の「`x-rules`・`x-bad-examples` の形式」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「`x-rules`・`x-bad-examples` の形式」の決まりと突き合わせる。"
   - name: check_word_list_copy
     title: 対応表のコピーの検査
     kind: 関数
@@ -547,7 +547,7 @@ functions:
       1. 原本が無ければ空を返却する（原本の違反は文書の検査で出る）
       2. 原本を読み込み（文書の読み込み）、コピーの中身を作る（コピーの中身の作成）
          - 読み込めない原本の場合、空を返却する
-      3. `COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "対応表のコピーが正本と一致しません。uv run --frozen --script scripts/build_word_list.py で作り直してください")` を返却する（コピーが無いときも同じ）
+      3. `COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "対応表のコピーが正本と一致しません。uv run --frozen --script scripts/build_word_list.py で作り直してください")` を返却する（コピーが無い場合も同じ）
     unit_tests:
       - name: test_check_word_list_copy
         case: 正常
@@ -568,14 +568,14 @@ functions:
       - to: IF-72-3
         item: "constraints[対応表のコピー]"
         type: requires
-        when: "`check_word_list_copy` を修正するときに、IF-72-3 の「対応表のコピー」の決まりと突き合わせる。"
+        when: "`check_word_list_copy` を修正する際に、IF-72-3 の「対応表のコピー」の決まりと突き合わせる。"
   - name: check_design_templates
     title: 設計書のテンプレートの検査
     kind: 関数
     container: scripts/check_all.py
     usecase: 全ての文書の検査
     scope: public
-    summary: 種類のスキーマから組み立てた items が、対応するテンプレートの文書の items と一致するかを確認する
+    summary: 種類のスキーマから組み立てた items が、対応するテンプレート文書の items と一致するかを確認する
     args:
       - name: root
         title: リポジトリの直下
@@ -591,7 +591,7 @@ functions:
          - `BuildError` の場合、空を返却する（読み込めないスキーマは設計書のスキーマの検査が違反にする）
       3. 対応表に行がある種類のスキーマごとに、テンプレートの文書を読み込む（文書の読み込み）
          - 無い・読み込めないテンプレートの場合、`(テンプレートのパス, 1, "$", "テンプレートがありません: {スキーマのパス}")` を追加して次へ進む
-      4. items を組み立て（items の組み立て）、テンプレートの `items` を `id`・`name`・`body` の組の並びにしたものと比べる
+      4. items を組み立て（items の組み立て）、テンプレートの `items` を `id`・`name`・`body` の組を並べたものと比べる
          - `BuildError` の場合、そのスキーマを比べない（`$ref` の誤りは設計書のスキーマの検査が違反にする）
          - 違う場合、`(テンプレートのパス, items のキーの行, "items", "テンプレートがスキーマ {スキーマのパス} と一致しません。{COMMAND} で作り直してください")` を追加する
       5. 追加した違反をパスの順に返却する
@@ -605,19 +605,19 @@ functions:
       - name: test_check_design_templates_when_stale
         case: 正常
         summary: 一致しない
-        condition: '`er.schema.yaml` のキーの `x-rules` に 1 件追加する前に生成した `template-er.yaml`'
+        condition: '`er.schema.yaml` にあるキーの `x-rules` に 1 件追加する前に生成した `template-er.yaml`'
         mock: なし（一時ディレクトリ）
         expected: '1 件で、パスが `docs/template/template-er.yaml`、行が `items:` の行、項目のパスが `items`、内容に `schemas/design/er.schema.yaml` と `build_templates.py` がある'
       - name: test_check_design_templates_when_template_missing
         case: 正常
         summary: テンプレートが無い
-        condition: '`er`・`common` のスキーマだけで、`template-er.yaml` が無い'
+        condition: '`er`・`common` のスキーマのみで、`template-er.yaml` が無い'
         mock: なし（一時ディレクトリ）
         expected: 1 件で、パスが `docs/template/template-er.yaml`
       - name: test_check_design_templates_when_ref_unresolvable
         case: 正常
         summary: $ref を解決できないスキーマ
-        condition: '`er.schema.yaml` のキーの `$ref` が無い `$defs` を指し、`template-er.yaml` は更新前'
+        condition: '`er.schema.yaml` にあるキーの `$ref` が無い `$defs` を指し、`template-er.yaml` は更新前'
         mock: なし（一時ディレクトリ）
         expected: 空（設計書のスキーマの検査が違反にする）
     callees:
@@ -628,14 +628,14 @@ functions:
       - to: IF-72-3
         item: "constraints[設計書のテンプレート]"
         type: requires
-        when: "`check_design_templates` を修正するときに、IF-72-3 の「設計書のテンプレート」の決まりと突き合わせる。"
+        when: "`check_design_templates` を修正する際に、IF-72-3 の「設計書のテンプレート」の決まりと突き合わせる。"
   - name: list_targets
     title: 検査する文書の列挙
     kind: 関数
     container: scripts/check_all.py
     usecase: 全ての文書の検査
     scope: public
-    summary: '`documents[]` の行の `paths`・`exclude` に該当するファイルを、適用する検査と並べて返却する'
+    summary: '`documents[]` の各行で `paths`・`exclude` に該当するファイルを、適用する検査と並べて返却する'
     args:
       - name: root
         title: リポジトリの直下
@@ -649,7 +649,7 @@ functions:
         description: '`load_config` が返却した行'
     returns:
       type: list[Target]
-      description: パスの順の検査する文書。同じファイルは最初に該当した行で 1 件
+      description: パスの順に並べた、検査する文書。同じファイルは最初に該当した行で 1 件
     process: |-
       1. `enabled` が `false` の行と、`schema` を持たない行を飛ばす
       2. 行のファイルを列挙する（documents の行のファイルの列挙）
@@ -667,7 +667,7 @@ functions:
         summary: exclude と無効な行
         condition: '`exclude: ["index.yaml"]` の行に `index.yaml` と文書 1 件、`enabled: false` の行に文書 1 件'
         mock: なし（一時ディレクトリ）
-        expected: 文書 1 件だけ
+        expected: 文書 1 件のみ
     callees:
       - MOD-72-2#functions[list_row_files]
   - name: build_validators
@@ -687,13 +687,13 @@ functions:
         title: 使用するスキーマ
         type: Iterable[str]
         required: true
-        description: 検査する文書の `schema` の値
+        description: 検査する文書が持つ `schema` の値
     returns:
       type: dict[str, Draft202012Validator | str]
       description: スキーマのパス → 検査器。読み込めないスキーマは理由の文字列
     process: |-
-      1. `schema_paths` のパスの親フォルダごとに、そのフォルダの `*.schema.yaml` を `YAML(typ="safe")` で読み込み、ファイル名を URI にした `referencing.Registry` に入れる（`schemas/` の `knowledge-common.schema.yaml#/$defs/...` と、`schemas/design/` の `common.schema.yaml#/$defs/...` の `$ref` を解く。フォルダごとに別の登録にし、同じファイル名を取り違えない。LIB-72-2）
-      2. `schema_paths` の各パスについて、そのパスの親フォルダの登録で `Draft202012Validator(スキーマ, registry=...)` を作る
+      1. `schema_paths` にあるパスの親フォルダごとに、そのフォルダの `*.schema.yaml` を `YAML(typ="safe")` で読み込み、ファイル名を URI にした `referencing.Registry` に入れる（`schemas/` の `knowledge-common.schema.yaml#/$defs/...` と、`schemas/design/` の `common.schema.yaml#/$defs/...` を指す `$ref` を解く。フォルダごとに別の登録にし、同じファイル名を取り違えない。LIB-72-2）
+      2. `schema_paths` の各パスについて、そのパスの親フォルダで作った登録で `Draft202012Validator(スキーマ, registry=...)` を作る
          - ファイルが無い・読み込めない・`check_schema` が `SchemaError` を送出した場合、そのパスを理由の文字列にする
     unit_tests:
       - name: test_build_validators
@@ -701,7 +701,7 @@ functions:
         summary: 他のスキーマへの $ref を解く
         condition: '`rule.schema.yaml` が `knowledge-common.schema.yaml#/$defs/metadata` を `$ref` で指す一時フォルダ'
         mock: なし（一時ディレクトリ）
-        expected: 検査器が、`knowledge-common` の必須のキーの無い文書に誤りを返却する
+        expected: 検査器が、`knowledge-common` の必須キーが無い文書に誤りを返却する
       - name: test_build_validators_when_missing
         case: 正常
         summary: スキーマが無い
@@ -713,7 +713,7 @@ functions:
         summary: 設計書のスキーマの $ref を同じフォルダで解く
         condition: '`schemas/design/scenario.schema.yaml` が `common.schema.yaml#/$defs/id` を `$ref` で指し、`schemas/design/common.schema.yaml`（`$defs/id` の `pattern` が `^SC-\d+-\d+$`）と、`$defs/id` の `pattern` が違う（`^X-\d+$`）`schemas/common.schema.yaml` を持つ一時フォルダ'
         mock: なし（一時ディレクトリ）
-        expected: '値が検査器で、`id: bad` の文書に `schemas/design/common.schema.yaml` の `pattern`（`^SC-\d+-\d+$`）の誤りを返却する'
+        expected: '値が検査器で、`id: bad` の文書に `schemas/design/common.schema.yaml` の `pattern`（`^SC-\d+-\d+$`）による誤りを返却する'
   - name: check_target
     title: 文書 1 件の検査
     kind: 関数
@@ -732,7 +732,7 @@ functions:
         title: 中身
         type: str | None
         required: true
-        description: '`read_texts` が返却した中身。読み込めなかったときは `None`'
+        description: '`read_texts` が返却した中身。読み込めなかった場合は `None`'
       - name: validator
         title: スキーマの検査器
         type: Draft202012Validator | str
@@ -747,21 +747,21 @@ functions:
         title: ID の索引
         type: Mapping[str, frozenset[str]]
         required: true
-        description: '`build_id_index` が 1 度だけ作った索引'
+        description: '`build_id_index` が 1 度のみ作った索引'
       - name: names
         title: 名前の索引
         type: Mapping[str, Sequence[tuple[str, str]]]
         required: true
-        description: '`build_name_index` が 1 度だけ作った索引'
+        description: '`build_name_index` が 1 度のみ作った索引'
     returns:
       type: list[tuple[int, str, str]]
-      description: （文書の行、項目のパス、内容）。スキーマの違反の後に文書の違反
+      description: （文書の行、項目のパス、内容）。スキーマ違反の後に文書の違反
     process: |-
-      1. `text` が `None` の場合、`(1, "$", "ファイルを UTF-8 で読めません")` だけを返却する
+      1. `text` が `None` の場合、`(1, "$", "ファイルを UTF-8 で読めません")` のみを返却する
       2. 文書として読み込む（文書の読み込み）
-         - 読み込めない文書の場合、`({行}, "$", "YAML として読めません: {理由}")` だけを返却する
+         - 読み込めない文書の場合、`({行}, "$", "YAML として読めません: {理由}")` のみを返却する
       3. `validator` が文字列の場合、`(1, "$", "スキーマ {schema} を使えません: {理由}")` を加える。検査器の場合、`iter_errors` の誤りごとに `(行, 項目のパス, "schema: {message}")` を加える（項目の行の引き当て・項目のパスの組み立て）
-      4. `target.checks` なら、文書の違反を検査し（文書の検査。`index` と `names` を指定する）、各違反の `rule` の先頭の `{行} 行目: ` を行に、残りを内容にして加える
+      4. `target.checks` なら、文書の違反を検査し（文書の検査。`index` と `names` を指定する）、各違反で `rule` の先頭にある `{行} 行目: ` を行に、残りを内容にして加える
     unit_tests:
       - name: test_check_target
         case: 正常
@@ -883,21 +883,71 @@ functions:
         summary: ずれの行を出さずに終了コード 1 で終わる
         condition: '`test_check_markdown_templates` と同じ'
         mock: "`run` を、終了コード 1 で空の標準出力と標準エラー `ModuleNotFoundError: No module named 'dev_docs'` を返却する関数に差し替える"
-        expected: '`MarkdownTemplateError` で、理由が標準エラーの `ModuleNotFoundError` の行'
+        expected: '`MarkdownTemplateError` で、理由が標準エラーにある `ModuleNotFoundError` の行'
         exception: 終了コードが 1 で、標準出力に空でない行が無い
     refs:
       - to: IF-72-3
         item: constraints[Markdown のテンプレート]
         type: requires
-        when: '`check_markdown_templates` を修正するときに、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
+        when: '`check_markdown_templates` を修正する際に、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
+  - name: check_style_rules_copy
+    title: 文体のルールのコピーの検査
+    kind: 関数
+    container: scripts/check_all.py
+    usecase: 全ての文書の検査
+    scope: public
+    summary: 規約『文章の書き方』から再作成したコピーの中身が、配置してあるコピーと一致するかを確認する
+    args:
+      - name: root
+        title: リポジトリの直下
+        type: Path
+        required: true
+        description: '`build_style_rules.SOURCE`・`build_style_rules.COPY` の起点'
+    returns:
+      type: list[tuple[str, int, str, str]]
+      description: （ファイルのパス、行、項目のパス、内容）。一致すれば空
+    process: |-
+      1. 規約が無ければ空を返却する（規約の違反は文書の検査で出る）
+      2. 規約を読み込み（文書の読み込み）、文体ルールの本文を取り出す（文体のルールの本文の取り出し）
+         - 読み込めない規約の場合、空を返却する
+         - 本文が `None` の場合、`(SOURCE, 1, "$", "規約に項目 style-rules-01 がありません。SessionStart のフックが注入する文体のルールの原本です")` を返却する
+      3. コピーの中身を作り（コピーの中身の作成）、`COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "文体のルールのコピーが規約と一致しません。uv run --frozen --script scripts/build_style_rules.py で再作成してください")` を返却する（コピーが無い場合も同じ）
+    unit_tests:
+      - name: test_check_style_rules_copy
+        case: 正常
+        summary: 一致する
+        condition: 項目 `style-rules-01` を持つ規約と、コピーの中身の作成で作ったコピー
+        mock: なし（一時ディレクトリ）
+        expected: 空
+      - name: test_check_style_rules_copy_when_stale
+        case: 正常
+        summary: 一致しない
+        condition: 規約と、`text` の 1 行を削除したコピー
+        mock: なし（一時ディレクトリ）
+        expected: 1 件で、パスが `COPY`、内容に `build_style_rules.py` がある
+      - name: test_check_style_rules_copy_when_item_missing
+        case: 正常
+        summary: 項目が無い
+        condition: 項目 `style-rules-01` を持たない規約
+        mock: なし（一時ディレクトリ）
+        expected: 1 件で、パスが `SOURCE`、内容に `style-rules-01` がある
+    callees:
+      - MOD-685-2#functions[find_rules_body]
+      - MOD-685-2#functions[render_copy]
+      - MOD-72-2#functions[load_document]
+    refs:
+      - to: IF-72-3
+        item: constraints[文体のルールのコピー]
+        type: requires
+        when: '`check_style_rules_copy` を修正する際に、IF-72-3 の「文体のルールのコピー」の決まりと突き合わせる。'
 notes:
-  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`_lint.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
+  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`build_style_rules.py`・`_lint.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `JsonValue`（`examples` の要素を `iter_errors` へ指定する型） | JSON・json の値・Json | `_common.py` の `PathPart`（項目のパスの部品。別の役割）、jsonschema の型スタブの `_JsonParameter`（非公開） | 新規作成する。jsonschema の引数の型は非公開の名前で import できない |
+    | `JsonValue`（`examples` の要素を `iter_errors` へ指定する型） | JSON・json の値・Json | `_common.py` の `PathPart`（項目パスの部品。別の役割）、jsonschema 型スタブの `_JsonParameter`（非公開） | 新規作成する。jsonschema の引数の型は非公開の名前で import できない |
 
     <!-- /table -->
 test_files:

@@ -1,4 +1,4 @@
-"""Pages の成果物の作成（scripts/build_pages.py）の結合テスト。"""
+"""Pages の成果物の作成（scripts/build_pages.py）を対象にした結合テスト。"""
 
 import json
 import sys
@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from conftest import Completed
 
-# conftest の fixture の型
+# conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
 
-# 本物の変換のスクリプトを呼ぶ変換のコマンド。一時フォルダから、リポジトリのスクリプトを絶対パスで呼ぶ
+# 本物の変換スクリプトを呼ぶ変換コマンド。一時フォルダから、リポジトリのスクリプトを絶対パスで呼ぶ
 _CONVERTER_RUN = [
     "uv",
     "run",
@@ -109,7 +109,7 @@ def _config(run: list[str]) -> str:
 
 
 def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """公開の文書だけを 1 枚の HTML にまとめ、終了コード 0 で終わる（正常系）。"""
+    """公開の文書のみを 1 枚の HTML にまとめ、終了コード 0 で終わる（正常系）。"""
     # 準備
     root = repo_factory(
         {

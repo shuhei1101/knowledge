@@ -2,7 +2,7 @@
 id: python-llm-exception-retry
 kind: rule
 name: LLM 例外階層とリトライ戦略
-description: LLM の例外階層と、リトライ・タイムアウト・サーキットブレーカーの戦略を定め、LLM 呼び出しのエラー処理やリトライを実装するときに参照する。
+description: LLM の例外階層と、リトライ・タイムアウト・サーキットブレーカーの戦略を定め、LLM 呼び出しのエラー処理やリトライを実装する際に参照する。
 aliases:
   - llm/例外とリトライ
 tags:
@@ -70,9 +70,9 @@ items:
       - 指数バックオフ（`wait_initial * wait_exp_base^(attempt - 1)` に 0〜`wait_jitter` 秒のジッタを加え、`wait_max` でクランプ）
   - id: stamina-retry-03
     group: stamina によるリトライ
-    name: リトライは 1 層だけ
+    name: リトライは 1 層のみ
     body: |-
-      - リトライは stamina の 1 層だけで行い、SDK のクライアントは `max_retries=0` を明示する
+      - リトライは stamina の 1 層のみで行い、SDK のクライアントは `max_retries=0` を明示する
   - id: stamina-retry-04
     group: stamina によるリトライ
     name: retry_after の優先
@@ -80,7 +80,7 @@ items:
       - `on` に指定するフック関数は、`LlmRateLimitError.retry_after` があればその秒数（float）を返却して待ちに使用する。
         `retry_after` は Retry-After ヘッダから抽出してコンストラクタに指定する。
         フックが返却した待ちは `wait_max` で抑えられない。
-        そのため `retry_after` が `wait_max` を超えるときは False を返却してリトライせず、その値を 503 の Retry-After で返却する。
+        そのため `retry_after` が `wait_max` を超える場合は False を返却してリトライせず、その値を 503 の Retry-After で返却する。
         無ければ既定のバックオフ。
         同じ値を 503 の Retry-After にも使用する（[fastapi/認証とエラー](id:python-fastapi-auth-error)）
   - id: stamina-retry-05
@@ -107,26 +107,26 @@ items:
       | デコレータ | `@with_timeout(seconds=<全体の待ち>)` |
 
       値は規約 [資源の値の決め方](id:dev-resource-values) の入れ子の待ちとリトライの導き方で、次の表のとおりに導く。
-      出典の略号はメタデータの `sources` の `id`。
+      出典の略号はメタデータにある `sources` の `id`。
 
       <!-- table: {"kind": "data"} -->
 
       | 値 | 指定先 | 導き方 |
       | --- | --- | --- |
-      | `<各回の待ち>` | クライアントの `timeout` | [タイムアウトの決め方](id:flowchart-timeout) で決める。公開仕様の値は、非ストリーミングの 1 回の呼び出しの上限（A / B） |
-      | `<検証の再試行回数>` | Instructor の `max_retries` | 検証の失敗が解消するまでの実測の回数。実測が無ければ 1 にして測る作業を残す |
-      | `<1 回の試行の待ち>` | - | `<各回の待ち>` ×（`<検証の再試行回数>` + 1）。Instructor を使用しないときは `<各回の待ち>` |
-      | `<最初の間隔>`・`<ジッタ>` | stamina の `wait_initial`・`wait_jitter` | 上流の回復の実測から導く。実測が無ければ stamina の既定値（C）を明示して測る作業を残す |
-      | `<間隔の上限>` | stamina の `wait_max` | バックオフと `retry_after` を受けて待つ間隔の上限。上流の回復の実測から導く。実測が無ければ stamina の既定値（C）を明示して測る作業を残す |
-      | `<試行回数>` | stamina の `attempts` | 上流の失敗が解消するまでの実測の試行回数。実測が無ければ SDK の既定の再試行回数 + 1（A / B）にして測る作業を残す |
+      | `<各回の待ち>` | クライアントの `timeout` | [タイムアウトの決め方](id:flowchart-timeout) で決める。公開仕様の値は、非ストリーミング呼び出し 1 回の上限（A / B） |
+      | `<検証の再試行回数>` | Instructor の `max_retries` | 検証の失敗が解消するまでに実測した回数。実測が無ければ 1 にして測る作業を残す |
+      | `<1 回の試行の待ち>` | - | `<各回の待ち>` ×（`<検証の再試行回数>` + 1）。Instructor を使用しない場合は `<各回の待ち>` |
+      | `<最初の間隔>`・`<ジッタ>` | stamina の `wait_initial`・`wait_jitter` | 上流の回復を実測した値から導く。実測が無ければ stamina の既定値（C）を明示して測る作業を残す |
+      | `<間隔の上限>` | stamina の `wait_max` | バックオフと `retry_after` を受けて待つ間隔の上限。上流の回復を実測した値から導く。実測が無ければ stamina の既定値（C）を明示して測る作業を残す |
+      | `<試行回数>` | stamina の `attempts` | 上流の失敗が解消するまでに実測した試行回数。実測が無ければ SDK 既定の再試行回数 + 1（A / B）にして測る作業を残す |
       | `<全試行の待ち>` | stamina の `timeout` | `<1 回の試行の待ち>` × `<試行回数>` + `<間隔の上限>` ×（`<試行回数>` − 1） |
       | `<全体の待ち>` | `@with_timeout` の `seconds` | `<全試行の待ち>` + [余裕](id:dev-resource-values#default-values-01) |
 
       <!-- /table -->
 
-      - 呼び出し元の待ちは、利用者・上流の待ちか外側の作業の上限
-      - `<全体の待ち>` が呼び出し元の待ちを超えるときは、`<試行回数>` を保ったまま呼び出し元の待ちから `<各回の待ち>` を逆算する。
-        逆算した値が 0 以下か実測の p99.9 より短いときだけ `<試行回数>` を減らす
+      - 呼び出し元の待ちは、利用者・上流の待ちか外側の作業が持つ上限
+      - `<全体の待ち>` が呼び出し元の待ちを超える場合は、`<試行回数>` を保ったまま呼び出し元の待ちから `<各回の待ち>` を逆算する。
+        逆算した値が 0 以下か実測の p99.9 より短い場合のみ `<試行回数>` を減らす
       - stamina の `timeout` は実行中の試行を打ち切らないため、打ち切りは `@with_timeout` が担う（C）
   - id: composition-01
     group: 合成

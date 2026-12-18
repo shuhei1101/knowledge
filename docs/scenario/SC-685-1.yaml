@@ -1,0 +1,125 @@
+id: SC-685-1
+visibility: internal
+title: エージェントがセッションの開始時に文体のルールを注入される
+lead: 利用者がプラグイン slop-check を導入した端末で Claude Code セッションを開始すると、slop-check の SessionStart フックが文体の 5 ルールを `additionalContext` でエージェントへ注入し、エージェントはチャットの返答と書き込む文章の両方に 5 ルールを適用する。
+test_file: tests/e2e/単一ユースケース/test_エージェントがセッションの開始時に文体のルールを注入される.py
+primary_actor: エージェント
+stakeholders:
+  - name: 利用者
+    interest: チャットの返答と書き込まれた文章に、口語の文体と「の」の連続が出ない
+  - name: エージェント
+    interest: 書き込む前とチャットで返答する前に、守る文体のルールを受け取っている
+trigger: 利用者が Claude Code のセッションを開始・再開・クリアするか、Claude Code がセッションのコンテキストを圧縮する
+preconditions:
+  - 利用者が使い方『プラグインの導入』の手順で、knowledge のマーケットプレイスからプラグイン slop-check を導入し、有効にしている
+success_guarantee: エージェントのコンテキストに、規約『文章の書き方』と同じ文体の 5 ルール（ルールと悪い例・良い例）が入る。圧縮の後も同じ 5 ルールが再び入る。
+minimal_guarantee: フックがルールを読み込めなくても、セッションの開始は止まらず、エージェントの作業は続く。
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 文体のルール
+        description: 規約『文章の書き方』の 5 ルールから作ったフックが読み込むコピー
+      - name: SessionStart の入力
+        description: セッションの開始
+        notes: '`source: startup`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant C as Claude Code
+        participant H as slop-check の SessionStart のフック
+        participant R as 文体のルールのコピー
+        participant E as エージェント
+        U->>C: セッションを開始する
+        C->>H: 標準入力に SessionStart の入力
+        H->>R: 文体のルールを読み込む
+        H-->>C: additionalContext に 5 ルールの注入文
+        C->>E: 注入文をコンテキストに入れてセッションを始める
+      ```
+
+      <!-- /map -->
+    expected:
+      - フック出力の `hookSpecificOutput.hookEventName` が `SessionStart`
+      - フック出力の `hookSpecificOutput.additionalContext` に、規約『文章の書き方』の 5 ルールが、ルールごとに悪い例と良い例つきで、規約での並び順で入る
+      - 注入文の 1 行目が、規約『文章の書き方』の 5 ルールの適用範囲を述べる文（文書・ルール・Issue / PR 本文・チャットの返答に全て適用する旨の文）と一致する
+      - 注入文に単語対応表の行が無い
+      - フックの出力に `systemMessage` と `decision` が無く、終了コードが 0
+    test: test_normal
+  - name: 正常シナリオ（コンテキストの圧縮の後）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 文体のルール
+        description: 規約『文章の書き方』の 5 ルールから作ったフックが読み込むコピー
+      - name: SessionStart の入力
+        description: コンテキスト圧縮の後
+        notes: '`source: compact`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as Claude Code
+        participant H as slop-check の SessionStart のフック
+        participant R as 文体のルールのコピー
+        participant E as エージェント
+        C->>C: コンテキストを圧縮する
+        C->>H: 標準入力に SessionStart の入力
+        H->>R: 文体のルールを読み込む
+        H-->>C: additionalContext に 5 ルールの注入文
+        C->>E: 圧縮したコンテキストに注入文を入れて続ける
+      ```
+
+      <!-- /map -->
+    expected:
+      - フック出力の `hookSpecificOutput.additionalContext` が、正常シナリオと同じ注入文になる
+      - フックの出力に `systemMessage` と `decision` が無く、終了コードが 0
+    test: test_normal_when_context_compacted
+  - name: 異常シナリオ（文体のルールが読み込めない）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 文体のルール
+        description: フックが読み込む、文体のルールを書いたファイルが無い
+      - name: SessionStart の入力
+        description: セッションの開始
+        notes: '`source: startup`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant C as Claude Code
+        participant H as slop-check の SessionStart のフック
+        participant E as エージェント
+        U->>C: セッションを開始する
+        C->>H: 標準入力に SessionStart の入力
+        H->>H: 文体のルールを読み込めない
+        H-->>C: 出力なし（標準エラーに理由）
+        C->>E: 注入文なしでセッションを始める
+      ```
+
+      <!-- /map -->
+    expected:
+      - フックの標準出力が空で、終了コードが 0
+      - フックの標準エラーに、読み込めなかった、文体のルールを書いたファイルのパスが出る
+    test: test_error_when_style_rules_missing
+notes:
+  E2E テストの動かし方: Claude Code がフックを呼ぶ際と同じ SessionStart 入力の JSON を、プラグインの `hooks.json` に登録したコマンドへ標準入力で与えて子プロセスとして起動し、標準出力の JSON・標準エラー・終了コードを確認する。Claude Code の起動とモデルの呼び出しは含めない
+  再開とクリア: '`source` が `resume`・`clear` の際も、正常シナリオと同じ注入文を返却する。`source` の値で注入文を変えないため、シナリオを分けない'
+tags:
+  - name: topic:文体
+    main: true
+  - name: topic:ルール
+  - name: topic:エージェント
+  - name: topic:セッション
+  - name: topic:コンテキスト
+  - name: topic:フック
+  - name: topic:プラグイン
+  - name: action:注入
+  - name: tool:claude-code

@@ -2,7 +2,7 @@
 id: python-architecture-layout
 kind: rule
 name: トップレベルレイアウト + feature 内構造
-description: トップレベルと feature 内のフォルダ構成、shared・integrations・server・ui・tests の配置方法を定め、Python プロジェクトのフォルダやファイルを新規に配置するときに参照する。
+description: トップレベルと feature 内のフォルダ構成、shared・integrations・server・ui・tests の配置方法を定め、Python プロジェクトのフォルダやファイルを新規に配置する際に参照する。
 aliases:
   - architecture/レイアウト
 inject_when:
@@ -52,17 +52,17 @@ items:
       ├── shared/                       # 横断インフラ（必須）
       ├── features/                     # ビジネス機能（任意）
       ├── integrations/                 # 外部サービス連携（任意）
-      ├── {command}/                    # 任意: python -m {pkg}.{command} で起動するエントリーポイント（__main__.py だけ）
+      ├── {command}/                    # 任意: python -m {pkg}.{command} で起動するエントリーポイント（__main__.py のみ）
       ├── runtime/                      # 実行時インフラ（任意: queue / workflow / state）
       ├── server/                       # HTTP/WS サーバ（任意: FastAPI 使用時）
-      └── ui/                           # デスクトップの画面のエントリーポイント（任意: GUI・トレイを持つとき）
+      └── ui/                           # デスクトップの画面のエントリーポイント（任意: GUI・トレイを持つ場合）
       ```
   - id: top-level-02
     group: トップレベル構成
     name: 任意フォルダの扱い
     body: |-
       任意フォルダはプロジェクトで使用する場合のみ作る。
-      `{command}/` の `__main__.py` は引数を解釈して `features/{command}/` の公開 API を呼ぶだけにし、処理は `features/{command}/` に配置する。
+      `{command}/` の `__main__.py` は引数を解釈して `features/{command}/` の公開 API を呼ぶのみにし、処理は `features/{command}/` に配置する。
   - id: feature-folder-01
     group: feature フォルダ
     name: feature フォルダの構成例
@@ -82,7 +82,7 @@ items:
     group: feature フォルダ
     name: 小さい feature の構成
     body: |-
-      - 小さい feature は `__init__.py` + `types.py` + `service.py` だけで可
+      - 小さい feature は `__init__.py` + `types.py` + `service.py` のみで可
   - id: feature-folder-03
     group: feature フォルダ
     name: サブフィーチャの切り方
@@ -143,7 +143,7 @@ items:
       route の配置先は `features/{feature}/route.py` を基本にする（feature 内で完結）。
       `server/app.py` から `include_router` で集約。
   - id: ui-folder-01
-    group: ui/（GUI・トレイを持つとき）
+    group: ui/（GUI・トレイを持つ場合）
     name: ui の構成例
     body: |-
       ```tree
@@ -156,7 +156,7 @@ items:
       └── windows/                # 画面ごとのウィンドウ（1 画面 1 ファイル）
       ```
   - id: ui-folder-02
-    group: ui/（GUI・トレイを持つとき）
+    group: ui/（GUI・トレイを持つ場合）
     name: ui の依存の向き
     body: |-
       `ui/` は `features/`・`integrations/` を import しない。

@@ -2,7 +2,7 @@
 id: testing-core-e2e
 kind: rule
 name: E2E テスト（Playwright）
-description: Playwright の E2E テストの設定の要点、フォルダ構成、ルールを定め、TypeScript の E2E テストを作る・設定するときに参照する。
+description: Playwright E2E テストの設定要点、フォルダ構成、ルールを定め、TypeScript の E2E テストを作る・設定する際に参照する。
 aliases:
   - E2E テスト
 inject_when:
@@ -89,7 +89,7 @@ items:
       ├── 複合ユースケース/           # spec のみ（複合ユースケースのシナリオの test_file）
       ├── 単一ユースケース/           # spec のみ（単一ユースケースのシナリオの test_file）
       │   └── {シナリオ名}.spec.ts
-      ├── pages/                      # Page Object（UI 操作の抽象化だけ。業務ロジックは置かない）
+      ├── pages/                      # Page Object（UI 操作の抽象化のみ。業務ロジックは置かない）
       ├── fixtures/                   # テストデータの Factory
       ├── helpers/                    # 共通操作。責務ごとに分割する（helper.ts を乱立させない）
       ├── .auth/                      # Storage State（gitignore の対象）
@@ -108,7 +108,7 @@ items:
     group: ルール
     name: ログインは Storage State で 1 回
     body: |-
-      - ログインは、global.setup の Storage State で 1 回だけ行う（各テストで繰り返さない）。
+      - ログインは、global.setup の Storage State で 1 回のみ行う（各テストで繰り返さない）。
         `.auth/` は gitignore にする。
   - id: rules-03
     group: ルール
@@ -130,12 +130,12 @@ items:
     group: ルール
     name: 長さが変わる値の最大の長さの場面
     body: |-
-      - 長さが変わる値（記録から取得する値・利用者が入力する値）を表示する画面は、最大の長さの値を入れたテストデータの場面を持ち、その画面のスクリーンショットを撮る。
-        最大の長さは画面設計の `overflow.max_length`（無ければ `max_length`）の文字数にする。
-        `overflow.unbounded` が `true` の要素は、画面設計のスキーマの `unbounded` の決まりの文字数にする。
-        固定の文言だけの画面は対象にしない。
+      - 長さが変わる値（記録から取得する値・利用者が入力する値）を表示する画面は、最大長の値を入れたテストデータの場面を持ち、その画面のスクリーンショットを撮る。
+        最大長は画面設計の `overflow.max_length`（無ければ `max_length`）の文字数にする。
+        `overflow.unbounded` が `true` の要素は、画面設計スキーマの `unbounded` が定める文字数にする。
+        固定文言のみの画面は対象にしない。
       - 件数が変わる値（画面設計の `count_limit` を持つ要素）を表示する画面は、`count_limit.max_count` の件数と、それを超える件数の値を入れたテストデータの場面を持つ。
-        その場面の画面のスクリーンショットを撮る。
+        その場面で画面のスクリーンショットを撮る。
   - id: rules-06
     group: ルール
     name: a11y の検査
@@ -145,9 +145,9 @@ items:
     group: ルール
     name: 外部 I/O はモックに切り替える
     body: |-
-      - 外部 I/O（LLM・TTS・Claude Code のエージェントなど）は、`playwright.config.ts` の `webServer` の `env` に指定する環境変数で、モックに切り替える。
+      - 外部 I/O（LLM・TTS・Claude Code のエージェントなど）は、`playwright.config.ts` で `webServer` の `env` に指定する環境変数で、モックに切り替える。
         実課金と非決定性に依存させない。
-        エージェント（サブエージェント・スキルを含む）のモックは決めた動きだけをし、エージェントの判断はテストしない。
+        エージェント（サブエージェント・スキルを含む）のモックは決めた動きのみをし、エージェントの判断はテストしない。
   - id: rules-08
     group: ルール
     name: 検証対象
@@ -157,4 +157,4 @@ items:
     group: ルール
     name: 別ポートで起動する
     body: |-
-      - メインの dev server が動いている間に走らせるときは、worktree から別ポート（`E2E_PORT`）でアプリを起動する。
+      - メインの dev server が動いている間に走らせる場合は、worktree から別ポート（`E2E_PORT`）でアプリを起動する。

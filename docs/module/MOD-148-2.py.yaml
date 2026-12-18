@@ -1,7 +1,7 @@
 id: "MOD-148-2"
 visibility: internal
 title: "slop-check / hooks / slop_check.py"
-lead: プラグイン slop-check の PostToolUse のフック。書き込んだ中身を対応表のコピーで照合し、ヒットした行の通知の文を `additionalContext` で、画面への表示を有効にした端末では検知した単語の 1 行を `systemMessage` で返却する（IF-148-1）。
+lead: プラグイン slop-check の PostToolUse フック。書き込んだ中身を対応表のコピーで照合し、ヒットした行を知らせる通知の文を `additionalContext` で、画面への表示を有効にした端末では検知した単語の 1 行を `systemMessage` で返却する（IF-148-1）。
 test_files:
   - tests/unit/slop-check/test_slop_check.py
 data_models:
@@ -10,7 +10,7 @@ data_models:
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
     role: DTO
-    summary: 対応表のコピーの 1 行を、照合に使用する形式にしたもの
+    summary: 対応表コピーの 1 行を、照合に使用する形式にしたもの
     description: '`dataclass(frozen=True)`。'
     properties:
       - name: id
@@ -36,7 +36,7 @@ constants:
     title: 対応表のコピーのファイル名
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: '`slop_check.py` と同じフォルダの対応表のコピー'
+    summary: '`slop_check.py` と同じフォルダにある対応表のコピー'
     value: '"word-list-ai-slop.json"'
   - name: BUILTIN_TOOLS
     title: 組み込みの書き込むツール
@@ -48,7 +48,7 @@ constants:
         value: content
       - key: Edit
         value: new_string
-        description: ファイル全体を読み込めないときだけ使用する
+        description: ファイル全体を読み込めない場合のみ使用する
       - key: NotebookEdit
         value: new_source
   - name: EXCLUDED_KEYS
@@ -61,7 +61,7 @@ constants:
       - to: IF-148-1
         item: "constraints[取り出す中身]"
         type: requires
-        when: "`EXCLUDED_KEYS` を修正するときに、IF-148-1 の「取り出す中身」の決まりと突き合わせる。"
+        when: "`EXCLUDED_KEYS` を修正する際に、IF-148-1 の「取り出す中身」の決まりと突き合わせる。"
   - name: WORD_LIST_PATH
     title: 対応表のパス
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
@@ -72,18 +72,18 @@ constants:
       - to: IF-148-1
         item: "constraints[照合しない書き込む先]"
         type: requires
-        when: "`WORD_LIST_PATH` を修正するときに、IF-148-1 の「照合しない書き込む先」の決まりと突き合わせる。"
+        when: "`WORD_LIST_PATH` を修正する際に、IF-148-1 の「照合しない書き込む先」の決まりと突き合わせる。"
   - name: NOTICE_HEAD
     title: 通知の文の前半
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: 表の前の 2 行と、表の見出しの 2 行
-    value: '"AI がよく使う単語（AI slop）が入っています。OK の単語に置き換えてください。\nNG の単語でないと意味が通らない理由があるときだけ、そのままにしてかまいません。\n\n| NG | OK |\n| --- | --- |"'
+    summary: 表の前の 2 行と、表見出しの 2 行
+    value: '"AI がよく使う単語（AI slop）が入っています。OK の単語に置き換えてください。\nNG の単語でないと意味が通らない理由がある場合のみ、そのままにしてかまいません。\n\n| NG | OK |\n| --- | --- |"'
   - name: NOTICE_TAIL
     title: 通知の文の後半
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: 表の後の、規約を project-index か dev-docs の search_docs で読み込む案内（`…` は今の引数をそのまま記載する）
+    summary: 表の後に置く、規約を project-index か dev-docs の search_docs で読み込む案内（`…` は今の引数をそのまま記載する）
     value: '"\nまだ読んでいなければ、用途に合う規約を読んでください。\nsearch_docs は mcp__plugin_project-index_project-index__search_docs か mcp__plugin_dev-docs_dev-docs__search_docs の使用できる方で呼んでください。\n- 文書・コメント: 規約『文章の書き方』\n  search_docs（…\"convention-writing-style\"…）\n- 画面の文言: 規約『入力と文言』\n  search_docs（…\"ui-input-wording\"…）"'
   - name: SYSTEM_MESSAGE_HEAD
     title: 利用者向けの 1 行の頭
@@ -95,51 +95,51 @@ constants:
       - to: IF-148-1
         item: "response[stdout.systemMessage]"
         type: requires
-        when: "`SYSTEM_MESSAGE_HEAD` を修正するときに、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
+        when: "`SYSTEM_MESSAGE_HEAD` を修正する際に、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
   - name: SHOW_ADDED_ENV
     title: 画面への表示の環境変数
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: 値が `SHOW_ADDED_VALUE` のときだけ `systemMessage` を出す環境変数の名前
+    summary: 値が `SHOW_ADDED_VALUE` の場合のみ `systemMessage` を出す環境変数の名前
     value: '"SLOP_CHECK_SHOW_ADDED"'
     refs:
       - to: IF-148-1
         item: constraints[画面への表示の設定]
         type: requires
-        when: '`SHOW_ADDED_ENV` を修正するときに、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
+        when: '`SHOW_ADDED_ENV` を修正する際に、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
   - name: SHOW_ADDED_VALUE
     title: 画面へ表示する値
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: '`SHOW_ADDED_ENV` がこの値と一致するときだけ表示する'
+    summary: '`SHOW_ADDED_ENV` がこの値と一致する場合のみ表示する'
     value: '"1"'
     refs:
       - to: IF-148-1
         item: constraints[画面への表示の設定]
         type: requires
-        when: '`SHOW_ADDED_VALUE` を修正するときに、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
+        when: '`SHOW_ADDED_VALUE` を修正する際に、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
   - name: WORD_LIST_ENV
     title: 対応表の場所の環境変数
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: 指すファイルがあれば、プラグインのフォルダのコピーの代わりに読み込む対応表のコピーのパスの環境変数の名前
+    summary: 対応表コピーのパスを指す環境変数の名前。指すファイルがあれば、プラグインのフォルダにあるコピーの代わりに読み込む
     value: '"SLOP_CHECK_WORD_LIST"'
     refs:
       - to: IF-148-1
         item: constraints[対応表の場所の設定]
         type: requires
-        when: '`WORD_LIST_ENV` を修正するときに、IF-148-1 の「対応表の場所の設定」の決まりと突き合わせる。'
+        when: '`WORD_LIST_ENV` を修正する際に、IF-148-1 の「対応表の場所の設定」の決まりと突き合わせる。'
   - name: READ_VERBS
     title: 読み取りの動詞
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: MCP のツール名の最初の単語（最初の `_` の前）がこれに該当するツールを、照合の対象から除く
+    summary: MCP ツール名の最初の単語（最初の `_` の前）がこれに該当するツールを、照合の対象から除く
     value: frozenset({"search", "get", "list", "read", "describe", "trace", "query", "retrieve"})
     refs:
       - to: IF-148-1
         item: constraints[対象のツール]
         type: requires
-        when: '`READ_VERBS` を修正するときに、IF-148-1 の「対象のツール」の決まりと突き合わせる。'
+        when: '`READ_VERBS` を修正する際に、IF-148-1 の「対象のツール」の決まりと突き合わせる。'
 functions:
   - name: main
     title: 書き込んだ中身の照合のエントリーポイント
@@ -148,21 +148,21 @@ functions:
     usecase: 書き込んだ中身の照合
     role: エントリーポイント
     scope: public
-    summary: 標準入力の PostToolUse の入力を照合し、ヒットがあれば通知の文と、画面への表示を有効にしたときは利用者向けの 1 行の JSON を標準出力へ出す
+    summary: 標準入力で受けた PostToolUse の入力を照合し、ヒットがあれば通知の文と、画面への表示を有効にした場合は利用者向けの 1 行の JSON を標準出力へ出す
     args:
       - name: argv
         title: 引数
         type: Sequence[str] | None
         required: false
         default: None
-        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` だけ）
+        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` のみ）
       - name: word_list
         title: 対応表のコピーのパス
         type: Path | None
         required: false
         default: None
         passing: keyword
-        description: '`None` は対応表のコピーの既定のパス（対応表の読み込み先の決定）。結合テストが差し替える'
+        description: '`None` は対応表コピーの既定のパス（対応表の読み込み先の決定）。結合テストが差し替える'
     returns:
       type: int
       description: 終了コード。常に `0`
@@ -175,16 +175,16 @@ functions:
       5. 中身を取り出す（中身の取り出し）。空なら `0` を返却する
       6. 対応表を読み込む（対応表の読み込み）
          - `OSError`・`ValueError` の場合、標準エラーへ `対応表を読めません: {パス}: {理由}` を出し `0` を返却する
-      7. ヒットした行を求め（ヒットした行の照合）、1 行以上なら `{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": 通知の文}}` を作り（通知の文の組み立て）、画面への表示の判定が `True` のときだけ `"systemMessage": 利用者向けの 1 行` を加えて（利用者向けの 1 行の組み立て）、`ensure_ascii=False` で標準出力へ出す
+      7. ヒットした行を求め（ヒットした行の照合）、1 行以上なら `{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": 通知の文}}` を作り（通知の文の組み立て）、画面への表示の判定が `True` の場合のみ `"systemMessage": 利用者向けの 1 行` を加えて（利用者向けの 1 行の組み立て）、`ensure_ascii=False` で標準出力へ出す
       8. `0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `0` を返却する
     unit_tests:
       - name: test_main
         case: 正常
         summary: ヒットを通知する
-        condition: '標準入力に `tool_name: Write`・`content: 設定を直す。`。`word_list` に `直す` の 1 行のコピー'
+        condition: '標準入力に `tool_name: Write`・`content: 設定を直す。`。`word_list` に `直す` の 1 行を持つコピー'
         mock: 標準入出力を `io.StringIO` に差し替え、`monkeypatch.setenv` で `SLOP_CHECK_SHOW_ADDED` を `1` にする
-        expected: '`0` を返却し、標準出力の JSON の `additionalContext` に `| 直す | 修正 |` があり、`systemMessage` が `AI slop を検知: 直す（Write）`'
+        expected: '`0` を返却し、標準出力にある JSON の `additionalContext` に `| 直す | 修正 |` があり、`systemMessage` が `AI slop を検知: 直す（Write）`'
       - name: test_main_when_no_hit
         case: 正常
         summary: ヒットしない
@@ -220,11 +220,11 @@ functions:
         summary: 画面への表示を設定しない
         condition: '`test_main` と同じ入力で、`SLOP_CHECK_SHOW_ADDED` が無い'
         mock: 標準入出力を差し替え、`monkeypatch.delenv` で環境変数を削除する
-        expected: '`0` を返却し、標準出力の JSON の `additionalContext` に `| 直す | 修正 |` があり、`systemMessage` のキーが無い'
+        expected: '`0` を返却し、標準出力にある JSON の `additionalContext` に `| 直す | 修正 |` があり、`systemMessage` のキーが無い'
     refs:
       - to: IF-148-1
         type: requires
-        when: "`main` を修正するときに、IF-148-1 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-148-1 の決まりと突き合わせる。"
   - name: is_target
     title: 対象のツールの判定
     kind: 関数
@@ -243,7 +243,7 @@ functions:
       description: 対象なら `True`
     process: |-
       1. `BUILTIN_TOOLS` にあれば `True`
-      2. `mcp__` で始まる場合、最後の `__` で区切り、前をサーバーの部分、後ろをツール名にする。ツール名の最初の `_` の前の単語が `READ_VERBS` に無ければ `True`
+      2. `mcp__` で始まる場合、最後の `__` で区切り、前をサーバー部分、後ろをツール名にする。ツール名で最初の `_` より前の単語が `READ_VERBS` に無ければ `True`
       3. それ以外は `False`
     unit_tests:
       - name: test_is_target
@@ -309,7 +309,7 @@ functions:
     usecase: 書き込んだ中身の照合
     scope: public
     summary: ツールごとに、照合する中身を取り出す
-    side_effects: Edit のときファイルを読み込む
+    side_effects: Edit の場合ファイルを読み込む
     args:
       - name: tool_name
         title: ツール名
@@ -327,8 +327,8 @@ functions:
     process: |-
       1. `Edit` の場合、`file_path` を UTF-8 で読み込んで返却する
          - `OSError`・`UnicodeDecodeError` の場合、`new_string` を返却する
-      2. 他の組み込みのツールの場合、`BUILTIN_TOOLS` のキーの値を返却する（文字列でなければ空）
-      3. MCP ツールの場合、`tool_input` の文字列の値を集めて改行でつなぐ（文字列の値の収集）
+      2. 他の組み込みのツールの場合、`BUILTIN_TOOLS` が指すキーの値を返却する（文字列でなければ空）
+      3. MCP ツールの場合、`tool_input` にある文字列の値を集めて改行でつなぐ（文字列の値の収集）
     unit_tests:
       - name: test_extract_text_when_edit
         case: 正常
@@ -354,7 +354,7 @@ functions:
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
     scope: public
-    summary: 辞書・配列をたどり、除くキーの下を飛ばして文字列の値を出現の順に集める
+    summary: 辞書・配列をたどり、除くキーの下を飛ばして文字列の値を出現順に集める
     args:
       - name: value
         title: 値
@@ -382,13 +382,13 @@ functions:
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 共通
     scope: public
-    summary: 対応表の 1 行の辞書から、照合に使用する行を作る
+    summary: 対応表の 1 行を表す辞書から、照合に使用する行を作る
     args:
       - name: row
         title: 行
         type: Mapping[str, object]
         required: true
-        description: 対応表の `entries[]` の 1 行（コピーの JSON でも、原本の YAML でも）
+        description: 対応表の `entries[]` の 1 行（コピーの JSON・原本の YAML のどちらでもよい）
     returns:
       type: Entry
       description: 対応表の行
@@ -426,7 +426,7 @@ functions:
         description: 対応表のコピー
     returns:
       type: list[Entry]
-      description: コピーの並びの順の行。正規表現として読み込めない行は除く
+      description: コピーの並び順に並べた行。正規表現として読み込めない行は除く
     process: |-
       1. UTF-8 で読み込み、`json.loads` する。`entries` が配列でなければ `ValueError` を送出する
       2. 各行を対応表の行にする（対応表の行の作成）
@@ -442,7 +442,7 @@ functions:
       - name: test_load_entries_when_broken
         case: 異常
         summary: JSON として読み込めない
-        condition: '`{` だけのファイル'
+        condition: '`{` のみのファイル'
         mock: なし（一時ディレクトリ）
         expected: '`ValueError` を送出する'
         exception: JSON として読み込めないか `entries` が配列でない
@@ -468,8 +468,8 @@ functions:
       type: bool
       description: ヒットがあれば `True`
     process: |-
-      1. `entry.allow` の各文字列の出現の範囲を求める
-      2. `entry.matcher.finditer(text)` のヒットごとに、ヒットの開始位置を含む `allow` の出現の範囲があれば除き、残れば `True`
+      1. `entry.allow` の各文字列が出現する範囲を求める
+      2. `entry.matcher.finditer(text)` のヒットごとに、ヒットの開始位置を含む `allow` の出現範囲があれば除き、残れば `True`
     unit_tests:
       - name: test_entry_hits
         case: 正常
@@ -510,13 +510,13 @@ functions:
         description: '`load_entries` が返却した行'
     returns:
       type: list[Entry]
-      description: ヒットした行（1 行は 1 回だけ）
+      description: ヒットした行（1 行は 1 回のみ）
     process: |-
-      1. 各行に行の照合を適用し、ヒットした行を並びの順に返却する
+      1. 各行に行の照合を適用し、ヒットした行を並び順に返却する
     unit_tests:
       - name: test_find_hits
         case: 正常
-        summary: 並びの順で 1 行 1 回
+        summary: 並び順で 1 行 1 回
         condition: '`直す`・`形`・`版` の行と「この形で直す。もう一度直す。」'
         mock: なし
         expected: '`直す`・`形` の 2 件をこの順'
@@ -552,7 +552,7 @@ functions:
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
     scope: public
-    summary: ツール名から、利用者向けの 1 行の括弧の中に出す書き込みの名前を作る
+    summary: ツール名から、利用者向けの 1 行で括弧内に出す書き込みの名前を作る
     args:
       - name: tool_name
         title: ツール名
@@ -564,13 +564,13 @@ functions:
       description: 書き込みの名前
     process: |-
       1. `mcp__` で始まらなければ `tool_name` を返却する
-      2. 最後の `__` で区切り、前から `mcp__` を除いたものをサーバーの部分、後ろをツール名にする
-      3. サーバーの部分が `plugin_` で始まれば、`plugin_` の後ろから最初の `_` まで（`_` が無ければ末尾まで）を名前にする。始まらなければサーバーの部分を名前にする
+      2. 最後の `__` で区切り、前から `mcp__` を除いたものをサーバー部分、後ろをツール名にする
+      3. サーバー部分が `plugin_` で始まれば、`plugin_` の後ろから最初の `_` まで（`_` が無ければ末尾まで）を名前にする。始まらなければサーバー部分を名前にする
       4. `{名前} の {ツール名}` を返却する
     unit_tests:
       - name: test_tool_label
         case: 正常
-        summary: 組み込みのツールとプラグインの MCP ツール
+        summary: 組み込みのツールとプラグイン MCP ツール
         condition: '`Write`・`mcp__plugin_mindstella_mindstella__reply`・`mcp__plugin_ai-monitor_ai-monitor-tools__comment`・`mcp__plugin_dev-docs_dev-docs__write_docs`'
         mock: なし
         expected: '`Write`・`mindstella の reply`・`ai-monitor の comment`・`dev-docs の write_docs`'
@@ -584,7 +584,7 @@ functions:
       - to: IF-148-1
         item: "constraints[書き込みの名前]"
         type: requires
-        when: "`tool_label` を修正するときに、IF-148-1 の「書き込みの名前」の決まりと突き合わせる。"
+        when: "`tool_label` を修正する際に、IF-148-1 の「書き込みの名前」の決まりと突き合わせる。"
   - name: build_system_message
     title: 利用者向けの 1 行の組み立て
     kind: 関数
@@ -597,7 +597,7 @@ functions:
         title: ヒットした行
         type: Sequence[Entry]
         required: true
-        description: 1 件以上。通知の文の表と同じ並び
+        description: 1 件以上。通知の文にある表と同じ並び
       - name: tool_name
         title: ツール名
         type: str
@@ -606,11 +606,11 @@ functions:
     returns:
       type: str
       description: '`AI slop を検知: {ng を「・」でつないだもの}（{書き込みの名前}）`'
-    process: 1. `SYSTEM_MESSAGE_HEAD` に、行の `ng` を並びの順に「・」でつないだものと、書き込みの名前の組み立ての結果を全角の括弧で囲んだものをつなぐ
+    process: 1. `SYSTEM_MESSAGE_HEAD` に、行の `ng` を並び順に「・」でつないだものと、書き込みの名前の組み立てが返却した文字列を全角括弧で囲んだものをつなぐ
     unit_tests:
       - name: test_build_system_message
         case: 正常
-        summary: 単語を並びの順につなぐ
+        summary: 単語を並び順につなぐ
         condition: '`直す`・`形` の 2 行と `Write`'
         mock: なし
         expected: '`AI slop を検知: 直す・形（Write）`'
@@ -618,7 +618,7 @@ functions:
       - to: IF-148-1
         item: "response[stdout.systemMessage]"
         type: requires
-        when: "`build_system_message` を修正するときに、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
+        when: "`build_system_message` を修正する際に、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
   - name: shows_added
     title: 画面への表示の判定
     kind: 関数
@@ -636,7 +636,7 @@ functions:
     returns:
       type: bool
       description: 表示するなら `True`
-    process: 1. `SHOW_ADDED_ENV` の値が `SHOW_ADDED_VALUE` と一致すれば `True`、無いとき・他の値のときは `False` を返却する（前後の空白はそのまま比べる）
+    process: 1. `SHOW_ADDED_ENV` の値が `SHOW_ADDED_VALUE` と一致すれば `True`、無い場合・他の値の場合は `False` を返却する（前後の空白はそのまま比べる）
     unit_tests:
       - name: test_shows_added
         case: 正常
@@ -660,14 +660,14 @@ functions:
       - to: IF-148-1
         item: constraints[画面への表示の設定]
         type: requires
-        when: '`shows_added` を修正するときに、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
+        when: '`shows_added` を修正する際に、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
   - name: default_word_list
     title: 対応表の読み込み先の決定
     kind: 関数
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
     scope: public
-    summary: 環境変数から、読み込む対応表のコピーのパスを返却する
+    summary: 環境変数から、読み込む対応表コピーのパスを返却する
     args:
       - name: environ
         title: 環境変数
@@ -677,7 +677,7 @@ functions:
         description: '`None` は `os.environ`。単体テストが差し替える'
     returns:
       type: Path
-      description: 読み込む対応表のコピーのパス
+      description: 読み込む対応表コピーのパス
     process: |-
       1. `WORD_LIST_ENV` の値が空でなく、先頭の `~` をホームに展開したパスがファイルとしてあれば、そのパスを返却する
       2. `CLAUDE_PLUGIN_ROOT` があれば `{CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/{WORD_LIST_FILE}` を返却する
@@ -686,7 +686,7 @@ functions:
       - name: test_default_word_list_when_env_set
         case: 正常
         summary: 環境変数が指すファイルがある
-        condition: '`{"SLOP_CHECK_WORD_LIST": 一時フォルダのコピーのパス, "CLAUDE_PLUGIN_ROOT": 別の一時フォルダ}`'
+        condition: '`{"SLOP_CHECK_WORD_LIST": 一時フォルダにあるコピーのパス, "CLAUDE_PLUGIN_ROOT": 別の一時フォルダ}`'
         mock: なし（一時ディレクトリ）
         expected: '`SLOP_CHECK_WORD_LIST` のパスを返却する'
       - name: test_default_word_list_when_env_file_missing
@@ -705,14 +705,14 @@ functions:
       - to: IF-148-1
         item: constraints[対応表のコピー]
         type: requires
-        when: '`default_word_list` を修正するときに、IF-148-1 の「対応表のコピー」の決まりと突き合わせる。'
+        when: '`default_word_list` を修正する際に、IF-148-1 の「対応表のコピー」の決まりと突き合わせる。'
 notes:
-  依存: Python の標準ライブラリだけ（`argparse`・`json`・`os`・`re`・`sys`・`traceback`・`dataclasses`・`pathlib`）。PEP 723 のメタデータは持たない。端末の `python3`（2026-11-03 に WSL2 で測った値は 3.12.3）を下限にし、3.13 以降の構文・API を使用しない
+  依存: Python 標準ライブラリのみ（`argparse`・`json`・`os`・`re`・`sys`・`traceback`・`dataclasses`・`pathlib`）。PEP 723 メタデータは持たない。端末の `python3`（2026-11-03 に WSL2 で測った値は 3.12.3）を下限にし、3.13 以降の構文・API を使用しない
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `READ_VERBS` | 読み取り・read・search・動詞・verb | `MCP_TOOLS`（削除する定数）、knowledge の `scripts/` と slop-check のフックにツール名の動詞で読み取りを見分けるもの無し | 既存を置き換える。`MCP_TOOLS` はツール名を列挙して追加したツールを取りこぼすため、除く動詞の集合に置き換える |
+    | `READ_VERBS` | 読み取り・read・search・動詞・verb | `MCP_TOOLS`（削除する定数）、knowledge の `scripts/` と slop-check のフックに、ツール名の動詞で読み取りを見分けるもの無し | 既存を置き換える。`MCP_TOOLS` はツール名を列挙して追加したツールを取りこぼすため、除く動詞の集合に置き換える |
 
     <!-- /table -->

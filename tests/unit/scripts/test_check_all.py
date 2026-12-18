@@ -29,7 +29,7 @@ _REPO = Path(__file__).resolve().parents[3]
 
 type RepoFactory = Callable[[Mapping[str, str]], Path]
 
-# 両方とも引けたときの lint の CLI の在りか
+# 両方とも引けた場合の lint CLI の在りか
 _CLIS = {"markdownlint-cli2": "/bin/markdownlint-cli2", "textlint": "/bin/textlint"}
 
 # 失敗させるルールの違反と、警告にしたルールの違反
@@ -59,17 +59,17 @@ def _meta() -> Draft202012Validator:
 
 
 def _find_clis(_lint_dir: Path) -> dict[str, str | None]:
-    """lint の CLI の在りかの確認の差し替え。両方とも引けたパスを返す。"""
+    """lint CLI の在りか確認の差し替え。両方とも引けたパスを返す。"""
     return dict(_CLIS)
 
 
 def _no_lints(*_args: object) -> list[LintFinding]:
-    """lint の検査の差し替え。違反を返さない。"""
+    """lint 検査の差し替え。違反を返さない。"""
     return []
 
 
 def _lints_returning(findings: list[LintFinding]) -> Callable[..., list[LintFinding]]:
-    """lint の検査の差し替え。渡した違反を返す関数を返す。"""
+    """lint 検査の差し替え。渡した違反を返す関数を返す。"""
 
     def _check(*_args: object) -> list[LintFinding]:
         return findings
@@ -78,12 +78,12 @@ def _lints_returning(findings: list[LintFinding]) -> Callable[..., list[LintFind
 
 
 def _which_without_npx(name: str, *_args: object, **_kwargs: object) -> str | None:
-    """shutil.which の差し替え。npx だけ見つからない。"""
+    """shutil.which の差し替え。npx のみ見つからない。"""
     return None if name == "npx" else f"/bin/{name}"
 
 
 def _failing_map_check(*_args: object) -> list[LintFinding]:
-    """map の点検の呼び出しの差し替え。点検の失敗を送出する。"""
+    """map 点検呼び出しの差し替え。点検の失敗を送出する。"""
     message = "mdmark の終了コード 1: npm error code E404"
     raise MdmarkCheckError(message)
 
@@ -231,7 +231,7 @@ def test_main_when_only_warnings(
     monkeypatch: pytest.MonkeyPatch,
     repo_factory: RepoFactory,
 ) -> None:
-    """警告だけ（正常系）。"""
+    """警告のみ（正常系）。"""
     # 準備
     root = repo_factory({"docs/rule/rule-a.yaml": _VALID_A, "docs/rule/rule-b.yaml": _VALID_B})
     monkeypatch.chdir(root)
@@ -494,7 +494,7 @@ def test_check_target_when_broken(repo_factory: RepoFactory) -> None:
     assert result[0][2].startswith("YAML として読めません: ")
 
 
-# 1 行の正本の対応表
+# 1 行を持つ正本の対応表
 _WORD_LIST_SOURCE = (
     "id: word-list-ai-slop\n"
     "kind: word-list\n"
@@ -540,6 +540,92 @@ def test_check_word_list_copy_when_stale(repo_factory: RepoFactory) -> None:
     assert result[0][1] == 1
     assert result[0][2] == "$"
     assert "build_word_list.py" in result[0][3]
+
+
+# 項目 style-rules-01 を持つ規約『文章の書き方』
+_STYLE_RULES_SOURCE = (
+    "id: convention-writing-style\n"
+    "kind: rule\n"
+    "items:\n"
+    "  - id: style-rules-01\n"
+    "    name: 文体の 5 ルール\n"
+    "    body: |-\n"
+    "      全てに、次の 5 ルールを適用する。\n"
+    "      | # | ルール |\n"
+)
+
+# _STYLE_RULES_SOURCE から作ったコピー
+_STYLE_RULES_COPY = (
+    "{\n"
+    '  "source": "convention-writing-style#style-rules-01",\n'
+    '  "text": "全てに、次の 5 ルールを適用する。\\n| # | ルール |"\n'
+    "}\n"
+)
+
+
+def test_check_style_rules_copy(repo_factory: RepoFactory) -> None:
+    """一致する（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "docs/rule/convention-writing-style.yaml": _STYLE_RULES_SOURCE,
+            "plugins/slop-check/hooks/session-start/writing-style-rules.json": _STYLE_RULES_COPY,
+        }
+    )
+    # 実行
+    result = check_all.check_style_rules_copy(root)
+    # 検証
+    assert result == []
+
+
+def test_check_style_rules_copy_when_stale(repo_factory: RepoFactory) -> None:
+    """一致しない（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "docs/rule/convention-writing-style.yaml": _STYLE_RULES_SOURCE,
+            "plugins/slop-check/hooks/session-start/writing-style-rules.json": (
+                "{\n"
+                '  "source": "convention-writing-style#style-rules-01",\n'
+                '  "text": "全てに、次の 5 ルールを適用する。"\n'
+                "}\n"
+            ),
+        }
+    )
+    # 実行
+    result = check_all.check_style_rules_copy(root)
+    # 検証
+    assert len(result) == 1
+    assert result[0][0] == "plugins/slop-check/hooks/session-start/writing-style-rules.json"
+    assert result[0][1] == 1
+    assert result[0][2] == "$"
+    assert "build_style_rules.py" in result[0][3]
+
+
+def test_check_style_rules_copy_when_item_missing(repo_factory: RepoFactory) -> None:
+    """項目が無い（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "docs/rule/convention-writing-style.yaml": (
+                "id: convention-writing-style\n"
+                "kind: rule\n"
+                "items:\n"
+                "  - id: overview\n"
+                "    name: 概要\n"
+                "    body: 概要の本文。\n"
+            ),
+            "plugins/slop-check/hooks/session-start/writing-style-rules.json": _STYLE_RULES_COPY,
+        }
+    )
+    # 実行
+    result = check_all.check_style_rules_copy(root)
+    # 検証
+    assert len(result) == 1
+    assert result[0][0] == "docs/rule/convention-writing-style.yaml"
+    assert result[0][1] == 1
+    assert result[0][2] == "$"
+    assert "style-rules-01" in result[0][3]
 
 
 # テンプレートの検査に使う ER 図のスキーマ
@@ -671,7 +757,7 @@ def test_check_design_templates_when_ref_unresolvable(repo_factory: RepoFactory)
 
 
 def _first_source_md036(sources: list[LintSource], *_args: object) -> list[LintFinding]:
-    """Markdown の lint の呼び出しの差し替え。1 件目の Markdown に MD036 の違反を返す。"""
+    """Markdown lint 呼び出しの差し替え。1 件目の Markdown に MD036 の違反を返す。"""
     return [
         LintFinding(
             sources[0].path,
@@ -701,7 +787,7 @@ def test_check_lints(
         "    body: |-\n"
         "      本文。\n"
         "\n"
-        "      **太字だけの段落**\n"
+        "      **太字のみの段落**\n"
     )
     root = repo_factory({"docs/rule/rule-a.yaml": doc, "rules.yaml": "key: foo #bar\n"})
     lint_dir = tmp_path / "lint"
@@ -740,7 +826,7 @@ _FLOW_DOC = (
 
 
 def _schema_lint_dir(tmp_path: Path) -> Path:
-    """文書とスキーマの yamllint の設定を持つ lint のフォルダを作る。"""
+    """文書とスキーマの yamllint 設定を持つ lint のフォルダを作る。"""
     lint_dir = tmp_path / "lint"
     lint_dir.mkdir()
     (lint_dir / ".yamllint.yaml").write_text(_YAMLLINT_CONFIG, encoding="utf-8")
@@ -751,7 +837,7 @@ def _schema_lint_dir(tmp_path: Path) -> Path:
 def test_check_lints_when_schemas_use_flow_style(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo_factory: RepoFactory
 ) -> None:
-    """スキーマのフロー形式だけを違反にする（正常系）。"""
+    """スキーマのフロー形式のみを違反にする（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -1049,7 +1135,7 @@ def test_check_design_schemas_when_x_keys_in_data(repo_factory: RepoFactory) -> 
     assert result == []
 
 
-# properties.a に x-used-by が無く、if の条件の中のキーにも x-used-by が無いスキーマ（5 行目が a）
+# properties.a に x-used-by が無く、if 条件内のキーにも x-used-by が無いスキーマ（5 行目が a）
 _DESIGN_USED_BY_MISSING = (
     "$schema: https://json-schema.org/draft/2020-12/schema\n"
     "title: 使用先\n"
@@ -1107,7 +1193,7 @@ _DESIGN_REF_TYPE_USED_BY = (
 
 
 def test_check_design_schemas_when_ref_type_used_by(repo_factory: RepoFactory) -> None:
-    """$ref の先の型の x-used-by（正常系）。"""
+    """$ref 先の型の x-used-by（正常系）。"""
     # 準備
     root = repo_factory({"schemas/design/ref-type.schema.yaml": _DESIGN_REF_TYPE_USED_BY})
     # 実行
@@ -1261,7 +1347,7 @@ def test_main_when_document_schemas_invalid(
     capsys: pytest.CaptureFixture[str],
     repo_factory: RepoFactory,
 ) -> None:
-    """schemas/ の直下のスキーマに誤りがある（正常系）。"""
+    """schemas/ 直下のスキーマに誤りがある（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -1329,7 +1415,7 @@ _DESIGN_COMMON_SCHEMA = (
     "      - 実装で、ID にする。\n"
 )
 
-# schemas/ の直下に置く、$defs/id の pattern が違う同じ名前の共通の型
+# schemas/ 直下に置く、$defs/id の pattern が違う同じ名前の共通の型
 _ROOT_COMMON_SCHEMA = (
     "$schema: https://json-schema.org/draft/2020-12/schema\n"
     "title: 共通の型\n"
@@ -1342,7 +1428,7 @@ _ROOT_COMMON_SCHEMA = (
 # 設計書のスキーマに合う設計書
 _SCENARIO_DOC = "id: SC-1-1\ntitle: シナリオ\n"
 
-# 規約の文書と、schemas/design/ のスキーマを指す設計書の行を持つ project-index.yaml
+# 規約文書と、schemas/design/ のスキーマを指す設計書の行を持つ project-index.yaml
 _CONFIG_WITH_DESIGN = (
     'version: "3"\n'
     "name: knowledge\n"
@@ -1361,7 +1447,7 @@ _CONFIG_WITH_DESIGN = (
 
 
 def test_build_validators_when_design_schema(repo_factory: RepoFactory) -> None:
-    """設計書のスキーマの $ref を同じフォルダで解く（正常系）。"""
+    """設計書スキーマの $ref を同じフォルダで解く（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -1423,7 +1509,7 @@ def _completed(
     Callable[..., subprocess.CompletedProcess[str]],
     list[tuple[tuple[object, ...], dict[str, object]]],
 ]:
-    """子プロセスの起動の差し替えと、受け取った引数の記録を返却する。"""
+    """子プロセス起動の差し替えと、受け取った引数の記録を返却する。"""
     calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
 
     def _run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:

@@ -2,7 +2,7 @@
 id: react-core-folder-structure
 kind: rule
 name: フォルダ構成
-description: React のフロントエンドのフォルダ構成、ルートと画面の分け方、テストと stories の配置先、barrel と import の向きを定め、React のファイルを配置する場所を決めるときに参照する。
+description: React フロントエンドのフォルダ構成、ルートと画面の分け方、テストと stories の配置先、barrel と import の向きを定め、React のファイルを配置する場所を決める際に参照する。
 inject_when:
   field: text
   op: contains
@@ -114,17 +114,17 @@ items:
       | 場所 | 役割 |
       | --- | --- |
       | `src/app/` | `createRouter`（context に queryClient）・Provider・共通シェル |
-      | `src/routes/` | 薄いルートのファイル（URL・`validateSearch`・loader だけ） |
+      | `src/routes/` | 薄いルートファイル（URL・`validateSearch`・loader のみ） |
       | `features/{domain}/{screen}/` | 1 画面。`search.ts` に URL の Zod、`queries.ts` に queryOptions の合成と invalidate、`store.ts` に画面の store、`form.ts` にフォームの Zod |
-      | `features/{domain}/shared/` | そのドメインの中だけで使用する部品 |
-      | `shared/styles/` | Mantine のテーマ（`theme.ts`）・要素の既定 |
+      | `features/{domain}/shared/` | そのドメイン内のみで使用する部品 |
+      | `shared/styles/` | Mantine テーマ（`theme.ts`）・要素の既定 |
       | `shared/components/` | ドメインをまたいで使用する自前の部品 |
       | `shared/adapters/` | 外部接続のアダプター（`api-client.ts`・`ws-client.ts`） |
-      | `shared/api/generated/` | orval の生成物だけ |
+      | `shared/api/generated/` | orval の生成物のみ |
       | `shared/stores/` | 画面をまたぐ Zustand の store |
       | `shared/core/`・`shared/lib/` | 定数・`cn`・整形・ロガー |
-      | `src/testing/` | Provider 込みの render・MSW のハンドラ・テストの setup |
-      | `frontend/tests/e2e/` | Playwright だけ |
+      | `src/testing/` | Provider 込みの render・MSW ハンドラ・テストの setup |
+      | `frontend/tests/e2e/` | Playwright のみ |
 
       <!-- /table -->
   - id: feature-01
@@ -137,7 +137,7 @@ items:
     group: features
     name: ドメインの中の共通は shared
     body: |-
-      - ドメインの中の共通は `features/{domain}/shared/` に配置する。
+      - ドメイン内の共通部品は `features/{domain}/shared/` に配置する。
         `_` を付けない（TanStack Router では `_` が pathless layout の意味になる）。
   - id: feature-03
     group: features
@@ -175,21 +175,21 @@ items:
       - unit・結合テストと stories は、対象の横に配置する。
   - id: test-02
     group: テストと stories
-    name: e2e だけ tests/e2e
+    name: e2e のみ tests/e2e
     body: |-
-      - e2e だけ `frontend/tests/e2e/` に配置する。
+      - e2e のみ `frontend/tests/e2e/` に配置する。
         共通の道具は `src/testing/` に配置する。
   - id: barrel-01
     group: barrel
     name: barrel を使用しない
     body: |-
       - barrel（`index.ts`）を使用せず、ファイルを直接 import する。
-        公開範囲は import の向きの lint で縛る。
+        公開範囲は import 方向の lint で縛る。
   - id: import-01
     group: import の向き
     name: import の向きを lint で縛る
     body: |-
-      - eslint-plugin-boundaries v7 で、`app・routes → features → shared` の向きだけを許可する。
+      - eslint-plugin-boundaries v7 で、`app・routes → features → shared` の向きのみを許可する。
   - id: orval-01
     group: orval
     name: 生成物の配置先
@@ -201,4 +201,4 @@ items:
     name: mutator と queries.ts
     body: |-
       - mutator は `shared/adapters/api-client.ts` に配置する。
-        `queries.ts` は queryOptions の合成と invalidate だけを持つ。
+        `queries.ts` は queryOptions の合成と invalidate のみを持つ。

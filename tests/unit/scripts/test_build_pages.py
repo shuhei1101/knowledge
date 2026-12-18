@@ -66,7 +66,7 @@ type RepoWriter = Callable[[dict[str, str]], Path]
 
 
 class _BundleBuild(TypedDict):
-    """mdmark の build の設定の build。"""
+    """mdmark build 設定の build。"""
 
     include: list[str]
     entry: str
@@ -115,7 +115,7 @@ def test_main(
     repo_writer: RepoWriter,
     fake_mdmark: list[_BundleConfig],
 ) -> None:
-    """公開の文書だけをまとめる（正常系）。"""
+    """公開の文書のみをまとめる（正常系）。"""
     # 準備
     root = repo_writer(
         {
@@ -230,7 +230,7 @@ def test_load_converters(tmp_path: Path) -> None:
 
 
 def test_list_sources(repo_writer: RepoWriter) -> None:
-    """変換の行の文書を読む（正常系）。"""
+    """変換の行にある文書を読む（正常系）。"""
     # 準備
     root = repo_writer(
         {
@@ -384,7 +384,7 @@ def test_item_anchors() -> None:
 
 
 def test_item_anchors_when_longer_fence() -> None:
-    """長い囲みの中の見出しの行は対応づけない（正常系）。"""
+    """長い囲み内の見出し行は対応づけない（正常系）。"""
     # 準備
     markdown = "# 文書\n\n````markdown\n```\n## 手順\n````\n\n## 手順\n\n## 確認\n"
     items = [("step", "手順", 2), ("check", "確認", 2)]
@@ -439,7 +439,7 @@ def test_rewrite_references_when_unknown() -> None:
 
 
 def test_write_bundle_config(tmp_path: Path) -> None:
-    """並びのとおりの設定（正常系）。"""
+    """並びどおりの設定（正常系）。"""
     # 実行
     path = write_bundle_config(tmp_path, ["b.md", "a.md"])
     # 検証

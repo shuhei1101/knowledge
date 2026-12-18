@@ -2,7 +2,7 @@
 id: guide-setup-install-plugin
 kind: guide
 name: knowledge のプラグインを入れる
-description: マーケットプレイスを登録してプラグインを入れる手順と、反映・確認・元に戻す方法を示し、knowledge のスキルを Claude Code で使用したいときや、書き込んだ中身の AI slop の単語を通知させたいときに参照する。
+description: マーケットプレイスを登録してプラグインを入れる手順と、反映・確認・元に戻す方法を示し、knowledge のスキルを Claude Code で使用したい場合や、書き込んだ中身にある AI slop の単語を通知させたい際に参照する。
 tags:
   - name: scope:使い方
   - name: topic:セットアップ手順
@@ -28,10 +28,11 @@ items:
   - id: overview
     name: 概要
     body: |-
-      knowledge のスキルを Claude Code で使用したいときに実行する。
+      knowledge のスキルを Claude Code で使用したい際に実行する。
       入るスキルは、文章を点検して修正する `/knowledge:text-review`。
-      プラグイン slop-check を入れると、書き込むツールの実行の後に、書き込んだ中身にある AI slop の単語と置き換え先が Claude へ通知される。
+      プラグイン slop-check を入れると、書き込むツールの実行後に、書き込んだ中身にある AI slop の単語と置き換え先が Claude へ通知される。
       画面への表示を有効にした端末では、検知した単語が画面に 1 行で出る。
+      セッションの開始時とコンテキストの圧縮後には、文体の 5 ルールが Claude へ注入される。
   - id: prerequisite-01
     group: 前提
     name: "前提: Claude Code の導入"
@@ -55,7 +56,7 @@ items:
       ```
 
       既定はユーザースコープで、どのプロジェクトでも使用できる。
-      特定のプロジェクトだけで使用するときは、そのプロジェクトの直下で `--scope project` を付ける。
+      特定のプロジェクトのみで使用する場合は、そのプロジェクトの直下で `--scope project` を付ける。
   - id: step-install-slop-check-01
     group: 手順 > AI slop の単語の通知を入れる
     name: slop-check のインストール
@@ -67,7 +68,7 @@ items:
       フックは端末の `python3`（3.12 以上）で起動する。
       `python3` が PATH に無いと、書き込むたびにフックが失敗し、通知が出ない。
 
-      検知した単語を画面にも 1 行で表示するときは、ユーザースコープの `~/.claude/settings.json` の `env` に `SLOP_CHECK_SHOW_ADDED` を `"1"` で記載する。
+      検知した単語を画面にも 1 行で表示する場合は、ユーザースコープの `~/.claude/settings.json` で `env` に `SLOP_CHECK_SHOW_ADDED` を `"1"` で記載する。
 
       ```json
       {
@@ -77,8 +78,8 @@ items:
       }
       ```
 
-      表示するのは値が `"1"` のときだけで、`"true"` など他の値では表示しない。
-      記載しなければ画面には出ず、Claude への通知だけが出る。
+      表示するのは値が `"1"` の場合のみで、`"true"` など他の値では表示しない。
+      記載しなければ画面には出ず、Claude への通知のみが出る。
   - id: reflection-01
     group: 反映
     name: 反映は reload
@@ -92,7 +93,7 @@ items:
       claude plugin list
       ```
 
-      `knowledge@knowledge` と、入れたときは `slop-check@knowledge` が `enabled` で並ぶ。
+      `knowledge@knowledge` と、入れた場合は `slop-check@knowledge` が `enabled` で並ぶ。
   - id: check-skill-01
     group: 確認 > スキルを呼べる
     name: スキルを呼べることを確認
@@ -105,6 +106,9 @@ items:
       Claude Code のセッションで、一時ファイルに「設定を直す。」と書き込むよう Claude に頼む。
       書き込みの後に、Claude が `直す` を `修正` へ置き換えるよう通知を受けたと回答する。
       `SLOP_CHECK_SHOW_ADDED` を `"1"` にした端末では、画面に `AI slop を検知: 直す（Write）` の 1 行も出る。
+
+      新規のセッションで、セッションの開始時に受け取った文体のルールを Claude に尋ねる。
+      Claude が、規約『文章の書き方』にある文体の 5 ルール（硬い文体・「の」を 2 つ以上続けない・外来語は外来語のまま・定着した複合名詞は 1 語・英字の単語にも適用）を回答する。
   - id: rollback-01
     group: 元に戻す
     name: 元に戻す
@@ -116,4 +120,4 @@ items:
       ```
 
       マーケットプレイスを削除すると、そこから入れたプラグインもアンインストールされる。
-      AI slop の単語の通知だけを止めるときは、1 行目だけを実行する。
+      AI slop 単語の通知のみを止める場合は、1 行目のみを実行する。

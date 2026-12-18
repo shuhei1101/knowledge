@@ -2,7 +2,7 @@
 id: flowchart-config-location
 kind: flowchart
 name: 設定値の置き場所 判定フローチャート
-description: 設定値・秘匿値・定数をリポジトリのどこに配置するか、リポジトリの外部のどこに配置するかを判定し、設定値の配置先を決めるときに参照する。
+description: 設定値・秘匿値・定数をリポジトリのどこに配置するか、リポジトリの外部のどこに配置するかを判定し、設定値の配置先を決める際に参照する。
 aliases:
   - 設定値の置き場所
 tags:
@@ -40,7 +40,7 @@ sources:
     note: ユーザーごとの設定は `~/.config`（`$XDG_CONFIG_HOME`）、状態は `~/.local/state`（`$XDG_STATE_HOME`）の下に配置する
   - title: "Microsoft: ASP.NET Core での開発時のアプリのシークレット"
     url: https://learn.microsoft.com/aspnet/core/security/app-secrets
-    note: 開発時の秘匿値はプロジェクトのツリーの外（ユーザーのプロファイル）に配置する
+    note: 開発時の秘匿値はプロジェクトツリーの外（ユーザーのプロファイル）に配置する
   - title: OWASP Secrets Management Cheat Sheet
     url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
     note: 本番の秘匿値は secret manager に集め、コードにもログにも出さない
@@ -49,7 +49,7 @@ sources:
     note: ユーザー → プロジェクト（コミット）→ ローカル（git の外）の順に重ね、後のものが勝つ
   - title: "Vite: Env Variables and Modes"
     url: https://vite.dev/guide/env-and-mode
-    note: "`.env.local` は git の外に配置し、その checkout だけの値を持つ"
+    note: "`.env.local` は git の外に配置し、その checkout のみの値を持つ"
 items:
   - id: overview
     name: 概要
@@ -75,7 +75,7 @@ items:
         q3{"実行の記録か、音声・画像・動画の大きいファイルか"}
         r4(["データ（data/ 実行の記録・大きいファイル。git の外）"])
         q4{"人・マシン・環境ごとに変わる値か"}
-        q5{"この checkout だけ値を変えたいか"}
+        q5{"この checkout のみ値を変えたいか"}
         r6(["checkout の上書き"])
         r5(["ホームの設定"])
         q6{"ブランチでコードとバージョンを一致させたい値か"}
@@ -117,20 +117,20 @@ items:
       ※[config-location-n1]: 秘匿値: API キー・パスワード・トークン・秘密鍵など、漏れると悪用される値。
           git の管理下とログのどちらにも配置しない。
 
-      ※[config-location-n2]: 環境の値: 接続先・費用の上限・マシンごとのパスなど、構造はほぼ変わらず値だけが人・マシン・環境で変わる値。
+      ※[config-location-n2]: 環境の値: 接続先・費用の上限・マシンごとのパスなど、構造はほぼ変わらず値のみが人・マシン・環境で変わる値。
 
-      ※[config-location-n3]: checkout の上書き: ブランチで試したい値など、その clone だけで変える値。
+      ※[config-location-n3]: checkout の上書き: ブランチで試したい値など、その clone のみで変える値。
           リポジトリ直下の `settings.local.yaml`（git の外）に記載する。
 
       ※[config-location-n4]: 既定値: 項目の一覧・辞書と既定値（retry・timeout・機能フラグなど、コードを変えずに調整する値）。
           最大長のようにコードの前提になる値は含めない。
-          項目の構造の原本で、ブランチのコードと同じバージョンで読み込めるようリポジトリにコミットする。
+          項目構造の原本で、ブランチのコードと同じバージョンで読み込めるようリポジトリにコミットする。
 
       ※[config-location-n5]: 定数の YAML: ラベル名のように、コードと文書が言語をまたいで共有する定数の原本（`config/constants.yaml` 等）。
           設定の 3 レイヤーに入れず、環境の値や checkout の上書きで上書きされない。
 
       ※[config-location-n6]: その場の名前付き変数: 使用する 1 か所の近くで値に名前を付ける。
-          値だけでは意味が読み取れないときも、その場で名前を付ける。
+          値のみでは意味が読み取れない場合も、その場で名前を付ける。
   - id: three-layers-01
     group: 設定の 3 レイヤー
     name: 3 レイヤーの案内
@@ -143,8 +143,8 @@ items:
       | レイヤー | 配置先 | git | 持つ値 |
       | --- | --- | --- | --- |
       | 既定値 | リポジトリの `config/defaults.yaml` | 管理する | 項目の一覧と既定値 |
-      | 環境の値 | `${XDG_CONFIG_HOME:-~/.config}/{project}/settings.yaml`（秘匿値だけ分けるときは `${XDG_CONFIG_HOME:-~/.config}/{project}/secrets/`） | 管理外（ホーム配下） | 接続先・秘匿値・費用の上限など |
-      | checkout の上書き | リポジトリ直下の `settings.local.yaml` | 管理外（`.gitignore`） | その checkout だけの値 |
+      | 環境の値 | `${XDG_CONFIG_HOME:-~/.config}/{project}/settings.yaml`（秘匿値のみ分ける場合は `${XDG_CONFIG_HOME:-~/.config}/{project}/secrets/`） | 管理外（ホーム配下） | 接続先・秘匿値・費用の上限など |
+      | checkout の上書き | リポジトリ直下の `settings.local.yaml` | 管理外（`.gitignore`） | その checkout のみの値 |
   - id: three-layers-03
     group: 設定の 3 レイヤー
     name: 読み込む順
@@ -153,14 +153,14 @@ items:
         checkout の上書きは無ければ飛ばし、在るのに読み込めなければ既定値と同じくエラーにする
   - id: three-layers-04
     group: 設定の 3 レイヤー
-    name: 既定値が読み込めないときはエラー
+    name: 既定値が読み込めない場合はエラー
     body: |-
-      - 既定値が読み込めないときはエラーにする
+      - 既定値が読み込めない場合はエラーにする
   - id: three-layers-05
     group: 設定の 3 レイヤー
-    name: その実行だけ値を変えるとき
+    name: その実行のみ値を変える場合
     body: |-
-      - その実行だけ値を変えるときは、環境変数・引数で上書きする（3 レイヤーのどれよりも優先する）
+      - その実行のみ値を変える場合は、環境変数・引数で上書きする（3 レイヤーのどれよりも優先する）
         - ツールの環境変数は、`{ツール名}_CONFIG`（設定のパス）・`{ツール名}_PORT`（ポート）・`{ツール名}_STATE_DIR`（状態の配置先）と名付ける
           - `{ツール名}` はツール名を大文字にし、`-` を `_` にした名前
   - id: three-layers-06

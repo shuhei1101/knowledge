@@ -1,4 +1,4 @@
-"""設計書のテンプレートの生成（scripts/build_templates.py）の結合テスト。"""
+"""設計書のテンプレートの生成（scripts/build_templates.py）を対象にした結合テスト。"""
 
 from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
     from conftest import Completed
 
-# conftest の fixture の型
+# conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 
 # $ref の解決先を持つ共通のスキーマ
@@ -162,7 +162,7 @@ def _repo(root: Path) -> Path:
 
 
 def test_normal(run_script: RunScript, tmp_path: Path) -> None:
-    """スキーマが変わったテンプレートだけ、items を組み立て直して書き出す（正常系）。"""
+    """スキーマが変わったテンプレートのみ、items を組み立て直して書き出す（正常系）。"""
     # 準備
     root = _repo(tmp_path / "repo")
     config_before = (root / "docs/template/template-config.yaml").read_bytes()

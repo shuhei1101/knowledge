@@ -4,10 +4,10 @@
 #     "ruamel.yaml==0.19.1",
 # ]
 # ///
-"""標準入力の文書 1 件を、項目の group の階層を見出しにした mdmark の記法の Markdown にして標準出力へ出す。
+"""標準入力の文書 1 件を、項目が持つ group の階層を見出しにした mdmark 記法の Markdown にして標準出力へ出す。
 
-dev-docs の converters の knowledge-markdown。作業ディレクトリは配信元（knowledge のリポジトリ）の直下にし、
-schemas/{kind}.schema.yaml の title を種類に固有のキーの見出しに使う。
+dev-docs の converters にある knowledge-markdown。作業ディレクトリは配信元（knowledge のリポジトリ）直下にし、
+schemas/{kind}.schema.yaml の title を、種類固有のキーに付ける見出しに使う。
 
 Usage:
 # 文書 1 件を Markdown にする
@@ -38,28 +38,28 @@ from _common import (
 # entries を NG・OK の表にする文書の kind
 WORD_LIST_KIND = "word-list"
 
-# 対応表の entries のキー
+# 対応表にある entries のキー
 _WORD_LIST_ENTRIES = "entries"
 
-# 埋め込む対応表のファイルを引く project-index.yaml の documents[] の行の id
+# 埋め込む対応表のファイルを引く project-index.yaml の documents[] にある行の id
 WORD_LIST_ROW = "word-list"
 
-# 埋め込みのマーカー。/・# を含む dev-docs のパスの書き方には当たらない
+# 埋め込みのマーカー。/・# を含む dev-docs パスの書き方には当たらない
 EMBED_MARKER = re.compile(r"<!--\s*embed:\s*(?P<id>[^\s/#]+)\s*-->")
 
-# 全ての種類が $ref で持つ共通のメタデータのスキーマの、配信元の直下からのパス
+# 全ての種類が $ref で持つ共通メタデータのスキーマを指す、配信元直下からのパス
 COMMON_SCHEMA = "schemas/knowledge-common.schema.yaml"
 
-# 文書の ID から対応表の entries への対応
+# 文書 ID から、対応表にある entries への対応
 type WordLists = Mapping[str, Sequence[Mapping[str, object]]]
 
 # 見出しの最も深い数
 _MAX_HEADING = 6
 
-# 項目の見出しの始まりの深さ（# {name} の 1 つ下）
+# 項目見出しの始まる深さ（# {name} の 1 つ下）
 _ITEM_HEADING = 2
 
-# group の段の区切り
+# group の段を区切る文字列
 _GROUP_SEPARATOR = " > "
 
 # overview の項目は見出しを付けずに description の直後へ置く
@@ -68,17 +68,17 @@ _OVERVIEW_ID = "overview"
 # 表の無いセル
 _EMPTY_CELL = "-"
 
-# スキーマの中を指す $ref の頭
+# スキーマ内を指す $ref の頭
 _LOCAL_REF = "#/"
 
-# 箇条書きの 1 段の字下げ
+# 箇条書き 1 段の字下げ
 _INDENT = "  "
 
 _EXIT_FAILED = 1
 
 
 def _use_utf8(stream: object) -> None:
-    """標準入出力を UTF-8 にする（Windows の既定のエンコーディングで読み書きしない）。"""
+    """標準入出力を UTF-8 にする（Windows 既定のエンコーディングで読み書きしない）。"""
     if isinstance(stream, io.TextIOWrapper):
         stream.reconfigure(encoding="utf-8")
 
@@ -102,7 +102,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (FileNotFoundError, ValueError) as error:
             print(error, file=sys.stderr)
             return _EXIT_FAILED
-        # マーカーのある文書だけ対応表を読む
+        # マーカーのある文書のみ対応表を読む
         try:
             word_lists = load_word_lists(Path.cwd()) if has_embed(doc) else {}
         except ConfigError as error:
@@ -130,7 +130,7 @@ def load_schema(root: Path, kind: object) -> Mapping[str, object]:
 
 
 def load_metadata_keys(root: Path) -> frozenset[str]:
-    """共通のメタデータのスキーマの $defs.metadata.properties のキーを、種類に固有の節にしないキーとして読む。"""
+    """共通メタデータのスキーマにある $defs.metadata.properties のキーを、種類固有の節にしないキーとして読む。"""
     path = root / COMMON_SCHEMA
     if not path.is_file():
         message = f"{COMMON_SCHEMA} がありません"
@@ -149,7 +149,7 @@ def load_metadata_keys(root: Path) -> frozenset[str]:
 def resolve_definition(
     schema: Mapping[str, object], definition: Mapping[str, object] | None, key: str | None
 ) -> Mapping[str, object] | None:
-    """親の定義から、キーか配列の要素の定義を、スキーマの中の $ref を解決して返す。"""
+    """親の定義から、キーか配列要素の定義を、スキーマ内の $ref を解決して返す。"""
     if definition is None:
         return None
     # key があれば properties の子、無ければ配列の items
@@ -166,12 +166,12 @@ def resolve_definition(
 def _resolve_ref(
     schema: Mapping[str, object], definition: Mapping[str, object]
 ) -> Mapping[str, object]:
-    """定義の $ref を参照先に置き換え、$ref 以外の兄弟のキーを上に重ねる。"""
+    """定義の $ref を参照先に置き換え、$ref 以外にある兄弟のキーを上に重ねる。"""
     resolved = dict(definition)
     seen: set[str] = set()
     while "$ref" in resolved:
         ref = resolved.pop("$ref")
-        # 別のファイル・たどった参照・たどれない参照は解決せず、兄弟のキーだけを残す
+        # 別のファイル・たどった参照・たどれない参照は解決せず、兄弟のキーのみを残す
         if not isinstance(ref, str) or not ref.startswith(_LOCAL_REF) or ref in seen:
             break
         seen.add(ref)
@@ -184,7 +184,7 @@ def _resolve_ref(
 
 
 def _follow_pointer(schema: Mapping[str, object], ref: str) -> Mapping[str, object] | None:
-    """#/ で始まる参照のパスを、スキーマの中のマッピングまでたどる。"""
+    """#/ で始まる参照のパスを、スキーマ内のマッピングまでたどる。"""
     node: Mapping[str, object] | None = schema
     for part in ref.removeprefix(_LOCAL_REF).split("/"):
         if node is None:
@@ -254,7 +254,7 @@ def convert(
         blocks.append(expand_embeds(overview_body, word_lists))
     blocks.extend(render_items([item for item in items if item is not overview], word_lists))
 
-    # 共通のメタデータ以外のキーは、文書の並びで種類に固有の節にする
+    # 共通メタデータ以外のキーは、文書の並びで種類固有の節にする
     for key, value in doc.items():
         if key in metadata_keys:
             continue
@@ -274,14 +274,14 @@ def convert(
 
 
 def _heading(depth: int, text: object) -> str:
-    """深さの見出しの行を作る。###### を超える深さは ###### に揃える。"""
+    """深さに合う見出しの行を作る。###### を超える深さは ###### に揃える。"""
     return f"{'#' * min(depth, _MAX_HEADING)} {text}"
 
 
 def render_items(items: Sequence[Mapping[str, object]], word_lists: WordLists) -> list[str]:
     """項目を group の階層と name を見出しにしたブロックの並びにする。"""
     blocks: list[str] = []
-    # 直前の項目の group の段の並び
+    # 直前の項目で group が持つ段の並び
     previous: list[str] = []
     for item in items:
         group = item.get("group")
@@ -337,7 +337,7 @@ def _cell_text(
 def _cell(
     value: object, definition: Mapping[str, object] | None, schema: Mapping[str, object]
 ) -> str:
-    """表のセルの文字列にする。| と改行は表を壊すので置き換える。"""
+    """表セルの文字列にする。| と改行は表を壊すので置き換える。"""
     if value is None:
         return _EMPTY_CELL
     text = _cell_text(value, definition, schema)
@@ -349,9 +349,9 @@ def _table(
     definition: Mapping[str, object] | None,
     schema: Mapping[str, object],
 ) -> str:
-    """オブジェクトの配列を、列名を要素の定義の title にした mdmark のマーカーで囲んだ表にする。"""
+    """オブジェクトの配列を、列名を要素定義の title にした mdmark マーカーで囲んだ表にする。"""
     item_definition = resolve_definition(schema, definition, None)
-    # 列は全ての要素のキーを現れた順に並べる
+    # 列は各要素のキーを現れた順に並べる
     columns = list(dict.fromkeys(str(key) for row in rows for key in row))
     column_definitions = {
         column: resolve_definition(schema, item_definition, column) for column in columns
@@ -389,7 +389,7 @@ def _list_lines(
                 lines.append(f"{indent}- {title}")
                 lines.extend(_list_lines(item, child, schema, depth + 1))
         return lines
-    # 配列: 要素ごとの行。入れ子の要素は、定義の title か - だけの行の下に 1 段下げる
+    # 配列: 要素ごとの行。入れ子の要素は、定義の title か - のみの行の下に 1 段下げる
     item_definition = resolve_definition(schema, definition, None)
     for element in as_list(value) or []:
         if _is_scalar(element):
@@ -404,7 +404,7 @@ def _list_lines(
 def render_value(
     value: object, definition: Mapping[str, object] | None, schema: Mapping[str, object]
 ) -> str:
-    """種類に固有のキーの値を、型とスキーマの定義に合う Markdown のブロックにする。"""
+    """種類固有のキーの値を、型とスキーマ定義に合う Markdown ブロックにする。"""
     # 文字列: そのままの段落
     if isinstance(value, str):
         return value
@@ -422,19 +422,19 @@ def render_value(
 
 
 def render_word_list(entries: Sequence[Mapping[str, object]]) -> str:
-    """対応表の entries を、slop-check の通知と同じ書式の NG・OK の表にする。"""
+    """対応表の entries を、slop-check の通知と同じ書式で NG・OK の表にする。"""
     lines = ["| NG | OK |", "| --- | --- |"]
     for entry in entries:
         ok = "・".join(str(word) for word in as_list(entry.get("ok")) or [])
         if entry.get("note"):
             ok += f"（{entry['note']}）"
-        # 対応表の値は文字列だけで、スキーマの定義を使わない
+        # 対応表の値は文字列のみで、スキーマの定義を使わない
         lines.append(f"| {_cell(entry.get('ng'), None, {})} | {_cell(ok, None, {})} |")
     return '<!-- table: {"kind": "data"} -->\n\n' + "\n".join(lines) + "\n\n<!-- /table -->"
 
 
 def _outside_fences(body: str) -> Iterator[tuple[int, str]]:
-    """本文の行のうちコードブロックの外の行を、行の位置と行の組で返す。"""
+    """本文の行のうちコードブロック外の行を、行の位置と行の組で返す。"""
     lines = body.split("\n")
     fenced = fenced_positions(lines)
     for index, line in enumerate(lines):
@@ -443,13 +443,13 @@ def _outside_fences(body: str) -> Iterator[tuple[int, str]]:
 
 
 def _embed_id(line: str) -> str | None:
-    """行が埋め込みのマーカーだけなら、指す文書の ID を返す。"""
+    """行が埋め込みのマーカーのみなら、指す文書の ID を返す。"""
     matched = EMBED_MARKER.fullmatch(line.strip())
     return matched.group("id") if matched else None
 
 
 def has_embed(doc: Mapping[str, object]) -> bool:
-    """項目の本文のどれかが、コードブロックの外に埋め込みのマーカーの行を持つかを返す。"""
+    """項目の本文のどれかが、コードブロック外に埋め込みマーカーの行を持つかを返す。"""
     for item in _mappings(doc.get("items")):
         body = item.get("body")
         if isinstance(body, str) and any(
@@ -460,7 +460,7 @@ def has_embed(doc: Mapping[str, object]) -> bool:
 
 
 def load_word_lists(root: Path) -> dict[str, list[Mapping[str, object]]]:
-    """project-index.yaml の word-list の行の対応表を読み、文書の ID から entries への対応にする。"""
+    """project-index.yaml の word-list の行が指す対応表を読み、文書の ID から entries への対応にする。"""
     row = next((row for row in load_config(root) if row.get("id") == WORD_LIST_ROW), None)
     if row is None:
         return {}
@@ -471,7 +471,7 @@ def load_word_lists(root: Path) -> dict[str, list[Mapping[str, object]]]:
         except DocumentError as error:
             message = f"{relative} の {error.line} 行目が読めません: {error.message}"
             raise ConfigError(message) from error
-        # 対応表の種類の文書だけを ID で引けるようにする
+        # 種類が対応表の文書のみを ID で引けるようにする
         mapping = cast("Mapping[str, object]", doc)
         doc_id = mapping.get("id")
         if mapping.get("kind") == WORD_LIST_KIND and isinstance(doc_id, str):
@@ -480,7 +480,7 @@ def load_word_lists(root: Path) -> dict[str, list[Mapping[str, object]]]:
 
 
 def expand_embeds(body: str, word_lists: WordLists) -> str:
-    """本文のコードブロックの外の埋め込みのマーカーの行を、対応表の表か注意書きに置き換える。"""
+    """本文でコードブロック外にある埋め込みマーカーの行を、対応表の表か注意書きに置き換える。"""
     lines = body.split("\n")
     for index, line in _outside_fences(body):
         target = _embed_id(line)

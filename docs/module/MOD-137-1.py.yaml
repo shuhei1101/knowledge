@@ -8,7 +8,7 @@ data_models:
     container: scripts/build_pages.py
     usecase: Pages の成果物の作成
     role: DTO
-    summary: '`documents[]` の変換の行から取得した文書 1 件と、参照の書き換えに使用する値'
+    summary: '`documents[]` で変換を持つ行から取得した文書 1 件と、参照の書き換えに使用する値'
     description: '`dataclass(frozen=True)`。'
     properties:
       - name: id
@@ -16,13 +16,13 @@ data_models:
         description: 文書の `id`
       - name: path
         type: PurePosixPath
-        description: リポジトリの直下からのパス
+        description: リポジトリ直下からのパス
       - name: public
         type: bool
         description: '`visibility` が `public` か'
       - name: items
         type: tuple[tuple[str, str, int], ...]
-        description: '`overview` を除いた項目の（`id`、`name`、見出しの深さ）。文書の並び。深さは `group` を ` > ` で区切った数 + 2（最大 6。変換のスクリプトの `render_items` と同じ）'
+        description: '`overview` を除いた項目の（`id`、`name`、見出しの深さ）。文書の並び。深さは `group` を ` > ` で区切った数 + 2（最大 6。変換スクリプトの `render_items` と同じ）'
       - name: run
         type: tuple[str, ...]
         description: 行の `converter` が指す `converters[].run`
@@ -42,7 +42,7 @@ constants:
     title: develop のファイルの URL
     container: scripts/build_pages.py
     usecase: Pages の成果物の作成
-    summary: 公開しない文書への参照のリンクの頭
+    summary: 公開しない文書を参照するリンクの頭
     value: '"https://github.com/shuhei1101/knowledge/blob/develop/"'
   - name: OUTPUT_HTML
     title: 出力の HTML の名前
@@ -76,7 +76,7 @@ functions:
       3. 公開の候補の文書を取得する（公開の候補の文書の列挙）
          - `public` が無い場合、標準エラーへ `visibility: public の文書がありません` を出し `2` を返却する
       4. 出力のフォルダを空にして再作成する
-      5. 一時フォルダで、公開の文書を全て変換し（文書 1 件の変換）、文書ごとに項目の見出しの ID を取得する（項目の見出しの ID の対応）
+      5. 一時フォルダで、公開の文書を全て変換し（文書 1 件の変換）、文書ごとに項目見出しの ID を取得する（項目の見出しの ID の対応）
       6. 参照を書き換えて（参照の書き換え）、`{一時フォルダ}/{id}.md` に配置する
       7. mdmark の設定を書き出し（mdmark の設定の書き出し）、`build` を呼ぶ（mdmark の build の呼び出し）。返った標準出力を出し、記載された HTML を `{--out}/index.html` にコピーして `0` を返却する
          - 作れない成果物の場合、標準エラーへ理由を出し `1` を返却する（出力のフォルダは空のまま）
@@ -84,10 +84,10 @@ functions:
     unit_tests:
       - name: test_main
         case: 正常
-        summary: 公開の文書だけをまとめる
+        summary: 公開の文書のみをまとめる
         condition: '`visibility: public` の文書 2 件と `internal` の文書 1 件を持つ一時フォルダ。出力のフォルダに前回のファイルを 1 つ配置する'
         mock: 文書 1 件の変換を「`# {id}`」を返却するものに、mdmark の build の呼び出しを設定の `build.out` に HTML を記載するものに差し替える
-        expected: '`0` を返却し、出力のフォルダには `index.html` だけがある。mdmark に指定した `build.include` は公開の 2 件'
+        expected: '`0` を返却し、出力のフォルダには `index.html` のみがある。mdmark に指定した `build.include` は公開の 2 件'
       - name: test_main_when_build_fails
         case: 正常
         summary: 作れない成果物
@@ -97,7 +97,7 @@ functions:
       - name: test_main_when_no_public
         case: 正常
         summary: 公開の文書が無い
-        condition: '`internal` の文書だけを持つ一時フォルダ'
+        condition: '`internal` の文書のみを持つ一時フォルダ'
         mock: なし
         expected: '`2` を返却し、標準エラーに `visibility: public` が出る'
       - name: test_main_when_config_missing
@@ -111,7 +111,7 @@ functions:
     refs:
       - to: IF-137-1
         type: requires
-        when: "`main` を修正するときに、IF-137-1 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-137-1 の決まりと突き合わせる。"
   - name: load_converters
     title: 変換のコマンドの読み込み
     kind: 関数
@@ -153,7 +153,7 @@ functions:
     usecase: Pages の成果物の作成
     role: 読み込み
     scope: public
-    summary: '`converter` を持つ `documents[]` の行の文書を読み込み、参照の書き換えに使用する値と並べて返却する'
+    summary: '`converter` を持つ `documents[]` の行にある文書を読み込み、参照の書き換えに使用する値と並べて返却する'
     args:
       - name: root
         title: リポジトリの直下
@@ -172,7 +172,7 @@ functions:
         description: '`load_converters` が返却した値'
     returns:
       type: list[Source]
-      description: '`documents[]` の行の順、行の中はパスの順の文書。公開しない文書も含む（参照先のパスを取得するため）'
+      description: '`documents[]` の行順、行内はパス順に並べた文書。公開しない文書も含む（参照先のパスを取得するため）'
     process: |-
       1. `records` を持つ行と、`converter` が `converters` に無い行を飛ばす
       2. 行のファイルを列挙し（documents の行のファイルの列挙）、`YAML(typ="safe")` で読み込む（YAML の安全な読み込み）
@@ -186,7 +186,7 @@ functions:
     unit_tests:
       - name: test_list_sources
         case: 正常
-        summary: 変換の行の文書を読み込む
+        summary: 変換を持つ行の文書を読み込む
         condition: '`docs/guide/*.yaml`（`converter: knowledge-markdown`）の行に public と internal の文書を 1 件ずつ、`records: files` の行に `scripts/files.yaml`'
         mock: なし（一時ディレクトリ）
         expected: 2 件で、`public` が `True` と `False`。`items` に `overview` が入らない
@@ -207,7 +207,7 @@ functions:
     usecase: Pages の成果物の作成
     role: サービス
     scope: public
-    summary: 文書の YAML を変換のコマンドの標準入力へ指定し、標準出力の Markdown を返却する
+    summary: 文書の YAML を変換コマンドの標準入力へ指定し、標準出力の Markdown を返却する
     args:
       - name: root
         title: リポジトリの直下
@@ -221,7 +221,7 @@ functions:
         description: 公開の文書 1 件
     returns:
       type: str
-      description: 変換のコマンドの標準出力
+      description: 変換コマンドの標準出力
     process: |-
       1. `{root}/{source.path}` を UTF-8 で読み込み、`subprocess.run(source.run, input=..., cwd=root, capture_output=True, encoding="utf-8", timeout=LIMIT_SEC)` で起動する
          - コマンドが無い場合、`{パス}: 変換のコマンド {先頭} がありません` の作れない成果物を送出する
@@ -242,7 +242,7 @@ functions:
       - name: test_convert_source
         case: 正常
         summary: 標準出力を返却する
-        condition: '`run` が標準入力をそのまま出す Python の 1 行のコマンド'
+        condition: '`run` が標準入力をそのまま出す Python の 1 行コマンド'
         mock: なし（一時ディレクトリ）
         expected: 文書の YAML と同じ文字列
       - name: test_convert_source_when_failed
@@ -266,7 +266,7 @@ functions:
     usecase: Pages の成果物の作成
     role: 変換
     scope: public
-    summary: 見出しの文字から、mdmark と同じ GitHub の規則の ID を作る
+    summary: 見出しの文字から、mdmark と同じ GitHub の規則で ID を作る
     args:
       - name: text
         title: 見出しの文字
@@ -289,7 +289,7 @@ functions:
     refs:
       - to: LIB-137-1
         type: references
-        when: "`github_slug` の外部ライブラリの呼び出し方を修正するときに、LIB-137-1 の使用する部分を確認する。"
+        when: "`github_slug` で外部ライブラリの呼び出し方を修正する際に、LIB-137-1 で使用する部分を確認する。"
   - name: item_anchors
     title: 項目の見出しの ID の対応
     kind: 関数
@@ -313,20 +313,20 @@ functions:
       type: dict[str, str]
       description: 項目の `id` → 見出しの ID。見出しを見つけられない項目は入れない
     process: |-
-      1. コードブロックの行の位置（MOD-72-2 の `fenced_positions`）以外の ATX の見出しの行（`^#{1,6}(\s|$)`。mdmark が見出しにする行と同じ）を、上から順に見出しとして取得する
+      1. コードブロック行の位置（MOD-72-2 の `fenced_positions`）以外にある ATX 見出しの行（`^#{1,6}(\s|$)`。mdmark が見出しにする行と同じ）を、上から順に見出しとして取得する
       2. 見出しごとに ID を作り（見出しの ID の作成）、同じ ID の 2 つ目からは `-1`・`-2` を付ける
-      3. `items` を順に、直前に対応づけた見出しより後で、文字が項目の `name` と同じで、`#` の数が項目の見出しの深さと同じ最初の見出しに対応づける（変換のスクリプトは項目を文書の並びで `name` の見出しにする。MOD-72-5）
+      3. `items` を順に、直前に対応づけた見出しより後で、文字が項目の `name` と同じで、`#` の数が項目見出しの深さと同じ最初の見出しに対応づける（変換スクリプトは項目を文書の並びで `name` の見出しにする。MOD-72-5）
     unit_tests:
       - name: test_item_anchors
         case: 正常
         summary: 同じ文字の見出しを順に対応づける
-        condition: '`## 手順`（group）の下に、深さ 3 の項目 `手順` と深さ 3 の項目 `確認` を持ち、コードブロックの中に `# 確認` の行、本文に `#123` の行がある Markdown'
+        condition: '`## 手順`（group）の下に、深さ 3 の項目 `手順` と深さ 3 の項目 `確認` を持ち、コードブロック内に `# 確認` の行、本文に `#123` の行がある Markdown'
         mock: なし
         expected: '`手順` の項目は `手順-1`、`確認` の項目は `確認`'
       - name: test_item_anchors_when_longer_fence
         case: 正常
-        summary: 長い囲みの中の見出しの行は対応づけない
-        condition: '`` ```` `` の囲みの中で、`` ``` `` の行の後に `## 手順` の行を持ち、囲みの後に `## 手順`・`## 確認` の見出しを持つ Markdown と、深さ 2 の項目 `手順`・`確認`'
+        summary: 長い囲み内にある見出し行は対応づけない
+        condition: '`` ```` `` の囲み内で、`` ``` `` の行の後に `## 手順` の行を持ち、囲みの後に `## 手順`・`## 確認` の見出しを持つ Markdown と、深さ 2 の項目 `手順`・`確認`'
         mock: なし
         expected: '`手順` の項目は `手順`、`確認` の項目は `確認`'
     callees:
@@ -339,13 +339,13 @@ functions:
     usecase: Pages の成果物の作成
     role: 変換
     scope: public
-    summary: Markdown の `(id:{ID})`・`(id:{ID}#{項目})` を、公開の文書なら 1 枚の中のリンク、それ以外なら develop の YAML の URL に書き換える
+    summary: Markdown の `(id:{ID})`・`(id:{ID}#{項目})` を、公開の文書なら 1 枚の HTML 内のリンク、それ以外なら develop にある YAML の URL に書き換える
     args:
       - name: markdown
         title: 変換した Markdown
         type: str
         required: true
-        description: 参照元の文書の Markdown
+        description: 参照元文書の Markdown
       - name: source
         title: 参照元の文書
         type: Source
@@ -360,7 +360,7 @@ functions:
         title: 項目の見出しの ID
         type: Mapping[str, Mapping[str, str]]
         required: true
-        description: 公開の文書の `id` → `item_anchors` の値
+        description: 公開文書の `id` → `item_anchors` の値
     returns:
       type: str
       description: 参照を書き換えた Markdown
@@ -405,7 +405,7 @@ functions:
         title: まとめる文書
         type: Sequence[str]
         required: true
-        description: '`{id}.md` の並び。先頭を開いたときに出す'
+        description: '`{id}.md` の並び。先頭を開いた際に出す'
     returns:
       type: Path
       description: 記載した `mdmark.config.yaml` のパス
@@ -460,16 +460,16 @@ functions:
         case: 異常
         summary: npx が無い
         condition: 一時フォルダの設定
-        mock: PATH を空のフォルダだけにする
+        mock: PATH を空のフォルダのみにする
         expected: '`BuildError` で、メッセージに `npx`'
         exception: '`npx` が PATH に無い'
     refs:
       - to: LIB-137-1
         item: "catalogs[コマンド].entries[build]"
         type: references
-        when: "`run_mdmark` の外部ライブラリの呼び出し方を修正するときに、LIB-137-1 の「build」の使用する部分を確認する。"
+        when: "`run_mdmark` で外部ライブラリの呼び出し方を修正する際に、LIB-137-1 の「build」で使用する部分を確認する。"
 notes:
-  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。mdmark（LIB-137-1）は `npx` で子プロセスとして呼ぶので Python の依存には入れない
+  依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。mdmark（LIB-137-1）は `npx` で子プロセスとして呼ぶので Python の依存には入れない
   変換を子プロセスで呼ぶ: 変換は `knowledge_markdown.py` を import せず、`project-index.yaml` の `converters[].run` を起動する。dev-docs の画面と同じ Markdown になる
 test_files:
   - tests/unit/scripts/test_build_pages.py

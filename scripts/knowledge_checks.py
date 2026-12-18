@@ -6,11 +6,11 @@
 #     "yamllint==1.38.0",
 # ]
 # ///
-"""標準入力の文書 1 件に、スキーマで見られない決まりを当て、違反の配列の JSON を標準出力へ出す。
+"""標準入力の文書 1 件に、スキーマで見られない決まりを当て、違反の配列を JSON で標準出力へ出す。
 
-dev-docs の validators の knowledge-checks。項目の ID の重複・id: の参照と related の to の実在・aliases の衝突・文書の中の aliases の重複と、
-対応表の examples が照合と合うか、Markdown の項目の markdownlint-cli2・textlint の違反、文書の YAML の yamllint の違反、map の点検のずれを検査する。
-作業ディレクトリは配信元（knowledge のリポジトリ）の直下にする。
+dev-docs の validators にある knowledge-checks。項目 ID の重複・id: の参照と related の to が実在するか・aliases の衝突・文書内の aliases の重複と、
+対応表の examples が照合と合うか、Markdown 項目の markdownlint-cli2・textlint の違反、文書 YAML の yamllint の違反、map 点検のずれを検査する。
+作業ディレクトリは配信元（knowledge のリポジトリ）直下にする。
 
 Usage:
 # 文書 1 件を検査する
@@ -84,29 +84,29 @@ if TYPE_CHECKING:
 # 本文の [名前](id:文書の ID) と [名前](id:文書の ID#項目の ID)
 ID_LINK = re.compile(r"\]\(id:([^)#\s]+)(?:#([^)\s]+))?\)")
 
-# 索引のキャッシュのファイルの書式のバージョン。IndexEntry のキーか意味を変えたら 1 増やす
+# 索引キャッシュのファイル書式のバージョン。IndexEntry のキーか意味を変えたら 1 増やす
 INDEX_CACHE_VERSION = 1
 
-# キャッシュの起点（XDG_CACHE_HOME か ~/.cache）の下の、索引のキャッシュを置くフォルダ
+# キャッシュの起点（XDG_CACHE_HOME か ~/.cache）配下の、索引のキャッシュを置くフォルダ
 INDEX_CACHE_DIR = "knowledge-checks"
 
-# records を持たない行の名前の取り方。文書そのものを照合の相手にする
+# records を持たない行での名前の取り方。文書そのものを照合の相手にする
 WHOLE_DOCUMENT = "$"
 
-# ID の索引の元にする文書
+# ID 索引の元にする文書
 _DOCS_GLOB = "docs/**/*.yaml"
 
-# 索引のキャッシュのファイル名にする、配信元の直下のパスの SHA-256 の先頭の文字数
+# 索引キャッシュのファイル名にする、配信元直下のパスから求めた SHA-256 の先頭から取る文字数
 _CACHE_NAME_CHARS = 16
 
-# 対応表の文書の種類
+# 対応表を表す文書の種類
 _WORD_LIST_KIND = "word-list"
 
 
 class IndexEntry(TypedDict):
-    """索引の元のファイル 1 件から取り出した値と、取り出したときのファイルの更新時刻・サイズ。"""
+    """索引の元になるファイル 1 件から取り出した値と、取り出した時点でファイルが持つ更新時刻・サイズ。"""
 
-    # 取り出したときの更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
+    # 取り出した場合の更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
     mtime_ns: int
     size: int
     # 最上位の id。文字列でない・読めない文書は None
@@ -123,13 +123,13 @@ _EXIT_UNEXPECTED = 1
 
 
 def _use_utf8(stream: object) -> None:
-    """標準入出力を UTF-8 にする（Windows の既定のエンコーディングで読み書きしない）。"""
+    """標準入出力を UTF-8 にする（Windows 既定のエンコーディングで読み書きしない）。"""
     if isinstance(stream, io.TextIOWrapper):
         stream.reconfigure(encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """標準入力の文書を検査し、違反の配列の JSON を標準出力へ出す。"""
+    """標準入力の文書を検査し、違反の配列を JSON で標準出力へ出す。"""
     parser = argparse.ArgumentParser(description="標準入力の文書 1 件の違反を JSON の配列で出す")
     parser.add_argument(
         "--lint-dir",
@@ -145,7 +145,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         text = sys.stdin.read()
         violations = check_document(text, Path.cwd())
-        # lint と map の点検は文書の検査の後ろにつなぐ（全ての文書の検査は check_document だけを文書ごとに呼ぶ）
+        # lint と map の点検は文書の検査に続けてつなぐ（全ての文書の検査は check_document のみを文書ごとに呼ぶ）
         violations.extend(check_markdown_lints(text, lint_dir))
         violations.extend(check_yamllint(text, lint_dir))
         violations.extend(check_map(text))
@@ -167,7 +167,7 @@ def check_document(
     try:
         doc = load_document(text)
     except DocumentError as error:
-        # 読めない文書は、索引を作らずに 1 件だけ返す
+        # 読めない文書は、索引を作らずに 1 件のみ返す
         return [
             {
                 "path": "$",
@@ -175,18 +175,18 @@ def check_document(
                 "fix": "YAML の文法の誤りを修正する",
             }
         ]
-    # 索引を指定されなかったときは、索引の元の値を集めて作る
+    # 索引を指定されなかった場合は、索引の元になる値を集めて作る
     config_violations: list[Violation] = []
     if index is None or names is None:
         rows: list[DocumentRow] = []
         rows_loaded = False
-        # 名前の索引を作るときだけ project-index.yaml の行を読む
+        # 名前の索引を作る場合のみ project-index.yaml の行を読む
         if names is None:
             try:
                 rows = load_config(root)
                 rows_loaded = True
             except ConfigError as error:
-                # 照合の相手を決められないので、aliases の衝突は検査せずに 1 件だけ記録する
+                # 照合の相手を決められないので、aliases の衝突は検査せずに 1 件のみ記録する
                 config_violations.append(
                     {
                         "path": "$",
@@ -203,7 +203,7 @@ def check_document(
     violations = [*check_duplicate_ids(doc), *check_references(doc, index), *config_violations]
     if names is not None:
         violations.extend(check_aliases(doc, names))
-    # 文書の中の重複は project-index.yaml を使用しないので、名前の索引の有無によらず適用する
+    # 文書内の重複は project-index.yaml を使用しないので、名前索引の有無によらず適用する
     violations.extend(check_alias_duplicates(doc))
     # 対応表は examples の検査を後ろにつなぐ
     if _field(doc, "kind") == _WORD_LIST_KIND:
@@ -212,12 +212,12 @@ def check_document(
 
 
 def _field(node: CommentedMap, key: str) -> object:
-    """マッピングのキーの値を返す。無ければ None。"""
+    """マッピングにあるキーの値を返す。無ければ None。"""
     return cast("Mapping[str, object]", node).get(key)
 
 
 def _rows(node: CommentedMap, key: str) -> list[tuple[int, CommentedMap]]:
-    """キーの値の配列のうち、マッピングの要素を添字と並べて返す。配列でなければ空。"""
+    """キーの値である配列のうち、マッピングの要素を添字と並べて返す。配列でなければ空。"""
     value = _field(node, key)
     if not isinstance(value, CommentedSeq):
         return []
@@ -234,7 +234,7 @@ def _item_ids(doc: CommentedMap) -> frozenset[str]:
 
 
 def _item_id_list(doc: Mapping[str, object]) -> list[str]:
-    """items[] のマッピングの要素の文字列の id を並び順に返す（round-trip と安全な型のどちらの文書にも使う）。"""
+    """items[] のマッピング要素が持つ、文字列の id を並び順に返す（round-trip と安全な型のどちらの文書にも使う）。"""
     items = as_list(doc.get("items")) or []
     return [
         item_id
@@ -244,10 +244,10 @@ def _item_id_list(doc: Mapping[str, object]) -> list[str]:
 
 
 def build_id_index(entries: Mapping[PurePosixPath, IndexEntry]) -> dict[str, frozenset[str]]:
-    """索引の元の値のうち docs/**/*.yaml のものから、文書の ID → 項目の ID の索引を作る。"""
+    """索引の元になる値のうち docs/**/*.yaml のものから、文書 ID → 項目 ID の索引を作る。"""
     index: dict[str, frozenset[str]] = {}
     for path, entry in sorted(entries.items()):
-        # docs の外のファイル（alias_type の行だけのもの）は ID の索引に入れない
+        # docs の外にあるファイル（alias_type の行のみのもの）は ID の索引に入れない
         if not path.full_match(_DOCS_GLOB):
             continue
         # id の無い文書は飛ばす（その文書の誤りはその文書の検査で出る）
@@ -257,7 +257,7 @@ def build_id_index(entries: Mapping[PurePosixPath, IndexEntry]) -> dict[str, fro
 
 
 def normalize_name(value: str) -> str:
-    """照合の前に、名前へ NFKC・前後の空白の除去・英字の大文字小文字の統一を適用する。"""
+    """照合の前に、名前へ NFKC・前後の空白除去・英字の大文字小文字統一を適用する。"""
     return unicodedata.normalize("NFKC", value).strip().casefold()
 
 
@@ -280,8 +280,8 @@ def build_name_index(
 
 
 def list_index_sources(root: Path, rows: Sequence[DocumentRow]) -> dict[PurePosixPath, str | None]:
-    """ID の索引と名前の索引の元のファイルを、ファイルごとの名前の取り方と並べて列挙する。"""
-    # docs の全てのファイルは ID の索引の元にする（名前は取り出さない）
+    """ID 索引と名前索引の元になるファイルを、ファイルごとの名前の取り方と並べて列挙する。"""
+    # docs のファイルは全て ID 索引の元にする（名前は取り出さない）
     sources: dict[PurePosixPath, str | None] = {
         PurePosixPath(path.relative_to(root).as_posix()): None
         for path in root.glob(_DOCS_GLOB)
@@ -300,7 +300,7 @@ def list_index_sources(root: Path, rows: Sequence[DocumentRow]) -> dict[PurePosi
 
 
 def index_cache_path(root: Path) -> Path:
-    """配信元の直下の絶対パスごとに 1 つの、索引のキャッシュのファイルのパスを作る。"""
+    """配信元直下の絶対パスごとに 1 つの、索引キャッシュのファイルパスを作る。"""
     base = os.environ.get("XDG_CACHE_HOME", "")
     # XDG_CACHE_HOME が絶対パスならその下、それ以外は ~/.cache の下に置く
     start = Path(base) if base and Path(base).is_absolute() else Path.home() / ".cache"
@@ -311,8 +311,8 @@ def index_cache_path(root: Path) -> Path:
 def read_index_entries(
     root: Path, sources: Mapping[PurePosixPath, str | None], *, cache: Path | None
 ) -> dict[PurePosixPath, IndexEntry]:
-    """更新時刻とサイズが同じファイルはキャッシュの値を使い、違うファイルだけを読んで索引の元の値を集める。"""
-    # キャッシュを使うときは、無くなった配信元のキャッシュを消してから今のキャッシュを読む
+    """更新時刻とサイズが同じファイルはキャッシュの値を使い、違うファイルのみを読んで索引の元になる値を集める。"""
+    # キャッシュを使う場合は、無くなった配信元のキャッシュを消してから今のキャッシュを読む
     cached: dict[PurePosixPath, IndexEntry] = {}
     if cache is not None:
         remove_stale_index_caches(cache.parent, cache)
@@ -337,7 +337,7 @@ def read_index_entries(
         else:
             pending[path] = stat
 
-    # 読むファイルを並列に読み、索引の元の値を取り出す
+    # 読むファイルを並列に読み、索引の元になる値を取り出す
     texts = read_texts([root / path for path in pending])
     extracted = 0
     for path, stat in pending.items():
@@ -354,24 +354,24 @@ def read_index_entries(
         extracted += 1
 
     ordered = dict(sorted(entries.items()))
-    # 取り出した値があるか、無くなったファイルがあるときだけキャッシュを書き直す
+    # 取り出した値があるか、無くなったファイルがある場合のみキャッシュを書き直す
     if cache is not None and (extracted > 0 or cached.keys() - ordered.keys()):
         save_index_cache(cache, root, ordered)
     return ordered
 
 
 def load_index_data(text: str) -> object:
-    """索引の元の文書を安全な型で読む。C の実装で読めない文書は Python の実装で読み直す。"""
+    """索引の元になる文書を安全な型で読む。C の実装で読めない文書は Python の実装で読み直す。"""
     try:
         # ruamel.yaml.clib があれば C の実装で読む
         return cast("object", YAML(typ="safe").load(text))  # pyright: ignore[reportUnknownMemberType]
     except YAMLError:
-        # C の実装はフローの中の : を持つ plain scalar を読めないので、Python の実装で読み直す
+        # C の実装はフロー内の : を持つ plain scalar を読めないので、Python の実装で読み直す
         return load_safe(text)
 
 
 def extract_index_entry(data: object, names_key: str | None, stat: os.stat_result) -> IndexEntry:
-    """安全な型で読んだ文書から、ID の索引と名前の索引の元の値を取り出す。"""
+    """安全な型で読んだ文書から、ID 索引と名前索引の元になる値を取り出す。"""
     doc = as_mapping(data)
     entry_id: str | None = None
     item_ids: list[str] = []
@@ -381,7 +381,7 @@ def extract_index_entry(data: object, names_key: str | None, stat: os.stat_resul
         doc_id = doc.get("id")
         entry_id = doc_id if isinstance(doc_id, str) else None
         item_ids = _item_id_list(doc)
-        # 名前の取り方を持つファイルだけ、照合の相手の名前を取り出す
+        # 名前の取り方を持つファイルのみ、照合相手の名前を取り出す
         if names_key is not None:
             for target in _match_entries(doc, names_key):
                 names.extend(_entry_names(target))
@@ -396,16 +396,16 @@ def extract_index_entry(data: object, names_key: str | None, stat: os.stat_resul
 
 
 def _match_entries(doc: Mapping[str, object], key: str) -> list[Mapping[str, object]]:
-    """照合の相手を返す。WHOLE_DOCUMENT は文書そのもの、それ以外は key の配列のマッピングの要素。"""
+    """照合の相手を返す。WHOLE_DOCUMENT は文書そのもの、それ以外は key の配列にあるマッピングの要素。"""
     if key == WHOLE_DOCUMENT:
         return [doc]
-    # records のキーの値が配列でなければ相手なし
+    # records キーの値が配列でなければ相手なし
     values = as_list(doc.get(key)) or []
     return [entry for value in values if (entry := as_mapping(value)) is not None]
 
 
 def _entry_names(entry: Mapping[str, object]) -> list[tuple[str, str, str]]:
-    """照合の相手 1 件の name と aliases を（id、name か aliases、値）で返す。id の無い相手は空。"""
+    """照合相手 1 件の name と aliases を（id、name か aliases、値）で返す。id の無い相手は空。"""
     entry_id = entry.get("id")
     if not isinstance(entry_id, str):
         return []
@@ -418,7 +418,7 @@ def _entry_names(entry: Mapping[str, object]) -> list[tuple[str, str, str]]:
 
 
 def _cache_entry(value: object) -> IndexEntry | None:
-    """キャッシュの JSON の値 1 件が IndexEntry のキーと型に合えば、names をタプルにして返す。"""
+    """キャッシュにある JSON の値 1 件が IndexEntry のキーと型に合えば、names をタプルにして返す。"""
     entry = as_mapping(value)
     if entry is None:
         return None
@@ -428,7 +428,7 @@ def _cache_entry(value: object) -> IndexEntry | None:
     item_ids = as_list(entry.get("item_ids"))
     names_key = entry.get("names_key")
     names = as_list(entry.get("names"))
-    # bool は int の子なので除く
+    # bool は int の子のため除く
     if (
         type(mtime_ns) is not int
         or type(size) is not int
@@ -442,7 +442,7 @@ def _cache_entry(value: object) -> IndexEntry | None:
     triples: list[tuple[str, str, str]] = []
     for name in names:
         match as_list(name):
-            # （相手の id、name か aliases、値）の 3 つの文字列だけを受ける
+            # （相手の id、name か aliases、値）の 3 つの文字列のみを受ける
             case [str() as target_id, str() as field, str() as value]:
                 triples.append((target_id, field, value))
             case _:
@@ -458,7 +458,7 @@ def _cache_entry(value: object) -> IndexEntry | None:
 
 
 def load_index_cache(path: Path, root: Path) -> dict[PurePosixPath, IndexEntry]:
-    """索引のキャッシュを読み、書式のバージョンと配信元が合うときだけ値を返す。"""
+    """索引のキャッシュを読み、書式のバージョンと配信元が合う場合のみ値を返す。"""
     try:
         data = cast("object", json.loads(path.read_text(encoding="utf-8")))
     except OSError, UnicodeDecodeError, json.JSONDecodeError:
@@ -488,7 +488,7 @@ def load_index_cache(path: Path, root: Path) -> dict[PurePosixPath, IndexEntry]:
 
 
 def save_index_cache(path: Path, root: Path, entries: Mapping[PurePosixPath, IndexEntry]) -> None:
-    """索引の元の値を一時のファイルへ書いてから置き換える。書けないときは書かずに返す。"""
+    """索引の元になる値を一時ファイルへ書いてから置き換える。書けない場合は書かずに返す。"""
     payload = {
         "version": INDEX_CACHE_VERSION,
         "root": root.resolve().as_posix(),
@@ -497,7 +497,7 @@ def save_index_cache(path: Path, root: Path, entries: Mapping[PurePosixPath, Ind
     temp: Path | None = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        # 同じフォルダの一時のファイルに書いてから置き換え、読み手に書きかけを見せない
+        # 同じフォルダの一時ファイルに書いてから置き換え、読み手に書きかけを見せない
         with tempfile.NamedTemporaryFile(
             "w", encoding="utf-8", dir=path.parent, suffix=".tmp", delete=False
         ) as file:
@@ -505,14 +505,14 @@ def save_index_cache(path: Path, root: Path, entries: Mapping[PurePosixPath, Ind
             json.dump(payload, file, ensure_ascii=False)
         os.replace(temp, path)
     except OSError:
-        # 書けないときはキャッシュを諦めて検査を続ける
+        # 書けない場合はキャッシュを諦めて検査を続ける
         if temp is not None:
             with contextlib.suppress(OSError):
                 temp.unlink()
 
 
 def remove_stale_index_caches(directory: Path, keep: Path) -> None:
-    """索引のキャッシュのフォルダのうち、指す配信元のフォルダが無くなったファイルを削除する。"""
+    """索引キャッシュのフォルダのうち、指す配信元のフォルダが無くなったファイルを削除する。"""
     if not directory.is_dir():
         return
     for path in directory.glob("*.json"):
@@ -525,7 +525,7 @@ def remove_stale_index_caches(directory: Path, keep: Path) -> None:
             continue
         top = as_mapping(data)
         root = top.get("root") if top is not None else None
-        # root が文字列で、そのフォルダが無いときだけ削除する
+        # root が文字列で、そのフォルダが無い場合のみ削除する
         if isinstance(root, str) and not Path(root).is_dir():
             with contextlib.suppress(OSError):
                 path.unlink()
@@ -543,7 +543,7 @@ def check_aliases(
     for position, alias in enumerate(cast("list[object]", value)):
         if not isinstance(alias, str):
             continue
-        # 書き込む前の自分の値は照合の相手にしない
+        # 書き込む前にあった自分の値は照合の相手にしない
         owners = [
             (owner, field)
             for owner, field in names.get(normalize_name(alias), [])
@@ -557,7 +557,7 @@ def check_aliases(
             {
                 "path": f"aliases[{position}]",
                 "rule": f"{line} 行目: 別名 `{alias}` が {others} と衝突しています",
-                "fix": "指す文書を 1 件に決め、片方だけに登録する",
+                "fix": "指す文書を 1 件に決め、片方のみに登録する",
             }
         )
     return violations
@@ -568,7 +568,7 @@ def check_alias_duplicates(doc: CommentedMap) -> list[Violation]:
     value = _field(doc, "aliases")
     if not isinstance(value, CommentedSeq):
         return []
-    # name が文字列でなければ記録せず、前の要素だけと照合する
+    # name が文字列でなければ記録せず、前の要素のみと照合する
     name = _field(doc, "name")
     own_name = normalize_name(name) if isinstance(name, str) else None
     # 正規化した値 → 最初に出た要素の添字
@@ -580,13 +580,13 @@ def check_alias_duplicates(doc: CommentedMap) -> list[Violation]:
             continue
         key = normalize_name(alias)
         line = line_of(doc, ["aliases", position])
-        # 自分の name と一致: 前の要素とも一致していても name との一致の 1 件にする
+        # 自分の name と一致: 前の要素とも一致していても name との一致として 1 件にする
         if key == own_name:
             violations.append(
                 {
                     "path": f"aliases[{position}]",
                     "rule": f"{line} 行目: 別名 `{alias}` が name と同じです",
-                    "fix": "片方だけ登録する",
+                    "fix": "片方のみ登録する",
                 }
             )
         # 前の要素と一致: 最初に出た要素の添字を示す
@@ -595,7 +595,7 @@ def check_alias_duplicates(doc: CommentedMap) -> list[Violation]:
                 {
                     "path": f"aliases[{position}]",
                     "rule": f"{line} 行目: 別名 `{alias}` が aliases[{first[key]}] と重複しています",
-                    "fix": "片方だけ登録する",
+                    "fix": "片方のみ登録する",
                 }
             )
         # どちらとも一致しない: 前の要素として記録する
@@ -605,7 +605,7 @@ def check_alias_duplicates(doc: CommentedMap) -> list[Violation]:
 
 
 def check_duplicate_ids(doc: CommentedMap) -> list[Violation]:
-    """items[].id と aspects[].id の重複を、それぞれの配列の中で後に出た要素の違反にする。"""
+    """items[].id と aspects[].id の重複を、それぞれの配列内で後に出た要素の違反にする。"""
     violations: list[Violation] = []
     # 配列のキーと、違反の文言に使う要素の呼び名（items の後に aspects の順で返す）
     for key, label in (("items", "項目"), ("aspects", "観点")):
@@ -644,10 +644,10 @@ def check_references(doc: CommentedMap, index: Mapping[str, frozenset[str]]) -> 
         for match in ID_LINK.finditer(value):
             target_doc, target_item = match.group(1), match.group(2)
             offset = value.count("\n", 0, match.start())
-            # コードブロックの中の参照は記述例なので見ない
+            # コードブロック内の参照は記述例のため見ない
             if offset in fenced:
                 continue
-            # 本文の 1 行目の行に、一致の前にある改行の数を足した行
+            # 本文 1 行目の行に、一致の前にある改行数を足した行
             line = first_line + offset
             # 文書が無い
             if target_doc not in known:
@@ -697,7 +697,7 @@ def _examples(entry: CommentedMap, key: str) -> list[tuple[int, str]]:
 
 
 def check_word_list(doc: CommentedMap) -> list[Violation]:
-    """対応表の各行の照合を examples の hit と pass に当て、合わないものを違反にする。"""
+    """対応表の各行にある照合を examples の hit と pass に当て、合わないものを違反にする。"""
     violations: list[Violation] = []
     for position, entry in _rows(doc, "entries"):
         try:
@@ -738,18 +738,18 @@ def check_word_list(doc: CommentedMap) -> list[Violation]:
     return violations
 
 
-# 標準入力の文書の拡張子。collect_sources に YAML として読ませる
+# 標準入力で受ける文書の拡張子。collect_sources に YAML として読ませる
 _STDIN_PATH = PurePosixPath("-.yaml")
 
 # lint の CLI を入れるコマンド
 _LINT_INSTALL = "npm ci --prefix scripts/lint"
 
-# map の点検で PATH から探す mdmark の CLI のコマンド名（project-index の書き込みの点検と同じ CLI）
+# map の点検で PATH から探す mdmark CLI のコマンド名（project-index が書き込み時に行う点検と同じ CLI）
 _MDMARK = "mdmark"
 
 
 def check_markdown_lints(text: str, lint_dir: Path) -> list[Violation]:
-    """文書の Markdown の項目に markdownlint-cli2・textlint を当て、error の違反を元の文書の行の違反で返す。"""
+    """文書の Markdown 項目に markdownlint-cli2・textlint を当て、error の違反を、元の文書の行を指す違反にして返す。"""
     sources = collect_sources(_STDIN_PATH, text)
     # Markdown の項目が無い（読めない文書を含む）: CLI を呼ばない
     if not sources:
@@ -777,7 +777,7 @@ def check_markdown_lints(text: str, lint_dir: Path) -> list[Violation]:
                 "fix": f"{_LINT_INSTALL} を実行して markdownlint-cli2・textlint を再インストールする",
             }
         ]
-    # warning のルールの違反は書き込みを止めない
+    # warning ルールの違反は書き込みを止めない
     return [
         {
             "path": finding.item_path,
@@ -809,7 +809,7 @@ def check_yamllint(text: str, lint_dir: Path) -> list[Violation]:
 
 
 def check_map(text: str) -> list[Violation]:
-    """文書の map を含む項目を mdmark で点検し、map のずれを元の文書の行の違反で返す。"""
+    """文書の map を含む項目を mdmark で点検し、map のずれを、元の文書の行を指す違反にして返す。"""
     sources = collect_map_sources(_STDIN_PATH, text)
     # map を含む項目が無い: mdmark の CLI を探さない
     if not sources:

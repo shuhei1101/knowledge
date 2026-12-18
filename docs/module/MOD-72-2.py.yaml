@@ -1,14 +1,14 @@
 id: "MOD-72-2"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / _common.py"
-lead: 文書の YAML の読み込みと、項目のパス・文書の行の対応、違反の型、ファイルの並列の読み込みを、エントリーポイントの 3 つのスクリプトへ提供する。
+lead: 文書 YAML の読み込み、項目のパスと文書の行を対応づける処理、違反の型、ファイルの並列読み込みを、3 つのエントリーポイントのスクリプトへ提供する。
 data_models:
   - name: Violation
     title: 違反
     container: scripts/_common.py
     usecase: 共通
     role: DTO
-    summary: project-index の validators の約束の違反 1 件
+    summary: project-index validators の約束に対する違反 1 件
     description: '`TypedDict`。標準出力へは `json.dumps(list[Violation], ensure_ascii=False)` で出す。'
     properties:
       - name: path
@@ -19,12 +19,12 @@ data_models:
         description: '違反の内容。先頭に文書の行（1 始まり）を `{行} 行目: ` で配置する'
       - name: fix
         type: str
-        description: 修正の仕方の 1 文
+        description: 修正方法の 1 文
     refs:
       - to: IF-72-1
         item: "response[stdout]"
         type: requires
-        when: "`Violation` を修正するときに、IF-72-1 の「stdout」の決まりと突き合わせる。"
+        when: "`Violation` を修正する際に、IF-72-1 にある「stdout」の決まりと突き合わせる。"
   - name: DocumentError
     title: 読み込めない文書
     container: scripts/_common.py
@@ -35,7 +35,7 @@ data_models:
     properties:
       - name: line
         type: int
-        description: 読み込めなかった行（1 始まり）。行が分からないときは 1
+        description: 読み込めなかった行（1 始まり）。行が分からない場合は 1
       - name: message
         type: str
         description: 理由の 1 行（ruamel.yaml の `problem` か `最上位がマッピングではありません`）
@@ -55,15 +55,15 @@ data_models:
     container: scripts/_common.py
     usecase: 共通
     role: DTO
-    summary: Markdown の本文の中のコードブロック 1 つの、開きと閉じの行の位置と情報文字列
+    summary: Markdown 本文内のコードブロック 1 つについて、開き・閉じの行位置と情報文字列
     description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
     properties:
       - name: start
         type: int
-        description: 開きの行の位置（0 始まり）
+        description: 開きの行位置（0 始まり）
       - name: end
         type: int | None
-        description: 閉じの行の位置（0 始まり）。閉じが無ければ `None`（本文の末尾まで囲みの中）
+        description: 閉じの行位置（0 始まり）。閉じが無ければ `None`（本文の末尾まで囲みの中）
       - name: info
         type: str
         description: 情報文字列の最初の単語（`mermaid` など）。無ければ空文字
@@ -72,7 +72,7 @@ data_models:
     container: scripts/_common.py
     usecase: 共通
     role: DTO
-    summary: '`project-index.yaml` の `documents[]` の 1 行のうち、スクリプトが参照するキー'
+    summary: '`project-index.yaml` にある `documents[]` の 1 行のうち、スクリプトが参照するキー'
     description: '`TypedDict`（`total=False`）。`load_config` が値の型を確認してから返却する。スクリプトが参照しないキー（`title`・`metadata`・`body_file`・`after_write` など）は持たない。'
     properties:
       - name: id
@@ -80,7 +80,7 @@ data_models:
         description: 行の ID
       - name: schema
         type: str | Mapping[str, object]
-        description: 種類のスキーマのパス、または行に記載したスキーマ
+        description: 種類別スキーマのパス、または行に記載したスキーマ
       - name: paths
         type: list[str]
         description: 行が指すファイルの glob
@@ -92,7 +92,7 @@ data_models:
         description: '`False` なら行が指すファイルを列挙しない'
       - name: records
         type: str
-        description: 1 ファイルの中の配列を文書にするときの配列のキー
+        description: 1 ファイル内の配列を文書にする場合に、配列を持つキー
       - name: alias_type
         type: str
         description: 用語・エイリアスを持つ行の種類
@@ -107,13 +107,13 @@ constants:
     title: 処理時間の上限
     container: scripts/_common.py
     usecase: 共通
-    summary: スクリプトの起動から終わりまでの上限（秒）
+    summary: スクリプトを起動してから終わるまでの上限（秒）
     value: '20.0'
     refs:
       - to: NFR-72-1
         item: "requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]"
         type: requires
-        when: "`LIMIT_SEC` の値を変えるときに、NFR-72-1 の「検査と変換のスクリプトの 1 文書あたりの処理時間」の守る値と突き合わせる。"
+        when: "`LIMIT_SEC` の値を変える際に、NFR-72-1 にある「検査と変換のスクリプトの 1 文書あたりの処理時間」の守る値と突き合わせる。"
   - name: READ_WORKERS
     title: 読み込みのスレッドの数
     container: scripts/_common.py
@@ -125,19 +125,19 @@ constants:
     title: 配信の設定のファイル
     container: scripts/_common.py
     usecase: 共通
-    summary: リポジトリの直下の project-index の配信の設定
+    summary: リポジトリ直下にある、project-index の配信設定
     value: '"project-index.yaml"'
   - name: MDMARK_REF
     title: mdmark の参照
     container: scripts/_common.py
     usecase: 共通
-    summary: 「Pages の成果物の作成」と「全ての文書の検査」が `npx` で呼ぶ mdmark の参照。外部ライブラリ『mdmark』の採用バージョン（LIB-137-1）と統一する。既定は develop の最新で、固定するときはタグか、develop の配布物を再作成した commit の SHA に書き換える
+    summary: 「Pages の成果物の作成」と「全ての文書の検査」が `npx` で呼ぶ mdmark の参照。外部ライブラリ『mdmark』の採用バージョン（LIB-137-1）と統一する。既定は develop の最新で、固定する場合はタグか、develop の配布物を再作成した commit の SHA に書き換える
     value: '"develop"'
   - name: FENCE
     title: コードブロックの囲み
     container: scripts/_common.py
     usecase: 共通
-    summary: 行の全体に適用し、字下げ 3 文字までのバッククォートかチルダの 3 文字以上（`mark`）と、その後ろ（`info`）を取得する正規表現
+    summary: 行全体に適用し、字下げ 3 文字までの、3 文字以上のバッククォートかチルダ（`mark`）と、その後ろ（`info`）を取得する正規表現
     value: re.compile(r"^ {0,3}(?P<mark>`{3,}|~{3,})(?P<info>.*)$")
 functions:
   - name: load_document
@@ -147,7 +147,7 @@ functions:
     usecase: 共通
     role: 読み込み
     scope: public
-    summary: 文書の YAML を行の情報つきのマッピングとして読み込む
+    summary: 文書 YAML を行情報つきのマッピングとして読み込む
     args:
       - name: text
         title: 文書の YAML
@@ -156,7 +156,7 @@ functions:
         description: 文書 1 件の YAML（UTF-8 で読み込んだ文字列）
     returns:
       type: CommentedMap
-      description: 文書の最上位のマッピング。`.lc` で各キー・要素の行を取得できる
+      description: 文書の最上位にあるマッピング。`.lc` で各キー・要素の行を取得できる
     process: |-
       1. `YAML(typ="rt")` で `text` を読み込む（LIB-72-1）
          - `YAMLError` の場合、`problem_mark.line + 1` を行、`problem` を理由にした読み込めない文書を送出する
@@ -196,7 +196,7 @@ functions:
     container: scripts/_common.py
     usecase: 共通
     scope: public
-    summary: キーと添字の並びを project-index の項目のパスの記載方法にする
+    summary: キーと添字の並びを、project-index の記載方法による項目のパスにする
     args:
       - name: parts
         title: キーと添字
@@ -229,7 +229,7 @@ functions:
     usecase: 共通
     role: 走査
     scope: public
-    summary: 文書の中の全ての文字列の値を、項目のパスと本文の 1 行目の行で返却する
+    summary: 文書内の全ての文字列の値を、項目のパスと、本文 1 行目の行で返却する
     args:
       - name: node
         title: 文書
@@ -244,7 +244,7 @@ functions:
         description: '`node` までのキーと添字'
     returns:
       type: Iterator[tuple[tuple[str | int, ...], int, str]]
-      description: （項目のキーと添字、本文の 1 行目の文書の行（1 始まり）、文字列）。並びは文書の並びどおり
+      description: （項目のキーと添字、本文 1 行目がある文書の行（1 始まり）、文字列）。並びは文書どおり
     returns_example: |-
       ```python
       (("items", 3, "body"), 42, "```mermaid\nflowchart TD\n...")
@@ -252,7 +252,7 @@ functions:
     process: |-
       1. マッピングはキーごとに、配列は添字ごとに値を確認する
          - 値がマッピング・配列の場合、子へ再帰する
-         - 値が文字列の場合、`node.lc.value(キー)`（配列は `node.lc.item(添字)`）の行に 1 を加算して返却する。値が `LiteralScalarString`・`FoldedScalarString`（`|`・`>` のブロック）のときは、本文が次の行から始まるのでさらに 1 を加算する
+         - 値が文字列の場合、`node.lc.value(キー)`（配列は `node.lc.item(添字)`）の行に 1 を加算して返却する。値が `LiteralScalarString`・`FoldedScalarString`（`|`・`>` のブロック）の場合は、本文が次の行から始まるのでさらに 1 を加算する
          - それ以外の型（数・真偽値・null）は飛ばす
     unit_tests:
       - name: test_iter_strings
@@ -287,12 +287,12 @@ functions:
     process: |-
       1. `ThreadPoolExecutor(max_workers=READ_WORKERS)` で各ファイルを `read_text(encoding="utf-8")` で読み込む
          - `OSError`・`UnicodeDecodeError` の場合、そのファイルを `None` にする
-      2. `paths` の並びの辞書で返却する
+      2. `paths` の並び順にした辞書で返却する
     unit_tests:
       - name: test_read_texts
         case: 正常
         summary: 全てのファイルを読み込む
-        condition: 一時フォルダの UTF-8 のファイル 3 つ
+        condition: 一時フォルダにある UTF-8 のファイル 3 つ
         mock: なし（一時ディレクトリ）
         expected: 3 つの中身が `paths` の並びで返る
       - name: test_read_texts_when_unreadable
@@ -307,7 +307,7 @@ functions:
     container: scripts/_common.py
     usecase: 共通
     scope: public
-    summary: キーと添字の並びが指す項目の、文書の行（1 始まり）を返却する
+    summary: キーと添字の並びが指す項目について、文書の行（1 始まり）を返却する
     args:
       - name: doc
         title: 文書
@@ -329,8 +329,8 @@ functions:
     unit_tests:
       - name: test_line_of
         case: 正常
-        summary: 入れ子のキーの行
-        condition: '`items` の 2 つ目の要素の `name` が 7 行目の文書と `["items", 1, "name"]`'
+        summary: 入れ子にしたキーの行
+        condition: '`items` で 2 つ目の要素の `name` が 7 行目にある文書と `["items", 1, "name"]`'
         mock: なし
         expected: '7'
       - name: test_line_of_when_missing
@@ -349,7 +349,7 @@ functions:
     title: キーの行
     container: scripts/_common.py
     usecase: 共通
-    summary: マッピングのキーの文書の行（1 始まり）を返却する
+    summary: マッピングのキーがある文書の行（1 始まり）を返却する
     kind: 関数
     scope: public
     args:
@@ -371,7 +371,7 @@ functions:
     title: 値の行
     container: scripts/_common.py
     usecase: 共通
-    summary: マッピングの値の始まりの文書の行（1 始まり）を返却する
+    summary: マッピングの値が始まる文書の行（1 始まり）を返却する
     kind: 関数
     scope: public
     args:
@@ -393,7 +393,7 @@ functions:
     title: 要素の行
     container: scripts/_common.py
     usecase: 共通
-    summary: 配列の要素の始まりの文書の行（1 始まり）を返却する
+    summary: 配列の要素が始まる文書の行（1 始まり）を返却する
     kind: 関数
     scope: public
     args:
@@ -449,7 +449,7 @@ functions:
     title: 行の情報なしの読み込み
     container: scripts/_common.py
     usecase: 共通
-    summary: 行の情報の要らない YAML（スキーマ・project-index.yaml）を安全な型だけで読み込む
+    summary: 行情報の要らない YAML（スキーマ・project-index.yaml）を安全な型のみで読み込む
     kind: 関数
     scope: public
     args:
@@ -463,11 +463,11 @@ functions:
       description: '`YAML(typ="safe", pure=True)` で読み込んだ値'
     process: |-
       1. `YAML(typ="safe", pure=True)`（Python の実装）で読み込んで返却する（読み込めない場合、ruamel.yaml の `YAMLError` をそのまま送出する）
-         - `ruamel.yaml.clib` を入れた環境でも C の実装を使用しない（C の実装はフローの中の `:` を持つ plain scalar を読み込めず、round-trip と読み込める文書の範囲が違う）
+         - `ruamel.yaml.clib` を入れた環境でも C の実装を使用しない（C の実装はフロー内の `:` を持つ plain scalar を読み込めず、round-trip と読み込める文書の範囲が違う）
     unit_tests:
       - name: test_load_safe_when_colon_in_flow
         case: 正常
-        summary: フローの中の `:` を持つ plain scalar を読み込む
+        summary: フロー内の `:` を持つ plain scalar を読み込む
         condition: '`tags: [topic:x]`。`ruamel.yaml.clib` を入れた環境'
         mock: なし
         expected: '`{"tags": ["topic:x"]}`'
@@ -478,7 +478,7 @@ functions:
     usecase: 共通
     role: 読み込み
     scope: public
-    summary: '`project-index.yaml` の `documents[]` の行を読み込む'
+    summary: '`project-index.yaml` にある `documents[]` の行を読み込む'
     description: check_all.py から移した。「全ての文書の検査」と「Pages の成果物の作成」が使用する
     args:
       - name: root
@@ -494,7 +494,7 @@ functions:
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、`project-index.yaml の {行} 行目が読めません: {理由}` の読み込めない project-index.yaml を送出する
       3. `documents` がマッピングの配列でない場合、`project-index.yaml に documents の配列がありません` の読み込めない project-index.yaml を送出する
-      4. 各行の `DocumentRow` のキーの値が型と違う場合、`project-index.yaml の documents[{添字}] の {キー} の型が違います` の読み込めない project-index.yaml を送出する。`list[str]` のキー（`paths`・`exclude`・`validators`）は、配列で要素が全て文字列であることを確認する
+      4. 各行で、`DocumentRow` に挙げたキーの値が型と違う場合、`project-index.yaml の documents[{添字}] の {キー} の型が違います` の読み込めない project-index.yaml を送出する。`list[str]` のキー（`paths`・`exclude`・`validators`）は、配列で要素が全て文字列であることを確認する
       5. `documents` を `list[DocumentRow]` で返却する
     exceptions:
       - name: ConfigError
@@ -507,7 +507,7 @@ functions:
         condition: '`documents` がマッピングの配列でない'
         message: project-index.yaml に documents の配列がありません
       - name: ConfigError
-        condition: '`documents[]` の行のキーの値が `DocumentRow` の型と違う'
+        condition: '`documents[]` の行にあるキーの値が `DocumentRow` の型と違う'
         message: project-index.yaml の documents[{添字}] の {キー} の型が違います
     unit_tests:
       - name: test_load_config
@@ -533,24 +533,24 @@ functions:
       - name: test_load_config_when_no_documents
         case: 異常
         summary: documents が無い
-        condition: '`name: knowledge` だけの `project-index.yaml`'
+        condition: '`name: knowledge` のみの `project-index.yaml`'
         mock: なし（一時ディレクトリ）
         expected: '`ConfigError`'
         exception: '`documents` がマッピングの配列でない'
       - name: test_load_config_when_wrong_type
         case: 異常
-        summary: 行のキーの型が違う
+        summary: 行にあるキーの型が違う
         condition: '`paths: docs/*.yaml`（文字列）の行を持つ `project-index.yaml`'
         mock: なし（一時ディレクトリ）
         expected: '`ConfigError` で、メッセージに `documents[0] の paths`'
-        exception: '`documents[]` の行のキーの値が `DocumentRow` の型と違う'
+        exception: '`documents[]` の行にあるキーの値が `DocumentRow` の型と違う'
       - name: test_load_config_when_wrong_item_type
         case: 異常
-        summary: 配列の要素の型が違う
+        summary: 配列要素の型が違う
         condition: '`validators` に数値の要素を持つ行の `project-index.yaml`'
         mock: なし（一時ディレクトリ）
         expected: '`ConfigError` で、メッセージに `documents[0] の validators`'
-        exception: '`documents[]` の行のキーの値が `DocumentRow` の型と違う'
+        exception: '`documents[]` の行にあるキーの値が `DocumentRow` の型と違う'
     callees:
       - MOD-72-2#functions[load_document]
   - name: list_row_files
@@ -560,7 +560,7 @@ functions:
     usecase: 共通
     role: 読み込み
     scope: public
-    summary: '`documents[]` の 1 行の `paths`・`exclude` に該当するファイルを、リポジトリの直下からのパスで返却する'
+    summary: '`documents[]` の 1 行にある `paths`・`exclude` に該当するファイルを、リポジトリ直下からのパスで返却する'
     description: check_all.py の検査する文書の列挙から、行のパターンでファイルを列挙する処理を切り出した
     args:
       - name: root
@@ -575,10 +575,10 @@ functions:
         description: '`load_config` が返却した行 1 つ'
     returns:
       type: list[PurePosixPath]
-      description: パスの順のファイル。`enabled` が `false` の行は空
+      description: パス順のファイル。`enabled` が `false` の行は空
     process: |-
       1. `enabled` が `false` の行は空を返却する
-      2. 行の `paths` の各パターンで `root.glob(パターン)` のファイルを列挙し、ファイル名が `exclude` のどれかに `PurePosixPath.full_match` で該当するものを除く（project-index の `DocumentTable.matches` と同じ判定）
+      2. 行の `paths` にある各パターンで `root.glob(パターン)` のファイルを列挙し、ファイル名が `exclude` のどれかに `PurePosixPath.full_match` で該当するものを除く（project-index の `DocumentTable.matches` と同じ判定）
       3. 重なりを除き、パスの順に並べて返却する
     unit_tests:
       - name: test_list_row_files
@@ -586,7 +586,7 @@ functions:
         summary: 行のパターンで列挙する
         condition: '`paths: ["docs/rule/*.yaml"]`・`exclude: ["index.yaml"]` の行と、`docs/rule/` の文書 2 件と `index.yaml`'
         mock: なし（一時ディレクトリ）
-        expected: 文書 2 件のパスがパスの順に並ぶ
+        expected: 文書 2 件のパスがパス順に並ぶ
       - name: test_list_row_files_when_disabled
         case: 正常
         summary: 無効な行
@@ -598,7 +598,7 @@ functions:
     container: scripts/_common.py
     usecase: 共通
     role: 変換
-    summary: YAML の値が配列なら、その中の文字列だけを返却する
+    summary: YAML の値が配列なら、その中の文字列のみを返却する
     kind: 関数
     scope: public
     args:
@@ -606,14 +606,14 @@ functions:
         title: 値
         type: object
         required: true
-        description: '`documents[]` の行の `paths`・`exclude`・`validators` などの値'
+        description: '`documents[]` の行にある `paths`・`exclude`・`validators` などの値'
     returns:
       type: list[str]
-      description: 配列の中の文字列。配列でなければ空
+      description: 配列内の文字列。配列でなければ空
     unit_tests:
       - name: test_strings
         case: 正常
-        summary: 文字列だけを返却する
+        summary: 文字列のみを返却する
         condition: '`["a", 1, "b"]`'
         mock: なし
         expected: '`["a", "b"]`'
@@ -630,7 +630,7 @@ functions:
     usecase: 共通
     role: 走査
     scope: public
-    summary: Markdown の行の並びから、CommonMark の囲みの規則でコードブロックを開きの順に返却する
+    summary: Markdown の各行から、CommonMark が定める囲みの規則でコードブロックを開いた順に返却する
     args:
       - name: lines
         title: 行
@@ -639,11 +639,11 @@ functions:
         description: 改行で区切った Markdown の行
     returns:
       type: list[CodeBlock]
-      description: 開きの順のコードブロック。無ければ空
+      description: 開いた順のコードブロック。無ければ空
     process: |-
       1. 行を上から確認し、囲みの外で `FENCE` に該当する行を開きにする
          - バッククォートの開きで、`info` に `` ` `` を含む行は開きにしない
-      2. 囲みの中では、開きと同じ文字で開き以上の長さの `mark` を持ち、`info` が空白だけの行を閉じにする
+      2. 囲みの中では、開きと同じ文字で、長さが開き以上の `mark` を持ち、`info` が空白のみの行を閉じにする
       3. 閉じが無いまま末尾に達した場合、`end` を `None` にする
       4. `info` の前後の空白を除いた最初の単語を情報文字列にして返却する
     unit_tests:
@@ -661,7 +661,7 @@ functions:
         expected: '`start=0`・`end=2`・`info="yaml"` の 1 件'
       - name: test_code_blocks_when_longer_fence
         case: 正常
-        summary: 長い囲みの中の短いマーカー
+        summary: 長い囲み内の短いマーカー
         condition: '`` ```` ``・`` ```yaml ``・`` ``` ``・`` ```` `` の 4 行'
         mock: なし
         expected: '`start=0`・`end=3` の 1 件'
@@ -680,7 +680,7 @@ functions:
       - name: test_code_blocks_when_indented
         case: 正常
         summary: 字下げ 4 文字は囲みにしない
-        condition: 字下げ 4 文字の `` ``` `` の行と、`a` の行
+        condition: 字下げ 4 文字にした `` ``` `` の行と、`a` の行
         mock: なし
         expected: 空
       - name: test_code_blocks_when_unclosed
@@ -702,7 +702,7 @@ functions:
     usecase: 共通
     role: 走査
     scope: public
-    summary: コードブロックの囲みの中と、開きと閉じの行の位置を返却する
+    summary: コードブロックの囲み内と、開き・閉じの行位置を返却する
     args:
       - name: lines
         title: 行
@@ -716,7 +716,7 @@ functions:
     unit_tests:
       - name: test_fenced_positions
         case: 正常
-        summary: 囲みの行の位置
+        summary: 囲みの行位置
         condition: '`a`・`` ``` ``・`b`・`` ``` ``・`c` の 5 行'
         mock: なし
         expected: '`{1, 2, 3}`'
@@ -737,7 +737,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `CodeBlock`・`code_blocks`・`fenced_positions`・`FENCE` | コードブロック・囲み・fence・fenced | `knowledge_checks.py` の `FENCE`・`_fenced_lines`、`knowledge_markdown.py` の `FENCE`・`_outside_fences`、`build_pages.py` の `_FENCE`、`_lint.py` の `extract_map_mermaid`、`build_templates.py` の `_fence_length` | 既存を広げる（共通の配置先へ移す）。囲みの規則は同じ知識で、4 か所が別々に持ち食い違っている。`_fence_length` は記述例を囲むマーカーの長さを求める別の役割のため移さない |
-    | `DocumentRow` | TypedDict・documents の行・row | `_common.py` の `Violation`（違反の型。別の役割） | 新規作成する。`documents[]` の行の型は無い |
-    | `load_config` の行の型の確認（`_document_row`・`_is_strings`・`_ROW_CHECKS`） | 文字列の配列・型の確認・strings | `_common.py` の `strings`（文字列以外の要素を除いて返却する） | 新規作成する。`strings` は要素を除くため、要素が全て文字列かの判定に使用できない |
+    | `DocumentRow` | TypedDict・documents の行・row | `_common.py` の `Violation`（違反の型。別の役割） | 新規作成する。`documents[]` の行を表す型は無い |
+    | `load_config` にある行の型の確認（`_document_row`・`_is_strings`・`_ROW_CHECKS`） | 文字列の配列・型の確認・strings | `_common.py` の `strings`（文字列以外の要素を除いて返却する） | 新規作成する。`strings` は要素を除くため、要素が全て文字列かの判定に使用できない |
 
     <!-- /table -->

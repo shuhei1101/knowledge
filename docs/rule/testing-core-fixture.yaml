@@ -2,7 +2,7 @@
 id: testing-core-fixture
 kind: rule
 name: Test Fixtures（Data Factory）
-description: テストの Data Factory である fixture の構成・命名・cleanup の戦略・E2E 専用の seed API を定め、TypeScript のテストデータを準備する fixture を作るときに参照する。
+description: テストの Data Factory である fixture の構成・命名・cleanup 戦略・E2E 専用の seed API を定め、TypeScript のテストデータを準備する fixture を作る際に参照する。
 inject_when:
   field: text
   op: contains
@@ -86,27 +86,27 @@ items:
     group: Factory-as-Fixture（Playwright）
     name: fixture は関数を返却する
     body: |-
-      - Playwright で、複数のインスタンスや引数付きのリソースを作るときは、fixture が関数（factory）を返却する構造にする。
+      - Playwright で、複数のインスタンスや引数付きのリソースを作る場合は、fixture が関数（factory）を返却する構造にする。
         - 1 fixture = 1 責務にし、`createUser`・`createProfile`・`createTask` を分けて `tests/e2e/fixtures/` に並べる
         - 依存は、テスト本体で引数として明示する（`createProfile(userA)`）
-        - cleanup は fixture の中で作成したものを追跡し、`use()` の後に作成順の逆順で delete する
-        - テストは、必要な factory だけを引数で受ける（Playwright は要求された fixture だけを初期化する）
+        - cleanup は fixture 内で作成したものを追跡し、`use()` の後に作成順の逆順で delete する
+        - テストは、必要な factory のみを引数で受ける（Playwright は要求された fixture のみを初期化する）
   - id: factory-as-fixture-02
     group: Factory-as-Fixture（Playwright）
     name: 使用しない記載方法
     body: |-
       - `setupAllScenarioX()` のような god setup で全てのリソースを作らない。
-      - fixture の中で名前をハードコードした値（`userA` など）を返却せず、常に factory を返却する。
-      - `try/finally` で手動の cleanup を記載せず、fixture の `use()` の後に任せる。
+      - fixture 内で名前をハードコードした値（`userA` など）を返却せず、常に factory を返却する。
+      - `try/finally` で手動の cleanup を記載せず、fixture の `use()` 後に任せる。
   - id: db-cleanup-01
     group: DB の cleanup 戦略
     name: DB の cleanup の順序
     body: |-
       Vitest の結合テストは、外部キーを持つテーブルから順に delete して truncate し、`beforeEach` で truncate + 基本の seed を投入する。
-      E2E（Playwright）は truncate せず、`nanoid` の接尾辞で分けたデータを各テストで作り、作った分だけを片付ける。
+      E2E（Playwright）は truncate せず、`nanoid` の接尾辞で分けたデータを各テストで作り、作った分のみを片付ける。
   - id: e2e-seed-api-01
     group: E2E 専用の seed API
     name: E2E 専用の seed route
     body: |-
-      E2E から DB を直接触れないときは、テスト専用の route を用意する。
+      E2E から DB を直接触れない場合は、テスト専用の route を用意する。
       テスト環境以外では 403 を返却して防御する。
