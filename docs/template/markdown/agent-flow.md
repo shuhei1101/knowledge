@@ -35,7 +35,7 @@
 | --- | --- |
 | 配置先 | {配置先} |
 | 名前 | {名前} |
-| その他の frontmatter の理由 | {その他の frontmatter の理由} |
+| その他 frontmatter の理由 | {その他 frontmatter の理由} |
 <!-- /table -->
 
 ## 工程
@@ -62,7 +62,7 @@
 <!-- table: {"kind": "plain"} -->
 | 項目 | 値 |
 | --- | --- |
-| 作成者ごとの案の数 | {作成者ごとの案の数} |
+| 作成者ごとの案数 | {作成者ごとの案数} |
 <!-- /table -->
 
 **単位の種類**: single / per_script / per_section

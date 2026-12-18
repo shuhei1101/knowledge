@@ -51,7 +51,7 @@
 | --- | --- |
 | 秒数 | {秒数} |
 | 導き方 | measured_p999 / published_spec / no_output / measured_x10 |
-| 導出の元の値 | {導出の元の値} |
+| 導出元の値 | {導出元の値} |
 <!-- /table -->
 
 <!-- table: {"kind": "plain"} -->

@@ -51,7 +51,7 @@ items:
       | layers[].location | 実行場所 | string | - | `runner` / `local` | - | 全件を回す場所（`runner` = GitHub Actions のランナー / `local` = 手元）。 | 実行で、全件をランナーの全件実行で回すか、手元の全件実行で回すかを決める。 | - |
       | layers[].run_runner | ランナーでの実行 | string | - | - | - | `location` が `runner` の層のみが持つ。層の全件か、指定した結合テストを回す workflow を `workflow_dispatch` で起動し、終わるまで待ち、ログを取得する 1 コマンドのコードブロック（`bash`）。 | 実行で、ランナーで全件を実行するコマンドにする。<br>実行で、判定フローチャート『結合テストの実行範囲』で決めた結合テストをランナーで実行するコマンドにする。<br>レビューで、配置されたテストのログが同じコマンドの出力かを照合する。 | - |
       | layers[].carry_over | セッションを跨いで実行する形式 | string | - | - | - | E2E テストのみが持つ。結果と状態を配置するフォルダ（`RUN_DIR`）と、その中のファイル名を記載する。 | 実行で、E2E の結果と状態を配置するフォルダとファイルを決める。 | - |
-      | layers[].monitoring | 実行中の進行の監視 | string | - | - | - | E2E テストのみが持つ。 | 実行で、E2E の実行中に進行を確認する方法にする。 | - |
+      | layers[].monitoring | 実行中の進行監視 | string | - | - | - | E2E テストのみが持つ。 | 実行で、E2E の実行中に進行を確認する方法にする。 | - |
       | layers[].abort | 実行の中断 | string | - | - | - | 中断の仕方。E2E テストは合図ファイル（`$RUN_DIR/abort`）。 | 実行で、実行を中断する場合の手順にする。 | - |
       | layers[].duration | 所要時間の目安 | string | - | - | - | 全件実行にかかる時間の目安。 | 実行で、実行を待つ時間と、ほかの全件実行と重ねないかを判断する。 | - |
       | layers[].parallel | 並列にできる | boolean | - | - | - | ほかの作業が回す全件実行と同時に実行してよいなら `true`。 | 実行で、ほかの作業が回す全件実行と同時に実行してよいかを判断する。 | - |
@@ -70,8 +70,8 @@ items:
       | layers[].parallelism.max | 並列数の上限 | integer | - | - | minimum: `1` | 層で使用する並列数の上限。 | 実行で、メモリ・CPU から求めた数と比べて並列数を決める。 | - |
       | layers[].limits | 実行の上限 | object | - | - | - | 手元で実行する全件実行（`run_all`）と個別実行（`run_one`）に掛けるメモリと時間の上限。 | 実行で、テストを実行するプロセスが端末のメモリと時間を使い切る前に止める上限にする。<br>レビューで、`run_all`・`run_one` のコマンドが同じ値の上限を掛けているかを照合する。 | `{memory_gb: 8, run_timeout_sec: 1800, test_timeout_sec: 120}` |
       | layers[].limits.memory_gb | メモリの上限 | number | 必須 | - | - | テストを実行するプロセスに外から掛けるメモリの上限（GB）。超えたらプロセスを止める。 | 実行で、テストを実行するプロセスに掛けるメモリの上限にする。 | - |
-      | layers[].limits.test_timeout_sec | 1 件ごとの時間の上限 | integer | 必須 | - | minimum: `1` | テスト 1 件にかける時間の上限（秒）。 | 実行で、テスト 1 件を止める時間の上限にする。 | - |
-      | layers[].limits.run_timeout_sec | 1 回の実行の時間の上限 | integer | 必須 | - | minimum: `1` | 全件実行（`run_all`）と個別実行（`run_one`）で 1 回の実行にかける時間の上限（秒）。 | 実行で、全件実行と個別実行を止める時間の上限にする。 | - |
+      | layers[].limits.test_timeout_sec | 1 件ごとの時間上限 | integer | 必須 | - | minimum: `1` | テスト 1 件にかける時間の上限（秒）。 | 実行で、テスト 1 件を止める時間の上限にする。 | - |
+      | layers[].limits.run_timeout_sec | 1 回の実行時間上限 | integer | 必須 | - | minimum: `1` | 全件実行（`run_all`）と個別実行（`run_one`）で 1 回の実行にかける時間の上限（秒）。 | 実行で、全件実行と個別実行を止める時間の上限にする。 | - |
       | layers[].external_cost | 外部への依存と費用 | string | - | - | - | テストが呼ぶ外部のサービスと、発生する費用。 | 実行で、実行の前に外部への依存と費用の確認が要るかを判断する。 | - |
       | layers[].results | 結果の配置場所 | string | - | - | - | 実行した結果のログを配置する場所。 | 実行で、実行した後に結果のログを探す場所にする。 | - |
       | layers[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
@@ -182,7 +182,7 @@ items:
           ```
       - id: TL-4
         name: 結合テスト（バック）
-        description: 'pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。上限は systemd のサービスとして掛け、止まった理由を systemd が `Finished with result: oom-kill` / `timeout` で、1 件ごとの時間の上限を pytest-timeout が `Timeout` で出す。'
+        description: 'pytest と pytest-xdist で、ファイルの単位でプロセスに分けて実行する。共有の資源を取り合うテストは `serial_integration` のマーカーを付け、並列の後に並列数 1 で実行する。上限は systemd のサービスとして掛け、止まった理由を systemd が `Finished with result: oom-kill` / `timeout` で、1 件ごとの時間上限を pytest-timeout が `Timeout` で出す。'
         prerequisites:
         - pytest-timeout を dev の依存に入れる
         - user の systemd が動き、cgroup v2 の memory controller が委譲されている（WSL は `/etc/wsl.conf` の `[boot]` に `systemd=true`）

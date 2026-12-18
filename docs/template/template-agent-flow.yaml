@@ -57,7 +57,7 @@ items:
       | skill.arguments[].description | 説明 | string | 必須 | - | - | 引数の意味と、省いた場合の動き。 | 実装で、SKILL.md 本文にある引数の説明に記載する。 | `ワークスペースにするフォルダ。省くと今のフォルダ` |
       | skill.allowed_tools | 確認なしで使用するツール | array | - | - | - | スキルの実行中に確認なしで使用できるツール。 | 実装で、SKILL.md の `allowed-tools` に記載する。<br>検査で、`steps[].calls` の `command` が含まれるかを確認する。 | `[Bash(mindstella init *)]` |
       | skill.frontmatter | その他の frontmatter | object | - | - | - | 上の項目に無い SKILL.md frontmatter の項目を、SKILL.md の項目名のまま記載する。 | 実装で、SKILL.md の frontmatter に加える。 | `{paths: [docs/**]}` |
-      | skill.frontmatter_reason | その他の frontmatter の理由 | string | - | - | - | `frontmatter` を記載する理由。`frontmatter` を記載した場合は必須。 | レビューで、`frontmatter` が要るかを確認する。 | `docs 編集の場合のみ読み込ませるため` |
+      | skill.frontmatter_reason | その他 frontmatter の理由 | string | - | - | - | `frontmatter` を記載する理由。`frontmatter` を記載した場合は必須。 | レビューで、`frontmatter` が要るかを確認する。 | `docs 編集の場合のみ読み込ませるため` |
       | steps | 工程 | array | 必須 | - | minItems: `1` | 順に進める工程。 | 生成で、Markdown の工程セクションにする。<br>実行で、エージェントが順に進める工程にする。 | - |
       | steps[].id | 識別子 | string | - | - | pattern: `^[a-z0-9]+(_[a-z0-9]+)*$` | 工程の識別子。エージェントフローの中で重ねない。 | 実行で、ゲートと進み具合のデータが工程を指すキーにする。 | `plan` / `core_message` |
       | steps[].name | 名前 | string | 必須 | - | - | 工程の名前。手順の中で重ねない。 | 生成で、Markdown の工程見出しにする。<br>設計で、`ref` が工程を指すキーにする。<br>実行で、進み具合の目印にする。 | `コメントを取得する` |
@@ -90,7 +90,7 @@ items:
       | steps[].proposals.authors | 作成者 | array | 必須 | - | minItems: `1` | 案を出す作成者。 | 実行で、案を依頼する作成者にする。 | - |
       | steps[].proposals.authors[].author | 作成者の識別子 | string | 必須 | - | - | `node`（エージェントフローを進めるノード）か、外部の作成者の識別子。 | 実行で、案を依頼する先にする。 | `node` / `chatgpt` |
       | steps[].proposals.authors[].toggle | 切り替え | object | - | - | - | 記載がある作成者は、制作の設定で工程ごとにオンとオフを切り替えられる。 | 実行で、制作の設定で切り替えられる項目にする。 | `{}` |
-      | steps[].proposals.min_per_author | 作成者ごとの案の数 | integer | 必須 | - | minimum: `1` | 作成者ごとに依頼する案数の下限。 | 実行で、作成者ごとに依頼する案の数にする。 | `3` |
+      | steps[].proposals.min_per_author | 作成者ごとの案数 | integer | 必須 | - | minimum: `1` | 作成者ごとに依頼する案数の下限。 | 実行で、作成者ごとに依頼する案の数にする。 | `3` |
       | steps[].unit | 単位の種類 | string | - | `single` / `per_script` / `per_section` | - | 工程の成果の単位。`single`（1 件）・`per_script`（台本 1 本に 1 件）・`per_section`（台本 1 本の中で、セクションを決める工程が作った資料のセクションごとに 1 件）のどれか。 | 実行で、進み具合データの単位にする。 | - |
       | human_escalation | ヒューマンエスカレーション | object | - | - | - | この手順の成果物で、該当すれば必ず利用者に判断を仰ぐ項目の表。 | 実行で、実行者とレビュアーが表を取得して該当を判定する。<br>レビューで、手順の成果物に利用者の判断が要る条件がある際に、表を指しているかを確認する。 | - |
       | human_escalation.ref | 表の ID | string | 必須 | - | pattern: `^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$` | ヒューマンエスカレーション表（`human_escalation`）の文書 ID。 | 実行で、実行者とレビュアーが表を取得する ID にする。 | `script-creation/human-escalation` |
