@@ -358,7 +358,7 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
 def test_normal_when_guide_lead_textlint(run_script: RunScript, repo_factory: RepoFactory) -> None:
     """手順書の直下の lead にもユーザー向けの textlint を適用し、違反を lead のパスで返す（正常系）。"""
     # 準備
-    # 使い方の文書を配信する配信元（docs/guide/**/*.yaml の行のみ）
+    # 使い方の文書を配信する配信元（docs/guide/*/*.yaml の行のみ）
     root = repo_factory(
         {
             "project-index.yaml": (
