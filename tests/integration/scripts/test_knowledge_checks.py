@@ -360,7 +360,35 @@ def test_normal_when_user_doc_mixes_styles(
 ) -> None:
     """kind が guide の文書はユーザー向けの文体の設定で検査し、本文の常体の文を違反にする（正常系）。"""
     # 準備
-    root = repo_factory({})
+    # 使い方の文書を配信する配信元（docs/guide/*.yaml の行のみ）
+    root = repo_factory(
+        {
+            "project-index.yaml": (
+                'version: "3"\n'
+                "name: knowledge\n"
+                "validators:\n"
+                "  - id: knowledge-checks\n"
+                "    run: [uv, run, --frozen, --script, scripts/knowledge_checks.py]\n"
+                "    on: [write]\n"
+                "documents:\n"
+                "  - id: guide\n"
+                "    paths:\n"
+                "      - docs/guide/*.yaml\n"
+                "    schema: schemas/guide.schema.yaml\n"
+                "    validators:\n"
+                "      - knowledge-checks\n"
+            ),
+            "schemas/guide.schema.yaml": (
+                "$schema: https://json-schema.org/draft/2020-12/schema\n"
+                "title: 使い方\n"
+                "allOf:\n"
+                "  - $ref: knowledge-common.schema.yaml#/$defs/metadata\n"
+                "properties:\n"
+                "  kind:\n"
+                "    const: guide\n"
+            ),
+        }
+    )
     stdin = (
         "id: self\n"
         "kind: guide\n"
