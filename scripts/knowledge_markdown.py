@@ -38,6 +38,9 @@ from _common import (
 # entries を NG・OK の表にする文書の kind
 WORD_LIST_KIND = "word-list"
 
+# 手順書の組み立てで Markdown にする文書の kind
+GUIDE_KIND = "guide"
+
 # 対応表にある entries のキー
 _WORD_LIST_ENTRIES = "entries"
 
@@ -242,6 +245,27 @@ def convert(
 ) -> str:
     """文書を「タイトル・概要・項目・種類に固有のキー・関連・出典」の並びの Markdown にする。"""
     blocks = [f"# {doc.get('name', '')}"]
+    # 手順書は description・項目・種類に固有のキーを出さず、手順書の並びにする
+    if doc.get("kind") == GUIDE_KIND:
+        blocks.extend(render_guide(doc, schema, word_lists))
+    else:
+        blocks.extend(_document_blocks(doc, schema, word_lists, metadata_keys))
+
+    if related := _mappings(doc.get("related")):
+        blocks.extend(("## 関連", "\n".join(_related_line(row) for row in related)))
+    if sources := _mappings(doc.get("sources")):
+        blocks.extend(("## 出典", "\n".join(_source_line(row) for row in sources)))
+    return "\n\n".join(blocks) + "\n"
+
+
+def _document_blocks(
+    doc: Mapping[str, object],
+    schema: Mapping[str, object],
+    word_lists: WordLists,
+    metadata_keys: frozenset[str],
+) -> list[str]:
+    """手順書でない文書の description・概要・項目・種類に固有のキーのブロックを並べる。"""
+    blocks: list[str] = []
     description = doc.get("description")
     if isinstance(description, str) and description:
         blocks.append(description)
@@ -265,12 +289,61 @@ def convert(
         else:
             block = render_value(value, definition, schema)
         blocks.extend((f"## {_title(definition, str(key))}", block))
+    return blocks
 
-    if related := _mappings(doc.get("related")):
-        blocks.extend(("## 関連", "\n".join(_related_line(row) for row in related)))
-    if sources := _mappings(doc.get("sources")):
-        blocks.extend(("## 出典", "\n".join(_source_line(row) for row in sources)))
-    return "\n\n".join(blocks) + "\n"
+
+def _text(value: object) -> str | None:
+    """空でない文字列ならその値、それ以外は None を返す。"""
+    return value if isinstance(value, str) and value else None
+
+
+def render_guide(
+    doc: Mapping[str, object], schema: Mapping[str, object], word_lists: WordLists
+) -> list[str]:
+    """手順書を、見出しの無い冒頭リードとスキーマの title を見出しにしたセクションのブロックにする。"""
+    blocks: list[str] = []
+    if lead := _text(doc.get("lead")):
+        blocks.append(lead)
+
+    # 仕組み: 構成図と、あれば補足
+    mechanism = as_mapping(doc.get("mechanism"))
+    diagram = _text(mechanism.get("diagram")) if mechanism is not None else None
+    if mechanism is not None and diagram is not None:
+        definition = resolve_definition(schema, schema, "mechanism")
+        blocks.extend((f"## {_title(definition, 'mechanism')}", diagram))
+        if body := _text(mechanism.get("body")):
+            blocks.append(expand_embeds(body, word_lists))
+
+    for key in ("prerequisites", "steps", "tips", "troubleshooting"):
+        rows = _mappings(doc.get(key))
+        # 値が無いキーと 0 件の配列はセクションごと描かない
+        if not rows:
+            continue
+        definition = resolve_definition(schema, schema, key)
+        blocks.append(f"## {_title(definition, key)}")
+        if key == "steps":
+            blocks.append(render_steps(rows, word_lists))
+        elif key == "tips":
+            for tip in rows:
+                blocks.append(_heading(_ITEM_HEADING + 1, tip.get("title", "")))
+                if body := _text(tip.get("body")):
+                    blocks.append(expand_embeds(body, word_lists))
+        else:
+            blocks.append(_table(rows, definition, schema))
+    return blocks
+
+
+def render_steps(steps: Sequence[Mapping[str, object]], word_lists: WordLists) -> str:
+    """手順を、配列の順に番号を振り、2 行目以降を番号の本文の位置まで字下げした番号付きリストにする。"""
+    entries: list[str] = []
+    for number, step in enumerate(steps, start=1):
+        marker = f"{number}. "
+        indent = " " * len(marker)
+        lines = expand_embeds(_text(step.get("body")) or "", word_lists).split("\n")
+        # 空行は字下げせずに残す（コードブロックの中を含め、続きの行はリストの中に入れる）
+        rest = [f"{indent}{line}" if line else line for line in lines[1:]]
+        entries.append("\n".join([marker + lines[0], *rest]))
+    return "\n\n".join(entries)
 
 
 def _heading(depth: int, text: object) -> str:

@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=../../../schemas/guide.schema.yaml
+id: guide-setup-apply-rule-index
+kind: guide
+name: 規約の索引を適用する
+description: rule-inject に knowledge の索引を適用する手順を示し、ファイルを触った際にヒットする規約を案内させたい場合や、この規約を使用する環境を新規作成した際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:パス
+  - name: topic:リポジトリ
+  - name: topic:手順
+  - name: topic:環境
+  - name: topic:環境変数
+  - name: topic:索引
+    main: true
+  - name: topic:規約
+  - name: topic:設定
+  - name: tool:rule-inject
+  - name: action:導入
+  - name: action:案内
+status: current
+visibility: public
+rev: 7
+last_reviewed: '2026-12-18'
+related:
+  - to: guide-setup-docs-mcp
+    type: references
+    when: ファイルを触った場合の案内に加えて、どの作業場所からでも dev-docs の画面と project-index の文書 MCP で規約を検索・取得したい場合
+lead: |-
+  rule-inject に knowledge の索引（`rules.yaml`）を適用し、Claude Code でファイルを触った際に、そのファイルにヒットする規約が案内されるようにします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "規約の案内で関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code<br>プラグイン rule-inject]
+        settings[rule-inject の設定ファイル]
+        src[(knowledge のクローン<br>rules.yaml)]
+      end
+
+      github[(GitHub<br>knowledge のリポジトリ)]
+      admin([knowledge の管理者])
+
+      user -->|索引のパスを記載する| settings
+      user -->|ファイルを触る| cc
+      cc -->|設定ファイルを参照する| settings
+      cc -->|ヒットする規約を案内する| src
+      src -->|clone・pull| github
+      github ---|規約と索引を更新する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - rule-inject は設定ファイルと索引を呼ばれるたびに再読み込みするため、設定ファイルに記載した時点で有効になる
+prerequisites:
+  - item: rule-inject
+    description: 既定パスの設定ファイルを参照するバージョンのプラグイン（[rule-inject#105](https://github.com/shuhei1101/rule-inject/issues/105)）を Claude Code に入れてある（[rule-inject のセットアップ](https://github.com/shuhei1101/rule-inject/blob/develop/docs/guide/%E3%82%BB%E3%83%83%E3%83%88%E3%82%A2%E3%83%83%E3%83%97.md)）
+steps:
+  - body: |-
+      knowledge をクローンする。
+
+      ```bash
+      git clone https://github.com/shuhei1101/knowledge.git {clone する先}
+      ```
+  - body: |-
+      rule-inject の設定ファイル `${XDG_CONFIG_HOME:-~/.config}/rule-inject/settings.yaml` を開く。
+
+      `global.indexes` に、クローンした先の `rules.yaml` の絶対パスを記載します。
+
+      ```yaml
+      global:
+        indexes:
+          - {clone した先の絶対パス}/rules.yaml
+      ```
+
+      ほかの索引も使用する場合は、`global.indexes` に並べてください。
+  - body: |-
+      索引の `paths` にヒットするファイルを Claude Code で触り、ヒットする規約の場所が案内されることを確認する。
+tips:
+  - title: 設定ファイルを既定と違う場所に配置する
+    body: |-
+      `~/.claude/settings.json` の `env` の `RULE_INJECT_CONFIG` へ設定ファイルのパスを記載し、Claude Code を再起動してください。
+  - title: 索引の適用をやめる
+    body: |-
+      設定ファイルの `global.indexes` から knowledge の索引のパスを削除してください。
+      クローンした先は残るため、要らなければ削除してください。
+troubleshooting:
+  - problem: ファイルを触っても規約が案内されない
+    solution: 索引のパスが絶対パスか `~` から始まるパスでない。絶対パスで記載する
+  - problem: '`RULE_INJECT_CONFIG` で指した設定ファイルが有効にならない'
+    solution: '`env` は Claude Code の起動時に参照される。Claude Code を再起動する'

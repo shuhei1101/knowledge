@@ -335,3 +335,148 @@ def test_error_when_common_schema_unreadable(run_script: RunScript, tmp_path: Pa
     assert result.exit_code == 1
     assert result.stdout == ""
     assert "schemas/knowledge-common.schema.yaml" in result.stderr
+
+
+# 手順書の構成図と補足
+_GUIDE_DIAGRAM = "<!-- map -->\n\n```mermaid\nflowchart LR\n  user([利用者])\n```\n\n<!-- /map -->"
+_GUIDE_MECHANISM_BODY = "- 補足の行"
+
+
+def _guide_block(text: str) -> str:
+    """YAML の mechanism.diagram のブロックの本文として、各行に 4 つの空白を付ける。"""
+    return "\n".join(f"    {line}" if line else "" for line in text.split("\n"))
+
+
+def _guide_title(key: str) -> str:
+    """リポジトリの手順書のスキーマから、キーの title を引く。"""
+    schema = cast(
+        "dict[str, object]", load_safe((_ROOT / "schemas" / "guide.schema.yaml").read_text())
+    )
+    properties = cast("dict[str, dict[str, object]]", schema["properties"])
+    return str(properties[key]["title"])
+
+
+def _guide_item_title(key: str, child: str) -> str:
+    """リポジトリの手順書のスキーマから、配列の要素のキーの title を引く。"""
+    schema = cast(
+        "dict[str, object]", load_safe((_ROOT / "schemas" / "guide.schema.yaml").read_text())
+    )
+    properties = cast("dict[str, dict[str, object]]", schema["properties"])
+    items = cast("dict[str, dict[str, dict[str, object]]]", properties[key]["items"])
+    return str(items["properties"][child]["title"])
+
+
+def test_normal_when_guide(run_script: RunScript) -> None:
+    """使い方の手順書を、見出しの無い冒頭リードと各セクションの並びにする（正常系）。"""
+    # 準備
+    stdin = (
+        "id: guide-a\n"
+        "kind: guide\n"
+        "name: 手順の名前\n"
+        "description: 検索用の概要文。\n"
+        "lead: 冒頭リードの文です。\n"
+        "mechanism:\n"
+        "  diagram: |-\n"
+        f"{_guide_block(_GUIDE_DIAGRAM)}\n"
+        f"  body: '{_GUIDE_MECHANISM_BODY}'\n"
+        "prerequisites:\n"
+        "  - item: uv\n"
+        "    description: 入っている\n"
+        "  - item: git\n"
+        "    description: 入っている\n"
+        "steps:\n"
+        "  - body: 1 つ目の手順。\n"
+        "  - body: |-\n"
+        "      2 つ目の手順。\n"
+        "      続きの文。\n"
+        "\n"
+        "      ```bash\n"
+        "      uv sync\n"
+        "      ```\n"
+        "  - body: 3 つ目の手順。\n"
+        "tips:\n"
+        "  - title: 1 つ目の Tip\n"
+        "    body: Tip の本文 1。\n"
+        "  - title: 2 つ目の Tip\n"
+        "    body: Tip の本文 2。\n"
+        "troubleshooting:\n"
+        "  - problem: 動かない\n"
+        "    solution: 起動する\n"
+        "  - problem: 開かない\n"
+        "    solution: 再接続する\n"
+        "related:\n"
+        "  - to: guide-b\n"
+        "    type: references\n"
+        "    when: 続けて実行する場合\n"
+    )
+    # 実行
+    result = run_script("knowledge_markdown", _ROOT, stdin)
+    # 検証
+    blocks = result.stdout.split("\n\n")
+    headings = [line for line in result.stdout.split("\n") if line.startswith("## ")]
+    steps = result.stdout.split(f"## {_guide_title('steps')}\n\n", 1)[1].split("\n\n## ", 1)[0]
+    assert result.exit_code == 0
+    assert blocks[0] == "# 手順の名前"
+    assert blocks[1] == "冒頭リードの文です。"
+    assert "検索用の概要文。" not in result.stdout
+    assert headings == [
+        f"## {_guide_title('mechanism')}",
+        f"## {_guide_title('prerequisites')}",
+        f"## {_guide_title('steps')}",
+        f"## {_guide_title('tips')}",
+        f"## {_guide_title('troubleshooting')}",
+        "## 関連",
+    ]
+    assert f"{_GUIDE_DIAGRAM}\n\n{_GUIDE_MECHANISM_BODY}" in result.stdout
+    item, description = (
+        _guide_item_title("prerequisites", "item"),
+        _guide_item_title("prerequisites", "description"),
+    )
+    assert (
+        f"| {item} | {description} |\n| --- | --- |\n| uv | 入っている |\n| git | 入っている |"
+        in (result.stdout)
+    )
+    problem, solution = (
+        _guide_item_title("troubleshooting", "problem"),
+        _guide_item_title("troubleshooting", "solution"),
+    )
+    assert (
+        f"| {problem} | {solution} |\n| --- | --- |\n| 動かない | 起動する |\n| 開かない | 再接続する |"
+        in (result.stdout)
+    )
+    assert steps.startswith(
+        "1. 1 つ目の手順。\n\n2. 2 つ目の手順。\n   続きの文。\n\n   ```bash\n   uv sync\n   ```\n\n3. 3 つ目の手順。"
+    )
+    assert (
+        "### 1 つ目の Tip\n\nTip の本文 1。\n\n### 2 つ目の Tip\n\nTip の本文 2。" in result.stdout
+    )
+
+
+def test_normal_when_guide_optional_sections_empty(run_script: RunScript) -> None:
+    """手順書の任意のキーが無いか 0 件なら、そのセクションを描かない（正常系）。"""
+    # 準備
+    diagram = _guide_block(_GUIDE_DIAGRAM)
+    stdin = (
+        "id: guide-a\n"
+        "kind: guide\n"
+        "name: 手順の名前\n"
+        "description: 検索用の概要文。\n"
+        "lead: 冒頭リードの文です。\n"
+        "mechanism:\n"
+        "  diagram: |-\n"
+        f"{diagram}\n"
+        "prerequisites: []\n"
+        "steps:\n"
+        "  - body: 手順。\n"
+    )
+    # 実行
+    result = run_script("knowledge_markdown", _ROOT, stdin)
+    # 検証
+    headings = [line for line in result.stdout.split("\n") if line.startswith("## ")]
+    mechanism = result.stdout.split(f"## {_guide_title('mechanism')}\n\n", 1)[1].split(
+        "\n\n## ", 1
+    )[0]
+    assert result.exit_code == 0
+    assert headings == [f"## {_guide_title('mechanism')}", f"## {_guide_title('steps')}"]
+    assert mechanism == _GUIDE_DIAGRAM
+    assert "\n\n\n" not in result.stdout

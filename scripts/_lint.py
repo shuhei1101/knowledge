@@ -34,6 +34,9 @@ TEXTLINT = "textlint"
 # パスの末尾がこのキーの文字列を Markdown の項目として lint を当てる
 MARKDOWN_KEY = "body"
 
+# ユーザー向けの文書で、直下にあれば Markdown の項目として取り出す冒頭リードのキー
+_LEAD_KEY = "lead"
+
 # 設定と npm の依存を持つフォルダの既定
 DEFAULT_LINT_DIR = Path(__file__).parent / "lint"
 
@@ -162,7 +165,8 @@ def collect_sources(path: PurePosixPath, text: str) -> list[LintSource]:
     return [
         LintSource(path, format_path(parts), line, value, audience)
         for parts, line, value in iter_strings(doc)
-        if parts and parts[-1] == MARKDOWN_KEY
+        if parts
+        and (parts[-1] == MARKDOWN_KEY or (audience == "user" and list(parts) == [_LEAD_KEY]))
     ]
 
 

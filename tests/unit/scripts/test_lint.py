@@ -160,6 +160,22 @@ def test_collect_sources_when_user_doc() -> None:
     assert [source.audience for source in changelog_result] == ["developer"]
 
 
+def test_collect_sources_when_guide_lead() -> None:
+    """手順書の冒頭リード（正常系）。"""
+    # 準備
+    guide = "id: g\nkind: guide\nlead: 冒頭リードです。\nsteps:\n  - body: |-\n      手順。\n"
+    rule = (
+        "id: r\nkind: rule\nlead: 冒頭リード。\nitems:\n  - id: one\n    body: |-\n      本文。\n"
+    )
+    # 実行
+    guide_result = collect_sources(PurePosixPath("docs/guide/a/g.yaml"), guide)
+    rule_result = collect_sources(PurePosixPath("docs/rule/r.yaml"), rule)
+    # 検証
+    assert [source.item_path for source in guide_result] == ["lead", "steps[0].body"]
+    assert [source.audience for source in guide_result] == ["user", "user"]
+    assert [source.item_path for source in rule_result] == ["items[0].body"]
+
+
 def test_collect_sources_when_kind_missing() -> None:
     """kind を持たない文書（正常系）。"""
     # 準備

@@ -1,0 +1,179 @@
+# yaml-language-server: $schema=../../schemas/template.schema.yaml
+id: template-guide-procedure
+kind: template
+name: 'テンプレート: 手順書'
+description: 使い方タブに機能ごとのフォルダで配置する、1 ページ 1 手順の手順書（冒頭リード・仕組み・前提・手順・Tips・トラブルシューティング）の書式を定め、使い方のページを作る・修正する際に参照する。
+tags:
+  - name: scope:テンプレート
+  - name: topic:手順書
+    main: true
+  - name: topic:手順
+  - name: topic:使い方
+  - name: topic:テンプレート
+  - name: topic:ページ
+  - name: topic:構成図
+  - name: topic:トラブルシューティング
+  - name: action:導入
+status: current
+visibility: internal
+rev: 1
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      使い方タブに配置する、1 ページ 1 手順の手順書の書式。
+      キーと必須は `schemas/guide.schema.yaml` が定め、変換のスクリプトが下のセクションの順に描く。
+
+      配置先は `docs/guide/{機能}/{id}.yaml` にする（機能のフォルダ名は日本語名。1 ページしか無い機能もフォルダに分け、導入も 1 つのフォルダにする）。
+      `kind` は `guide`、タグは `scope:使い方` を付ける。
+      メタデータ `name` は「{対象}を{動詞}する」の書式にする。
+  - id: section-list-01
+    name: セクション一覧
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | セクション | サブセクション | 必須or条件 |
+      | --- | --- | --- |
+      | 冒頭リード（`lead`） | - | 必須 |
+      | `仕組み`（`mechanism`） | - | 必須 |
+      | `前提`（`prerequisites`） | - | 前提がある場合のみ |
+      | `手順`（`steps`） | - | 必須 |
+      | `Tips`（`tips`） | `{Tip の見出し}` | Tip がある場合のみ |
+      | `トラブルシューティング`（`troubleshooting`） | - | 問題がある場合のみ |
+
+      <!-- /table -->
+
+      0 件の配列は記載しない（セクションごと描かれない）。
+  - id: lead-01
+    name: 冒頭リード
+    body: |-
+      ### 記述例
+
+      ```yaml
+      name: TaskFlow を導入する
+      lead: |-
+        端末に TaskFlow を入れ、ブラウザでタスクの画面を開けるようにします。
+      ```
+
+      ### 補足
+
+      - 何をする手順かを 1〜2 行で記載する
+      - 見出しを付けずにタイトルの下に出る
+  - id: mechanism-01
+    name: '`仕組み`'
+    body: |-
+      ### 記述例
+
+      ````yaml
+      mechanism:
+        diagram: |-
+          <!-- map: {"title": "導入で関わるもの"} -->
+
+          ```mermaid
+          flowchart LR
+            user([利用者])
+
+            subgraph pc[利用者の端末]
+              cli[TaskFlow の CLI]
+              browser[ブラウザ]
+              server[TaskFlow のサーバー<br>タスクの画面]
+            end
+
+            db[(タスクの DB)]
+            admin([TaskFlow の管理者])
+
+            user -->|インストールして起動する| cli
+            cli -->|起動する| server
+            user -->|画面を開く| browser
+            browser --> server
+            server -->|保存する| db
+            db ---|チームとアカウントを管理する| admin
+          ```
+
+          <!-- /map -->
+        body: |-
+          - タスクは端末の DB に保存し、サーバーを止めても残る
+      ````
+
+      ### 補足
+
+      - `diagram` は mdmark の map で包んだ Mermaid の `flowchart LR` で描く
+      - 左に利用者、中央に利用者が意識するシステム（DB・Claude Code・MindStella などを含む）、右に管理者を配置する
+      - 管理者への線は、システムの側から向きの無い線（`---`）で記載する
+      - 端末などで `subgraph` のグループを切る
+      - 内部の構造は描かず、設計書に任せる
+      - 矢印のラベルは、利用者の操作かシステムの動きを動詞で記載する
+      - `body` は図の補足を自由に記載する
+  - id: prerequisites-01
+    name: '`前提`'
+    body: |-
+      ### 記述例
+
+      ```yaml
+      prerequisites:
+        - item: uv
+          description: 端末に入っている
+        - item: API キー
+          description: 発行してある（[API キーを発行する](https://example.com/docs/api-key)）
+      ```
+
+      ### 補足
+
+      - 手順を始める前に済んでいる必要があるもの（ランタイム・アカウント・先に済ませる手順）を 1 件 1 行で並べる
+      - 先に済ませる手順はリンクする
+  - id: steps-01
+    name: '`手順`'
+    body: |-
+      ### 記述例
+
+      ````yaml
+      steps:
+        - body: |-
+            TaskFlow を入れる。
+
+            ```bash
+            uv tool install taskflow
+            ```
+        - body: |-
+            ブラウザで `http://127.0.0.1:8000/` を開き、タスクの一覧が出ることを確認する。
+      ````
+
+      ### 補足
+
+      - 実行する順に並べ、本文に番号を記載しない（配列の順に番号が振られる）
+      - 1 件を 1 歩にし、手順を入れ子にしない
+      - 1 行目に何をするかを常体で記載し、コマンドはコピーしてそのまま実行できるコードブロックにする
+      - 画面の操作は、押す場所を赤枠で囲んだスクリーンショットを付ける
+      - 成功を確認する操作も最後の手順に含める
+      - 1 ページ 1 手順にし、別の手順になるもの（Claude Code と Codex で分かれる など）はページを分ける
+  - id: tips-01
+    name: '`Tips`'
+    body: |-
+      ### 記述例
+
+      ```yaml
+      tips:
+        - title: 次のセッションからは何もしなくてよい
+          body: |-
+            端末を起動すると、サーバーも起動します。
+      ```
+
+      ### 補足
+
+      - 知っていると楽になること・手順の応用・元に戻す方法を、1 件 1 見出しで記載する
+      - `title` が `###` の見出しになる
+  - id: troubleshooting-01
+    name: '`トラブルシューティング`'
+    body: |-
+      ### 記述例
+
+      ```yaml
+      troubleshooting:
+        - problem: 画面が開かない
+          solution: サーバーが起動していない。`taskflow serve` を実行する
+      ```
+
+      ### 補足
+
+      - `problem` は利用者が観測する症状、`solution` は原因と解消する操作を記載する
+      - 「問題 / 対処」の表に描かれる

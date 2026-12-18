@@ -355,6 +355,48 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
     assert _hashes(root) == before
 
 
+def test_normal_when_guide_lead_textlint(run_script: RunScript, repo_factory: RepoFactory) -> None:
+    """手順書の直下の lead にもユーザー向けの textlint を適用し、違反を lead のパスで返す（正常系）。"""
+    # 準備
+    # 使い方の文書を配信する配信元（docs/guide/*/*.yaml の行のみ）
+    root = repo_factory(
+        {
+            "project-index.yaml": (
+                'version: "3"\n'
+                "name: knowledge\n"
+                "validators:\n"
+                "  - id: knowledge-checks\n"
+                "    run: [uv, run, --frozen, --script, scripts/knowledge_checks.py]\n"
+                "    on: [write]\n"
+                "documents:\n"
+                "  - id: guide\n"
+                "    paths:\n"
+                "      - docs/guide/*/*.yaml\n"
+                "    schema: schemas/guide.schema.yaml\n"
+                "    validators:\n"
+                "      - knowledge-checks\n"
+            ),
+        }
+    )
+    stdin = (
+        "id: self\n"
+        "kind: guide\n"
+        "lead: |-\n"
+        "  設定方法を説明します。\n"
+        "  設定が必要である。\n"
+        "steps:\n"
+        "  - body: |-\n"
+        "      設定を開く。\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    violations = cast("list[dict[str, str]]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == ["lead"]
+    assert violations[0]["rule"].startswith("5 行目: textlint/")
+
+
 def test_normal_when_user_doc_mixes_styles(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:

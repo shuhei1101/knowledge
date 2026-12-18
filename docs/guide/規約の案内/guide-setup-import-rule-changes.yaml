@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=../../../schemas/guide.schema.yaml
+id: guide-setup-import-rule-changes
+kind: guide
+name: 規約の変更を取り込む
+description: develop の変更を取り込んで手元の規約を最新にする手順を示し、規約の更新を手元に反映したい際に参照する。
+tags:
+  - name: scope:使い方
+  - name: topic:コマンド
+  - name: topic:手順
+  - name: topic:索引
+  - name: topic:規約
+  - name: action:反映
+  - name: action:変更
+  - name: action:取り込み
+    main: true
+status: current
+visibility: public
+rev: 5
+last_reviewed: '2026-12-18'
+lead: |-
+  knowledge のクローンに develop の最新を取り込み、案内される規約を最新にします。
+mechanism:
+  diagram: |-
+    <!-- map: {"title": "規約の取り込みで関わるもの"} -->
+
+    ```mermaid
+    flowchart LR
+      user([利用者])
+
+      subgraph pc[利用者の端末]
+        cc[Claude Code<br>プラグイン rule-inject]
+        src[(knowledge のクローン<br>develop)]
+      end
+
+      github[(GitHub<br>knowledge のリポジトリ)]
+      admin([knowledge の管理者])
+
+      user -->|pull する| src
+      src -->|develop の最新を取得する| github
+      cc -->|規約を案内する| src
+      github ---|規約を更新する| admin
+    ```
+
+    <!-- /map -->
+  body: |-
+    - 変更を通知する仕組みは無く、取り込まない限り更新前の規約が案内され続ける
+prerequisites:
+  - item: 規約の索引
+    description: '[規約の索引を適用する](id:guide-setup-apply-rule-index) を済ませてある'
+steps:
+  - body: |-
+      クローンが master にいる場合は、develop へ切り替える。
+
+      ```bash
+      git -C {clone した先} switch develop
+      ```
+  - body: |-
+      develop の最新を取り込む。
+
+      ```bash
+      git -C {clone した先} pull
+      ```
+  - body: |-
+      手元が develop の最新と一致していることを確認する。
+
+      ```bash
+      git -C {clone した先} status -sb
+      ```
+
+      1 行目が `## develop...origin/develop` で、`[behind` が出ません。
+tips:
+  - title: 取り込んだ規約をすぐに参照させる
+    body: |-
+      rule-inject は索引を呼ばれるたびに再読み込みするため、取り込んだ時点で有効になります。
+      そのセッションで既に参照した規約は再び案内されないため、変わった本文を参照させる場合は新規のセッションを開いてください。
+  - title: 取り込む前に戻す
+    body: |-
+      pull の直後に実行すると、取り込む前の commit へ戻します。
+
+      ```bash
+      git -C {clone した先} reset --hard ORIG_HEAD
+      ```
+
+      次に pull すると、戻した変更もまた取り込まれます。
+troubleshooting:
+  - problem: pull しても規約が変わらない
+    solution: クローンが master にいる。手順 1 で develop へ切り替えてから pull する
