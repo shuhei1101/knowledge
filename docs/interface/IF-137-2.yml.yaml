@@ -1,6 +1,6 @@
 id: "IF-137-2"
 visibility: internal
-title: "公開文書の配信のワークフロー"
+title: "公開文書の配信ワークフロー"
 entry:
   kind: trigger
   value: '`.github/workflows/pages.yml`。`develop` への `push` と、手動の起動（`workflow_dispatch`）'
@@ -29,7 +29,7 @@ flows:
       - '`build` と `deploy` のジョブが成功で終わる'
       - '`deploy` ジョブの出力にサイトの URL（`https://shuhei1101.github.io/knowledge/`）が出る'
   - name: 異常系（成果物を作れない・ジョブの失敗）
-    summary: Pages の成果物の作成が失敗すれば、配信せずに失敗する
+    summary: Pages 成果物の作成が失敗すれば、配信せずに失敗する
     setup:
       - name: Mock
         description: 変換のスクリプトを、終了コード 1 で終わるものに差し替える
@@ -50,7 +50,7 @@ flows:
     summary: 出力のフォルダに YAML があれば、配信せずに失敗する
     setup:
       - name: Mock
-        description: Pages の成果物の作成が終わった後に、出力のフォルダへ YAML のファイルを 1 つ配置する
+        description: Pages 成果物の作成が終わった後に、出力のフォルダへ YAML のファイルを 1 つ配置する
     flow: |-
       <!-- map -->
 
@@ -88,7 +88,7 @@ flows:
     expected:
       - '`build` のジョブが成功で終わり、`deploy` のジョブが失敗で終わる'
       - '`deploy` ジョブの成果物はサイトに反映されない'
-lead: 「Pages の成果物の作成」で公開の文書のみを 1 枚の HTML にし、出力に YAML が無いことを確認してから GitHub Pages へ配信する。
+lead: 「Pages 成果物の作成」で公開の文書のみを 1 枚の HTML にし、出力に YAML が無いことを確認してから GitHub Pages へ配信する。
 idempotent: true
 permissions: '`contents: read`・`pages: write`・`id-token: write`'
 side_effects: GitHub Pages のサイトを成果物で置き換える（リポジトリには書き込まない）
@@ -103,7 +103,7 @@ constraints:
     decided_by: NFR-72-1#requirements[スクリプトが動く OS]
   - item: 所要時間
     constraint: 'ジョブごとに 5 分（`timeout-minutes: 5`）'
-    decided_by: NFR-72-1#requirements[CI の 1 回の所要時間]
+    decided_by: NFR-72-1#requirements[CI 1 回の所要時間]
   - item: ジョブの構成
     constraint: '成果物を作る `build` と、配信する `deploy`（`needs: build`、environment は `github-pages`。配信を許可するブランチに `develop` を含める）の 2 つ。`build` が失敗したら `deploy` は動かない'
   - item: YAML の検査
@@ -111,7 +111,7 @@ constraints:
   - item: 使用する Action
     constraint: '`actions/checkout`・`actions/setup-node`（Node 24）・`astral-sh/setup-uv`・`actions/configure-pages`・`actions/upload-pages-artifact`・`actions/deploy-pages`'
 notes:
-  確認方法: 結合テストのファイルは持たない（GitHub Actions の上でしかジョブの成否と配信を確認できない）。ジョブが起動する「Pages の成果物の作成」の合否はその結合テストが確認する。Pages への配信そのものは、develop へのマージ後に動く配信ジョブの結果で確認する
+  確認方法: 結合テストのファイルは持たない（GitHub Actions の上でしかジョブの成否と配信を確認できない）。ジョブが起動する「Pages 成果物の作成」の合否はその結合テストが確認する。Pages への配信そのものは、develop へのマージ後に動く配信ジョブの結果で確認する
 overall_flow: |-
   <!-- map -->
 
@@ -139,3 +139,5 @@ overall_flow: |-
   ```
 
   <!-- /map -->
+aliases:
+  - 公開文書の配信のワークフロー

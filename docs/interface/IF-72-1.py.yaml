@@ -1,6 +1,6 @@
 id: "IF-72-1"
 visibility: internal
-title: "文書の違反の検査"
+title: "文書の違反検査"
 entry:
   kind: operation
   value: '`project-index.yaml` の `validators[]` にある `knowledge-checks`（project-index が配信元の直下で子プロセスとして起動する。境界は標準入出力と終了コード）'
@@ -20,11 +20,11 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML
         S->>F: 文書と項目の ID、alias_type を持つ行の文書の name・aliases を集める
-        S->>S: 項目の ID の重複・参照の実在・aliases の衝突・文書の中の aliases の重複を確認する
+        S->>S: 項目の ID の重複・参照の実在・aliases の衝突・文書内 aliases の重複を確認する
         S-->>D: 終了コード 0 と空の配列
       ```
 
@@ -50,7 +50,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML
         S->>F: 文書と項目の ID を集める
@@ -64,7 +64,7 @@ flows:
       - 標準出力の配列が 3 件で、`path` が `items[1].id`・`items[2].body`・`related[0].to`
       - 各違反にある `rule` の行が、文書内の該当する行と一致する
     test: test_normal_when_violations
-  - name: 正常系（対応表の examples の違反）
+  - name: 正常系（対応表 examples の違反）
     summary: 対応表の行にある examples が照合と合わなければ、1 件 1 違反で返却する
     setup:
       - name: Mock
@@ -80,7 +80,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         D->>S: 標準入力に対応表の YAML
         S->>S: 各行の pattern を読み込み、examples の hit と pass に適用する
         S-->>D: 終了コード 0 と違反の配列
@@ -108,7 +108,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML
         S->>F: project-index.yaml の alias_type を持つ行の文書の name・aliases を集める
@@ -122,7 +122,7 @@ flows:
       - 標準出力の配列が 2 件で、`path` が `aliases[0]`・`aliases[1]`
       - '`aliases[0]` の `rule` に `a` と `name`、`aliases[1]` の `rule` に `a` と `aliases` があり、各違反にある `rule` の行が文書内の該当する行と一致する'
     test: test_normal_when_aliases_collide
-  - name: 正常系（文書の中の aliases の重複）
+  - name: 正常系（文書内 aliases の重複）
     summary: 自分の name か前の aliases と正規化して一致する aliases を、1 件 1 違反で返却する
     setup:
       - name: Mock
@@ -138,7 +138,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         D->>S: 標準入力に文書の YAML
         S->>S: 正規化した aliases を、自分の name と前の aliases に照合する
         S-->>D: 終了コード 0 と違反の配列
@@ -166,7 +166,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML
         S->>F: 文書と項目の ID を集める
@@ -195,7 +195,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         D->>S: 標準入力に壊れた YAML
         S->>S: YAML として読み込めない
         S-->>D: 終了コード 0 と path $ の違反
@@ -206,7 +206,7 @@ flows:
       - 終了コードが 0
       - 標準出力が 1 件で、`path` が `$`、`rule` に読み込めない行がある
     test: test_normal_when_invalid_yaml
-  - name: 正常系（用語集の用語との aliases の衝突）
+  - name: 正常系（用語集の用語と衝突する aliases）
     summary: '`records` を持つ行の文書は、要素ごとの `name`・`aliases` を照合の相手にする'
     setup:
       - name: Mock
@@ -221,7 +221,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant F as 配信元のファイル
         D->>S: 標準入力に文書の YAML
         S->>F: project-index.yaml の alias_type を持つ行の文書を集める
@@ -235,7 +235,7 @@ flows:
       - 標準出力の配列が 1 件で、`path` が `aliases[0]`
       - '`rule` に相手の ID `ai-slop` と `aliases` がある'
     test: test_normal_when_aliases_collide_with_terms
-  - name: 正常系（観点の ID の重複）
+  - name: 正常系（観点 ID の重複）
     summary: チェックシートの観点で要素 ID が重複したら、後に出た要素の違反にする
     setup:
       - name: Mock
@@ -251,7 +251,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         D->>S: 標準入力にチェックシートの YAML
         S->>S: items と aspects のそれぞれで要素の ID の重複を確認する
         S-->>D: 終了コード 0 と違反の配列
@@ -279,7 +279,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant T as textlint
         D->>S: 標準入力に文書の YAML
         S->>S: Markdown の項目を一時の .md に書き出す
@@ -314,7 +314,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant T as textlint
         D->>S: 標準入力に文書の YAML
         S->>T: 一時の .md と警告のルールを持つ .textlintrc.json
@@ -347,7 +347,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         D->>S: 標準入力に文書の YAML
         S->>S: 項目の ID・参照・aliases を確認する
         S->>S: lint のフォルダに markdownlint-cli2・textlint が無い
@@ -376,7 +376,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant T as textlint
         D->>S: 標準入力に文書の YAML
         S->>T: 一時の .md と .textlintrc.json
@@ -405,7 +405,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant L as markdownlint-cli2
         D->>S: 標準入力に文書の YAML
         S->>S: Markdown の項目を一時の .md に書き出す
@@ -437,7 +437,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant L as markdownlint-cli2
         D->>S: 標準入力に文書の YAML
         S->>L: 一時の .md と .markdownlint-cli2.jsonc
@@ -466,7 +466,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         D->>S: 標準入力に文書の YAML
         S->>S: 文書の YAML に .yamllint.yaml の設定で yamllint を適用する
         S-->>D: 終了コード 0 と違反の配列
@@ -478,7 +478,7 @@ flows:
       - 標準出力の配列が 1 件で、`path` が `-`
       - '`rule` が `1 行目: yamllint/comments: ` で始まる'
     test: test_normal_when_yamllint_violations
-  - name: 正常系（map の点検のずれがある）
+  - name: 正常系（map 点検のずれがある）
     summary: map を含む項目で mdmark が見つけた map のずれを、元の文書の行に対応させて返却する
     setup:
       - name: Mock
@@ -496,7 +496,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant C as mdmark の CLI
         D->>S: 標準入力に文書の YAML
         S->>S: map を含む項目をつないだ Markdown を作る
@@ -527,7 +527,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         D->>S: 標準入力に文書の YAML
         S->>S: map を含む項目があり、PATH に mdmark の CLI が無い
         S-->>D: 終了コード 0 と path $ の違反
@@ -554,7 +554,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant C as mdmark の CLI
         D->>S: 標準入力に文書の YAML
         S->>C: check --text -
@@ -567,7 +567,7 @@ flows:
       - 終了コードが 0
       - 標準出力の配列が 1 件で、`path` が `$`、`rule` に mdmark の終了コードと標準エラーが入る
     test: test_normal_when_map_check_fails
-  - name: 正常系（索引の元の文書が変わった）
+  - name: 正常系（索引元の文書が変わった）
     summary: 前回の検査後に索引の元文書が変わったら、変わった後の文書で参照と aliases を照合する
     setup:
       - name: Mock
@@ -586,16 +586,16 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant C as 索引のキャッシュ
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML（1 回目）
         S->>F: 全ての文書の ID・name・aliases を集める
-        S->>C: 索引の元の値を書き込む
+        S->>C: 索引元の値を書き込む
         S-->>D: 終了コード 0 と空の配列
         Note over F: a.yaml を書き換える
         D->>S: 標準入力に同じ文書の YAML（2 回目）
-        S->>C: 索引の元の値を読み込む
+        S->>C: 索引元の値を読み込む
         S->>F: 更新時刻・サイズが変わった a.yaml のみを再読み込みする
         S->>S: 参照の実在と aliases の衝突を確認する
         S-->>D: 終了コード 0 と違反の配列
@@ -625,14 +625,14 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant C as 索引のキャッシュ
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML
-        S->>C: 索引の元の値を読み込む
+        S->>C: 索引元の値を読み込む
         C-->>S: 読み込めない
         S->>F: 全ての文書の ID・name・aliases を集める
-        S->>C: 索引の元の値を書き込む
+        S->>C: 索引元の値を書き込む
         S-->>D: 終了コード 0 と違反の配列
       ```
 
@@ -642,7 +642,7 @@ flows:
       - 標準出力の配列が 1 件で、`path` が `items[0].body`、`rule` に `missing` がある
       - 索引のキャッシュファイルが JSON として読み込める内容になっている
     test: test_normal_when_index_cache_broken
-  - name: 正常系（索引の元の文書が削除された）
+  - name: 正常系（索引元の文書が削除された）
     summary: 前回の検査後に索引の元文書が削除されたら、削除された文書を索引から除いて参照を照合する
     setup:
       - name: Mock
@@ -661,17 +661,17 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant C as 索引のキャッシュ
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML（1 回目）
         S->>F: 全ての文書の ID・name・aliases を集める
-        S->>C: 索引の元の値を書き込む
+        S->>C: 索引元の値を書き込む
         S-->>D: 終了コード 0 と空の配列
         Note over F: a.yaml を削除する
         D->>S: 標準入力に同じ文書の YAML（2 回目）
-        S->>C: 索引の元の値を読み込む
-        S->>F: 索引の元のファイルの一覧を作る
+        S->>C: 索引元の値を読み込む
+        S->>F: 索引元のファイルの一覧を作る
         S->>S: 一覧に無い a.yaml を索引から除き、参照の実在を確認する
         S-->>D: 終了コード 0 と違反の配列
       ```
@@ -700,14 +700,14 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant C as 索引のキャッシュ
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML
-        S->>C: 索引の元の値を読み込む
+        S->>C: 索引元の値を読み込む
         C-->>S: 無い
         S->>F: 全ての文書の ID・name・aliases を集める
-        S->>C: 索引の元の値を書き込む
+        S->>C: 索引元の値を書き込む
         C-->>S: 書き込めない
         S->>S: 参照の実在を確認する
         S-->>D: 終了コード 0 と違反の配列
@@ -736,14 +736,14 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant C as 索引のキャッシュ
         participant F as 配信元の docs
         D->>S: 標準入力に文書の YAML
         S->>C: ほかのキャッシュのファイルが指す配信元を確認する
         S->>C: 配信元のフォルダが無いキャッシュのファイルを削除する
         S->>F: 全ての文書の ID・name・aliases を集める
-        S->>C: 索引の元の値を書き込む
+        S->>C: 索引元の値を書き込む
         S-->>D: 終了コード 0 と空の配列
       ```
 
@@ -752,7 +752,7 @@ flows:
       - 終了コードが 0 で、標準出力が `[]`
       - '`XDG_CACHE_HOME` 配下の `knowledge-checks/` に、配信元 1 を指すキャッシュのファイルのみがある'
     test: test_normal_when_stale_index_cache_exists
-  - name: 正常系（使い方の文書の本文に敬体と常体が混ざる）
+  - name: 正常系（使い方文書の本文に敬体と常体が混ざる）
     summary: '`kind` が `guide` の文書にはユーザー向けの文体の設定で textlint を呼び、本文の敬体と常体の混在を違反にして返却する'
     setup:
       - name: Mock
@@ -768,7 +768,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant T as textlint
         D->>S: 標準入力に文書の YAML
         S->>S: kind が guide のため、ユーザー向けの文体の設定を選ぶ
@@ -799,7 +799,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant D as project-index
-        participant S as 文書の違反の検査
+        participant S as 文書の違反検査
         participant T as textlint
         D->>S: 標準入力に文書の YAML
         S->>S: kind が rule のため、開発者向けの文体の設定を選ぶ
@@ -814,7 +814,7 @@ flows:
       - 標準出力の配列が 1 件で、`path` が `items[0].body`
       - '`rule` が `{行} 行目: textlint/ja-technical-writing/no-mix-dearu-desumasu: ` で始まり、行が「設定方法を説明します。」の行と一致する'
     test: test_normal_when_developer_doc_mixes_styles
-lead: 標準入力の文書 1 件に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内の `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、project-index の validators が定めた約束で標準出力へ返却する。
+lead: 標準入力の文書 1 件に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、project-index の validators が定めた約束で標準出力へ返却する。
 identifier: knowledge-checks
 idempotent: true
 side_effects: |-
@@ -826,9 +826,9 @@ callers:
   - SC-72-5#scenarios[異常シナリオ（本文に textlint の違反がある）]
   - SC-72-5#scenarios[異常シナリオ（作業ツリーに markdownlint-cli2・textlint が無い）]
   - SC-72-5#scenarios[異常シナリオ（本文に markdownlint-cli2 の違反がある）]
-  - SC-72-5#scenarios[異常シナリオ（文書の YAML に yamllint の違反がある）]
+  - SC-72-5#scenarios[異常シナリオ（文書 YAML に yamllint の違反がある）]
   - SC-72-5#scenarios[異常シナリオ（map の図を描けない）]
-  - SC-72-5#scenarios[異常シナリオ（map を含む文書の書き込みで mdmark の CLI が無い）]
+  - SC-72-5#scenarios[異常シナリオ（map を含む文書の書き込みで mdmark CLI が無い）]
   - SC-536-1#scenarios[正常シナリオ]
   - SC-536-1#scenarios[異常シナリオ（本文に textlint の違反がある）]
   - SC-536-1#scenarios[異常シナリオ（本文に markdownlint-cli2 の違反がある）]
@@ -891,7 +891,7 @@ exceptions:
 constraints:
   - item: 処理時間
     constraint: 起動から 4 秒
-    decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
+    decided_by: NFR-72-1#requirements[検査・変換スクリプトの 1 文書あたり処理時間]
   - item: 対応表の `examples`
     constraint: '`kind` が `word-list` の文書のみに適用する。各行の照合（「書き込んだ中身の照合」と同じ照合）を `examples.hit` の全件と `examples.pass` の全件に適用し、ヒットしない `hit` とヒットした `pass` を 1 件 1 違反で返却する。`pattern` が正規表現として読み込めない行は、`examples` を適用せずに `entries[{n}].pattern` の違反 1 件で返却する'
     decided_by: IF-148-1#constraints[照合]
@@ -902,7 +902,7 @@ constraints:
       照合の前に両方の値へ、NFKC・前後の空白除去・大文字小文字の統一（英字。`casefold`）を適用する。
       `rule` には一致した相手文書の ID と、相手の `name`・`aliases` の別を全て並べる。`fix` は「指す文書を 1 件に決め、片方のみに登録する」。
       `project-index.yaml` が無い・読み込めない場合は、`aliases` を照合せず `path: $` の違反 1 件にする
-  - item: 文書の中の `aliases` の重複
+  - item: 文書内 `aliases` の重複
     constraint: |-
       検査する文書の `aliases[n]` を、同じ文書の `name` と前の要素 `aliases[m]`（m < n）と照合し、一致したら `aliases[{n}]` の違反 1 件にする。
       照合前の正規化は `aliases` の衝突と同じ。
@@ -910,7 +910,7 @@ constraints:
       `project-index.yaml` を読み込まず、`project-index.yaml` が無い・読み込めない場合も照合する
   - item: '`id:` の参照'
     constraint: '`[{名前}](id:{文書の ID})` は文書が、`[{名前}](id:{文書の ID}#{項目の ID})` はその文書の項目が実在する。自分を指す参照は標準入力の内容で確認する。コードブロック内の参照は検査しない'
-  - item: 観点の ID の重複
+  - item: 観点 ID の重複
     constraint: '`aspects[n].id` を前の要素 `aspects[m].id`（m < n）と比べ、一致したら `aspects[{n}].id` の違反 1 件にする。`rule` には一致した `aspects[{m}]` を記載し、`fix` は「観点の ID を文書の中で一意にする」。`items[].id` とは比べない'
   - item: textlint
     constraint: '文書にある Markdown の項目（パスの末尾が `body` の文字列）を 1 項目 1 ファイルで一時の `.md` にし、文書の `kind` で選んだ `--lint-dir` の textlint の設定（`.textlintrc.json` か `.textlintrc.user.json`）で textlint を 1 回呼ぶ。`error` で返却した違反を、項目のパスを `path`、元の文書の行と `textlint/{ルール}: {内容}` を `rule` にした違反 1 件にする。`warning` で返却した違反は返却しない。Markdown の項目が無い文書では textlint を呼ばず、textlint があるかも確認しない'
@@ -926,7 +926,7 @@ constraints:
   - item: map の点検
     constraint: '値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）を、項目の間に空行 2 行を挟んで 1 つの Markdown につなぎ、`PATH` にある `mdmark` の `check --text -` を一時のフォルダで 1 回呼ぶ（project-index が書き込みで点検するのと同じ CLI。npx で取得しない）。種類が `map_` で始まるずれのみを、項目のパスを `path`、元の文書の行と `mdmark/{種類}: {内容}` を `rule` にした違反 1 件にする。該当する項目が 0 件なら mdmark を呼ばず、mdmark の CLI があるかも確認しない'
     decided_by: IF-72-3#constraints[map の違反にするずれ]
-  - item: mdmark の CLI が無い・map の点検が失敗した場合
+  - item: mdmark CLI が無い・map 点検が失敗した場合
     constraint: 'map を含む項目があり `PATH` に `mdmark` が無い場合は、`fix` を mdmark の CLI を入れることにした `path: $` の違反 1 件を返却する。mdmark の終了コードが 0・1 でないか標準出力の最終行が `ずれ {件数} 件` でない場合は、map のずれの代わりに、mdmark の終了コードと標準エラーを `rule` に入れ、`fix` を PATH にある mdmark の CLI が `check --text` を持つかを確認することにした `path: $` の違反 1 件を返却する。どちらもほかの検査の違反も並べて返却し、終了コードは 0 にする'
   - item: 索引のキャッシュ
     constraint: |-
@@ -935,7 +935,7 @@ constraints:
       キャッシュが無い・読み込めない・書式のバージョンが違う場合は、全てのファイルを読み込んで再作成する。キャッシュを書き込めない場合は、書き込まずに検査を続ける。どちらも違反にしない。
       キャッシュは一時のファイルへ書き込んでから置き換え、同時に起動した検査が途中まで書き込んだキャッシュを読み込まないようにする。
       キャッシュファイルは指す配信元直下の絶対パスを持ち、検査のたびに `knowledge-checks/` にあるほかのキャッシュファイルのうち、指す配信元のフォルダが無くなったものを削除する（worktree を削除した後にファイルを残さない）。削除できないファイルは残して検査を続ける
-    decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
+    decided_by: NFR-72-1#requirements[検査・変換スクリプトの 1 文書あたり処理時間]
 test_file: tests/integration/scripts/test_knowledge_checks.py
 tags:
   - name: topic:文書
@@ -945,3 +945,5 @@ tags:
   - name: topic:参照
   - name: topic:lint
   - name: action:検査
+aliases:
+  - 文書の違反の検査

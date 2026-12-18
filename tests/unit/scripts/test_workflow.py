@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 # リポジトリの直下
 _ROOT = Path(__file__).resolve().parents[3]
 
-# 公開文書の配信のワークフローのインターフェース定義と workflow ファイル
+# 公開文書の配信ワークフローのインターフェース定義と workflow ファイル
 _INTERFACE = PurePosixPath("docs/interface/IF-137-2.yml.yaml")
 _WORKFLOW = PurePosixPath(".github/workflows/pages.yml")
 

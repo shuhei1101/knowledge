@@ -444,7 +444,7 @@ def test_check_target(repo_factory: RepoFactory) -> None:
 
 
 def test_check_target_when_no_checks(repo_factory: RepoFactory) -> None:
-    """文書の違反の検査を当てない行（正常系）。"""
+    """文書の違反検査を当てない行（正常系）。"""
     # 準備
     text = "id: rule-c\nkind: rule\nname: 規約 C\ndescription: 説明\nitems:\n  - id: x\n  - id: x\n"
     root = repo_factory({})

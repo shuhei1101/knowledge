@@ -1,4 +1,4 @@
-"""文体のルールのコピーの作成（scripts/build_style_rules.py）を対象にした結合テスト。"""
+"""文体ルールのコピー作成（scripts/build_style_rules.py）を対象にした結合テスト。"""
 
 import json
 from collections.abc import Callable

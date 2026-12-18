@@ -1,9 +1,9 @@
 id: IF-574-1
 visibility: internal
-title: Markdown のテンプレートの生成
+title: Markdown テンプレートの生成
 entry:
   kind: operation
-  value: リポジトリの直下で起動するコマンド（CLI）。開発者の手元と「全ての文書の検査」から呼ぶ
+  value: リポジトリの直下で起動するコマンド（CLI）。開発者の手元と「全文書の検査」から呼ぶ
 lead: '`schemas/design/` にある設計書の種類別スキーマから、dev-docs の変換で `docs/template/markdown/` に、種類ごとに雛形・記載例の Markdown と、管理用の YAML を書き出す。'
 identifier: build-markdown-templates
 idempotent: true
@@ -45,7 +45,7 @@ exceptions:
     condition: スキーマが無い・YAML として読み込めない、`$ref` を解決できない、種類のスキーマに対応する YAML のテンプレートが無い・読み込めない、dev-docs の変換が例外を送出した、想定していない例外
 constraints:
   - item: 生成の対象
-    constraint: 「設計書のテンプレートの生成」の「生成の対象」と「テンプレートの対応表」と同じ種類のスキーマと、対応する YAML テンプレートの文書
+    constraint: 「設計書テンプレートの生成」の「生成の対象」と「テンプレートの対応表」と同じ種類のスキーマと、対応する YAML テンプレートの文書
   - item: dev-docs の取り込み
     constraint: スクリプトの依存宣言（PEP 723）に `dev-docs @ git+https://github.com/shuhei1101/dev-docs@{コミットの SHA}` を 40 桁の SHA で固定し、ロックのファイル（`scripts/build_markdown_templates.py.lock`）と `uv run --frozen --script` で起動する。変換は `dev_docs.features.convert.markdown.schema_to_markdown` のみを呼ぶ
     notes: dev-docs の変換を修正したら、SHA とロックを上げて生成し直す
@@ -53,7 +53,7 @@ constraints:
     constraint: 雛形は `docs/template/markdown/{名前}.md`、記載例は `docs/template/markdown/{名前}.example.md`。`{名前}` はテンプレートの ID から先頭の `template-` を除いたもの（`template-er` → `er`）。スキーマが `examples` を持たない種類は記載例を出さない。`examples` が 2 件以上なら最初の 1 件のみを使用する
   - item: 雛形の文書
     constraint: |-
-      スキーマの `properties` を「設計書のテンプレートの生成」の「キーの表」と同じ順と `$ref` の解決でたどり、全てのキーに値を入れた文書にする。
+      スキーマの `properties` を「設計書テンプレートの生成」の「キーの表」と同じ順と `$ref` の解決でたどり、全てのキーに値を入れた文書にする。
       文字列・数のキーは `{title}`（`title` が無ければ `{キーの名前}`）。
       `enum` を持つキーは要素を ` / ` でつないだ文字列。
       真偽のキーは `true / false` の文字列。
@@ -64,7 +64,7 @@ constraints:
     constraint: スキーマのトップにある `examples` から最初の要素をそのまま使用する
   - item: 変換
     constraint: 雛形・記載例の文書を dev-docs の文書（`kind` はスキーマの `x-kind`、`path` は出力のパス）にし、リンクの引き先を空、Issue の URL を空、表のキーに付けるマーカー（`table_key_markers`）を出さない指定にして、`$ref` を解決したスキーマと一緒に `schema_to_markdown` へ指定する
-  - item: 変換の後の整形
+  - item: 変換後の整形
     constraint: '続いた空行を 1 行にまとめる。表・タブなどの mdmark のマーカーは残す。ファイルの末尾は改行 1 つ'
   - item: 管理用の YAML
     constraint: |-
@@ -76,8 +76,8 @@ constraints:
   - item: 書き出しの順序
     constraint: 全てのスキーマ・YAML テンプレートの読み込み、`$ref` の解決、全種類の変換を終えてから書き出す。書き出しの前に 1 件でも失敗したら、どのファイルも書き換えない。作った内容が今の内容と同じファイルは書き換えない
   - item: タイムアウト
-    constraint: 自分では打ち切らない。「全ての文書の検査」は「Markdown のテンプレートの生成の所要時間」で打ち切る
-    decided_by: NFR-72-1#requirements[Markdown のテンプレートの生成の所要時間]
+    constraint: 自分では打ち切らない。「全文書の検査」は「Markdown テンプレート生成の所要時間」で打ち切る
+    decided_by: NFR-72-1#requirements[Markdown テンプレート生成の所要時間]
 flows:
   - name: 正常系
     summary: スキーマが変わった種類の雛形と記載例のみを書き出す
@@ -93,7 +93,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant G as Markdown のテンプレートの生成
+        participant G as Markdown テンプレートの生成
         participant F as リポジトリ
         participant X as dev-docs の変換
         C->>G: リポジトリの直下で起動する
@@ -132,7 +132,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant G as Markdown のテンプレートの生成
+        participant G as Markdown テンプレートの生成
         participant F as リポジトリ
         participant X as dev-docs の変換
         C->>G: --check を付けて起動する
@@ -164,7 +164,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant G as Markdown のテンプレートの生成
+        participant G as Markdown テンプレートの生成
         participant F as リポジトリ
         participant X as dev-docs の変換
         C->>G: リポジトリの直下で起動する
@@ -195,7 +195,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant G as Markdown のテンプレートの生成
+        participant G as Markdown テンプレートの生成
         participant F as リポジトリ
         C->>G: リポジトリの直下で起動する
         G->>F: 全てのスキーマを読み込む
@@ -223,7 +223,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant G as Markdown のテンプレートの生成
+        participant G as Markdown テンプレートの生成
         participant F as リポジトリ
         C->>G: リポジトリの直下で起動する
         G->>F: 全てのスキーマと対応する YAML のテンプレートを読み込む
@@ -250,7 +250,7 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as 呼び出し元
-        participant G as Markdown のテンプレートの生成
+        participant G as Markdown テンプレートの生成
         participant F as リポジトリ
         participant X as dev-docs の変換
         C->>G: リポジトリの直下で起動する
@@ -272,3 +272,5 @@ refs:
     type: change_together
     when: 生成の対象・テンプレートの対応表・キーをたどる順を変える際に、同じ約束にそろえる。
 test_file: tests/integration/scripts/test_build_markdown_templates.py
+aliases:
+  - Markdown のテンプレートの生成

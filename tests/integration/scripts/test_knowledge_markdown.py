@@ -1,4 +1,4 @@
-"""文書の Markdown への変換（scripts/knowledge_markdown.py）の結合テスト。"""
+"""文書の Markdown 変換（scripts/knowledge_markdown.py）の結合テスト。"""
 
 import json
 import shutil
@@ -224,7 +224,7 @@ def test_normal_when_knowhow(run_script: RunScript) -> None:
     result = run_script("knowledge_markdown", _ROOT, stdin)
     # 検証
     assert result.exit_code == 0
-    assert result.stdout.startswith("# サイトのジャンルの雰囲気からデザインの候補を出し分ける\n")
+    assert result.stdout.startswith("# サイトジャンルの雰囲気からデザイン候補を出し分ける\n")
     assert "\n## 従う必要\n\nreference\n" in result.stdout
     assert "\n## 使用する場面\n" in result.stdout
     assert "\n## 実例\n" in result.stdout

@@ -17,7 +17,7 @@
 <!-- table: {"kind": "plain"} -->
 | 項目 | 値 |
 | --- | --- |
-| 論理名 | Schemaのファイルの読み込み |
+| 論理名 | Schema ファイルの読み込み |
 | コンテナ | features/schemas/loader.py |
 | ユースケース | 共通 |
 | 役割 | 読み込み |

@@ -14,7 +14,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         participant V as 検査のスクリプト
         participant M as mdmark
         D->>C: クローンの直下で起動する
@@ -51,7 +51,7 @@ scenarios:
     expected:
       - 終了コード 0 で終わる
     test: test_normal
-  - name: 異常シナリオ（Markdown・YAML の書式の違反を含む）
+  - name: 異常シナリオ（Markdown・YAML の書式違反を含む）
     setup:
       - name: Mock
         description: 差し替えない
@@ -63,7 +63,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         C->>C: YAML に yamllint、Markdown と文書の Markdown の項目に markdownlint と textlint
         C-->>D: 全ての書式の違反を出して終了コード 1
@@ -87,7 +87,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         C->>C: YAML と schemas/ のスキーマに yamllint
         C-->>D: スキーマのフロー形式の違反を出して終了コード 1
@@ -111,7 +111,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         participant V as 検査のスクリプト
         D->>C: クローンの直下で起動する
         loop 全ての文書
@@ -127,7 +127,7 @@ scenarios:
       - 終了コード 1 で終わる
       - 標準出力に 2 つの違反の全てが、文書のパス・項目・行・内容つきで出る
     test: test_error_when_documents_have_violations
-  - name: 異常シナリオ（誤りのある設計書のスキーマを含む）
+  - name: 異常シナリオ（誤りのある設計書スキーマを含む）
     setup:
       - name: Mock
         description: 差し替えない
@@ -139,7 +139,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         loop 全ての設計書のスキーマ（knowledge の原本）
           C->>C: メタスキーマ・$ref・examples・x-rules・x-bad-examples の検査
@@ -167,7 +167,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         loop 設計書の種類のテンプレート
           C->>C: スキーマから組み立てた items と、テンプレートの items を比べる
@@ -190,7 +190,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         C->>C: markdownlint・textlint が入ったかを確認する
         C-->>D: 見つからない CLI の名前を標準エラーに出して終了コード 2
@@ -213,7 +213,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         participant M as mdmark
         D->>C: クローンの直下で起動する
         loop map を含む文書の Markdown の項目
@@ -241,7 +241,7 @@ scenarios:
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         loop エントリーポイントが trigger の workflow のインターフェース定義
           C->>C: 起動の条件・リクエスト・排他・step の name と if を workflow のファイルと比べる
@@ -259,14 +259,14 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: '`schemas/design/er.schema.yaml` に `title` を持つキーを 1 つ追加し、YAML テンプレートの生成のみを実行して、Markdown のテンプレートの生成を実行していない'
+        description: '`schemas/design/er.schema.yaml` に `title` を持つキーを 1 つ追加し、YAML テンプレートの生成のみを実行して、Markdown テンプレートの生成を実行していない'
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         loop 設計書の種類の Markdown のテンプレート
           C->>C: スキーマから生成した雛形・記載例・管理用の YAML の行と、今のファイルを比べる
@@ -277,23 +277,23 @@ scenarios:
       <!-- /map -->
     expected:
       - 終了コード 1 で終わる
-      - 標準出力に、ずれたファイル（`docs/template/markdown/` にある ER 図の雛形と記載例）のパス・生成元スキーマのパス・Markdown のテンプレートの生成を実行するコマンドが出る
+      - 標準出力に、ずれたファイル（`docs/template/markdown/` にある ER 図の雛形と記載例）のパス・生成元スキーマのパス・Markdown テンプレートの生成を実行するコマンドが出る
       - YAML テンプレートのずれは出ない
     test: test_error_when_markdown_templates_out_of_date
-  - name: 異常シナリオ（使い方の文書の本文に敬体と常体が混ざる）
+  - name: 異常シナリオ（使い方文書の本文に敬体と常体が混ざる）
     setup:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
         description: 本文の段落に敬体の文と常体の文が混ざる使い方の文書（`docs/guide/`）を 1 つ含み、本文を常体で記載した規約はそのまま含む
-        notes: 使い方の文書の本文の 1 文目を「〜を説明します。」、2 文目を文末が「である。」の文にする（`no-mix-dearu-desumasu` が本文で常体として検出するのは文末が「である。」の文のみ）
+        notes: 使い方文書の本文の 1 文目を「〜を説明します。」、2 文目を文末が「である。」の文にする（`no-mix-dearu-desumasu` が本文で常体として検出するのは文末が「である。」の文のみ）
     flow: |-
       <!-- map -->
 
       ```mermaid
       sequenceDiagram
         actor D as 開発者
-        participant C as 全ての文書の検査
+        participant C as 全文書の検査
         D->>C: クローンの直下で起動する
         C->>C: ユーザー向けの文書と開発者向けの文書で文体の基準を切り替えて、Markdown の項目に textlint
         C-->>D: 使い方の文書の違反を出して終了コード 1
@@ -305,20 +305,20 @@ scenarios:
       - 標準出力に、使い方の文書のパス・常体の文の元の YAML の行・ルール名 `ja-technical-writing/no-mix-dearu-desumasu` の違反が出る
       - 本文を常体で記載した規約の違反は出ない
     test: test_error_when_user_doc_mixes_polite_and_plain_body
-lead: 開発者が knowledge クローンで全ての文書の検査を実行し、全ての文書へスキーマ検査と検査スクリプトを適用して、違反があれば終了コードで失敗を返却する。
+lead: 開発者が knowledge クローンで全文書の検査を実行し、全ての文書へスキーマ検査と検査スクリプトを適用して、違反があれば終了コードで失敗を返却する。
 primary_actor: 開発者
-trigger: 開発者が knowledge クローンで全ての文書の検査をコマンド（`uv run --frozen --script scripts/check_all.py`）で実行する
+trigger: 開発者が knowledge クローンで全文書の検査をコマンド（`uv run --frozen --script scripts/check_all.py`）で実行する
 preconditions:
   - '`scripts/lint/.yamllint.yaml` が `comments` を `level: error` にしている'
   - '`scripts/lint/.yamllint-schemas.yaml` が `brackets`・`braces` を `forbid: non-empty` にしている'
   - 開発コマンドの環境構築（クローン直後）を実行してある
-  - 全ての文書の検査が、Markdown のテンプレートの生成と同じ固定した dev-docs のコミットを取得できる
+  - 全文書の検査が、Markdown テンプレートの生成と同じ固定した dev-docs のコミットを取得できる
 success_guarantee: 違反が無ければ終了コード 0 で終わる。
-minimal_guarantee: 違反（スキーマ・文書の違反・Markdown と YAML の書式の違反・スキーマのフロー形式・設計書スキーマの誤り・スキーマとずれたテンプレート・スキーマとずれた Markdown のテンプレート・map 図の誤り・workflow ファイルとインターフェース定義の食い違い）が 1 つでもあれば終了コード 1 で終わり、全ての違反について、文書のパス・行・内容（スキーマと文書の違反は項目のパス、書式の違反は検査ツールのルール名。スキーマとずれたテンプレートは、行が `items` キーの行で、内容が生成元スキーマのパスと生成のコマンド。スキーマとずれた Markdown のテンプレートは、パスがずれたファイルで、内容が生成元スキーマのパスと、Markdown のテンプレートの生成を実行するコマンド。map 図の誤りは mdmark の違反種類。workflow ファイルとの食い違いは、インターフェース定義にある項目のパスと、workflow ファイルのパスと値）が標準出力に出る。文書の Markdown 項目で出た違反の行は、元の YAML の行で出る。検査に要るランタイムが欠けていれば検査を始めずに終了コード 2 で終わる。
+minimal_guarantee: 違反（スキーマ・文書の違反・Markdown と YAML の書式の違反・スキーマのフロー形式・設計書スキーマの誤り・スキーマとずれたテンプレート・スキーマとずれた Markdown のテンプレート・map 図の誤り・workflow ファイルとインターフェース定義の食い違い）が 1 つでもあれば終了コード 1 で終わり、全ての違反について、文書のパス・行・内容（スキーマと文書の違反は項目のパス、書式の違反は検査ツールのルール名。スキーマとずれたテンプレートは、行が `items` キーの行で、内容が生成元スキーマのパスと生成のコマンド。スキーマとずれた Markdown のテンプレートは、パスがずれたファイルで、内容が生成元スキーマのパスと、Markdown テンプレートの生成を実行するコマンド。map 図の誤りは mdmark の違反種類。workflow ファイルとの食い違いは、インターフェース定義にある項目のパスと、workflow ファイルのパスと値）が標準出力に出る。文書の Markdown 項目で出た違反の行は、元の YAML の行で出る。検査に要るランタイムが欠けていれば検査を始めずに終了コード 2 で終わる。
 notes:
-  E2E テストの動かし方: 全ての文書の検査（`uv run --frozen --script scripts/check_all.py`）を、knowledge クローンで子プロセスとして起動し、終了コードと標準出力で確認する。lint の CLI が入っていない場合は `--lint-dir` に存在しないフォルダを指定して起動する
+  E2E テストの動かし方: 全文書の検査（`uv run --frozen --script scripts/check_all.py`）を、knowledge クローンで子プロセスとして起動し、終了コードと標準出力で確認する。lint の CLI が入っていない場合は `--lint-dir` に存在しないフォルダを指定して起動する
 test_file: tests/e2e/単一ユースケース/test_開発者が文書の違反を検査する.py
 refs:
   - to: SC-574-1
     type: change_together
-    when: Markdown のテンプレートの生成で、--check の出力や終了コードを変える際に、全ての文書の検査での扱いをそろえるために参照する。
+    when: Markdown テンプレートの生成で、--check の出力や終了コードを変える際に、全文書の検査での扱いをそろえるために参照する。

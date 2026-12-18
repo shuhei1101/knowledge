@@ -6,7 +6,7 @@
 # ///
 """project-index.yaml の documents[] で visibility: public の文書を、mdmark の build で 1 枚の HTML にまとめる。
 
-公開文書の配信のワークフローと手元から、リポジトリ直下で起動する。変換は converters[].run を子プロセスで呼び、
+公開文書の配信ワークフローと手元から、リポジトリ直下で起動する。変換は converters[].run を子プロセスで呼び、
 文書 ID への参照を、公開の文書なら 1 枚内のリンク、それ以外なら develop にある YAML の URL に書き換える。
 
 Usage:

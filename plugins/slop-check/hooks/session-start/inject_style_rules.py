@@ -1,4 +1,4 @@
-"""文体のルールのコピーにある注入文を、SessionStart の additionalContext で返却するフック。
+"""文体ルールのコピーにある注入文を、SessionStart の additionalContext で返却するフック。
 
 標準入力の SessionStart の入力は読み捨て、文体ルールのコピーの `text` を加工せずに
 `hookSpecificOutput.additionalContext` で標準出力へ出す。
@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
-# 文体ルールのコピーのファイル名（hooks/session-start/ に配置する）
+# 文体ルールコピーのファイル名（hooks/session-start/ に配置する）
 COPY_NAME = "writing-style-rules.json"
 
 
@@ -32,7 +32,7 @@ def _use_utf8(stream: object) -> None:
 
 
 def _default_copy_path() -> Path:
-    """環境変数から、読み込む文体ルールのコピーのパスを返却する。"""
+    """環境変数から、読み込む文体ルールコピーのパスを返却する。"""
     plugin_root = os.environ.get("CLAUDE_PLUGIN_ROOT")
     # プラグインとして起動された場合は、プラグインのフォルダにあるコピーを読み込む
     if plugin_root:
@@ -68,7 +68,7 @@ def main(argv: Sequence[str] | None = None, *, copy_path: Path | None = None) ->
         try:
             text = load_style_text(path)
         except (OSError, ValueError) as error:
-            print(f"文体のルールのコピーを読み込めません: {path}: {error}", file=sys.stderr)
+            print(f"文体ルールのコピーを読み込めません: {path}: {error}", file=sys.stderr)
             return 0
         output = {
             "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}

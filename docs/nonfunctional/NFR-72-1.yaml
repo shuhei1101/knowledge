@@ -3,7 +3,7 @@ visibility: internal
 title: "非機能要件"
 requirements:
   - id: NFR-1
-    name: 検査と変換のスクリプトの 1 文書あたりの処理時間
+    name: 検査・変換スクリプトの 1 文書あたり処理時間
     english_name: script_duration
     category: 性能
     external_constraint: project-index は 1 回の `write_docs` で行う全文書の検査と置き換えの開始を書き込み期限 `write_deadline_sec`（既定 32 秒）までに収め、検査スクリプト 1 回を `script_timeout_sec`（既定 30 秒）で打ち切る
@@ -40,9 +40,9 @@ requirements:
       version: Python 3.14・ruamel.yaml 0.19.1・ruamel.yaml.clib 0.2.15・textlint 15.8.0・markdownlint-cli2 0.24.0・mdmark v0.15.0+develop.c9af6d2・Node v24.14.0
       date: '2026-12-15'
       result: 合格
-      detail: 最も大きく map も含む文書（`docs/template/template-module.yaml`、約 175KB）を 5 件連続で検査した合計が実測 12.3〜12.6 秒（1 件目のキャッシュ無しが 3.0〜3.1 秒、2〜5 件目が 2.3〜2.5 秒）で、20 秒に収まる。大きい順に選んだ 5 件の文書では合計 6.4〜6.7 秒。同じ日に負荷の高い際に計った 1 件ずつの最大（キャッシュ無し 4.6 秒・キャッシュあり 3.6 秒）でも、合計は 4.6 + 3.6 × 4 = 19.0 秒で 20 秒に収まる。`template-module.yaml` 1 件の内訳は文書の違反の検査 0.09 秒（修正前は索引の作成で約 7 秒）・markdownlint-cli2 と textlint 2.06 秒・yamllint 0.11 秒・map の点検 0.40 秒で、残りは uv と Python の起動
+      detail: 最も大きく map も含む文書（`docs/template/template-module.yaml`、約 175KB）を 5 件連続で検査した合計が実測 12.3〜12.6 秒（1 件目のキャッシュ無しが 3.0〜3.1 秒、2〜5 件目が 2.3〜2.5 秒）で、20 秒に収まる。大きい順に選んだ 5 件の文書では合計 6.4〜6.7 秒。同じ日に負荷の高い際に計った 1 件ずつの最大（キャッシュ無し 4.6 秒・キャッシュあり 3.6 秒）でも、合計は 4.6 + 3.6 × 4 = 19.0 秒で 20 秒に収まる。`template-module.yaml` 1 件の内訳は文書の違反検査 0.09 秒（修正前は索引の作成で約 7 秒）・markdownlint-cli2 と textlint 2.06 秒・yamllint 0.11 秒・map の点検 0.40 秒で、残りは uv と Python の起動
   - id: NFR-2
-    name: CI の 1 回の所要時間
+    name: CI 1 回の所要時間
     english_name: ci_duration
     category: 性能
     external_constraint: GitHub Actions では GitHub ホストランナーのジョブが 6 時間で打ち切られる
@@ -55,7 +55,7 @@ requirements:
       - part: 環境の用意（checkout・Node 24・uv と Python 3.14・依存）
         value: 2 分
         notes: 実測が無いので仮置き
-      - part: Pages の成果物の作成
+      - part: Pages 成果物の作成
         value: 1 分
         notes: 手元の測定で公開の 5 文書が約 11 秒（CMD-72-1）。ランナーの実測が無いので 1 分を仮置き
       - part: 余裕（内側の 50%）
@@ -73,16 +73,16 @@ requirements:
     rationale: スクリプトを起動するのは project-index・手元のコマンド・CI のみで、どれも Linux で動く。スクリプトの仮想環境は uv のキャッシュ（Linux 側）に配置する（MOD-72-1）
     source: ARCH-72-1#subsystems[scripts]
   - id: NFR-4
-    name: Markdown のテンプレートの生成の所要時間
+    name: Markdown テンプレート生成の所要時間
     english_name: markdown_template_duration
     category: 性能
-    external_constraint: テスト全件実行のジョブは 40 分で打ち切られ、全ての文書の検査は生成を子プロセスで待つ。初回の起動は uv が git から dev-docs と依存を取得する
+    external_constraint: テスト全件実行のジョブは 40 分で打ち切られ、全文書の検査は生成を子プロセスで待つ。初回の起動は uv が git から dev-docs と依存を取得する
     source_kind: 実行基盤の制限
     source: IF-352-1#
     value: '180'
     unit: 秒
     rationale: 内側（内訳）の合計 120 秒に 50% の余裕を追加して 180 秒にする。内側は実測が無いので仮置きで、実装の後に初回と 2 回目の起動を測って見直す
-    overflow: 全ての文書の検査が子プロセスを打ち切り、他の検査を終えてから終了コード 2 で終わる
+    overflow: 全文書の検査が子プロセスを打ち切り、他の検査を終えてから終了コード 2 で終わる
     breakdown:
       - part: dev-docs と依存の取得（初回のみ）
         value: 90 秒

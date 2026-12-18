@@ -60,19 +60,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: lint の道具のキャッシュを復元する
+      - name: lint 道具のキャッシュを復元する
         id: lint-cache
         if: inputs.layer == 'integration'
         uses: actions/cache@v4
         with:
           path: scripts/lint/node_modules
           key: lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}
-      # 全ての文書の検査が呼ぶ markdownlint-cli2・textlint
-      - name: lint の道具を入れる
+      # 全文書の検査が呼ぶ markdownlint-cli2・textlint
+      - name: lint 道具を入れる
         if: inputs.layer == 'integration' && steps.lint-cache.outputs.cache-hit != 'true'
         run: npm ci --prefix scripts/lint
       # MDMARK_REF（scripts/_common.py）はブランチ名でバージョンを固定しないため、参照先が今指す commit をキャッシュのキーにする
-      - name: mdmark の参照先の commit を取得する
+      - name: mdmark 参照先の commit を取得する
         id: mdmark-ref
         if: inputs.layer == 'integration'
         run: bash scripts/mdmark_ref.sh
@@ -134,17 +134,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: lint の道具のキャッシュを復元する
+      - name: lint 道具のキャッシュを復元する
         id: lint-cache
         uses: actions/cache@v4
         with:
           path: scripts/lint/node_modules
           key: lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}
-      - name: lint の道具を入れる
+      - name: lint 道具を入れる
         if: steps.lint-cache.outputs.cache-hit != 'true'
         run: npm ci --prefix scripts/lint
       # MDMARK_REF（scripts/_common.py）はブランチ名でバージョンを固定しないため、参照先が今指す commit をキャッシュのキーにする
-      - name: mdmark の参照先の commit を取得する
+      - name: mdmark 参照先の commit を取得する
         id: mdmark-ref
         run: bash scripts/mdmark_ref.sh
       # npx は ~/.npm/_npx に入れたものがあると参照先が進んでも取得し直さないため、restore-keys で前の commit のキャッシュを復元しない
@@ -154,7 +154,7 @@ jobs:
         with:
           path: ~/.npm/_npx
           key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}
-      # 指定は全ての文書の検査（scripts/_lint.py の mdmark_npx_command）と同じ文字列にする（npx は指定の文字列ごとに ~/.npm/_npx のフォルダを分ける）
+      # 指定は全文書の検査（scripts/_lint.py の mdmark_npx_command）と同じ文字列にする（npx は指定の文字列ごとに ~/.npm/_npx のフォルダを分ける）
       - name: mdmark を取得する
         if: steps.mdmark-cache.outputs.cache-hit != 'true'
         env:

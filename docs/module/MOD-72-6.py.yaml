@@ -1,12 +1,12 @@
 id: "MOD-72-6"
 visibility: internal
 title: "検査と変換のスクリプト / scripts / check_all.py"
-lead: 手元から呼ぶ「全ての文書の検査」。`project-index.yaml` の `documents[]` が指す全ての文書に、スキーマの検査と文書の違反の検査を適用し、`schemas/design/` にある設計書のスキーマと `schemas/` 直下のスキーマにスキーマ自身の検査を適用し、workflow ファイルをインターフェース定義と比べ、終了コードで合否を返却する（IF-72-3）。
+lead: 手元から呼ぶ「全文書の検査」。`project-index.yaml` の `documents[]` が指す全ての文書に、スキーマの検査と文書の違反検査を適用し、`schemas/design/` にある設計書のスキーマと `schemas/` 直下のスキーマにスキーマ自身の検査を適用し、workflow ファイルをインターフェース定義と比べ、終了コードで合否を返却する（IF-72-3）。
 data_models:
   - name: Target
     title: 検査する文書
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: DTO
     summary: '`documents[]` の行から取得した文書 1 件と、適用する検査'
     description: '`dataclass(frozen=True)`。'
@@ -23,7 +23,7 @@ data_models:
   - name: MetaSchemaError
     title: 使用できない拡張したメタスキーマ
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: 例外
     summary: '`schemas/meta.schema.yaml` が無い・読み込めない・JSON Schema 2020-12 のメタスキーマに合わない'
     inherits: Exception
@@ -34,51 +34,51 @@ data_models:
   - name: MarkdownTemplateError
     title: Markdown のテンプレートを比べられない理由
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
-    summary: 「Markdown のテンプレートの生成」が終了コード 2 で終わった・起動できない・打ち切った理由
+    usecase: 全文書の検査
+    summary: 「Markdown テンプレートの生成」が終了コード 2 で終わった・起動できない・打ち切った理由
     description: '`Exception` を継承する。`str()` で標準エラーへ出す理由を返却する。'
 constants:
   - name: CHECKS_ID
-    title: 文書の違反の検査の ID
+    title: 文書違反検査の ID
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
-    summary: '`validators[]` にある文書の違反の検査の `id`'
+    usecase: 全文書の検査
+    summary: '`validators[]` にある文書の違反検査の `id`'
     value: '"knowledge-checks"'
   - name: YAMLLINT_EXTRA
     title: yamllint のみを適用するファイル
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     summary: '`documents[]` に無く、yamllint を適用するリポジトリ直下のファイル'
     value: ("project-index.yaml", "rules.yaml")
   - name: DESIGN_SCHEMAS_DIR
-    title: 設計書のスキーマのフォルダ
+    title: 設計書スキーマのフォルダ
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     summary: 設計書のスキーマ（knowledge の原本）を配置するフォルダの、リポジトリの直下からのパス
     value: PurePosixPath("schemas/design")
   - name: META_SCHEMA_PATH
     title: 拡張したメタスキーマのパス
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     summary: 'JSON Schema 2020-12 のメタスキーマに `x-rules`・`x-bad-examples` の形式を追加した、拡張したメタスキーマの、リポジトリの直下からのパス。ファイルは `$dynamicAnchor: meta` と絶対 URI の `$id`（`urn:knowledge:schemas:meta`）を持つ。`$id` が無いと `$dynamicRef` が拡張したメタスキーマへ戻らず、深い位置のキーを検査しない'
     value: PurePosixPath("schemas/meta.schema.yaml")
   - name: MARKDOWN_TEMPLATES_TIMEOUT_SEC
-    title: Markdown のテンプレートの生成を待つ時間
+    title: Markdown テンプレートの生成を待つ時間
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     summary: 子プロセスを打ち切るまでの秒数
     value: '180'
     refs:
       - to: NFR-72-1
-        item: requirements[Markdown のテンプレートの生成の所要時間]
+        item: requirements[Markdown テンプレート生成の所要時間]
         type: requires
         when: 値を変える際に、非機能要件の決定値と突き合わせる。
 functions:
   - name: main
-    title: 全ての文書の検査のエントリーポイント
+    title: 全文書検査のエントリーポイント
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: エントリーポイント
     scope: public
     summary: 全ての文書を検査し、違反を 1 件 1 行で出して終了コードで合否を返却する
@@ -91,25 +91,25 @@ functions:
         description: コマンドの引数。`None` は `sys.argv[1:]`。`--lint-dir`（既定は `DEFAULT_LINT_DIR`）のみを取る
     returns:
       type: int
-      description: 終了コード。`0` = 違反なし、`1` = 違反が 1 件以上か想定していない例外、`2` = 検査を始めなかったか、mdmark の点検か Markdown のテンプレートの生成が失敗した
+      description: 終了コード。`0` = 違反なし、`1` = 違反が 1 件以上か想定していない例外、`2` = 検査を始めなかったか、mdmark の点検か Markdown テンプレートの生成が失敗した
     process: |-
       1. argparse で引数を読み込み、標準出力を UTF-8 にする
-      2. lint CLI の在りかを確認し（lint の CLI の在りかの確認）、`shutil.which("npx")` で npx を探す
+      2. lint CLI の在りかを確認し（lint CLI の在りか確認）、`shutil.which("npx")` で npx を探す
          - 見つからない CLI がある場合、見つからない CLI ごとに標準エラーへ `{CLI} がありません。開発コマンドの『環境構築（クローン直後）』で入れてください` を出し `2` を返却する
       3. 作業ディレクトリにある `project-index.yaml` の `documents[]` を読み込む（project-index.yaml の読み込み）
          - 読み込めない project-index.yaml の場合、標準エラーへ理由を出し `2` を返却する
       4. 拡張したメタスキーマの検査器を作る（拡張したメタスキーマの読み込み）
          - 使用できない拡張したメタスキーマの場合、標準エラーへ理由を出し `2` を返却する
-      5. 検査する文書を列挙し（検査する文書の列挙）、並列に読み込む（ファイルの並列の読み込み）
-      6. スキーマの検査器を作り（スキーマの検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引の元のファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引の元の値の収集）、ID の索引と名前の索引を 1 度ずつ作る（ID の索引の作成・名前の索引の作成）
+      5. 検査する文書を列挙し（検査する文書の列挙）、並列に読み込む（ファイルの並列読み込み）
+      6. スキーマの検査器を作り（スキーマ検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引元の値収集）、ID の索引と名前の索引を 1 度ずつ作る（ID 索引の作成・名前索引の作成）
       7. 文書ごとに検査し（文書 1 件の検査）、違反を `{ファイルのパス}:{行}: {項目のパス}: {内容}` の 1 行ずつ、文書パスの順に標準出力へ出す
-      8. 設計書のスキーマと `schemas/` 直下のスキーマを検査し（設計書のスキーマの検査・文書の種類のスキーマの検査）、違反を同じ形式の行で出す
-      9. 対応表のコピーを検査し（対応表のコピーの検査）、違反を同じ形式の行で出す
-         設計書のテンプレートを検査し（設計書のテンプレートの検査）、違反を同じ形式の行で出す
-         8 で設計書のスキーマに違反が無く、設計書のテンプレートの検査でテンプレートが無い違反が出ない場合、Markdown のテンプレートを検査し（Markdown のテンプレートの検査）、違反を同じ形式の行で出す
+      8. 設計書のスキーマと `schemas/` 直下のスキーマを検査し（設計書スキーマの検査・文書種類スキーマの検査）、違反を同じ形式の行で出す
+      9. 対応表のコピーを検査し（対応表コピーの検査）、違反を同じ形式の行で出す
+         設計書のテンプレートを検査し（設計書テンプレートの検査）、違反を同じ形式の行で出す
+         8 で設計書のスキーマに違反が無く、設計書テンプレートの検査でテンプレートが無い違反が出ない場合、Markdown のテンプレートを検査し（Markdown テンプレートの検査）、違反を同じ形式の行で出す
          - `MarkdownTemplateError` の場合、理由を記録して続け、最後の行を出した後に標準エラーへ理由を出し `2` を返却する
-         5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を workflow ファイルと突き合わせ（workflow のファイルの突き合わせ）、違反を同じ形式の行で出す
-      10. lint を適用する（lint の検査）。違反を `{ファイルのパス}:{行}: {項目のパス}: {tool}/{rule}: {message}`、`warning` の違反は `{内容}` の前に `warning: ` を付けた行で、文書のパスと行の順に出す。続けて、中身の読み込めた文書ごとに map を含む項目を取り出し（map を含む項目の取り出し）、npx で mdmark を起動するコマンドを組み立て（npx の mdmark のコマンドの組み立て）、まとめて map の点検を呼び（map の点検の呼び出し）、違反を lint と同じ形式の行で出す
+         5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を workflow ファイルと突き合わせ（workflow ファイルの突き合わせ）、違反を同じ形式の行で出す
+      10. lint を適用する（lint の検査）。違反を `{ファイルのパス}:{行}: {項目のパス}: {tool}/{rule}: {message}`、`warning` の違反は `{内容}` の前に `warning: ` を付けた行で、文書のパスと行の順に出す。続けて、中身の読み込めた文書ごとに map を含む項目を取り出し（map を含む項目の取り出し）、npx で mdmark を起動するコマンドを組み立て（npx 用 mdmark コマンドの組み立て）、まとめて map の点検を呼び（map 点検の呼び出し）、違反を lint と同じ形式の行で出す
          - 読み込めない lint 出力の場合、標準エラーへ理由を出し `1` を返却する
          - mdmark の点検が失敗した場合、それまでの違反の行を出した後、標準エラーへ `mdmark の点検が失敗しました: {理由}` を出し `2` を返却する
       11. 最後に `{文書の数} 件の文書を検査し、違反は {違反の数} 件、警告は {警告の数} 件でした` を出し、違反があれば `1`、無ければ `0` を返却する（警告は数えない）
@@ -119,37 +119,37 @@ functions:
         case: 正常
         summary: 違反の無いリポジトリ
         condition: '`project-index.yaml`・`schemas/meta.schema.yaml`・`schemas/rule.schema.yaml`・違反の無い `docs/rule/` の文書 2 件を持つ一時フォルダ'
-        mock: lint の CLI の在りかの確認を両方とも見つかったパスに、lint の検査を空を返却する関数に差し替える
+        mock: lint CLI の在りか確認を両方とも見つかったパスに、lint の検査を空を返却する関数に差し替える
         expected: '`0` を返却し、標準出力の最後の行が `2 件の文書を検査し、違反は 0 件、警告は 0 件でした`'
       - name: test_main_when_violations
         case: 正常
         summary: 違反がある
         condition: '`description` の無い文書と、項目の ID が重複した文書'
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を空を返却する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を空を返却する関数に差し替える
         expected: '`1` を返却し、2 つの文書の違反が `{パス}:{行}: {項目のパス}: ` で始まる行で出る'
       - name: test_main_when_design_schemas_invalid
         case: 正常
         summary: 設計書のスキーマに誤りがある
         condition: 違反の無いリポジトリに、`examples[0]` が `required` のキーを持たない `schemas/design/scenario.schema.yaml` を加える
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を空を返却する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を空を返却する関数に差し替える
         expected: '`1` を返却し、`schemas/design/scenario.schema.yaml:{行}: examples[0]: examples: ` で始まる行が出て、最後の行が違反 1 件'
       - name: test_main_when_document_schemas_invalid
         case: 正常
         summary: '`schemas/` 直下のスキーマに誤りがある'
         condition: 違反の無いリポジトリの `schemas/rule.schema.yaml` に、文字列の `x-rules` を加える
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を空を返却する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を空を返却する関数に差し替える
         expected: '`1` を返却し、`schemas/rule.schema.yaml:{行}: x-rules: metaschema: ` で始まる行が出る'
       - name: test_main_when_lint_findings
         case: 正常
         summary: lint の違反と警告
         condition: 違反の無いリポジトリ
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を、違反 1 件と `warning` の違反 1 件を返却する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を、違反 1 件と `warning` の違反 1 件を返却する関数に差し替える
         expected: '`1` を返却し、`markdownlint/MD036: ` の行と `warning: textlint/one-sentence-per-line: ` の行が出て、最後の行が違反 1 件・警告 1 件'
       - name: test_main_when_only_warnings
         case: 正常
         summary: 警告のみ
         condition: 違反の無いリポジトリ
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を、`warning` の違反 1 件のみを返却する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を、`warning` の違反 1 件のみを返却する関数に差し替える
         expected: '`0` を返却する'
       - name: test_main_when_check_cli_missing
         case: 正常
@@ -161,31 +161,31 @@ functions:
         case: 正常
         summary: 拡張したメタスキーマが無い
         condition: '`schemas/meta.schema.yaml` を持たないリポジトリ'
-        mock: lint の CLI の在りかの確認を差し替える
+        mock: lint CLI の在りか確認を差し替える
         expected: '`2` を返却し、標準エラーに `schemas/meta.schema.yaml` が出る'
       - name: test_main_when_config_missing
         case: 正常
         summary: project-index.yaml が無い
         condition: '`project-index.yaml` を持たない一時フォルダ'
-        mock: lint の CLI の在りかの確認を差し替える
+        mock: lint CLI の在りか確認を差し替える
         expected: '`2` を返却し、標準エラーに `project-index.yaml` が出る'
       - name: test_main_when_design_documents
         case: 正常
         summary: 設計書の行
         condition: 違反の無いリポジトリに、`common.schema.yaml#/$defs/id` を `$ref` で指す `schemas/design/scenario.schema.yaml` と `schemas/design/common.schema.yaml` と、`schema` がそのスキーマの `docs/scenario/` の行と、スキーマに合う設計書 1 件を加える（`schemas/` 直下に `common.schema.yaml` を配置しない）
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を、受け取った `targets` を記録して空を返却する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を、受け取った `targets` を記録して空を返却する関数に差し替える
         expected: '`0` を返却し、最後の行が文書 3 件・違反 0 件で、lint の検査に指定した `targets` に設計書がある'
       - name: test_main_when_npx_missing
         case: 正常
         summary: npx が無い
         condition: 違反の無いリポジトリ
-        mock: lint の CLI の在りかの確認を差し替える。`shutil.which` を `npx` に `None` を返却する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。`shutil.which` を `npx` に `None` を返却する関数に差し替える
         expected: '`2` を返却し、標準エラーに `npx` の行が出る'
       - name: test_main_when_mdmark_check_fails
         case: 正常
         summary: mdmark の点検が失敗する
         condition: '`description` の無い文書を持つリポジトリ'
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を markdownlint の違反 1 件を返却する関数に、map の点検の呼び出しを `MdmarkCheckError` を送出する関数に差し替える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を markdownlint の違反 1 件を返却する関数に、map 点検の呼び出しを `MdmarkCheckError` を送出する関数に差し替える
         expected: '`2` を返却し、標準出力にスキーマ違反の行と `markdownlint/` の行、標準エラーに `mdmark の点検が失敗しました` が出る'
     callees:
       - '#functions[load_meta_validator]'
@@ -209,7 +209,7 @@ functions:
     title: lint の検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: サービス
     scope: public
     summary: 設計書を含む全ての文書の Markdown に markdownlint-cli2・textlint、YAML ファイルと `schemas/` のスキーマに yamllint を適用する
@@ -243,28 +243,28 @@ functions:
       type: list[LintFinding]
       description: 文書のパスと行の順に並べた違反
     process: |-
-      1. 中身の読み込めた文書ごとに Markdown を取り出し（lint を適用する Markdown の取り出し）、まとめて Markdown の lint を呼ぶ（Markdown の lint の呼び出し）
-      2. yamllint の設定を読み込み（yamllint の設定の読み込み）、拡張子が `.yaml`・`.yml` の文書と、`YAMLLINT_EXTRA` のうち在るファイルに yamllint を適用する（yamllint の呼び出し）
-      3. `YAMLLINT_SCHEMAS_CONFIG` の設定を読み込み（yamllint の設定の読み込み）、`schemas/*.schema.yaml` と `DESIGN_SCHEMAS_DIR` の `*.schema.yaml` をパスの順に UTF-8 で読み込んで yamllint を適用する（yamllint の呼び出し）。UTF-8 で読み込めないファイルは、違反を設計書のスキーマの検査と文書の種類のスキーマの検査が出すため、yamllint を適用せずに飛ばす
+      1. 中身の読み込めた文書ごとに Markdown を取り出し（lint を適用する Markdown の取り出し）、まとめて Markdown の lint を呼ぶ（Markdown lint の呼び出し）
+      2. yamllint の設定を読み込み（yamllint 設定の読み込み）、拡張子が `.yaml`・`.yml` の文書と、`YAMLLINT_EXTRA` のうち在るファイルに yamllint を適用する（yamllint の呼び出し）
+      3. `YAMLLINT_SCHEMAS_CONFIG` の設定を読み込み（yamllint 設定の読み込み）、`schemas/*.schema.yaml` と `DESIGN_SCHEMAS_DIR` の `*.schema.yaml` をパスの順に UTF-8 で読み込んで yamllint を適用する（yamllint の呼び出し）。UTF-8 で読み込めないファイルは、違反を設計書スキーマの検査と文書種類スキーマの検査が出すため、yamllint を適用せずに飛ばす
       4. パスと行の順に並べて返却する
     unit_tests:
       - name: test_check_lints
         case: 正常
         summary: 3 つの lint の違反を並べる
         condition: '`body` が太字のみの段落の文書と、`key: foo #bar` を持つ `rules.yaml`。`lint_dir` に `extends: default`・`comments: {level: error}`・`document-start: disable`・`line-length: disable`・`truthy: {check-keys: false}`（`scripts/lint/.yamllint.yaml` と同じ内容） の `.yamllint.yaml` と、`test_check_lints_when_schemas_use_flow_style` と同じ `.yamllint-schemas.yaml`'
-        mock: Markdown の lint の呼び出しを、受け取った `sources` の 1 件目に `MD036` の違反を返却する関数に差し替える
+        mock: Markdown lint の呼び出しを、受け取った `sources` の 1 件目に `MD036` の違反を返却する関数に差し替える
         expected: 文書の `MD036` の 1 件と、`rules.yaml` の `comments` 2 件の計 3 件がパスの順に並ぶ
       - name: test_check_lints_when_schemas_use_flow_style
         case: 正常
         summary: スキーマのフロー形式のみを違反にする
         condition: '`tags: [{name: scope:規約}]` の行を持つ文書と、`required: [id, title]` の行を持つ `schemas/rule.schema.yaml` と、`properties: {id: {type: string}}` の行を持つ `schemas/design/common.schema.yaml`。`lint_dir` に `test_check_lints` と同じ `.yamllint.yaml` と、`brackets: {forbid: non-empty}`・`braces: {forbid: non-empty}`（`scripts/lint/.yamllint-schemas.yaml` と同じ内容）の `.yamllint-schemas.yaml`'
-        mock: Markdown の lint の呼び出しを、空を返却する関数に差し替える
+        mock: Markdown lint の呼び出しを、空を返却する関数に差し替える
         expected: '`schemas/design/common.schema.yaml` の `braces` 2 件と `schemas/rule.schema.yaml` の `brackets` 1 件の計 3 件がパスの順に並び、文書の違反は無い'
       - name: test_check_lints_when_schema_unreadable
         case: 正常
         summary: UTF-8 で読み込めないスキーマを飛ばす
         condition: '`test_check_lints_when_schemas_use_flow_style` と同じ `lint_dir` と、UTF-8 として不正なバイト列（`b"\xff"`）の `schemas/design/broken.schema.yaml` と、`required: [id, title]` の行を持つ `schemas/rule.schema.yaml`'
-        mock: Markdown の lint の呼び出しを、空を返却する関数に差し替える
+        mock: Markdown lint の呼び出しを、空を返却する関数に差し替える
         expected: 例外を出さず、`schemas/rule.schema.yaml` の `brackets` 1 件のみを返却する
     callees:
       - MOD-176-1#functions[collect_sources]
@@ -284,7 +284,7 @@ functions:
     title: 拡張したメタスキーマの読み込み
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: サービス
     scope: public
     summary: '`META_SCHEMA_PATH` を読み込み、スキーマの検査器を作る'
@@ -340,10 +340,10 @@ functions:
         type: requires
         when: "`load_meta_validator` を修正する際に、IF-72-3 の「終了コード 2」の決まりと突き合わせる。"
   - name: check_document_schemas
-    title: 文書の種類のスキーマの検査
+    title: 文書種類スキーマの検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: サービス
     scope: public
     summary: '`schemas/*.schema.yaml` に拡張したメタスキーマの検査を適用する'
@@ -362,7 +362,7 @@ functions:
       type: list[tuple[str, int, str, str]]
       description: （ファイルのパス、行、項目のパス、内容）。ファイルパスの順。誤りが無ければ空
     process: |-
-      1. `schemas/*.schema.yaml` を、ファイル名の順に、設計書のスキーマの検査の 2 と同じ扱いで読み込む
+      1. `schemas/*.schema.yaml` を、ファイル名の順に、設計書スキーマの検査の 2 と同じ扱いで読み込む
       2. ファイルごとに `meta` で `iter_errors` が返す誤りを `(パス, 行, 項目のパス, "metaschema: {message}")` にする
       3. ファイルのパス・行の順に並べて返却する
     unit_tests:
@@ -390,18 +390,18 @@ functions:
       - MOD-72-2#functions[format_path]
     refs:
       - to: IF-72-3
-        item: "constraints[文書の種類のスキーマの検査]"
+        item: "constraints[文書種類スキーマの検査]"
         type: requires
-        when: "`check_document_schemas` を修正する際に、IF-72-3 の「文書の種類のスキーマの検査」の決まりと突き合わせる。"
+        when: "`check_document_schemas` を修正する際に、IF-72-3 の「文書種類スキーマの検査」の決まりと突き合わせる。"
       - to: IF-72-3
-        item: "constraints[スキーマの違反の行]"
+        item: "constraints[スキーマ違反の行]"
         type: requires
-        when: "`check_document_schemas` を修正する際に、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
+        when: "`check_document_schemas` を修正する際に、IF-72-3 の「スキーマ違反の行」の決まりと突き合わせる。"
   - name: check_design_schemas
-    title: 設計書のスキーマの検査
+    title: 設計書スキーマの検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: サービス
     scope: public
     summary: '`schemas/design/` の設計書のスキーマに、拡張したメタスキーマ・`$ref`・`examples`・`x-used-by` の検査を適用する'
@@ -425,7 +425,7 @@ functions:
          - 読み込めないファイルの場合、`(パス, 1, "$", "ファイルを UTF-8 で読めません")` を加えて、そのファイルは以降の検査から除外する
          - 読み込めない YAML の場合、`(パス, {行}, "$", "YAML として読めません: {理由}")` を加えて、そのファイルは以降の検査から除外する
       3. 読み込めたファイルを、ファイル名を URI にした `referencing.Registry` に入れる（`build_validators` が行う `schemas/*.schema.yaml` の登録とは別の登録）
-      4. ファイルごとに次を適用し、誤りごとに `(パス, 行, 項目のパス, 内容)` を加える。行は項目の行の引き当て、項目のパスは項目のパスの組み立てで求める
+      4. ファイルごとに次を適用し、誤りごとに `(パス, 行, 項目のパス, 内容)` を加える。行は項目行の引き当て、項目のパスは項目パスの組み立てで求める
          1. メタスキーマ: `meta` で `iter_errors` が返す誤りを `metaschema: {message}` にする
             - メタスキーマの誤りがあるファイルの場合、そのファイルの 2〜4 は適用しない
          2. `$ref`: スキーマを辿り、文字列の `$ref` ごとに、ファイル名を基準の URI にして登録から取得する。取得できなければ `$ref` キーの位置で `$ref: {値} を解決できません` にする
@@ -516,22 +516,22 @@ functions:
       - MOD-72-2#functions[format_path]
     refs:
       - to: IF-72-3
-        item: "constraints[設計書のスキーマの検査]"
+        item: "constraints[設計書スキーマの検査]"
         type: requires
-        when: "`check_design_schemas` を修正する際に、IF-72-3 の「設計書のスキーマの検査」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「設計書スキーマの検査」の決まりと突き合わせる。"
       - to: IF-72-3
-        item: "constraints[スキーマの違反の行]"
+        item: "constraints[スキーマ違反の行]"
         type: requires
-        when: "`check_design_schemas` を修正する際に、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「スキーマ違反の行」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[`x-rules`・`x-bad-examples` の形式]"
         type: requires
         when: "`check_design_schemas` を修正する際に、IF-72-3 の「`x-rules`・`x-bad-examples` の形式」の決まりと突き合わせる。"
   - name: check_word_list_copy
-    title: 対応表のコピーの検査
+    title: 対応表コピーの検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: 原本から再作成したコピーの中身が、配置してあるコピーと一致するかを確認する
     args:
@@ -545,14 +545,14 @@ functions:
       description: （ファイルのパス、行、項目のパス、内容）。一致すれば空
     process: |-
       1. 原本が無ければ空を返却する（原本の違反は文書の検査で出る）
-      2. 原本を読み込み（文書の読み込み）、コピーの中身を作る（コピーの中身の作成）
+      2. 原本を読み込み（文書の読み込み）、コピーの中身を作る（コピー内容の作成）
          - 読み込めない原本の場合、空を返却する
       3. `COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "対応表のコピーが正本と一致しません。uv run --frozen --script scripts/build_word_list.py で作り直してください")` を返却する（コピーが無い場合も同じ）
     unit_tests:
       - name: test_check_word_list_copy
         case: 正常
         summary: 一致する
-        condition: 原本と、コピーの中身の作成で作ったコピー
+        condition: 原本と、コピー内容の作成で作ったコピー
         mock: なし（一時ディレクトリ）
         expected: 空
       - name: test_check_word_list_copy_when_stale
@@ -570,10 +570,10 @@ functions:
         type: requires
         when: "`check_word_list_copy` を修正する際に、IF-72-3 の「対応表のコピー」の決まりと突き合わせる。"
   - name: check_design_templates
-    title: 設計書のテンプレートの検査
+    title: 設計書テンプレートの検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: 種類のスキーマから組み立てた items が、対応するテンプレート文書の items と一致するかを確認する
     args:
@@ -587,12 +587,12 @@ functions:
       description: （ファイルのパス、行、項目のパス、内容）。全て一致すれば空
     process: |-
       1. `schemas/design/` が無ければ空を返却する
-      2. 設計書のスキーマを `$ref` を確認せずに読み込む（設計書のスキーマの読み込み）
-         - `BuildError` の場合、空を返却する（読み込めないスキーマは設計書のスキーマの検査が違反にする）
+      2. 設計書のスキーマを `$ref` を確認せずに読み込む（設計書スキーマの読み込み）
+         - `BuildError` の場合、空を返却する（読み込めないスキーマは設計書スキーマの検査が違反にする）
       3. 対応表に行がある種類のスキーマごとに、テンプレートの文書を読み込む（文書の読み込み）
          - 無い・読み込めないテンプレートの場合、`(テンプレートのパス, 1, "$", "テンプレートがありません: {スキーマのパス}")` を追加して次へ進む
       4. items を組み立て（items の組み立て）、テンプレートの `items` を `id`・`name`・`body` の組を並べたものと比べる
-         - `BuildError` の場合、そのスキーマを比べない（`$ref` の誤りは設計書のスキーマの検査が違反にする）
+         - `BuildError` の場合、そのスキーマを比べない（`$ref` の誤りは設計書スキーマの検査が違反にする）
          - 違う場合、`(テンプレートのパス, items のキーの行, "items", "テンプレートがスキーマ {スキーマのパス} と一致しません。{COMMAND} で作り直してください")` を追加する
       5. 追加した違反をパスの順に返却する
     unit_tests:
@@ -619,7 +619,7 @@ functions:
         summary: $ref を解決できないスキーマ
         condition: '`er.schema.yaml` にあるキーの `$ref` が無い `$defs` を指し、`template-er.yaml` は更新前'
         mock: なし（一時ディレクトリ）
-        expected: 空（設計書のスキーマの検査が違反にする）
+        expected: 空（設計書スキーマの検査が違反にする）
     callees:
       - MOD-201-1#functions[load_schemas]
       - MOD-201-1#functions[build_items]
@@ -633,7 +633,7 @@ functions:
     title: 検査する文書の列挙
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: '`documents[]` の各行で `paths`・`exclude` に該当するファイルを、適用する検査と並べて返却する'
     args:
@@ -652,8 +652,8 @@ functions:
       description: パスの順に並べた、検査する文書。同じファイルは最初に該当した行で 1 件
     process: |-
       1. `enabled` が `false` の行と、`schema` を持たない行を飛ばす
-      2. 行のファイルを列挙する（documents の行のファイルの列挙）
-      3. `validators` に `CHECKS_ID` を持つ行の文書は、文書の違反の検査も適用する
+      2. 行のファイルを列挙する（documents 行のファイル列挙）
+      3. `validators` に `CHECKS_ID` を持つ行の文書は、文書の違反検査も適用する
       4. パスの順に並べて返却する
     unit_tests:
       - name: test_list_targets
@@ -671,10 +671,10 @@ functions:
     callees:
       - MOD-72-2#functions[list_row_files]
   - name: build_validators
-    title: スキーマの検査器の作成
+    title: スキーマ検査器の作成
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: '行の `schema` と同じフォルダの `*.schema.yaml` を互いの `$ref` で解決できるようにした、スキーマのパス → 検査器を作る'
     args:
@@ -718,10 +718,10 @@ functions:
     title: 文書 1 件の検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     role: サービス
     scope: public
-    summary: 文書 1 件にスキーマの検査と文書の違反の検査を適用し、（行、項目のパス、内容）で返却する
+    summary: 文書 1 件にスキーマの検査と文書の違反検査を適用し、（行、項目のパス、内容）で返却する
     args:
       - name: target
         title: 検査する文書
@@ -742,7 +742,7 @@ functions:
         title: リポジトリの直下
         type: Path
         required: true
-        description: 文書の違反の検査へ指定する
+        description: 文書の違反検査へ指定する
       - name: index
         title: ID の索引
         type: Mapping[str, frozenset[str]]
@@ -760,7 +760,7 @@ functions:
       1. `text` が `None` の場合、`(1, "$", "ファイルを UTF-8 で読めません")` のみを返却する
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、`({行}, "$", "YAML として読めません: {理由}")` のみを返却する
-      3. `validator` が文字列の場合、`(1, "$", "スキーマ {schema} を使えません: {理由}")` を加える。検査器の場合、`iter_errors` の誤りごとに `(行, 項目のパス, "schema: {message}")` を加える（項目の行の引き当て・項目のパスの組み立て）
+      3. `validator` が文字列の場合、`(1, "$", "スキーマ {schema} を使えません: {理由}")` を加える。検査器の場合、`iter_errors` の誤りごとに `(行, 項目のパス, "schema: {message}")` を加える（項目行の引き当て・項目パスの組み立て）
       4. `target.checks` なら、文書の違反を検査し（文書の検査。`index` と `names` を指定する）、各違反で `rule` の先頭にある `{行} 行目: ` を行に、残りを内容にして加える
     unit_tests:
       - name: test_check_target
@@ -771,7 +771,7 @@ functions:
         expected: '`schema: ` で始まる内容の後に、`items[{添字}].id` の重複が行つきで並ぶ。内容に `行目: ` が残らない'
       - name: test_check_target_when_no_checks
         case: 正常
-        summary: 文書の違反の検査を適用しない行
+        summary: 文書の違反検査を適用しない行
         condition: 項目の ID が重複し、スキーマには合う文書。`checks` が `False`
         mock: なし
         expected: 空
@@ -793,12 +793,12 @@ functions:
       - MOD-72-2#functions[format_path]
       - MOD-72-4#functions[check_document]
   - name: check_markdown_templates
-    title: Markdown のテンプレートの検査
+    title: Markdown テンプレートの検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
-    summary: 「Markdown のテンプレートの生成」を `--check` で子プロセスとして起動し、ずれを違反にする
+    summary: 「Markdown テンプレートの生成」を `--check` で子プロセスとして起動し、ずれを違反にする
     args:
       - name: root
         title: リポジトリの直下
@@ -818,20 +818,20 @@ functions:
     process: |-
       1. `{root}/docs/template/markdown/` が無ければ空を返却する
       2. `check_all.py` と同じフォルダの `build_markdown_templates.py` を、`["uv", "run", "--frozen", "--script", {そのパス}, "--check"]` で、`cwd` を `root`、打ち切りを `MARKDOWN_TEMPLATES_TIMEOUT_SEC` にして起動する
-         - 起動できない場合（`OSError`）、`MarkdownTemplateError("Markdown のテンプレートの生成を起動できません: {理由}")` を送出する
-         - 打ち切った場合（`subprocess.TimeoutExpired`）、`MarkdownTemplateError("Markdown のテンプレートの生成が {秒数} 秒で終わりませんでした")` を送出する
+         - 起動できない場合（`OSError`）、`MarkdownTemplateError("Markdown テンプレートの生成を起動できません: {理由}")` を送出する
+         - 打ち切った場合（`subprocess.TimeoutExpired`）、`MarkdownTemplateError("Markdown テンプレートの生成が {秒数} 秒で終わりませんでした")` を送出する
       3. 終了コードで分ける
          - `0` の場合、空を返却する
          - `1` で、標準出力に空でない行が無い場合（import の失敗など）、`MarkdownTemplateError(子プロセスの標準エラー)` を送出する
-         - `1` の場合、標準出力の空でない行ごとに、タブを持つ行は `(パス, 1, "$", "Markdown のテンプレートがスキーマ {生成元} と一致しません。{COMMAND} で再作成してください")`、タブを持たない行は `(パス, 1, "$", "生成の対象に無い Markdown です。{COMMAND} で削除してください")` を追加し、パスの順に返却する（`{COMMAND}` は「Markdown のテンプレートの生成」の `COMMAND` と同じ文字列。dev-docs を依存に持たないため import せず、起動するスクリプト名から組み立てる）
+         - `1` の場合、標準出力の空でない行ごとに、タブを持つ行は `(パス, 1, "$", "Markdown のテンプレートがスキーマ {生成元} と一致しません。{COMMAND} で再作成してください")`、タブを持たない行は `(パス, 1, "$", "生成の対象に無い Markdown です。{COMMAND} で削除してください")` を追加し、パスの順に返却する（`{COMMAND}` は「Markdown テンプレートの生成」の `COMMAND` と同じ文字列。dev-docs を依存に持たないため import せず、起動するスクリプト名から組み立てる）
          - それ以外の場合、`MarkdownTemplateError(子プロセスの標準エラー)` を送出する
     exceptions:
       - name: MarkdownTemplateError
         condition: 子プロセスを起動できない
-        message: '`Markdown のテンプレートの生成を起動できません: {理由}`'
+        message: '`Markdown テンプレートの生成を起動できません: {理由}`'
       - name: MarkdownTemplateError
         condition: '`MARKDOWN_TEMPLATES_TIMEOUT_SEC` で打ち切った'
-        message: '`Markdown のテンプレートの生成が {秒数} 秒で終わりませんでした`'
+        message: '`Markdown テンプレートの生成が {秒数} 秒で終わりませんでした`'
       - name: MarkdownTemplateError
         condition: 終了コードが 0・1 以外
         message: 子プロセスの標準エラー
@@ -891,10 +891,10 @@ functions:
         type: requires
         when: '`check_markdown_templates` を修正する際に、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
   - name: check_style_rules_copy
-    title: 文体のルールのコピーの検査
+    title: 文体ルールコピーの検査
     kind: 関数
     container: scripts/check_all.py
-    usecase: 全ての文書の検査
+    usecase: 全文書の検査
     scope: public
     summary: 規約『文章の書き方』から再作成したコピーの中身が、配置してあるコピーと一致するかを確認する
     args:
@@ -908,15 +908,15 @@ functions:
       description: （ファイルのパス、行、項目のパス、内容）。一致すれば空
     process: |-
       1. 規約が無ければ空を返却する（規約の違反は文書の検査で出る）
-      2. 規約を読み込み（文書の読み込み）、文体ルールの本文を取り出す（文体のルールの本文の取り出し）
+      2. 規約を読み込み（文書の読み込み）、文体ルールの本文を取り出す（文体ルール本文の取り出し）
          - 読み込めない規約の場合、空を返却する
          - 本文が `None` の場合、`(SOURCE, 1, "$", "規約に項目 style-rules-01 がありません。SessionStart のフックが注入する文体のルールの原本です")` を返却する
-      3. コピーの中身を作り（コピーの中身の作成）、`COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "文体のルールのコピーが規約と一致しません。uv run --frozen --script scripts/build_style_rules.py で再作成してください")` を返却する（コピーが無い場合も同じ）
+      3. コピーの中身を作り（コピー内容の作成）、`COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "文体ルールのコピーが規約と一致しません。uv run --frozen --script scripts/build_style_rules.py で再作成してください")` を返却する（コピーが無い場合も同じ）
     unit_tests:
       - name: test_check_style_rules_copy
         case: 正常
         summary: 一致する
-        condition: 項目 `style-rules-01` を持つ規約と、コピーの中身の作成で作ったコピー
+        condition: 項目 `style-rules-01` を持つ規約と、コピー内容の作成で作ったコピー
         mock: なし（一時ディレクトリ）
         expected: 空
       - name: test_check_style_rules_copy_when_stale
@@ -937,9 +937,9 @@ functions:
       - MOD-72-2#functions[load_document]
     refs:
       - to: IF-72-3
-        item: constraints[文体のルールのコピー]
+        item: constraints[文体ルールのコピー]
         type: requires
-        when: '`check_style_rules_copy` を修正する際に、IF-72-3 の「文体のルールのコピー」の決まりと突き合わせる。'
+        when: '`check_style_rules_copy` を修正する際に、IF-72-3 の「文体ルールのコピー」の決まりと突き合わせる。'
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`build_style_rules.py`・`_lint.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
   再利用と新規作成の判定: |-

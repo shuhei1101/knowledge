@@ -97,7 +97,7 @@ def repo_writer(tmp_path: Path) -> RepoWriter:
 
 @pytest.fixture
 def fake_mdmark(monkeypatch: pytest.MonkeyPatch) -> list[_BundleConfig]:
-    """mdmark の build の呼び出しを、設定の build.out に HTML を書くものに差し替え、読んだ設定の記録を返す。"""
+    """mdmark build の呼び出しを、設定の build.out に HTML を書くものに差し替え、読んだ設定の記録を返す。"""
     configs: list[_BundleConfig] = []
 
     def _run(config: Path) -> str:

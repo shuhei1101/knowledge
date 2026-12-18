@@ -87,7 +87,7 @@ CONSTRAINT_KEYS = (
     "maximum",
 )
 
-# 標準エラーと「全ての文書の検査」の違反に出す、生成し直すコマンド
+# 標準エラーと「全文書の検査」の違反に出す、生成し直すコマンド
 COMMAND = "uv run --frozen --script scripts/build_templates.py"
 
 # 値の中がスキーマではないキーワード（$ref の確認で辿らない）
@@ -124,7 +124,7 @@ _EXIT_UNEXPECTED = 1
 
 @dataclass(frozen=True, slots=True)
 class KeyRow:
-    """キーの表とキーごとの決まりの表の 1 行になる、$ref を解決したキー 1 つ。"""
+    """キーの表とキーごとの決まり表の 1 行になる、$ref を解決したキー 1 つ。"""
 
     # parent.child・parent[].child の名前
     name: str
@@ -448,7 +448,7 @@ def _render_key_table(rows: Sequence[KeyRow]) -> str:
 
 
 def _render_key_rules(rows: Sequence[KeyRow]) -> str | None:
-    """決まりか悪い例を持つキーの行から、キーごとの決まりの表を Markdown で作る。"""
+    """決まりか悪い例を持つキーの行から、キーごとの決まり表を Markdown で作る。"""
     body: list[list[str]] = []
     for row in rows:
         rules = _strings(row.schema.get("x-rules"))

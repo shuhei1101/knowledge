@@ -1,4 +1,4 @@
-"""Markdown のテンプレートの生成（scripts/build_markdown_templates.py）を対象にした結合テスト。"""
+"""Markdown テンプレートの生成（scripts/build_markdown_templates.py）を対象にした結合テスト。"""
 
 import shutil
 from collections.abc import Callable

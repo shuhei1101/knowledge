@@ -13,7 +13,7 @@ import pytest
 import inject_style_rules
 from inject_style_rules import load_style_text
 
-# 文体のルールの本文を持つコピー
+# 文体ルールの本文を持つコピー
 _COPY = (
     "{\n"
     '  "source": "convention-writing-style#style-rules-01",\n'

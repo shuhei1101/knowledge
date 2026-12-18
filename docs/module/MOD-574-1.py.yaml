@@ -1,7 +1,7 @@
 id: MOD-574-1
 visibility: internal
 title: 検査と変換のスクリプト / scripts / build_markdown_templates.py
-lead: 手元と「全ての文書の検査」から呼ぶ「Markdown のテンプレートの生成」。設計書の種類別スキーマから dev-docs の変換で雛形と記載例の Markdown と管理用 YAML を作り、書き出すか今のファイルと比べる（IF-574-1）。
+lead: 手元と「全文書の検査」から呼ぶ「Markdown テンプレートの生成」。設計書の種類別スキーマから dev-docs の変換で雛形と記載例の Markdown と管理用 YAML を作り、書き出すか今のファイルと比べる（IF-574-1）。
 data_models:
   - name: Output
     title: 生成するファイル
@@ -20,7 +20,7 @@ data_models:
         type: PurePosixPath
         description: 生成元スキーマのパス（リポジトリ直下から）。`files.yaml` は全ての種類から作るので `schemas/design`
   - name: TemplateMeta
-    title: YAML のテンプレートのメタデータ
+    title: YAML テンプレートのメタデータ
     container: scripts/build_markdown_templates.py
     usecase: 共通
     summary: 管理用 YAML の行へコピーする、YAML テンプレートの値
@@ -37,13 +37,13 @@ data_models:
         description: YAML テンプレートにある `tags[].name` の並び
 constants:
   - name: MARKDOWN_DIR
-    title: Markdown のテンプレートのフォルダ
+    title: Markdown テンプレートのフォルダ
     container: scripts/build_markdown_templates.py
     usecase: 共通
     summary: リポジトリ直下からのパス
     value: PurePosixPath("docs/template/markdown")
   - name: FILES_INDEX
-    title: 管理用の YAML のファイル名
+    title: 管理用 YAML のファイル名
     container: scripts/build_markdown_templates.py
     usecase: 共通
     summary: '`MARKDOWN_DIR` 直下のファイル名'
@@ -52,14 +52,14 @@ constants:
     title: 生成のコマンド
     container: scripts/build_markdown_templates.py
     usecase: 共通
-    summary: 「全ての文書の検査」の違反に出す、再生成するコマンド
+    summary: 「全文書の検査」の違反に出す、再生成するコマンド
     value: '"uv run --frozen --script scripts/build_markdown_templates.py"'
 functions:
   - name: main
-    title: Markdown のテンプレートの生成のエントリーポイント
+    title: Markdown テンプレート生成のエントリーポイント
     kind: 関数
     container: scripts/build_markdown_templates.py
-    usecase: Markdown のテンプレートの生成
+    usecase: Markdown テンプレートの生成
     role: エントリーポイント
     scope: public
     summary: 全ての種類の雛形・記載例・管理用 YAML を作ってから、書き出すか、`--check` ならずれを出す
@@ -76,7 +76,7 @@ functions:
       description: 終了コード。`0` = 一致した（書き換えたものを含む）、`1` = `--check` でずれがあった、`2` = スキーマ・テンプレートが読み込めないか、変換に失敗したか、想定していない例外
     process: |-
       1. argparse で引数を読み込み、標準出力を UTF-8 にする
-      2. 作業ディレクトリにある設計書のスキーマを読み込み、全ての `$ref` を解決できるかを確認する（設計書のスキーマの読み込み）
+      2. 作業ディレクトリにある設計書のスキーマを読み込み、全ての `$ref` を解決できるかを確認する（設計書スキーマの読み込み）
       3. 全ての種類の生成するファイルを作る（生成するファイルの組み立て）
          - `BuildError` の場合（2・3）、標準エラーへ `str(error)` を出し、どのファイルも書き換えずに `2` を返却する
       4. 今の `MARKDOWN_DIR` と比べ、ずれたファイルを列挙する（ずれの列挙）
@@ -139,7 +139,7 @@ functions:
         title: 読み込んだ設計書のスキーマ
         type: SchemaSet
         required: true
-        description: 「設計書のテンプレートの生成」にある `load_schemas` の戻り値
+        description: 「設計書テンプレートの生成」にある `load_schemas` の戻り値
       - name: convert
         title: 変換
         type: Callable[[str, PurePosixPath, Mapping[str, object], Mapping[str, object]], str]
@@ -151,10 +151,10 @@ functions:
       type: list[Output]
       description: 生成するファイル（パスの昇順。最後は `files.yaml`）
     process: |-
-      1. 「設計書のテンプレートの生成」の `TEMPLATE_IDS` に行がある種類のスキーマごとに、`docs/template/{テンプレートの ID}.yaml` を読み込み、メタデータを取り出す（文書の読み込み）
-      2. 種類ごとに、雛形の文書を組み立て（雛形の文書の組み立て）、`convert` で `{名前}.md` を作る。トップの `examples` があれば、最初の要素を `convert` で `{名前}.example.md` にする
+      1. 「設計書テンプレートの生成」の `TEMPLATE_IDS` に行がある種類のスキーマごとに、`docs/template/{テンプレートの ID}.yaml` を読み込み、メタデータを取り出す（文書の読み込み）
+      2. 種類ごとに、雛形の文書を組み立て（雛形文書の組み立て）、`convert` で `{名前}.md` を作る。トップの `examples` があれば、最初の要素を `convert` で `{名前}.example.md` にする
          - `convert` が例外を送出した場合、`BuildError(スキーマのパス, "変換に失敗しました: {例外}")` を送出する
-      3. 作った Markdown の行をパスの昇順に並べ、管理用の YAML を作る（管理用の YAML の組み立て）
+      3. 作った Markdown の行をパスの昇順に並べ、管理用の YAML を作る（管理用 YAML の組み立て）
     exceptions:
       - name: BuildError
         condition: 対応する YAML のテンプレートが無い・読み込めない
@@ -194,7 +194,7 @@ functions:
         type: requires
         when: 出力のパスと記載例の有無を変える際に、IF-574-1 の決まりと突き合わせる。
   - name: build_placeholder
-    title: 雛形の文書の組み立て
+    title: 雛形文書の組み立て
     kind: 関数
     container: scripts/build_markdown_templates.py
     usecase: 共通
@@ -242,7 +242,7 @@ functions:
         type: requires
         when: プレースホルダの規則を変える際に、IF-574-1 の決まりと突き合わせる。
   - name: render_markdown
-    title: dev-docs の変換の呼び出し
+    title: dev-docs 変換の呼び出し
     kind: 関数
     container: scripts/build_markdown_templates.py
     usecase: 共通
@@ -288,7 +288,7 @@ functions:
         type: requires
         when: '`schema_to_markdown` の呼び方を変える場合や dev-docs のコミットを上げる際に参照する。'
   - name: render_files_index
-    title: 管理用の YAML の組み立て
+    title: 管理用 YAML の組み立て
     kind: 関数
     container: scripts/build_markdown_templates.py
     usecase: 共通

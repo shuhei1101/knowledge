@@ -1,4 +1,4 @@
-"""設計書のテンプレートの生成（scripts/build_templates.py）を対象にした結合テスト。"""
+"""設計書テンプレートの生成（scripts/build_templates.py）を対象にした結合テスト。"""
 
 from collections.abc import Callable
 from typing import TYPE_CHECKING, cast

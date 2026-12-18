@@ -1,4 +1,4 @@
-"""文体のルールの注入（plugins/slop-check/hooks/session-start/inject_style_rules.py）を対象にした結合テスト。"""
+"""文体ルールの注入（plugins/slop-check/hooks/session-start/inject_style_rules.py）を対象にした結合テスト。"""
 
 import json
 from collections.abc import Callable

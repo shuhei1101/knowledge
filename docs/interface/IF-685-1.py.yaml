@@ -1,6 +1,6 @@
 id: IF-685-1
 visibility: internal
-title: 文体のルールの注入
+title: 文体ルールの注入
 tags:
   - name: topic:文体
     main: true
@@ -20,7 +20,7 @@ read_only: true
 side_effects: なし（ファイルを書き換えない）
 callers:
   - SC-685-1#scenarios[正常シナリオ]
-  - SC-685-1#scenarios[正常シナリオ（コンテキストの圧縮の後）]
+  - SC-685-1#scenarios[正常シナリオ（コンテキスト圧縮の後）]
   - SC-685-1#scenarios[異常シナリオ（文体のルールが読み込めない）]
 exclusivity: 制限なし（読み込むのみで、同時に起動されても結果は変わらない）
 request:
@@ -64,19 +64,19 @@ exceptions:
   - name: コピーが読み込めない（終了コード 0）
     condition: 文体ルールのコピーが無いか、JSON として読み込めないか、`text` が空でない文字列でない。何も出力せず、標準エラーに理由を出す
 constraints:
-  - item: 文体のルールのコピー
-    constraint: '`${CLAUDE_PLUGIN_ROOT}/hooks/session-start/writing-style-rules.json`。「文体のルールのコピーの作成」が規約『文章の書き方』から作る'
+  - item: 文体ルールのコピー
+    constraint: '`${CLAUDE_PLUGIN_ROOT}/hooks/session-start/writing-style-rules.json`。「文体ルールのコピー作成」が規約『文章の書き方』から作る'
     decided_by: IF-685-2#constraints[コピーの書式]
     notes: '規約『プロンプトファイル』の `layout-03` と規約『フック作成ガイド』の `rules-01`（フックが参照する文はプラグインの `content/prompts/` にある YAML）から逸脱する。フックを Python 標準ライブラリのみで動かすため YAML を読み込めず、注入文の原本を規約『文章の書き方』の 1 か所にして、対応表のコピーと同じく生成した JSON のコピーを読み込むため（PR #685 のレビューで確定）'
   - item: 注入文
     constraint: コピーの `text` を加工せずに返却する。注入文の本文をフックのスクリプトに持たない
-    notes: '本文の原本を規約『文章の書き方』の 1 か所にし、規約を修正した際に注入文の修正が漏れるのを「全ての文書の検査」で止める（PR #685 の計画書）'
+    notes: '本文の原本を規約『文章の書き方』の 1 か所にし、規約を修正した際に注入文の修正が漏れるのを「全文書の検査」で止める（PR #685 の計画書）'
   - item: 対象の契機
     constraint: '`hooks.json` の `SessionStart` に `matcher` を配置せず、`startup`・`resume`・`clear`・`compact` の全てで起動する'
     notes: 圧縮でフックの文脈が要約に消えるため、`compact` の後にも注入する（判定フローチャート『機能を呼ぶインターフェースの選び方』の※[interface-choice-n5]）
   - item: 処理時間
     constraint: 制限なし（`hooks.json` に `timeout` を配置せず、Claude Code 既定の打ち切りに任せる。打ち切られてもセッションの開始は止まらない）
-  - item: コピーの場所の設定
+  - item: コピーの場所設定
     constraint: 持たない（プラグインのフォルダにあるコピーのみを読み込む）
     notes: 対応表の `SLOP_CHECK_WORD_LIST` に該当する環境変数は設けない。文体のルールは規約の項目で、直コミットの後はプラグインの更新で有効にする
 flows:
@@ -97,8 +97,8 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
-        participant H as 文体のルールの注入
-        participant F as 文体のルールのコピー
+        participant H as 文体ルールの注入
+        participant F as 文体ルールのコピー
         C->>H: 標準入力に SessionStart の入力
         H->>F: コピーを読み込む
         F-->>H: 注入文
@@ -113,7 +113,7 @@ flows:
       - 標準出力に `systemMessage` と `decision` が無い
       - 標準エラーが空
     test: test_normal
-  - name: 正常系（コンテキストの圧縮の後）
+  - name: 正常系（コンテキスト圧縮の後）
     summary: '`source` が `compact` でも、同じ注入文を返却する'
     setup:
       - name: Mock
@@ -129,8 +129,8 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
-        participant H as 文体のルールの注入
-        participant F as 文体のルールのコピー
+        participant H as 文体ルールの注入
+        participant F as 文体ルールのコピー
         C->>H: 標準入力に SessionStart の入力（compact）
         H->>F: コピーを読み込む
         F-->>H: 注入文
@@ -158,8 +158,8 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
-        participant H as 文体のルールの注入
-        participant F as 文体のルールのコピー
+        participant H as 文体ルールの注入
+        participant F as 文体ルールのコピー
         C->>H: 標準入力に SessionStart の入力
         H->>F: コピーを読み込む
         F-->>H: ファイルが無い
@@ -189,8 +189,8 @@ flows:
       ```mermaid
       sequenceDiagram
         participant C as Claude Code
-        participant H as 文体のルールの注入
-        participant F as 文体のルールのコピー
+        participant H as 文体ルールの注入
+        participant F as 文体ルールのコピー
         C->>H: 標準入力に SessionStart の入力
         H->>F: コピーを読み込む
         F-->>H: JSON として読み込めない
@@ -204,3 +204,5 @@ flows:
       - 標準エラーに、読み込めなかったコピーのパスが出る
     test: test_error_when_copy_invalid
 test_file: tests/integration/slop-check/test_style_rules.py
+aliases:
+  - 文体のルールの注入
