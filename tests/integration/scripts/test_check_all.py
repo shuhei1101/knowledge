@@ -219,6 +219,59 @@ def test_normal_when_lint_violations(run_script: RunScript, repo_factory: RepoFa
     assert any(line.startswith("docs/rule/b.yaml:4: -: yamllint/comments: ") for line in lines)
 
 
+def test_normal_when_user_doc_mixes_styles(run_script: RunScript, repo_factory: RepoFactory) -> None:
+    """使い方の文書はユーザー向けの文体の設定で本文の常体の文を違反にし、常体の規約は違反にしない（正常系）。"""
+    # 準備
+    body = "    body: |-\n      設定方法を説明{ending}。\n      設定が必要である。\n"
+    root = repo_factory(
+        {
+            "project-index.yaml": (
+                'version: "3"\n'
+                "name: knowledge\n"
+                "documents:\n"
+                "  - id: rule\n"
+                "    paths:\n"
+                "      - docs/rule/*.yaml\n"
+                "    schema: schemas/rule.schema.yaml\n"
+                "  - id: guide\n"
+                "    paths:\n"
+                "      - docs/guide/*.yaml\n"
+                "    schema: schemas/guide.schema.yaml\n"
+            ),
+            "schemas/guide.schema.yaml": (
+                "$schema: https://json-schema.org/draft/2020-12/schema\n"
+                "title: 使い方\n"
+                "allOf:\n"
+                "  - $ref: knowledge-common.schema.yaml#/$defs/metadata\n"
+                "properties:\n"
+                "  kind:\n"
+                "    const: guide\n"
+            ),
+            # items[0].body の 2 行目（文書の 9 行目）が常体の文
+            "docs/guide/g.yaml": (
+                "id: g\nkind: guide\nname: G\ndescription: G の文書\nitems:\n  - id: x\n"
+                + body.format(ending="します")
+            ),
+            "docs/rule/a.yaml": (
+                "id: a\nkind: rule\nname: A\ndescription: A の文書\nitems:\n  - id: x\n"
+                + body.format(ending="する")
+            ),
+        }
+    )
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    lines = result.stdout.splitlines()
+    assert result.exit_code == 1
+    assert any(
+        line.startswith(
+            "docs/guide/g.yaml:9: items[0].body: textlint/ja-technical-writing/no-mix-dearu-desumasu: "
+        )
+        for line in lines
+    )
+    assert not any(line.startswith("docs/rule/a.yaml:") and "textlint" in line for line in lines)
+
+
 def test_normal_when_schemas_use_flow_style(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:

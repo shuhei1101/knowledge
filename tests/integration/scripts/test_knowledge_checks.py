@@ -355,6 +355,56 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
     assert _hashes(root) == before
 
 
+def test_normal_when_user_doc_mixes_styles(run_script: RunScript, repo_factory: RepoFactory) -> None:
+    """kind が guide の文書はユーザー向けの文体の設定で検査し、本文の常体の文を違反にする（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    stdin = (
+        "id: self\n"
+        "kind: guide\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      設定方法を説明します。\n"
+        "      設定が必要である。\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    violations = json.loads(result.stdout)
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == ["items[0].body"]
+    assert violations[0]["rule"].startswith(
+        "7 行目: textlint/ja-technical-writing/no-mix-dearu-desumasu: "
+    )
+
+
+def test_normal_when_developer_doc_mixes_styles(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """kind が guide でない文書は開発者向けの文体の設定で検査し、本文の敬体の文を違反にする（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    stdin = (
+        "id: self\n"
+        "kind: rule\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      設定方法を説明します。\n"
+        "      設定が必要である。\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    violations = json.loads(result.stdout)
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == ["items[0].body"]
+    assert violations[0]["rule"].startswith(
+        "6 行目: textlint/ja-technical-writing/no-mix-dearu-desumasu: "
+    )
+
+
 def test_normal_when_textlint_warning_only(
     run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
 ) -> None:
