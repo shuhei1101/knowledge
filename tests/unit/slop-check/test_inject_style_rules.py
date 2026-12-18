@@ -6,6 +6,7 @@ import io
 import json
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -43,7 +44,7 @@ def test_main(
     code = inject_style_rules.main([], copy_path=copy)
     # 検証
     assert code == 0
-    output = json.loads(capsys.readouterr().out)
+    output = cast("dict[str, object]", json.loads(capsys.readouterr().out))
     assert output == {
         "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": _TEXT}
     }
@@ -61,7 +62,7 @@ def test_main_when_stdin_not_json(
     code = inject_style_rules.main([], copy_path=copy)
     # 検証
     assert code == 0
-    output = json.loads(capsys.readouterr().out)
+    output = cast("dict[str, object]", json.loads(capsys.readouterr().out))
     assert output == {
         "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": _TEXT}
     }
@@ -97,8 +98,8 @@ def test_main_when_plugin_root_set(
     code = inject_style_rules.main([])
     # 検証
     assert code == 0
-    output = json.loads(capsys.readouterr().out)
-    assert output["hookSpecificOutput"]["additionalContext"] == _TEXT
+    output = cast("dict[str, object]", json.loads(capsys.readouterr().out))
+    assert cast("dict[str, object]", output["hookSpecificOutput"])["additionalContext"] == _TEXT
 
 
 def test_main_when_plugin_root_unset(
@@ -108,14 +109,14 @@ def test_main_when_plugin_root_unset(
     # 準備
     monkeypatch.delenv("CLAUDE_PLUGIN_ROOT", raising=False)
     copy = Path(inject_style_rules.__file__).with_name("writing-style-rules.json")
-    expected = json.loads(copy.read_text(encoding="utf-8"))["text"]
+    expected = cast("dict[str, object]", json.loads(copy.read_text(encoding="utf-8")))["text"]
     _set_stdin(monkeypatch, '{"hook_event_name": "SessionStart", "source": "startup"}')
     # 実行
     code = inject_style_rules.main([])
     # 検証
     assert code == 0
-    output = json.loads(capsys.readouterr().out)
-    assert output["hookSpecificOutput"]["additionalContext"] == expected
+    output = cast("dict[str, object]", json.loads(capsys.readouterr().out))
+    assert cast("dict[str, object]", output["hookSpecificOutput"])["additionalContext"] == expected
 
 
 def test_load_style_text(tmp_path: Path) -> None:
@@ -142,7 +143,9 @@ def test_load_style_text_when_not_json(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "content",
     [
-        pytest.param('{"source": "convention-writing-style#style-rules-01", "text": ""}', id="empty"),
+        pytest.param(
+            '{"source": "convention-writing-style#style-rules-01", "text": ""}', id="empty"
+        ),
         pytest.param('{"source": "convention-writing-style#style-rules-01"}', id="missing"),
     ],
 )
