@@ -118,10 +118,10 @@ def test_normal(run_script: RunScript) -> None:
         "related:\n"
         "  - to: flowchart-word-choice\n"
         "    type: references\n"
-        "    when: 迷ったとき\n"
+        "    when: 迷った場合\n"
         "  - to: convention-keep-existing-text\n"
         "    type: see_also\n"
-        "    when: 既存の文書を編集するとき\n"
+        "    when: 既存の文書を編集する場合\n"
     )
     # 実行
     result = run_script("knowledge_markdown", _ROOT, stdin)
@@ -138,8 +138,8 @@ def test_normal(run_script: RunScript) -> None:
     assert _BODY_LABEL in result.stdout
     assert _BODY_PRINCIPLE in result.stdout
     assert [line for line in related.split("\n") if line.startswith("- ")] == [
-        "- [flowchart-word-choice](id:flowchart-word-choice)（references）: 迷ったとき",
-        "- [convention-keep-existing-text](id:convention-keep-existing-text)（see_also）: 既存の文書を編集するとき",
+        "- [flowchart-word-choice](id:flowchart-word-choice)（references）: 迷った場合",
+        "- [convention-keep-existing-text](id:convention-keep-existing-text)（see_also）: 既存の文書を編集する場合",
     ]
 
 
@@ -326,7 +326,7 @@ def test_normal_when_common_key_added(run_script: RunScript, tmp_path: Path) -> 
 
 def test_error_when_common_schema_unreadable(run_script: RunScript, tmp_path: Path) -> None:
     """共通のメタデータのスキーマが無ければ、何も出力せずに理由を標準エラーへ出す（異常系）。"""
-    # 準備: リポジトリの schemas/ を写し、共通のメタデータのスキーマだけを削除する
+    # 準備: リポジトリの schemas/ を写し、共通のメタデータのスキーマのみを削除する
     shutil.copytree(_ROOT / "schemas", tmp_path / "schemas")
     (tmp_path / "schemas" / "knowledge-common.schema.yaml").unlink()
     # 実行

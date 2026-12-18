@@ -63,6 +63,6 @@
 <!-- table: {"kind": "data", "columns": {"概要": {"width": {"mode": "nowrap"}}}} -->
 | テスト名 | 正常/異常 | 概要 | 条件 | Mock | 期待値 | 対応する例外 |
 | --- | --- | --- | --- | --- | --- | --- |
-| test_read_schema_files | 正常 | 直下の Schema だけを取得する | 直下に Schema 2 つと md 1 つ、下のフォルダに Schema 1 つ | なし（一時ディレクトリ） | 直下の Schema 2 つだけ |  |
+| test_read_schema_files | 正常 | 直下の Schema のみを取得する | 直下に Schema 2 つと md 1 つ、下のフォルダに Schema 1 つ | なし（一時ディレクトリ） | 直下の Schema 2 つのみ |  |
 | test_read_schema_files_when_missing | 異常 | フォルダが無い | `{root}/{TEMPLATES_DIR}` の無い一時ディレクトリ | なし（一時ディレクトリ） | `FileNotFoundError` | フォルダが無い |
 <!-- /table -->

@@ -123,7 +123,7 @@ def test_find_lint_clis_when_missing(tmp_path: Path) -> None:
 
 
 def test_collect_sources() -> None:
-    """body の項目だけを取り出す（正常系）。"""
+    """body の項目のみを取り出す（正常系）。"""
     # 準備
     text = (
         "id: a\n"
@@ -167,7 +167,7 @@ def test_collect_sources_when_broken() -> None:
 
 
 def test_collect_map_sources() -> None:
-    """map を含む項目だけを取り出す（正常系）。"""
+    """map を含む項目のみを取り出す（正常系）。"""
     # 準備
     text = (
         "id: IF-1\n"
@@ -223,7 +223,7 @@ def test_collect_map_sources_when_broken() -> None:
 
 
 def test_run_map_check(fake_cli_factory: FakeCliFactory) -> None:
-    """map のずれだけを元の文書の行で返却する（正常系）。"""
+    """map のずれのみを元の文書の行で返却する（正常系）。"""
     # 準備
     mdmark = fake_cli_factory(
         "mdmark",

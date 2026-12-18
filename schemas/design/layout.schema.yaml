@@ -5,7 +5,7 @@ description: |-
   フォルダを切る観点とレビューの観点は規約『フォルダ構成の切り方とレビュー』（`dev-folder-layout`）に従う。
 x-rules:
   - 1 リポジトリ 1 ファイルにする。
-  - 配下の細かい配置を言語の規約が定めるフォルダは `convention` で規約を指し、`children` には生成物・複製のエントリ（`generated_from` を記載するエントリ）だけを記載する。
+  - 配下の細かい配置を言語の規約が定めるフォルダは `convention` で規約を指し、`children` には生成物・複製のエントリ（`generated_from` を記載するエントリ）のみを記載する。
   - 生成物・複製・一時ファイルは `gitignore` に記載し、生成物・複製のエントリには `generated_from` を記載する。
   - git で管理する生成物・複製は `gitignore` に記載せず、`generated_from.tracked` に git で管理する理由を記載する。
 x-kind: layout
@@ -25,7 +25,7 @@ properties:
     title: ID
     description: 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。
     x-rules:
-      - 設計書を作るときに振り、改名・移動でも変えない。
+      - 設計書を作る際に振り、改名・移動でも変えない。
     examples:
     - LAY-1
   visibility:
@@ -68,7 +68,7 @@ properties:
       - project-index の検索で、文書の概要文にする。
     x-rules:
       - 初回に記載した内容のまま保ち、後から情報を追加しない。
-      - 対象そのものが変わったときだけ書き換える。
+      - 対象そのものが変わった場合のみ書き換える。
     examples:
     - 機能ごとのフォルダと、コードではない原本の `content/` に分ける。
   content_types:
@@ -178,7 +178,7 @@ $defs:
   entry:
     type: object
     title: エントリ
-    description: フォルダかファイル 1 つ。`type` が `folder` のときだけ、配下のエントリと配下の決まりを持つ。
+    description: フォルダかファイル 1 つ。`type` が `folder` の場合のみ、配下のエントリと配下の決まりを持つ。
     x-used-by:
       - 実装で、フォルダとファイルを配置する場所にする。
       - レビューで、配置したファイルがエントリと一致するかを確認する。
@@ -234,12 +234,12 @@ $defs:
       generated_from:
         type: object
         title: 生成元
-        description: 生成物・複製のエントリの生成元と、生成するコマンド。生成元がリポジトリの外にあるときは、`path` の代わりに `source` に外部の元とバージョンを記載する。
+        description: 生成物・複製のエントリの生成元と、生成するコマンド。生成元がリポジトリの外にある場合は、`path` の代わりに `source` に外部の元とバージョンを記載する。
         x-used-by:
           - 実装で、生成物を手で書き換えず、生成元を修正してコマンドで再生成する。
           - 実装で、元がリポジトリの外（`source`）の複製は手で書き換えず、`source` のバージョンを上げて取り直す。
         x-rules:
-          - '`path` か `source` のどちらか 1 つを記載する。`path` を記載するときは `command` も記載し、`source` を記載するときは、取り出し・複製の開発コマンドがあるときだけ `command` を記載する。'
+          - '`path` か `source` のどちらか 1 つを記載する。`path` を記載する場合は `command` も記載し、`source` を記載する場合は、取り出し・複製の開発コマンドがある場合のみ `command` を記載する。'
         additionalProperties: false
         oneOf:
         - required:
@@ -259,7 +259,7 @@ $defs:
             title: 生成元のパス
             description: 生成元のリポジトリの直下からのパス。
             x-used-by:
-              - 実装で、生成物を修正するときに書き換える生成元にする。
+              - 実装で、生成物を修正する際に書き換える生成元にする。
             examples:
             - frontend/
           command:
@@ -275,7 +275,7 @@ $defs:
             title: 外部の生成元
             description: リポジトリの外にある生成元と、そのバージョン。
             x-used-by:
-              - 実装で、複製を取り直すときの取得元とバージョンにする。
+              - 実装で、複製を取り直す場合の取得元とバージョンにする。
               - レビューで、同梱した複製のバージョンが記載と一致するかを確認する。
             x-rules:
               - パッケージは `{レジストリ}:{パッケージ名}@{バージョン}`、リポジトリは `{owner}/{name}@{タグ}:{パス}` で記載する。
@@ -322,7 +322,7 @@ $defs:
       children:
         type: array
         title: 配下のエントリ
-        description: '`type` が `folder` のときだけ記載する、配下のフォルダとファイル。'
+        description: '`type` が `folder` の場合のみ記載する、配下のフォルダとファイル。'
         x-used-by:
           - 実装で、フォルダの配下に配置するフォルダとファイルにする。
         items:
@@ -330,7 +330,7 @@ $defs:
       naming:
         type: array
         title: ファイル名の決まり
-        description: '`type` が `folder` のときだけ記載する、配下のファイル名のパターン（英語）。'
+        description: '`type` が `folder` の場合のみ記載する、配下のファイル名のパターン（英語）。'
         x-used-by:
           - 実装で、配下のファイル名にする。
           - レビューで、ファイル名がパターンに合うかを確認する。
@@ -347,7 +347,7 @@ $defs:
       used_by:
         type: array
         title: 参照する構成要素
-        description: '`type` が `folder` のときだけ記載する、配下を参照する構成要素の設計書への参照。'
+        description: '`type` が `folder` の場合のみ記載する、配下を参照する構成要素の設計書への参照。'
         x-used-by:
           - レビューで、フォルダを参照する構成要素と依存の向きを確認する。
         items:
@@ -358,13 +358,13 @@ $defs:
       id_root:
         type: boolean
         title: ID の起点
-        description: '`type` が `folder` のときだけ記載する。配下のファイルの文書の ID を、このフォルダからのパスにするか。'
+        description: '`type` が `folder` の場合のみ記載する。配下のファイルの文書の ID を、このフォルダからのパスにするか。'
         x-used-by:
           - 検索で、project-index が配下の文書の ID をフォルダからのパスにする。
       convention:
         type: string
         title: 配下の規約
-        description: '`type` が `folder` のときだけ記載する、配下の配置を定める knowledge の規約の ID。'
+        description: '`type` が `folder` の場合のみ記載する、配下の配置を定める knowledge の規約の ID。'
         x-used-by:
           - 実装で、配下のファイルの配置を規約に合わせる。
         examples:
@@ -399,7 +399,7 @@ examples:
   entries:
   - type: folder
     name: src
-    contents: コード（src レイアウトのため、パッケージ 1 つだけを配置する）
+    contents: コード（src レイアウトのため、パッケージ 1 つのみを配置する）
     children:
     - type: folder
       name: aituber
@@ -479,4 +479,4 @@ examples:
   refs:
   - to: ARCH-1
     type: references
-    when: サブシステムのフォルダを追加・移動するときに、アーキテクチャ図のサブシステムの分け方を確認する。
+    when: サブシステムのフォルダを追加・移動する際に、アーキテクチャ図のサブシステムの分け方を確認する。

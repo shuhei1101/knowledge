@@ -35,5 +35,5 @@ def test_meta_schema(key: str, expected: frozenset[str]) -> None:
     # 実行
     result = _enum(key)
     # 検証
-    assert result - expected == frozenset(), "メタスキーマにだけある値"
-    assert expected - result == frozenset(), "dev-docs の変換の型にだけある値"
+    assert result - expected == frozenset(), "メタスキーマにのみある値"
+    assert expected - result == frozenset(), "dev-docs の変換の型にのみある値"

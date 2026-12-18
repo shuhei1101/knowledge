@@ -2,7 +2,7 @@ id: LIB-72-3
 visibility: internal
 title: basedpyright
 kind: CLI
-lead: pyright を基にした Python の型検査器。明示の `Any` を検知するルールと、既存の違反を記録して新規の違反だけで失敗させるベースラインを持つ。
+lead: pyright を基にした Python の型検査器。明示の `Any` を検知するルールと、既存の違反を記録して新規の違反のみで失敗させるベースラインを持つ。
 purl: pkg:pypi/basedpyright
 upstream: detachhead/basedpyright
 supplier: DetachHead
@@ -48,14 +48,14 @@ catalogs:
             required: false
             default: '`auto`（CI の環境変数があれば `lock`）'
             description: '`lock` はベースラインのファイルを書き換えず、ベースラインに入った違反が減っていると標準エラーに出す'
-            notes: experimental。違反が減ったときの終了コードは、単一スレッドの実行では 3、`--threads` を付けた実行では 0（ベースラインに無い違反が無いとき）になる
+            notes: experimental。違反が減った場合の終了コードは、単一スレッドの実行では 3、`--threads` を付けた実行では 0（ベースラインに無い違反が無い場合）になる
   - name: 設定
     version: 1.40.2
     entries:
       - name: typeCheckingMode
         kind: 設定のキー
         purpose: '`strict` で厳格な検査の規則をまとめて有効にする'
-        description: '`strict` にしただけでは `reportExplicitAny` は有効にならない。`reportMatchNotExhaustive` は `strict` で `error` になる。'
+        description: '`strict` にしたのみでは `reportExplicitAny` は有効にならない。`reportMatchNotExhaustive` は `strict` で `error` になる。'
       - name: reportExplicitAny
         kind: 設定のキー
         purpose: 明示の `Any`（型引数・`cast` の型・TypedDict のフィールドの中を含む）を検知する
@@ -67,7 +67,7 @@ catalogs:
       - name: enableTypeIgnoreComments
         kind: 設定のキー
         purpose: '`# type: ignore` を抑止として扱うかを決める'
-        description: '`false` で `# type: ignore` を抑止として扱わず、`# pyright: ignore` だけを抑止にする。'
+        description: '`false` で `# type: ignore` を抑止として扱わず、`# pyright: ignore` のみを抑止にする。'
       - name: reportIgnoreCommentWithoutRule
         kind: 設定のキー
         purpose: 'ルール名を持たない `# pyright: ignore` を検知する'
@@ -110,7 +110,7 @@ selection:
 verification:
   state: 済
   date: '2026-12-18'
-  detail: '1.40.2 で、`pyrightconfig.json` に設定のカタログの 7 つのキー（`reportAny` から `reportMissingTypeStubs`）を加えて `scripts`・`tests`・`plugins/slop-check/hooks/post-tool-use` を検査し、`--writebaseline` で書き出したベースラインで `--baselinemode=lock` が 0 件で通ることを確認した。`strict` だけの設定で `Literal` の値を網羅しない `match` に `reportMatchNotExhaustive` の error が出ることも確認した。違反が減ったベースラインで、`--baselinemode=lock` が単一スレッドの実行で終了コード 3、`--threads 4` の実行で 0 を返却することを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が減ったときも新規の違反があるときもコピーが変わり、新規の違反があるときだけ終了コード 1 を返却することを確認した'
+  detail: '1.40.2 で、`pyrightconfig.json` に設定のカタログの 7 つのキー（`reportAny` から `reportMissingTypeStubs`）を加えて `scripts`・`tests`・`plugins/slop-check/hooks/post-tool-use` を検査し、`--writebaseline` で書き出したベースラインで `--baselinemode=lock` が 0 件で通ることを確認した。`strict` のみの設定で `Literal` の値を網羅しない `match` に `reportMatchNotExhaustive` の error が出ることも確認した。違反が減ったベースラインで、`--baselinemode=lock` が単一スレッドの実行で終了コード 3、`--threads 4` の実行で 0 を返却することを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が減った場合も新規の違反がある場合もコピーが変わり、新規の違反がある場合のみ終了コード 1 を返却することを確認した'
 tags:
   - name: tool:basedpyright
     main: true

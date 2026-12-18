@@ -135,7 +135,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("visibility: public の文書がありません", file=sys.stderr)
             return _EXIT_NOT_STARTED
 
-        # 出力のフォルダは作り直し、失敗したときは空のまま残す
+        # 出力のフォルダは作り直し、失敗した場合は空のまま残す
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
 

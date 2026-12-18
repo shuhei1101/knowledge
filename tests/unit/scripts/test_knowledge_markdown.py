@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 # 規約の文書のスキーマ（種類に固有のキー arguments の title を持つ）
 _RULE_SCHEMA = "title: 規約\nproperties:\n  arguments:\n    title: 引数\n"
 
-# 共通のメタデータのスキーマ（$defs.metadata.properties だけを持つ）
+# 共通のメタデータのスキーマ（$defs.metadata.properties のみを持つ）
 _COMMON_SCHEMA = (
     "$defs:\n"
     "  metadata:\n"
@@ -71,7 +71,7 @@ _METADATA_KEYS = frozenset(
 # Markdown の見出しの行
 _HEADING = re.compile(r"^#{1,6} .*$", re.MULTILINE)
 
-# word-list の行だけを持つ project-index.yaml
+# word-list の行のみを持つ project-index.yaml
 _CONFIG = 'documents:\n  - id: word-list\n    paths: ["docs/word-list/*.yaml"]\n'
 
 # ID が x の対応表の文書
@@ -293,7 +293,7 @@ def test_convert() -> None:
             },
             {"id": "w-02", "group": "語の選び方 > 原則", "name": "原則の表", "body": "原則の本文"},
         ],
-        "related": [{"to": "b", "type": "references", "when": "語に迷ったとき"}],
+        "related": [{"to": "b", "type": "references", "when": "語に迷った場合"}],
         "sources": [
             {
                 "id": "GT",
@@ -320,7 +320,7 @@ def test_convert() -> None:
         < result.index("概要の本文")
         < result.index("## 語の選び方")
     )
-    assert "- [b](id:b)（references）: 語に迷ったとき" in result
+    assert "- [b](id:b)（references）: 語に迷った場合" in result
     assert (
         "- GT: [Google Technical Writing One](https://developers.google.com/tech-writing/one)"
         in result
@@ -602,7 +602,7 @@ def test_render_value_when_nested_cell() -> None:
 
 
 def test_render_value_when_mixed_list() -> None:
-    """一部の要素だけがオブジェクトの配列（正常系）。"""
+    """一部の要素のみがオブジェクトの配列（正常系）。"""
     # 実行
     result = render_value(["a", {"x": 1}], None, {})
     # 検証
@@ -719,7 +719,7 @@ def test_has_embed() -> None:
 
 
 def test_has_embed_when_in_code_block() -> None:
-    """コードブロックの中だけ（正常系）。"""
+    """コードブロックの中のみ（正常系）。"""
     # 準備
     doc = {
         "items": [

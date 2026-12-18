@@ -162,7 +162,7 @@ def _repo(root: Path) -> Path:
 
 
 def test_normal(run_script: RunScript, tmp_path: Path) -> None:
-    """スキーマが変わったテンプレートだけ、items を組み立て直して書き出す（正常系）。"""
+    """スキーマが変わったテンプレートのみ、items を組み立て直して書き出す（正常系）。"""
     # 準備
     root = _repo(tmp_path / "repo")
     config_before = (root / "docs/template/template-config.yaml").read_bytes()

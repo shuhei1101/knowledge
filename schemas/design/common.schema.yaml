@@ -10,7 +10,7 @@ $defs:
     description: Markdown で記載する本文。定数は `!{名前}` で埋め込める。
     contentMediaType: text/markdown
     x-rules:
-      - 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。
+      - 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。
   summary:
     type: string
     title: 概要
@@ -43,12 +43,12 @@ $defs:
       - レビューで、関連する設計書をたどって食い違いを確認する。
     x-rules:
       - ID は指す設計書の最上位の `id` にする。
-      - 同じ設計書の中は `#{項目のパス}` だけでよい。
+      - 同じ設計書の中は `#{項目のパス}` のみでよい。
       - リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。
-      - 設計書全体を指すときは `#` の後を空にする。
+      - 設計書全体を指す場合は `#` の後を空にする。
       - 辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。
       - 同じ `x-key` の値の要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。
-      - 同じ値の要素が無く末尾が `#{整数}` のときだけ、`[...]` の中の `#` を順番として扱う。
+      - 同じ値の要素が無く末尾が `#{整数}` の場合のみ、`[...]` の中の `#` を順番として扱う。
       - '`[...]` の中の対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。'
     x-bad-examples:
       - value: IF-12#flows[0]
@@ -90,7 +90,7 @@ $defs:
       item:
         type: string
         title: 項目のパス
-        description: 関連先の項目のパス。設計書全体を指すときは記載しない。
+        description: 関連先の項目のパス。設計書全体を指す場合は記載しない。
         x-used-by:
           - 検査で、`to` の設計書に項目が実在するかを確認する。
           - 生成で、関連先の項目へのリンクにする。
@@ -108,7 +108,7 @@ $defs:
           - レビューで、関連先の変更がこの設計書へ及ぶかを判断する。
           - project-index の `trace_related` で、たどった関連の影響の理由にする。
         x-rules:
-          - 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。
+          - 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。
           - '`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。'
         enum:
         - requires
@@ -127,13 +127,13 @@ $defs:
         minLength: 1
         pattern: "^[^\\n]+$"
         examples:
-          - "例外の型を変えるときに、呼び出し側の異常系のフローを確認する。"
+          - "例外の型を変える際に、呼び出し側の異常系のフローを確認する。"
       paths:
         type: array
         title: 対象のパス
-        description: 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。
+        description: 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。
         x-used-by:
-          - 検査で、該当するファイルを変えたときに関連先を確認させる。
+          - 検査で、該当するファイルを変えた際に関連先を確認させる。
         items:
           type: string
           minLength: 1
@@ -143,10 +143,10 @@ $defs:
       - to: "IF-12"
         item: "flows[正常系]"
         type: requires
-        when: "入出力を変えるときに、インターフェース定義の正常系のフローと突き合わせる。"
+        when: "入出力を変える際に、インターフェース定義の正常系のフローと突き合わせる。"
       - to: "CFG-3"
         type: references
-        when: "設定値の既定値を確認するとき。"
+        when: "設定値の既定値を確認する場合。"
   related:
     type: array
     title: 関連
@@ -160,20 +160,20 @@ $defs:
   reason:
     $ref: "#/$defs/markdown"
     title: 理由
-    description: そうしている理由。参照する側の判断が変わるものだけを記載する。
+    description: そうしている理由。参照する側の判断が変わるもののみを記載する。
     x-used-by:
       - レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。
   key_condition:
     type: string
     title: 条件
-    description: 'ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。'
+    description: 'ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。'
     x-used-by:
-      - 実装で、条件に該当するときだけキーを持たせる検証にする。
+      - 実装で、条件に該当する場合のみキーを持たせる検証にする。
       - レビューで、判別のキーで分かれるキーを表で一覧して確認する。
     x-rules:
-      - 条件があるキーだけに記載する。
-      - 必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。
-      - 条件に該当しないときは、キーを持たない（ER 図は NULL にする）。
+      - 条件があるキーのみに記載する。
+      - 必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。
+      - 条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。
     pattern: "^[^\\n]+$"
     examples:
       - "type: anime"
@@ -194,7 +194,7 @@ $defs:
   verification_state:
     type: string
     title: 確認の状態
-    description: 外部 API・外部ライブラリの項目（パラメータ・フィールド・設定のキー）1 つを確認した方法で、`verified`（動かして確認した）/ `docs_only`（公式ドキュメントで確認しただけ）/ `unverified`（確認していない）のどれか。記載しなければ `unverified` として扱う。
+    description: 外部 API・外部ライブラリの項目（パラメータ・フィールド・設定のキー）1 つを確認した方法で、`verified`（動かして確認した）/ `docs_only`（公式ドキュメントで確認したのみ）/ `unverified`（確認していない）のどれか。記載しなければ `unverified` として扱う。
     x-used-by:
       - 実装で、`docs_only`・`unverified` の値を使用する前に動かして確認し、`verified` へ書き換える。
       - レビューで、`verified` でない値を確認せずに実装していないかを確認する。
@@ -208,7 +208,7 @@ $defs:
     title: 確認日時
     description: '`verification_state` を `verified` にした日時（ISO 8601、タイムゾーン付き）。'
     x-used-by:
-      - 保守で、外部 API・外部ライブラリのバージョンが上がったときに、その後に再確認したかを判断する。
+      - 保守で、外部 API・外部ライブラリのバージョンが上がった際に、その後に再確認したかを判断する。
       - 生成で、表の確認日時の列にする。
     format: date-time
     examples:
@@ -216,7 +216,7 @@ $defs:
   visibility:
     type: string
     title: 公開
-    description: Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面だけで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。
+    description: Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。
     x-used-by:
       - 生成で、Pages に出すかを決める。
     enum:
@@ -266,7 +266,7 @@ $defs:
         main:
           type: boolean
           title: 主題
-          description: 最も分量の多い主題のタグだけ `true` にする。
+          description: 最も分量の多い主題のタグのみ `true` にする。
           x-used-by:
             - 検索で、文書の主題のタグとして扱う。
     examples:
@@ -315,10 +315,10 @@ $defs:
   retained_state:
     type: array
     title: 保持する状態
-    description: 画面を移って戻ったとき・再読み込みしたときに戻す状態。保持するもの 1 つ = 1 要素。
+    description: 画面を移って戻った場合・再読み込みした際に戻す状態。保持するもの 1 つ = 1 要素。
     x-used-by:
       - 実装で、状態を保存する場所・キーと、保存して戻す契機にする。
-      - テストで、移って戻ったとき・再読み込みしたときに状態が戻るケースにする。
+      - テストで、移って戻った場合・再読み込みした際に状態が戻るケースにする。
       - レビューで、規約『入力と文言』の `retention-design-01` の要素に保持の記載が漏れていないかを確認する。
     x-rules:
       - 保持先は、規約『入力と文言』の `state-retention-01` の表と、判定フローチャート『画面の状態の保持先』で選ぶ。
@@ -379,12 +379,12 @@ $defs:
           x-rules:
             - '`url_path`: URL のパス。'
             - '`url_query`: URL の search（クエリの値）。'
-            - '`session_storage`: sessionStorage（そのブラウザのタブの中だけ）。'
+            - '`session_storage`: sessionStorage（そのブラウザのタブの中のみ）。'
             - '`local_storage`: localStorage（端末ごとの好み）。'
             - '`cookie`: Cookie（最初の描画で要る端末ごとの好み）。'
             - '`router`: ルーターの機能（履歴の項目ごと）。'
             - '`server`: サーバー（保存ビュー 等）。'
-            - '`memory`: 画面を開いている間だけのメモリ。'
+            - '`memory`: 画面を開いている間のみのメモリ。'
             - '`none`: 保持しない。'
           enum:
           - url_path
@@ -415,7 +415,7 @@ $defs:
           x-used-by:
             - 実装で、状態を保存する契機にする。
           examples:
-          - スクロールが止まったとき
+          - スクロールが止まった場合
         restore_on:
           type: string
           title: 戻す契機
@@ -424,11 +424,11 @@ $defs:
             - 実装で、保存した状態を戻す契機にする。
             - テストで、状態が戻ることを確認する操作にする。
           examples:
-          - 上タブを移って戻ったときと再読み込みしたとき
+          - 上タブを移って戻った場合と再読み込みした場合
         precedence:
           type: string
           title: 優先する値
-          description: 保持先が複数あるときに、どれを優先し、使用した値をどこへ書き戻すか。
+          description: 保持先が複数ある際に、どれを優先し、使用した値をどこへ書き戻すか。
           x-used-by:
             - 実装で、値を参照する順と書き戻す先にする。
           x-rules:
@@ -443,7 +443,7 @@ $defs:
             - 実装で、保存した状態を捨てる条件にする。
             - テストで、初期に戻るケースにする。
           examples:
-          - 一覧の絞り込みを変えたとき
+          - 一覧の絞り込みを変えた場合
         reason:
           $ref: "#/$defs/reason"
   map:
@@ -455,7 +455,7 @@ $defs:
     x-rules:
       - '`<!-- map -->` から `<!-- /map -->` の範囲に、```mermaid のコードブロックを 1 つ記載する。'
       - Mermaid の 1 行目は `flowchart` か `sequenceDiagram` にする。
-      - '説明・案内・配置の上書きが要るときだけ、範囲の中に補足 `<!-- map-data: {JSON のオブジェクト} -->` を 1 つ記載する。'
+      - '説明・案内・配置の上書きが要る場合のみ、範囲の中に補足 `<!-- map-data: {JSON のオブジェクト} -->` を 1 つ記載する。'
   flowchart:
     type: object
     title: フローチャート
@@ -566,9 +566,9 @@ $defs:
       clicks:
         type: array
         title: リンク
-        description: ノードを押したときに開くリンク。1 要素 = 1 ノード。
+        description: ノードを押した際に開くリンク。1 要素 = 1 ノード。
         x-used-by:
-          - 生成で、ノードを押したときに開くリンクにする。
+          - 生成で、ノードを押した際に開くリンクにする。
         x-key: id
         items:
           type: object
@@ -586,7 +586,7 @@ $defs:
             href:
               type: string
               title: リンク先
-              description: 押したときに開く先。同じ配信元の設計書を指す `id:{文書の ID}`・`id:{文書の ID}#{項目のパス}` を記載する。
+              description: 押した際に開く先。同じ配信元の設計書を指す `id:{文書の ID}`・`id:{文書の ID}#{項目のパス}` を記載する。
               x-used-by:
                 - 生成で、リンク先にする。
               examples:
@@ -685,7 +685,7 @@ $defs:
             sub_identifier:
               type: string
               title: 備考識別子
-              description: 複数の識別子で状態を表すときの補助の識別子（assignee・補助ラベル 等）。
+              description: 複数の識別子で状態を表す場合の補助の識別子（assignee・補助ラベル 等）。
               x-used-by:
                 - 実装で、識別子と組み合わせて状態を判定する値にする。
             entry_condition:
@@ -694,27 +694,27 @@ $defs:
               description: この状態に入る条件。
               x-used-by:
                 - 実装で、状態に入る前に確認する条件にする。
-                - テストで、条件を満たさないときに状態に入らないケースにする。
+                - テストで、条件を満たさない際に状態に入らないケースにする。
             entry_value:
               type: string
               title: 入る値
-              description: この状態に入ったときに入る値。
+              description: この状態に入った際に入る値。
               x-used-by:
-                - 実装で、状態に入ったときに書き込む値にする。
+                - 実装で、状態に入った際に書き込む値にする。
               examples:
                 - '`started_at` が入る'
             on_enter:
               type: string
               title: 入る時の処理
-              description: 状態に入ったときに実行する処理。
+              description: 状態に入った際に実行する処理。
               x-used-by:
-                - 実装で、状態に入ったときに実行する処理にする。
+                - 実装で、状態に入った際に実行する処理にする。
             on_exit:
               type: string
               title: 出る時の処理
-              description: 状態を出るときに実行する処理。
+              description: 状態を出る際に実行する処理。
               x-used-by:
-                - 実装で、状態を出るときに実行する処理にする。
+                - 実装で、状態を出る際に実行する処理にする。
             notes:
               $ref: "#/$defs/markdown"
               title: 補足
@@ -780,21 +780,21 @@ $defs:
                 - 生成で、矢印のラベルに添える。
             action:
               type: string
-              title: そのときの処理
-              description: 遷移のときに実行する処理。
+              title: その場合の処理
+              description: 遷移の際に実行する処理。
               x-used-by:
-                - 実装で、遷移のときに実行する処理にする。
+                - 実装で、遷移の際に実行する処理にする。
             self:
               type: boolean
               title: 状態を出ない
-              description: 状態を出ずに処理だけを実行する遷移（元と先が同じ）。
+              description: 状態を出ずに処理のみを実行する遷移（元と先が同じ）。
               x-used-by:
-                - 実装で、状態を変えずに処理だけを実行する遷移にする。
+                - 実装で、状態を変えずに処理のみを実行する遷移にする。
                 - 生成で、自分へ戻る矢印にする。
             representative:
               type: string
               title: 代表
-              description: "`全状態` / `元の状態` の遷移を図で代表させる状態の名前。図には代表との遷移だけを描く。"
+              description: "`全状態` / `元の状態` の遷移を図で代表させる状態の名前。図には代表との遷移のみを描く。"
               x-used-by:
                 - 生成で、`全状態`・`元の状態` の遷移を描く代表の状態にする。
             note:
@@ -849,7 +849,7 @@ $defs:
             name:
               type: string
               title: 名前
-              description: 図に出すテーブルの論理名。他の分類のテーブルは名前だけで配置する。
+              description: 図に出すテーブルの論理名。他の分類のテーブルは名前のみで配置する。
               x-used-by:
                 - 生成で、テーブルの名前にする。
                 - 設計で、関連の元・先からテーブルを指す名前にする。
@@ -883,7 +883,7 @@ $defs:
                   key:
                     type: string
                     title: キー
-                    description: カラムのキーの種類（`PK`・`FK`・`UK`）。キーでないときは記載しない。
+                    description: カラムのキーの種類（`PK`・`FK`・`UK`）。キーでない場合は記載しない。
                     x-used-by:
                       - 生成で、主キー・外部キー・一意キーのマーカーにする。
                     enum:
@@ -1038,7 +1038,7 @@ $defs:
       measured:
         type: string
         title: 導出の元の値
-        description: 導出の元にした値。`basis` が `published_spec` でないときは必須。
+        description: 導出の元にした値。`basis` が `published_spec` でない場合は必須。
         x-used-by:
           - レビューで、値の根拠を確認する。
         examples:

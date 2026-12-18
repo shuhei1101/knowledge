@@ -137,7 +137,7 @@ def run_script() -> RunScript:
         script_dir: Path = SCRIPTS,
         path: str | None = None,
     ) -> Completed:
-        # path を指定したときは、子プロセスの PATH をその値だけにする
+        # path を指定した場合は、子プロセスの PATH をその値のみにする
         if path is None:
             path = os.environ.get("PATH", "")
         # 差し替えのコマンドを置いたフォルダは PATH の先頭に置く

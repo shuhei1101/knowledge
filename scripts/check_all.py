@@ -131,7 +131,7 @@ type JsonValue = str | int | float | bool | Mapping[str, JsonValue] | Sequence[J
 # 文書の違反の検査の rule の先頭の「{行} 行目: 」
 _RULE_LINE = re.compile(r"^(\d+) 行目: (.*)$", re.DOTALL)
 
-# 検査の CLI が引けないときに標準エラーへ出す理由
+# 検査の CLI が引けない際に標準エラーへ出す理由
 _CLI_MISSING = "{name} がありません。開発コマンドの『環境構築（クローン直後）』で入れてください"
 
 # Markdown のテンプレートの生成のスクリプト名と、作り直すコマンド
@@ -211,7 +211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         targets = list_targets(root, rows)
         texts = read_texts([root / target.path for target in targets])
         validators = build_validators(root, dict.fromkeys(target.schema for target in targets))
-        # ID の索引と名前の索引は全ての文書で 1 度だけ作る（全件を読むのでキャッシュは使わない）
+        # ID の索引と名前の索引は全ての文書で 1 度のみ作る（全件を読むのでキャッシュは使わない）
         sources = list_index_sources(root, rows)
         entries = read_index_entries(root, sources, cache=None)
         index = build_id_index(entries)
@@ -241,7 +241,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ):
             print(f"{file_path}:{line}: {path}: {message}")
             count += 1
-        # lint の違反は失敗させるルールだけを数え、警告にしたルールは警告として数える
+        # lint の違反は失敗させるルールのみを数え、警告にしたルールは警告として数える
         try:
             findings = check_lints(root, targets, texts, lint_dir, clis)
         except LintOutputError as error:
@@ -338,7 +338,7 @@ def _folder_registry(folder: Path) -> SchemaRegistry:
         try:
             contents = as_mapping(load_safe(path.read_text(encoding="utf-8")))
         except OSError, UnicodeDecodeError, YAMLError:
-            # 読めないスキーマは、それを使う行の検査器を作るときに理由を返す
+            # 読めないスキーマは、それを使う行の検査器を作る際に理由を返す
             continue
         if contents is not None:
             resources.append((path.name, DRAFT202012.create_resource(contents)))
@@ -379,7 +379,7 @@ def check_target(
             parts = list(error.absolute_path)
             results.append((line_of(doc, parts), format_path(parts), f"schema: {error.message}"))
 
-    # 文書の違反の検査は、validators に knowledge-checks を持つ行の文書だけに当てる
+    # 文書の違反の検査は、validators に knowledge-checks を持つ行の文書のみに当てる
     if target.checks:
         for violation in check_document(text, root, index=index, names=names):
             line, rule = _split_line(violation["rule"])
@@ -405,7 +405,7 @@ def check_lints(
         sources.extend(collect_sources(target.path, text))
         if target.path.suffix in _YAML_SUFFIXES:
             yaml_files.append((target.path, text))
-    # documents[] に無い直下の設定ファイルは、在るものだけに当てる
+    # documents[] に無い直下の設定ファイルは、在るもののみに当てる
     for name in YAMLLINT_EXTRA:
         path = root / name
         if path.is_file():
@@ -415,7 +415,7 @@ def check_lints(
     config = load_yamllint_config(lint_dir)
     for path, text in yaml_files:
         findings.extend(run_yamllint(path, text, config))
-    # schemas/ のスキーマには、フロー形式を違反にする設定だけを当てる
+    # schemas/ のスキーマには、フロー形式を違反にする設定のみを当てる
     schemas_config = load_yamllint_config(lint_dir, YAMLLINT_SCHEMAS_CONFIG)
     for path, text in _read_schema_texts(root):
         findings.extend(run_yamllint(path, text, schemas_config))
@@ -544,7 +544,7 @@ def _iter_schemas(
         if key in DATA_KEYWORDS:
             continue
         named = as_mapping(value) if key in _NAMED_SCHEMA_KEYWORDS else None
-        # 名前 → スキーマの対応: キーは名前なので、キーワードと見なさずに値のスキーマを辿る
+        # 名前 → スキーマの対応: キーは名前のため、キーワードと見なさずに値のスキーマを辿る
         if named is not None:
             for child_name, child in named.items():
                 yield from _iter_schemas(child, (*parts, key, child_name))
@@ -640,7 +640,7 @@ def _check_used_by(
 
 def check_word_list_copy(root: Path) -> list[tuple[str, int, str, str]]:
     """正本から作り直したコピーの中身が、置いてあるコピーと一致するかを確かめる。"""
-    # 正本が無い・読めないときの違反は文書の検査で出る
+    # 正本が無い・読めない場合の違反は文書の検査で出る
     try:
         doc = load_document((root / SOURCE).read_text(encoding="utf-8"))
     except OSError, UnicodeDecodeError, DocumentError:
@@ -707,7 +707,7 @@ def _check_markdown_templates_after(
     design_schemas: Sequence[tuple[str, int, str, str]],
     design_templates: Sequence[tuple[str, int, str, str]],
 ) -> tuple[list[tuple[str, int, str, str]], MarkdownTemplateError | None]:
-    """設計書のスキーマに違反が無く YAML のテンプレートが揃うときだけ Markdown のテンプレートを比べる。"""
+    """設計書のスキーマに違反が無く YAML のテンプレートが揃う場合のみ Markdown のテンプレートを比べる。"""
     if design_schemas or any(row[3].startswith(_TEMPLATE_MISSING) for row in design_templates):
         return [], None
     try:

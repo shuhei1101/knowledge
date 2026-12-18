@@ -42,7 +42,7 @@ _MARKDOWNLINT_CONFIG = ".markdownlint-cli2.jsonc"
 _TEXTLINT_CONFIG = ".textlintrc.json"
 _YAMLLINT_CONFIG = ".yamllint.yaml"
 
-# schemas/ のスキーマに当てる yamllint の設定。brackets・braces の forbid: non-empty だけを持つ
+# schemas/ のスキーマに当てる yamllint の設定。brackets・braces の forbid: non-empty のみを持つ
 YAMLLINT_SCHEMAS_CONFIG = ".yamllint-schemas.yaml"
 
 # ファイル全体に当てた lint の項目のパス
@@ -54,7 +54,7 @@ _EXIT_CODES = (0, 1)
 # textlint の severity の warning
 _TEXTLINT_WARNING = 1
 
-# YAML として読めない誤りで yamllint の rule が None のときのルール名
+# YAML として読めない誤りで yamllint の rule が None の場合のルール名
 _YAMLLINT_SYNTAX = "syntax"
 
 # markdownlint-cli2 の標準エラーの違反の行: {ファイル}:{行}[:{列}] {error|warning} {ルール名}/{別名} {内容}
@@ -75,7 +75,7 @@ _MAP_SEPARATOR = "\n\n\n"
 # mdmark の check --text のずれの行: -:{行}: {種類}: {内容}
 _MDMARK_LINE = re.compile(r"^-:(?P<line>\d+): (?P<kind>[a-z_]+): (?P<message>.*)$")
 
-# mdmark の check --text が点検したときの最後の行: ずれ {件数} 件
+# mdmark の check --text が点検した場合の最後の行: ずれ {件数} 件
 _MDMARK_SUMMARY = re.compile(r"^ずれ \d+ 件$")
 
 # 違反にする mdmark のずれの種類の接頭辞（map の誤り）
@@ -154,7 +154,7 @@ def collect_sources(path: PurePosixPath, text: str) -> list[LintSource]:
 
 def collect_map_sources(path: PurePosixPath, text: str) -> list[LintSource]:
     """YAML の文書 1 件から、値に map の開きのマーカーを含む文字列の項目を取り出す。"""
-    # map の点検は YAML の文書の項目だけに当てる
+    # map の点検は YAML の文書の項目のみに当てる
     if path.suffix not in {".yaml", ".yml"}:
         return []
     try:
@@ -214,14 +214,14 @@ def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list
             check=False,
         )
     lines = [text for text in result.stdout.splitlines() if text.strip()]
-    # 点検したときだけ、終了コードが 0・1 で最後の行が ずれ {件数} 件 になる
+    # 点検した場合のみ、終了コードが 0・1 で最後の行が ずれ {件数} 件 になる
     if result.returncode not in _EXIT_CODES or not lines or not _MDMARK_SUMMARY.match(lines[-1]):
         message = f"mdmark が終了コード {result.returncode} で終わりました: {result.stderr.strip()}"
         raise MdmarkCheckError(message)
     findings: list[LintFinding] = []
     for text in lines[:-1]:
         match = _MDMARK_LINE.match(text)
-        # map の誤りの種類だけを違反にし、legacy_mark など他の種類は捨てる
+        # map の誤りの種類のみを違反にし、legacy_mark など他の種類は捨てる
         if match is None or not match["kind"].startswith(_MAP_KIND_PREFIX):
             continue
         number = int(match["line"])

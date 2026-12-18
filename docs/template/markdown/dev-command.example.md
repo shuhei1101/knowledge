@@ -35,7 +35,7 @@ uv sync --frozen
 <!-- table: {"kind": "data"} -->
 | 相手の ID | 関係の種類 | いつ参照するか |
 | --- | --- | --- |
-| TP-1 | requires | テストのコマンドを確認・変更するとき。 |
+| TP-1 | requires | テストのコマンドを確認・変更する場合。 |
 <!-- /table -->
 
 ## 静的検査
@@ -45,7 +45,7 @@ uv sync --frozen
 <!-- table: {"kind": "data"} -->
 | 相手の ID | 項目のパス | 関係の種類 | いつ参照するか |
 | --- | --- | --- | --- |
-| TP-1 | layers[lint] | requires | 静的検査のコマンドを確認・変更するとき。 |
+| TP-1 | layers[lint] | requires | 静的検査のコマンドを確認・変更する場合。 |
 <!-- /table -->
 
 ## 管理作業

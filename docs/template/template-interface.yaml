@@ -2,7 +2,7 @@
 id: template-interface
 kind: template
 name: "テンプレート: インターフェース定義"
-description: 1 操作（API エンドポイント・MCP ツール・画面操作・周期やイベント起動の処理）の入出力・制約・正常系と異常系のフローを記載するインターフェース定義の書式を定め、インターフェース定義を作る・修正するときに参照する。
+description: 1 操作（API エンドポイント・MCP ツール・画面操作・周期やイベント起動の処理）の入出力・制約・正常系と異常系のフローを記載するインターフェース定義の書式を定め、インターフェース定義を作る・修正する際に参照する。
 tags:
   - name: scope:テンプレート
   - name: topic:api
@@ -46,67 +46,67 @@ items:
       | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲のメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
-      | tags[].main | 主題 | boolean | - | - | - | 最も分量の多い主題のタグだけ `true` にする。 | 検索で、文書の主題のタグとして扱う。 | - |
+      | tags[].main | 主題 | boolean | - | - | - | 最も分量の多い主題のタグのみ `true` にする。 | 検索で、文書の主題のタグとして扱う。 | - |
       | aliases | 別名 | array | - | - | - | 検索でヒットさせたい言い換え。 | project-index の検索で、文書を名前と同じように検索できる言い換えにする。 | - |
       | title | タイトル | string | 必須 | - | - | 日本語の論理名。ファイル名に合わせる。 | 生成で、ページの見出しにする。<br>project-index の検索で、文書の名前にする。 | - |
       | entry | エントリーポイント | object | 必須 | - | - | 操作のエントリーポイント。冒頭のメタ情報の行に出す。 | 実装で、操作のエントリーポイント（エンドポイント・MCP ツール・画面操作・周期の処理）を作る。<br>生成で、冒頭のメタ情報の行にする。 | - |
       | entry.kind | 種類 | string | 必須 | `endpoint` / `mcp_tool` / `operation` / `trigger` / `screen` | - | `endpoint`（HTTP を返却する。値はメソッド + パス）/ `mcp_tool`（MCP ツール名）/ `operation`（呼び出す識別子 + 境界の種別）/ `trigger`（起動契機 + 周期）/ `screen`（画面の実装ファイル）。 | 実装で、エントリーポイントの種類（HTTP・MCP・画面・周期・イベント）を決める。 | - |
       | entry.value | 値 | string | 必須 | - | - | 操作を指す値。 | 実装で、メソッドとパス・ツール名・識別子にする。 | `POST /auth/signin` / `add_labels` / `` heartbeat 周期（`heartbeat_interval_sec` ごと） `` |
-      | entry.api | 呼び出し API | string | - | - | - | `screen` のときの呼び出す API（Mock）。 | 結合テストで、画面が呼ぶ API の Mock にする。 | - |
+      | entry.api | 呼び出し API | string | - | - | - | `screen` の場合の呼び出す API（Mock）。 | 結合テストで、画面が呼ぶ API の Mock にする。 | - |
       | lead | 冒頭リード | string | - | - | - | 対象を 1〜3 行で説明する。 | 生成で、ページの冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | - |
       | test_file | 対応テストファイル | string | - | - | pattern: `^(?:(?:[^/]+/)*tests/.+\|.+\.(?:test\|spec)\.tsx?)$` | 対応する結合テストのファイル（`tests/integration/{サブシステム名}/…`、エントリーポイントが `trigger` の GitHub Actions の workflow は `tests/e2e/workflow/…`。規約『V字モデル』）。 | テストで、結合テストを作るファイルにする。<br>検査で、テストのファイルがあるかを確認する。 | `tests/integration/task/test_create_task.py` / `frontend/tests/e2e/単一ユースケース/プロフィールを編集する.spec.ts` / `frontend/src/shared/lib/format.test.ts` |
-      | impl_files | 実装のファイル | array | - | - | - | このエントリーポイントだけが使用する実装のファイルの、リポジトリの直下からのパス。 | 実行で、判定フローチャート『結合テストの実行範囲』の Q5 で、変更したファイルが 1 つのエントリーポイントの実装のファイルかを決める。<br>レビューで、実行範囲の表の R4 の行がこの一覧のとおりかを確認する。 | `[src/task/service/create_task.py]` |
+      | impl_files | 実装のファイル | array | - | - | - | このエントリーポイントのみが使用する実装のファイルの、リポジトリの直下からのパス。 | 実行で、判定フローチャート『結合テストの実行範囲』の Q5 で、変更したファイルが 1 つのエントリーポイントの実装のファイルかを決める。<br>レビューで、実行範囲の表の R4 の行がこの一覧のとおりかを確認する。 | `[src/task/service/create_task.py]` |
       | identifier | 識別子 | string | - | - | - | 操作の識別子（OpenAPI の operationId に該当する）。 | 実装で、ハンドラ・ツールの関数の名前にする。 | - |
-      | permissions | 必要な権限 | string | - | - | - | 操作に要る権限・ロール。 | 実装で、操作の前に確認する権限にする。<br>テストで、権限が無いときのケースにする。 | - |
-      | idempotent | 冪等 | boolean | - | - | - | 同じ要求を繰り返しても結果が変わらないか。 | 実装で、同じ要求の繰り返しを受け付けるか、重複を弾くかを決める。<br>実装で、呼び出し元が失敗したときに再試行してよいかを決める。 | - |
-      | read_only | 読み取りだけ | boolean | - | - | - | 外へ書き込まず、読み取るだけの操作か。 | 実装で、MCP ツールの `annotations` の `readOnlyHint` にする。 | - |
+      | permissions | 必要な権限 | string | - | - | - | 操作に要る権限・ロール。 | 実装で、操作の前に確認する権限にする。<br>テストで、権限が無い場合のケースにする。 | - |
+      | idempotent | 冪等 | boolean | - | - | - | 同じ要求を繰り返しても結果が変わらないか。 | 実装で、同じ要求の繰り返しを受け付けるか、重複を弾くかを決める。<br>実装で、呼び出し元が失敗した際に再試行してよいかを決める。 | - |
+      | read_only | 読み取りのみ | boolean | - | - | - | 外へ書き込まず、読み取るのみの操作か。 | 実装で、MCP ツールの `annotations` の `readOnlyHint` にする。 | - |
       | destructive | 破壊的 | boolean | - | - | - | 既存のデータを削除・上書きする操作か。 | 実装で、MCP ツールの `annotations` の `destructiveHint` にする。 | - |
       | side_effects | 副作用 | string | - | - | - | 書き込むデータ・外部への送信。 | 実装で、書き込むデータと外部への送信にする。<br>テストで、副作用を確認する項目にする。 | - |
       | callers | 呼び出し元 | array | - | - | - | 操作を呼ぶシナリオ・設計書の項目。 | レビューで、呼び出し元のシナリオと入出力が一致するかを確認する。 | - |
-      | exclusivity | 排他 | string | - | - | - | 同時に呼ばれたときの扱い。 | 実装で、同時に呼ばれたときのロック・キューにする。 | - |
+      | exclusivity | 排他 | string | - | - | - | 同時に呼ばれた場合の扱い。 | 実装で、同時に呼ばれた場合のロック・キューにする。 | - |
       | request | リクエスト | array | - | - | - | 呼び出し元から受け取る引数。周期・イベントで自分から動く処理は持たない。 | 実装で、引数の型と検証にする。<br>生成で、リクエストの表にする。 | - |
       | request[].name | パラメータ | string | 必須 | - | - | オブジェクトの子は `parent.child`、配列の要素の子は `parent[].child` で 1 フィールド = 1 要素に展開する。 | 実装で、引数・フィールドの名前にする。 | - |
-      | request[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られるときはリテラルの列挙。 | 実装で、引数の型にする。 | - |
-      | request[].required | 必須 | boolean | 必須 | - | - | 省けない引数なら `true`。 | 実装で、無いときにエラーにするかを決める。<br>テストで、引数を省いたときのケースにする。 | - |
-      | request[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
-      | request[].default | デフォルト | string | - | - | - | 省略時の値。省略できて既定の値が無いときは `なし（{省略時の挙動}）`。 | 実装で、引数を省いたときの値にする。 | - |
+      | request[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られる場合はリテラルの列挙。 | 実装で、引数の型にする。 | - |
+      | request[].required | 必須 | boolean | 必須 | - | - | 省けない引数なら `true`。 | 実装で、無い際にエラーにするかを決める。<br>テストで、引数を省いた場合のケースにする。 | - |
+      | request[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | request[].default | デフォルト | string | - | - | - | 省略時の値。省略できて既定の値が無い場合は `なし（{省略時の挙動}）`。 | 実装で、引数を省いた場合の値にする。 | - |
       | request[].location | 配置場所 | string | - | `path` / `query` / `header` / `cookie` / `body` / `argument` | - | HTTP のパラメータの配置場所。MCP ツール・関数の引数は `argument`。 | 実装で、値を取り出す場所（パス・クエリ・ヘッダ・本文・引数）にする。 | - |
       | request[].description | 説明 | string | 必須 | - | - | 引数が何を表すか。 | 呼び出し元の実装で、指定する値を決める。 | - |
       | request[].constraints | 制限 | string | - | - | - | そのフィールド単体にかかる上限・形式。 | 実装で、フィールドの検証にする。<br>テストで、制限の境界のケースにする。 | - |
       | request[].format | 形式 | string | - | - | - | 文字列の形式（`date-time` / `uri` 等）。 | 実装で、文字列の形式の検証にする。 | - |
       | request[].example | 例 | string | - | - | - | 値の具体例。 | テストで、要求の値にする。 | - |
       | request[].nullable | 空を許可 | boolean | - | - | - | `null` を受け付けるなら `true`。 | 実装で、`null` を受け付けるかを決める。 | - |
-      | request[].notes | 補足 | string | - | - | - | 引数の前提（ほかの引数との組み合わせ 等）。 | 実装で、引数の組み合わせと前提を、受け取ったときの検証にする。 | - |
+      | request[].notes | 補足 | string | - | - | - | 引数の前提（ほかの引数との組み合わせ 等）。 | 実装で、引数の組み合わせと前提を、受け取った場合の検証にする。 | - |
       | request[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
       | request_example | リクエスト例 | string | - | - | - | ネスト構造の実形が分かる代表 1 ケース（JSON のコードブロック）。 | テストで、要求の本文の見本にする。 | - |
       | response | レスポンス | array | - | - | - | 返却する値のフィールド。1 要素 = 1 フィールド。 | 実装で、戻り値の型にする。<br>呼び出し元の実装で、受け取る値を決める。<br>生成で、レスポンスの表にする。 | - |
       | response[].name | フィールド | string | 必須 | - | - | オブジェクトの子は `parent.child`、配列の要素の子は `parent[].child` で 1 フィールド = 1 要素に展開する。 | 実装で、戻り値のフィールドの名前にする。 | - |
-      | response[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られるときはリテラルの列挙。 | 実装で、フィールドの型にする。 | - |
-      | response[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。 | 実装で、条件に該当するときだけキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | response[].type | 型 | string | 必須 | - | - | 実装言語の型名。取りうる値が限られる場合はリテラルの列挙。 | 実装で、フィールドの型にする。 | - |
+      | response[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
       | response[].description | 説明 | string | 必須 | - | - | フィールドの値が何を表すか。 | 呼び出し元の実装で、値で分岐する条件を決める。 | - |
       | response[].constraints | 制限 | string | - | - | - | そのフィールド単体にかかる上限・形式。 | テストで、戻り値の上限・形式を確認する。 | - |
       | response[].format | 形式 | string | - | - | - | 文字列の形式（`date-time` / `uri` 等）。 | 実装で、文字列の形式にする。 | - |
       | response[].example | 例 | string | - | - | - | 値の具体例。 | テストで、期待する戻り値の見本にする。 | - |
-      | response[].notes | 補足 | string | - | - | - | フィールドの前提（返らないときの扱い 等）。 | 実装で、フィールドを返却しないときの扱いを決める。 | - |
+      | response[].notes | 補足 | string | - | - | - | フィールドの前提（返らない場合の扱い 等）。 | 実装で、フィールドを返却しない場合の扱いを決める。 | - |
       | response_example | レスポンス例 | string | - | - | - | JSON のコードブロック。 | テストで、戻り値の見本にする。 | - |
-      | response_notes | レスポンスの注記 | string | - | - | - | 冪等性など表に載らない挙動（`> [!NOTE]` のコールアウトで出す）。 | 呼び出し元の実装で、表に載らない挙動（並び順・空のときの値 等）に合わせて受け取る処理を決める。 | - |
+      | response_notes | レスポンスの注記 | string | - | - | - | 冪等性など表に載らない挙動（`> [!NOTE]` のコールアウトで出す）。 | 呼び出し元の実装で、表に載らない挙動（並び順・空の場合の値 等）に合わせて受け取る処理を決める。 | - |
       | status_codes | ステータスコード | array | - | - | - | HTTP を返却する操作の出口。 | 実装で、返却するステータスコードにする。<br>テストで、ステータスコードごとのケースにする。 | - |
       | status_codes[].code | ステータスコード | string | 必須 | - | - | ステータスコード・終了コード。 | 実装で、返却するステータスコードにする。 | - |
       | status_codes[].condition | 発生条件 | string | 必須 | - | - | そのコードを返却する条件。 | 実装で、そのコードを返却する条件にする。 | - |
-      | status_codes[].notes | 補足 | string | - | - | - | コードの前提（応答の本文 等）。 | 実装で、そのコードを返却するときの応答の本文を決める。 | - |
+      | status_codes[].notes | 補足 | string | - | - | - | コードの前提（応答の本文 等）。 | 実装で、そのコードを返却する場合の応答の本文を決める。 | - |
       | exceptions | 例外 | array | - | - | - | HTTP を返却しない操作の出口。異常の行は異常系のフローと 1:1。 | 実装で、送出する例外にする。<br>テストで、異常系のケースにする。 | - |
       | exceptions[].name | 例外 | string | 必須 | - | - | 送出する例外のクラス名。正常終了の行は `なし（正常終了）`。 | 実装で、例外のクラスにする。 | - |
       | exceptions[].condition | 発生条件 | string | 必須 | - | - | 例外を送出する条件。 | 実装で、例外を送出する条件にする。 | - |
       | exceptions[].notes | 補足 | string | - | - | - | 例外の前提（呼び出し元での扱い 等）。 | 実装で、例外を送出する前に済ませる処理（ロールバック・ログ）を決める。 | - |
       | error_format | エラーの形式 | string | - | - | - | エラー応答の形式（RFC 9457 の type・title・status・detail 等）。 | 実装で、エラー応答の形式にする。<br>呼び出し元の実装で、エラーの解釈方法にする。 | - |
-      | constraints | 制約 | array | - | - | - | 操作全体にかかる制約。関連する項目は制限を設けないときも行を配置する。 | 実装で、タイムアウト・認可・レート制限・上限などの値にする。<br>テストで、制約の境界のケースにする。 | - |
+      | constraints | 制約 | array | - | - | - | 操作全体にかかる制約。関連する項目は制限を設けない場合も行を配置する。 | 実装で、タイムアウト・認可・レート制限・上限などの値にする。<br>テストで、制約の境界のケースにする。 | - |
       | constraints[].item | 項目 | string | 必須 | - | - | タイムアウト・認可・レート制限・合計サイズ・許可値の定義・周期・閾値など。 | レビューで、制約の項目に漏れが無いかを確認する。 | - |
-      | constraints[].constraint | 制約 | string | 必須 | - | - | 設けないときも `制限なし` と記載する。 | 実装で、制約の値と処理にする。 | - |
+      | constraints[].constraint | 制約 | string | 必須 | - | - | 設けない場合も `制限なし` と記載する。 | 実装で、制約の値と処理にする。 | - |
       | constraints[].decided_by | 決定値 | string | - | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 値の出所になる非機能要件の項目。 | 実装で、値を非機能要件の決定値と同じにする。<br>レビューで、値が非機能要件の決定値と一致するかを確認する。 | `IF-12#flows[正常系]` / `#functions[resolve_base].exceptions` / `CFG-3#` / `#notes[main.py の補足]` / `#functions[main#3]` / `IF-6#request[operations[].fields].description` |
-      | constraints[].notes | 補足 | string | - | - | - | 制約の前提（守れないときの扱い 等）。 | 実装で、制約を守れないときの扱いを決める。 | - |
-      | overall_flow | 全体の流れ | string | - | - | - | エントリーポイントが `trigger` の GitHub Actions の workflow だけが持つ。全ての分岐と結末を描いた mdmark の map の図（Mermaid の `flowchart`）。 | レビューで、分岐ごとの結末にフローがあるかを確認する。<br>生成で、フローの前の図にする。 | - |
+      | constraints[].notes | 補足 | string | - | - | - | 制約の前提（守れない場合の扱い 等）。 | 実装で、制約を守れない場合の扱いを決める。 | - |
+      | overall_flow | 全体の流れ | string | - | - | - | エントリーポイントが `trigger` の GitHub Actions の workflow のみが持つ。全ての分岐と結末を描いた mdmark の map の図（Mermaid の `flowchart`）。 | レビューで、分岐ごとの結末にフローがあるかを確認する。<br>生成で、フローの前の図にする。 | - |
       | flows | フロー | array | 必須 | - | minItems: `1` | 正常系と異常系のフロー。1 フロー = 結合テストの 1 ケース。 | 結合テストで、フローごとのテスト関数にする。<br>設計で、モジュール構成の処理の順と呼ぶ相手を決める。 | - |
-      | flows[].name | フロー名 | string | 必須 | - | pattern: `^(正常系\|異常系)(（.+）)?$` | 正常の基本形は `正常系`。正常な結末が条件で分かれるときは `正常系（{条件}）`、異常は `異常系（{原因}・{ステータスか例外名}）`。 | 結合テストで、テスト関数の名前に対応させる。<br>設計で、ほかの設計書の参照（`flows[正常系]`）からフローを指す。 | - |
+      | flows[].name | フロー名 | string | 必須 | - | pattern: `^(正常系\|異常系)(（.+）)?$` | 正常の基本形は `正常系`。正常な結末が条件で分かれる場合は `正常系（{条件}）`、異常は `異常系（{原因}・{ステータスか例外名}）`。 | 結合テストで、テスト関数の名前に対応させる。<br>設計で、ほかの設計書の参照（`flows[正常系]`）からフローを指す。 | - |
       | flows[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行でフローの中身を要約する。 | 生成で、フローの一覧の説明にする。<br>結合テストで、関数の docstring の要約にする。 | - |
       | flows[].setup | セットアップ | array | 必須 | - | minItems: `1` | 事前に要るデータ・状態と、分岐・異常を決定的に誘発する入力。 | 結合テストで、前提を作る Factory・Mock にする。 | - |
       | flows[].setup[].name | セットアップ | string | 必須 | - | - | 前提を作る Factory 関数名か状態の名前。 | 結合テストで、呼ぶ Factory 関数か作る状態にする。 | - |
@@ -117,18 +117,18 @@ items:
       | flows[].test | テスト | string | - | - | pattern: `^test_[A-Za-z0-9_]+$` | 対応する結合テストの関数（`正常系` → `test_normal` / `正常系（{条件}）` → `test_normal_when_{条件}` / `異常系（{条件}）` → `test_error_when_{条件}`。`{条件}` は英訳）。 | 検査で、テストのファイルにその名前の関数があるかを確認する。<br>レビューで、項目ごとにテストがあるかを確認する。 | - |
       | flows[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | flows[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | flows[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | flows[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | flows[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | flows[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | flows[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
+      | flows[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系のフローを確認する。` |
+      | flows[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
       | flows[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
       | flows[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指すときは記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先の項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連の影響の理由にする。 | - |
-      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変えるときに、呼び出し側の異常系のフローを確認する。` |
-      | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えたときに関連先を確認させる。 | `[scripts/*.py]` |
+      | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系のフローを確認する。` |
+      | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
       | decisions | 検討事項 | array | - | - | - | 根拠になった話し合いの記録の検討事項の ID。 | 生成で、話し合いの記録の検討事項へのリンクにする。<br>レビューで、根拠の検討事項の結論と食い違わないかを確認する。 | - |
       | notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
 
@@ -140,33 +140,33 @@ items:
 
       | 名前 | 決まり | 悪い例 | 理由 |
       | --- | --- | --- | --- |
-      | id | 設計書を作るときに振り、改名・移動でも変えない。 | - | - |
+      | id | 設計書を作る際に振り、改名・移動でも変えない。 | - | - |
       | title | 種類の名前（`データ: `・`ER 図: ` など）・フォルダの名前を前置きに付けない。 | - | - |
       | entry | エントリーポイントが `trigger` の GitHub Actions の workflow は、`value` に workflow のファイルの `on` のイベントと、起動を絞る条件（`branches`・`paths`・`types`・`schedule` の `cron` 等）を記載する。 | - | - |
-      | lead | 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。<br>対象そのものが変わったときだけ書き換える。 | 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。 | 仕様を冒頭リードに記載している。仕様は各項目へ分ける |
-      | impl_files | 複数のエントリーポイントが使用するファイルは記載しない。<br>実装を作った・移したときに記載する。 | - | - |
-      | side_effects | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | lead | 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。<br>対象そのものが変わった場合のみ書き換える。 | 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。 | 仕様を冒頭リードに記載している。仕様は各項目へ分ける |
+      | impl_files | 複数のエントリーポイントが使用するファイルは記載しない。<br>実装を作った・移した際に記載する。 | - | - |
+      | side_effects | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | exclusivity | エントリーポイントが `trigger` の GitHub Actions の workflow は、workflow のファイルの `concurrency` の `group` と `cancel-in-progress` を記載する。 | - | - |
       | request | エントリーポイントが `trigger` の GitHub Actions の workflow は、workflow のファイルの `on.workflow_dispatch.inputs` の名前・型・必須・既定値と一致させる。 | - | - |
-      | request[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
-      | request_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | response[].condition | 条件があるキーだけに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。<br>条件に該当しないときは、キーを持たない（ER 図は NULL にする）。 | - | - |
-      | response_example | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | response_notes | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | request[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | request_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | response[].condition | 条件があるキーのみに記載する。<br>必須（ER 図は NOT NULL）は、条件に該当する場合の扱いを記載する。<br>条件に該当しない場合は、キーを持たない（ER 図は NULL にする）。 | - | - |
+      | response_example | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | response_notes | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | status_codes | 異常の行は異常系のフローと 1:1 にする。 | - | - |
-      | error_format | 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
-      | constraints[].decided_by | ID は指す設計書の最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` だけでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指すときは `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>同じ `x-key` の値の要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` のときだけ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中の対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
-      | overall_flow | step は、workflow のファイルの step の `name` で記載する。<br>分岐の判定は、workflow のファイルの `if` の条件と、step の成否で記載する。<br>`subgraph` は workflow のファイルのジョブごとに 1 つ配置し、ID をジョブの ID にする。<br>`subgraph` の中には、そのジョブの step のノードだけを配置する。<br>開始と終わり（`([...])`）のほかには、全てのジョブの step のノードを 1 つずつ配置する。<br>判定のノードは配置せず、分岐は線のラベルで記載する。 | - | - |
+      | error_format | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | constraints[].decided_by | ID は指す設計書の最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` のみでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指す場合は `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>同じ `x-key` の値の要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` の場合のみ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中の対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
+      | overall_flow | step は、workflow のファイルの step の `name` で記載する。<br>分岐の判定は、workflow のファイルの `if` の条件と、step の成否で記載する。<br>`subgraph` は workflow のファイルのジョブごとに 1 つ配置し、ID をジョブの ID にする。<br>`subgraph` の中には、そのジョブの step のノードのみを配置する。<br>開始と終わり（`([...])`）のほかには、全てのジョブの step のノードを 1 つずつ配置する。<br>判定のノードは配置せず、分岐は線のラベルで記載する。 | - | - |
       | flows | 並びは正常 → 異常にする。<br>フロー一覧は各フローの名前と概要から生成する。 | - | - |
-      | flows[].setup | `Mock` の行（差し替える依存。差し替えないときも `なし（…）`）を必ず配置する。 | - | - |
+      | flows[].setup | `Mock` の行（差し替える依存。差し替えない場合も `なし（…）`）を必ず配置する。 | - | - |
       | flows[].setup[].name | `Mock` の行を必ず配置する。 | - | - |
-      | flows[].flow | `<!-- map -->` から `<!-- /map -->` の範囲に、```mermaid のコードブロックを 1 つ記載する。<br>Mermaid は `sequenceDiagram` にする。エントリーポイントが `trigger` の GitHub Actions の workflow は `flowchart` にする。<br>登場人物は呼び出し元（バックエンドは `participant クライアント`、フロントエンドは `actor ユーザー`）・インターフェース・外部システムの境界だけにする。<br>読み取りと応答は点線 `-->>`、書き込み・操作は実線 `->>` にする。<br>`flowchart` は、そのフローで通る step だけを並べ、分岐でどちらへ進んだかを矢印のラベルに記載する。<br>`flowchart` の step は、workflow のファイルの step の `name` で記載する。 | - | - |
+      | flows[].flow | `<!-- map -->` から `<!-- /map -->` の範囲に、```mermaid のコードブロックを 1 つ記載する。<br>Mermaid は `sequenceDiagram` にする。エントリーポイントが `trigger` の GitHub Actions の workflow は `flowchart` にする。<br>登場人物は呼び出し元（バックエンドは `participant クライアント`、フロントエンドは `actor ユーザー`）・インターフェース・外部システムの境界のみにする。<br>読み取りと応答は点線 `-->>`、書き込み・操作は実線 `->>` にする。<br>`flowchart` は、そのフローで通る step のみを並べ、分岐でどちらへ進んだかを矢印のラベルに記載する。<br>`flowchart` の step は、workflow のファイルの step の `name` で記載する。 | - | - |
       | flows[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | flows[].refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | flows[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | flows[].refs[].when | `when` を記載できない関連は張らない。 | - | - |
       | flows[].notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
       | refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
-      | refs[].type | 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
+      | refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
       | refs[].when | `when` を記載できない関連は張らない。 | - | - |
       | notes | 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。 | - | - |
 
@@ -248,11 +248,11 @@ items:
       - item: ランナー
         constraint: '`ubuntu-latest`'
       - item: ジョブの構成
-        constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、依存を入れてキャッシュを保存するだけのジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ"
+        constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、依存を入れてキャッシュを保存するのみのジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ"
       - item: uv のキャッシュ
         constraint: 'step「Python と uv を入れる」は `astral-sh/setup-uv` に `enable-cache: false` を指定する（依存は「依存のキャッシュ」の `.venv` でキャッシュする）。`test` と `cache` で同じ値にする'
       - item: 依存のキャッシュ
-        constraint: "step「依存のキャッシュを復元する」（`id: deps-cache`）は `actions/cache` で `.venv` を、キー `deps-${{ runner.os }}-${{ hashFiles('uv.lock') }}` でキャッシュする。復元できたときは step「依存を入れる」を動かさない。`test` と `cache` で同じパス・キーにする"
+        constraint: "step「依存のキャッシュを復元する」（`id: deps-cache`）は `actions/cache` で `.venv` を、キー `deps-${{ runner.os }}-${{ hashFiles('uv.lock') }}` でキャッシュする。復元できた場合は step「依存を入れる」を動かさない。`test` と `cache` で同じパス・キーにする"
       - item: キャッシュの作り直しの周期
         constraint: "`schedule` の `cron: '0 18 * * 0,3'`（起動の間隔は最大 4 日）"
         notes: 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約『資源の値の決め方』の周期の導き方で 5.6 日以内にする

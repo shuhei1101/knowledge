@@ -57,7 +57,7 @@ functions:
       - name: test_main_when_source_missing
         case: 正常
         summary: 原本が無い
-        condition: 前回のコピーだけを持つ一時フォルダ
+        condition: 前回のコピーのみを持つ一時フォルダ
         mock: なし（一時ディレクトリ）
         expected: '`2` を返却し、標準エラーに `SOURCE` のパスが出て、コピーが変わらない'
       - name: test_main_when_called_with_paths
@@ -71,7 +71,7 @@ functions:
     refs:
       - to: IF-148-2
         type: requires
-        when: "`main` を修正するときに、IF-148-2 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-148-2 の決まりと突き合わせる。"
   - name: render_copy
     title: コピーの中身の作成
     kind: 関数
@@ -89,12 +89,12 @@ functions:
       type: str
       description: '`{"entries": [...]}` の JSON に改行を 1 つ付けた文字列'
     process: |-
-      1. `entries[]` の各行から `COPY_KEYS` のキーだけを、その順で、値があるものだけ取り出す（`ok`・`allow` は配列のまま）
+      1. `entries[]` の各行から `COPY_KEYS` のキーのみを、その順で、値があるもののみ取り出す（`ok`・`allow` は配列のまま）
       2. `json.dumps({"entries": 行}, ensure_ascii=False, indent=2)` に `\n` を付けて返却する
     unit_tests:
       - name: test_render_copy
         case: 正常
-        summary: 残すキーだけを固定の順で
+        summary: 残すキーのみを固定の順で
         condition: '`examples` と `note` を持つ行と、`pattern` を持たない行。キーの並びは `note`・`ng`・`id` の順'
         mock: なし
         expected: '各行が `id`・`ng`・`ok`・（`pattern`）・（`allow`）・`note` の順で、`examples` を持たず、末尾が改行 1 つ'
@@ -102,7 +102,7 @@ functions:
       - to: IF-148-2
         item: "constraints[コピーの書式]"
         type: requires
-        when: "`render_copy` を修正するときに、IF-148-2 の「コピーの書式」の決まりと突き合わせる。"
+        when: "`render_copy` を修正する際に、IF-148-2 の「コピーの書式」の決まりと突き合わせる。"
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。
 test_files:

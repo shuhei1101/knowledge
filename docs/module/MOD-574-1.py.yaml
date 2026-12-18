@@ -63,14 +63,14 @@ functions:
     role: エントリーポイント
     scope: public
     summary: 全ての種類の雛形・記載例・管理用の YAML を作ってから、書き出すか、`--check` ならずれを出す
-    side_effects: '`--check` でないとき、`MARKDOWN_DIR` の作った内容と違うファイルを書き換え、生成の対象に無い Markdown を削除する'
+    side_effects: '`--check` でない場合、`MARKDOWN_DIR` の作った内容と違うファイルを書き換え、生成の対象に無い Markdown を削除する'
     args:
       - name: argv
         title: 引数
         type: Sequence[str] | None
         required: false
         default: None
-        description: コマンドの引数。`None` は `sys.argv[1:]`。`--check` だけを取る
+        description: コマンドの引数。`None` は `sys.argv[1:]`。`--check` のみを取る
     returns:
       type: int
       description: 終了コード。`0` = 一致した（書き換えたものを含む）、`1` = `--check` でずれがあった、`2` = スキーマ・テンプレートが読み込めないか、変換に失敗したか、想定していない例外
@@ -80,14 +80,14 @@ functions:
       3. 全ての種類の生成するファイルを作る（生成するファイルの組み立て）
          - `BuildError` の場合（2・3）、標準エラーへ `str(error)` を出し、どのファイルも書き換えずに `2` を返却する
       4. 今の `MARKDOWN_DIR` と比べ、ずれたファイルを列挙する（ずれの列挙）
-      5. `--check` のとき、ずれをパスの昇順で `{パス}\t{生成元のスキーマのパス}`（生成の対象に無い Markdown は `{パス}`）の 1 行ずつ出し、ずれがあれば `1`、無ければ `0` を返却する
-      6. `--check` でないとき、ずれたファイルを書き出し・削除し、パスを昇順で 1 行ずつ出して `0` を返却する
+      5. `--check` の場合、ずれをパスの昇順で `{パス}\t{生成元のスキーマのパス}`（生成の対象に無い Markdown は `{パス}`）の 1 行ずつ出し、ずれがあれば `1`、無ければ `0` を返却する
+      6. `--check` でない場合、ずれたファイルを書き出し・削除し、パスを昇順で 1 行ずつ出して `0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `2` を返却する
     unit_tests:
       - name: test_main
         case: 正常
-        summary: ずれた種類だけを書き出す
-        condition: '`er`・`config`・`common`・`index` のスキーマと `template-er.yaml`・`template-config.yaml`、config の雛形・記載例だけを持つ `docs/template/markdown/` の一時フォルダを作業ディレクトリにする'
+        summary: ずれた種類のみを書き出す
+        condition: '`er`・`config`・`common`・`index` のスキーマと `template-er.yaml`・`template-config.yaml`、config の雛形・記載例のみを持つ `docs/template/markdown/` の一時フォルダを作業ディレクトリにする'
         mock: dev-docs の変換を、スキーマの `x-kind` と文書のキーを並べた文字列を返却する関数に差し替える
         expected: '`0` を返却し、標準出力が `er.example.md`・`er.md`・`files.yaml` の 3 行で、config のファイルのバイト列が変わらない'
       - name: test_main_when_check
@@ -121,7 +121,7 @@ functions:
     refs:
       - to: IF-574-1
         type: requires
-        when: '`main` を修正するときに、IF-574-1 の決まりと突き合わせる。'
+        when: '`main` を修正する際に、IF-574-1 の決まりと突き合わせる。'
   - name: build_outputs
     title: 生成するファイルの組み立て
     kind: 関数
@@ -192,7 +192,7 @@ functions:
       - to: IF-574-1
         item: constraints[出力のパス]
         type: requires
-        when: 出力のパスと記載例の有無を変えるときに、IF-574-1 の決まりと突き合わせる。
+        when: 出力のパスと記載例の有無を変える際に、IF-574-1 の決まりと突き合わせる。
   - name: build_placeholder
     title: 雛形の文書の組み立て
     kind: 関数
@@ -220,7 +220,7 @@ functions:
          - `enum` を持つ場合、要素を ` / ` でつないだ文字列
          - 型が `boolean` の場合、`true / false`
          - 型が `object` か `properties` を持つ場合、子を同じ規則で入れた辞書
-         - 型が `array` の場合、`items` を同じ規則で 1 件だけ入れた配列。`items` が `title` を持たない文字列なら、配列のキーの `title` を使用する
+         - 型が `array` の場合、`items` を同じ規則で 1 件のみ入れた配列。`items` が `title` を持たない文字列なら、配列のキーの `title` を使用する
          - それ以外の場合、`{title}`（`title` が無ければ `{キーの名前}`）
       3. たどっている途中の親が解決した `$ref` と同じ先を指すキーは入れない
     unit_tests:
@@ -235,12 +235,12 @@ functions:
         summary: 再帰する $ref
         condition: '`entries[]` の要素が `#/$defs/entry` で、`entry` が `name` と要素が `#/$defs/entry` の `children[]` を持つ'
         mock: なし
-        expected: '`entries` の要素が `name` だけを持ち、`children` を持たない'
+        expected: '`entries` の要素が `name` のみを持ち、`children` を持たない'
     refs:
       - to: IF-574-1
         item: constraints[雛形の文書]
         type: requires
-        when: プレースホルダの規則を変えるときに、IF-574-1 の決まりと突き合わせる。
+        when: プレースホルダの規則を変える際に、IF-574-1 の決まりと突き合わせる。
   - name: render_markdown
     title: dev-docs の変換の呼び出し
     kind: 関数
@@ -286,7 +286,7 @@ functions:
     refs:
       - to: LIB-574-1
         type: requires
-        when: '`schema_to_markdown` の呼び方を変えるときや dev-docs のコミットを上げるときに参照する。'
+        when: '`schema_to_markdown` の呼び方を変える場合や dev-docs のコミットを上げる際に参照する。'
   - name: render_files_index
     title: 管理用の YAML の組み立て
     kind: 関数
@@ -317,7 +317,7 @@ functions:
       - to: IF-574-1
         item: constraints[管理用の YAML]
         type: requires
-        when: 管理用の YAML の行を変えるときに、IF-574-1 の決まりと突き合わせる。
+        when: 管理用の YAML の行を変える際に、IF-574-1 の決まりと突き合わせる。
   - name: list_differences
     title: ずれの列挙
     kind: 関数
@@ -349,13 +349,13 @@ functions:
       - name: test_list_differences_when_files_index_differs
         case: 正常
         summary: files.yaml の生成元
-        condition: '`files.yaml` の er と module の行だけが違う'
+        condition: '`files.yaml` の er と module の行のみが違う'
         mock: なし（一時ディレクトリ）
         expected: '`files.yaml` の `schema_path` が `schemas/design`'
     refs:
       - to: IF-574-1
         item: response[stdout]
         type: requires
-        when: ずれの行の生成元の決め方を変えるときに、IF-574-1 の決まりと突き合わせる。
+        when: ずれの行の生成元の決め方を変える際に、IF-574-1 の決まりと突き合わせる。
 test_files:
   - tests/unit/scripts/test_build_markdown_templates.py

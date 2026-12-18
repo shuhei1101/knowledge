@@ -2,7 +2,7 @@
 id: python-llm-structured-output
 kind: rule
 name: 構造化出力 — Pydantic で受け取る
-description: LLM 出力を Pydantic モデルとして受け取る方法（SDK の組み込みを標準にし、Instructor は複数プロバイダーが要るときだけ）と、タスク特化の関数・ファイル構成を定め、LLM の出力を構造化して受け取るときに参照する。
+description: LLM 出力を Pydantic モデルとして受け取る方法（SDK の組み込みを標準にし、Instructor は複数プロバイダーが要る場合のみ）と、タスク特化の関数・ファイル構成を定め、LLM の出力を構造化して受け取る際に参照する。
 aliases:
   - llm/構造化出力
 tags:
@@ -42,7 +42,7 @@ items:
     name: 概要
     body: |-
       LLM 出力を Pydantic モデルとして受け取るには、各 SDK の組み込みの構造化出力を使用し、`AsyncChatFn` の実装の中に閉じる。
-      Instructor は複数プロバイダーが要るリポジトリだけで使用する。
+      Instructor は複数プロバイダーが要るリポジトリのみで使用する。
   - id: common-01
     group: SDK と Instructor に共通
     name: Field の description と Literal
@@ -53,26 +53,26 @@ items:
     group: SDK と Instructor に共通
     name: 検証失敗は例外を伝える
     body: |-
-      - 検証に失敗したときは、SDK・Instructor が送出する例外を呼び出し側へ伝える（`None` に変えない）
+      - 検証に失敗した場合は、SDK・Instructor が送出する例外を呼び出し側へ伝える（`None` に変えない）
   - id: sdk-01
     group: SDK の組み込み
     name: anthropic は messages.parse
     body: |-
       - anthropic は `client.messages.parse(output_format=MySchema, ...)` で Pydantic モデルとして受け取る
   - id: instructor-01
-    group: Instructor（複数プロバイダーが要るリポジトリだけ）
+    group: Instructor（複数プロバイダーが要るリポジトリのみ）
     name: from_provider でクライアント作成
     body: |-
       - クライアントは `instructor.from_provider("{provider}/{model}")` で作る（非同期は `async_client=True`）
   - id: instructor-02
-    group: Instructor（複数プロバイダーが要るリポジトリだけ）
+    group: Instructor（複数プロバイダーが要るリポジトリのみ）
     name: response_model で呼び出す
     body: |-
       - `client.chat.completions.create(response_model=MySchema, max_retries=<検証の再試行回数>, ...)` で呼ぶ。
         値は [llm/例外とリトライ](id:python-llm-exception-retry#timeout-01) で決める
         - JSON 受信 → Pydantic 検証 → 失敗時は LLM に修正させて再試行
   - id: instructor-05
-    group: Instructor（複数プロバイダーが要るリポジトリだけ）
+    group: Instructor（複数プロバイダーが要るリポジトリのみ）
     name: create_partial で逐次表示
     body: |-
       - 逐次表示には `create_partial(...)`（部分的に埋まったオブジェクトが yield される）
@@ -88,7 +88,7 @@ items:
       def make_extract_event_fn(*, client, model) -> ExtractEventFn: ...
       ```
 
-      呼び出し側は記事を指定するだけ。
+      呼び出し側は記事を指定するのみ。
   - id: file-structure-01
     group: ファイル構成
     name: スキーマと関数のファイル構成

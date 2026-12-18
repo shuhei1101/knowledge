@@ -1,11 +1,11 @@
 """書き込むツールの中身を AI slop の単語の対応表で照合し、ヒットした単語の通知を返す PostToolUse のフック。
 
 標準入力の PostToolUse の入力から書き込んだ中身を取り出し、ヒットした行があれば NG と OK の表を持つ通知の文を
-`hookSpecificOutput.additionalContext` で、環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` のときは検知した単語の 1 行を
+`hookSpecificOutput.additionalContext` で、環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` の場合は検知した単語の 1 行を
 `systemMessage` で標準出力へ出す。
 環境変数 `SLOP_CHECK_WORD_LIST` が指す対応表のコピーがあれば、プラグインのフォルダのコピーの代わりに読み込む。
 書き込みは止めず、終了コードは常に 0。
-Python の標準ライブラリだけで書き、端末の python3（3.12 以上）で起動する。
+Python の標準ライブラリのみで書き、端末の python3（3.12 以上）で起動する。
 
 Usage:
 # PostToolUse の入力を標準入力で渡す
@@ -27,7 +27,7 @@ from typing import cast
 # 対応表のコピーのファイル名（このファイルと同じフォルダに置く）
 WORD_LIST_FILE = "word-list-ai-slop.json"
 
-# 組み込みの書き込むツール → 中身を持つ tool_input のキー（Edit はファイル全体を読めないときだけ使う）
+# 組み込みの書き込むツール → 中身を持つ tool_input のキー（Edit はファイル全体を読めない場合のみ使う）
 BUILTIN_TOOLS: dict[str, str] = {
     "Write": "content",
     "Edit": "new_string",
@@ -66,7 +66,7 @@ WORD_LIST_PATH = re.compile(
 # 通知の文の前半（表の前の 2 行と表の見出し）
 NOTICE_HEAD = (
     "AI がよく使う単語（AI slop）が入っています。OK の単語に置き換えてください。\n"
-    "NG の単語でないと意味が通らない理由があるときだけ、そのままにしてかまいません。\n"
+    "NG の単語でないと意味が通らない理由がある場合のみ、そのままにしてかまいません。\n"
     "\n"
     "| NG | OK |\n"
     "| --- | --- |"
@@ -87,7 +87,7 @@ NOTICE_TAIL = (
 # 利用者の画面に出す 1 行の先頭
 SYSTEM_MESSAGE_HEAD = "AI slop を検知: "
 
-# 値が SHOW_ADDED_VALUE のときだけ利用者の画面に 1 行を出す環境変数
+# 値が SHOW_ADDED_VALUE の場合のみ利用者の画面に 1 行を出す環境変数
 SHOW_ADDED_ENV = "SLOP_CHECK_SHOW_ADDED"
 SHOW_ADDED_VALUE = "1"
 
@@ -157,7 +157,7 @@ def main(argv: Sequence[str] | None = None, *, word_list: Path | None = None) ->
     _use_utf8(sys.stderr)
 
     try:
-        # 入力が読めないときは、書き込みの結果を変えずに終わる
+        # 入力が読めない場合は、書き込みの結果を変えずに終わる
         try:
             payload: object = json.loads(sys.stdin.read())
         except ValueError as error:
@@ -193,11 +193,11 @@ def main(argv: Sequence[str] | None = None, *, word_list: Path | None = None) ->
                     "additionalContext": build_notice(hits),
                 },
             }
-            # 画面への表示を有効にした端末だけ、利用者の画面に 1 行を出す
+            # 画面への表示を有効にした端末のみ、利用者の画面に 1 行を出す
             if shows_added():
                 output["systemMessage"] = build_system_message(hits, tool_name)
             print(json.dumps(output, ensure_ascii=False))
-    except Exception:  # noqa: BLE001 - 想定していない例外も書き込みの結果を変えずに traceback だけ出す
+    except Exception:  # noqa: BLE001 - 想定していない例外も書き込みの結果を変えずに traceback のみ出す
         traceback.print_exc()
     return 0
 
@@ -244,7 +244,7 @@ def is_word_list_write(tool_name: str, tool_input: Mapping[str, object]) -> bool
         key = "notebook_path" if tool_name == "NotebookEdit" else "file_path"
         path = tool_input.get(key)
         return isinstance(path, str) and WORD_LIST_PATH.search(path.replace("\\", "/")) is not None
-    # write_docs: 全ての操作が対応表の文書に向いているときだけ
+    # write_docs: 全ての操作が対応表の文書に向いている場合のみ
     parts = _split_mcp(tool_name)
     if parts is None or parts[1] != _WRITE_DOCS:
         return False
@@ -337,7 +337,7 @@ def load_entries(path: Path) -> list[Entry]:
         try:
             entries.append(compile_entry(mapping))
         except re.error as error:
-            # 読めない行だけを飛ばし、残りの行で照合を続ける
+            # 読めない行のみを飛ばし、残りの行で照合を続ける
             print(
                 f"対応表の行 {mapping.get('id')} の pattern を読めません: {error}", file=sys.stderr
             )
@@ -395,7 +395,7 @@ def build_system_message(hits: Sequence[Entry], tool_name: str) -> str:
 def shows_added(environ: Mapping[str, str] | None = None) -> bool:
     """利用者の画面へ 1 行を出すかを、環境変数から返却する。"""
     values = os.environ if environ is None else environ
-    # 値が SHOW_ADDED_VALUE と一致するときだけ表示する（無いとき・他の値のときは表示しない）
+    # 値が SHOW_ADDED_VALUE と一致する場合のみ表示する（無い場合・他の値の場合は表示しない）
     return values.get(SHOW_ADDED_ENV) == SHOW_ADDED_VALUE
 
 

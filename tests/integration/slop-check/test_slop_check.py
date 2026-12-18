@@ -58,7 +58,7 @@ def _rows(stdout: str) -> list[str]:
 
 
 def test_normal(run_hook: RunHook, plugin_factory: PluginFactory) -> None:
-    """Write の中身にヒットした単語の行だけの表を持つ通知の文を返す（正常系）。"""
+    """Write の中身にヒットした単語の行のみの表を持つ通知の文を返す（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU, _KATACHI, _BAN])
     stdin = _input("Write", {"file_path": "/work/a.md", "content": "この形で直す。もう一度直す。"})
@@ -256,7 +256,7 @@ def test_normal_when_dev_docs_mcp_tool(run_hook: RunHook, plugin_factory: Plugin
 
 
 def test_normal_when_display_not_set(run_hook: RunHook, plugin_factory: PluginFactory) -> None:
-    """環境変数が無ければ、画面への 1 行を出さずに通知の文だけを返却する（正常系）。"""
+    """環境変数が無ければ、画面への 1 行を出さずに通知の文のみを返却する（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU, _KATACHI, _BAN])
     stdin = _input("Write", {"file_path": "/work/a.md", "content": "この形で直す。もう一度直す。"})
@@ -277,7 +277,7 @@ def test_normal_when_display_not_set(run_hook: RunHook, plugin_factory: PluginFa
 def test_normal_when_display_value_not_one(
     run_hook: RunHook, plugin_factory: PluginFactory
 ) -> None:
-    """環境変数が 1 以外の値なら、画面への 1 行を出さずに通知の文だけを返却する（正常系）。"""
+    """環境変数が 1 以外の値なら、画面への 1 行を出さずに通知の文のみを返却する（正常系）。"""
     # 準備
     root = plugin_factory([_NAOSU, _KATACHI, _BAN])
     stdin = _input("Write", {"file_path": "/work/a.md", "content": "この形で直す。もう一度直す。"})
@@ -295,7 +295,7 @@ def test_normal_when_display_value_not_one(
     assert "systemMessage" not in output
 
 
-# 環境変数が指すコピーにだけある行
+# 環境変数が指すコピーにのみある行
 _SHIGO = {"id": "shigo", "ng": "試語", "ok": ["試験の語"]}
 
 

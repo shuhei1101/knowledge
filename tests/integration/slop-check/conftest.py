@@ -50,7 +50,7 @@ def run_hook() -> RunHook:
     ) -> Completed:
         env = {k: v for k, v in os.environ.items() if k not in {_SHOW_ADDED_ENV, _WORD_LIST_ENV}}
         env["CLAUDE_PLUGIN_ROOT"] = str(plugin_root)
-        # 値を指定したときだけ子プロセスへ指定する（None は環境変数が無い端末として起動する）
+        # 値を指定した場合のみ子プロセスへ指定する（None は環境変数が無い端末として起動する）
         if show_added is not None:
             env[_SHOW_ADDED_ENV] = show_added
         if word_list is not None:

@@ -30,9 +30,9 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 標準出力が `# {name}` で始まり、`## 語の選び方` の下に `### 原則` が 1 回だけ出る
+      - 標準出力が `# {name}` で始まり、`## 語の選び方` の下に `### 原則` が 1 回のみ出る
       - 項目の本文が、元の Markdown と 1 字も違わずに含まれる
-      - '`## 関連` に `related` の行数だけ箇条書きがある'
+      - '`## 関連` に `related` の行数のみ箇条書きがある'
     test: test_normal
   - name: 正常系（種類に固有のキーがある）
     summary: 種類に固有のキーを、スキーマの title を見出しにしたセクションで出す
@@ -278,7 +278,7 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge の配信元の直下。`schemas/{kind}.schema.yaml` と共通のメタデータのスキーマ `schemas/knowledge-common.schema.yaml` を読み込み、種類に固有のキーの見出し・入れ子のキーの名前・表の列名にスキーマの `title` を使用する。埋め込みのマーカーがあるときは `project-index.yaml` の `documents[]` の `word-list` の行の `paths` に該当する対応表を読み込む
+    description: knowledge の配信元の直下。`schemas/{kind}.schema.yaml` と共通のメタデータのスキーマ `schemas/knowledge-common.schema.yaml` を読み込み、種類に固有のキーの見出し・入れ子のキーの名前・表の列名にスキーマの `title` を使用する。埋め込みのマーカーがある場合は `project-index.yaml` の `documents[]` の `word-list` の行の `paths` に該当する対応表を読み込む
     notes: 子プロセスの作業ディレクトリとして受け取る
 response:
   - name: stdout
@@ -289,7 +289,7 @@ response:
     description: 0 = 変換できた。1 = YAML として読み込めないか、`kind` のスキーマが `schemas/` に無いか、`schemas/knowledge-common.schema.yaml` が読み込めないか、埋め込みのマーカーがある文書で対応表を読み込めない
   - name: stderr
     type: str
-    description: 終了コード 1 のときの理由（1 行）。project-index が変換の失敗（`exit`）の理由に記載し、dev-docs の画面に出る
+    description: 終了コード 1 の場合の理由（1 行）。project-index が変換の失敗（`exit`）の理由に記載し、dev-docs の画面に出る
 response_example: |-
   ```markdown
   # 文章の書き方
@@ -312,9 +312,9 @@ response_example: |-
 
   ## 関連
 
-  - [flowchart-word-choice](id:flowchart-word-choice)（references）: 迷ったとき
+  - [flowchart-word-choice](id:flowchart-word-choice)（references）: 迷った場合
   ```
-response_notes: '項目の本文は記載された Markdown のまま出し、`<!-- table: {"kind": "data"} -->` などの mdmark のマーカーと `id:` のリンクを書き換えない。書き換えるのは埋め込みのマーカーの行だけ'
+response_notes: '項目の本文は記載された Markdown のまま出し、`<!-- table: {"kind": "data"} -->` などの mdmark のマーカーと `id:` のリンクを書き換えない。書き換えるのは埋め込みのマーカーの行のみ'
 exceptions:
   - name: なし（正常終了）
     condition: 変換できた
@@ -325,11 +325,11 @@ constraints:
     constraint: 起動から 20 秒
     decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]
   - item: 項目の見出し
-    constraint: 項目はファイルの並びどおりに出す。`group` を ` > ` で分けた各階層を `##` から 1 つずつ深い見出しにし、直前の項目と同じ階層は繰り返さない。項目の `name` はその 1 つ下の見出しにする。`overview` は見出しを付けず、`description` の直後に本文だけを配置する
+    constraint: 項目はファイルの並びどおりに出す。`group` を ` > ` で分けた各階層を `##` から 1 つずつ深い見出しにし、直前の項目と同じ階層は繰り返さない。項目の `name` はその 1 つ下の見出しにする。`overview` は見出しを付けず、`description` の直後に本文のみを配置する
   - item: 埋め込みのマーカー
-    constraint: '項目の本文のうちコードブロックの外で、前後の空白を除いて `<!-- embed: {文書の ID} -->` だけの行を、`kind: word-list` で `id` が一致する文書の `entries` の NG・OK の表（対応表の文書の `entries` のセクションと同じ書式）に置き換える。`{文書の ID}` に `/`・`#` を含むマーカーは dev-docs のパスの記載方法として書き換えずに残す。ID の対応表が無い場合は `> [!WARNING]` の注意書きに置き換え、終了コードは 0 のまま'
+    constraint: '項目の本文のうちコードブロックの外で、前後の空白を除いて `<!-- embed: {文書の ID} -->` のみの行を、`kind: word-list` で `id` が一致する文書の `entries` の NG・OK の表（対応表の文書の `entries` のセクションと同じ書式）に置き換える。`{文書の ID}` に `/`・`#` を含むマーカーは dev-docs のパスの記載方法として書き換えずに残す。ID の対応表が無い場合は `> [!WARNING]` の注意書きに置き換え、終了コードは 0 のまま'
   - item: 出さないキー
     constraint: '共通のメタデータのキー（`schemas/knowledge-common.schema.yaml` の `$defs/metadata` の `properties` のキー）は、種類に固有のキーのセクションにしない。そのうち `name`・`description`・`items`・`related`・`sources` はレスポンスの並びの場所に出し、ほかのキーは本文に出さない（dev-docs の画面がメタデータとして出す）'
   - item: 種類に固有のキー
-    constraint: '共通のメタデータ以外のキー（スキルの `arguments` など）は `## {スキーマの title}` のセクションにし、文字列は段落、文字列の配列は箇条書き、オブジェクトの配列は `<!-- table: {"kind": "data"} -->` の表で出す。オブジェクトは、キーごとに `- {title}` の行を出し、値が文字列・数・真偽値ならその行の `: ` の後に、配列・オブジェクトならその行の下に 1 段下げた箇条書きで出す。表の列名は要素のスキーマの `title` にし、セルの値が配列なら要素を、オブジェクトなら `{title}: {値}` を `<br>` でつなぐ。`title` はスキーマの `properties`（オブジェクト）・`items`（配列）・同じスキーマの中を指す `$ref`（`#/` で始まるもの）をたどって参照し、`title` が無いキーはキー名のまま出す。一部の要素だけがオブジェクトの配列・配列の配列の要素と、セルの `{title}: {値}` の値がさらに配列・オブジェクトのものは、1 段下げた箇条書きで出し、セルの中では `<br>` でつなぐ。列挙の値は値のまま出す。どの値も JSON の文字列にしない'
+    constraint: '共通のメタデータ以外のキー（スキルの `arguments` など）は `## {スキーマの title}` のセクションにし、文字列は段落、文字列の配列は箇条書き、オブジェクトの配列は `<!-- table: {"kind": "data"} -->` の表で出す。オブジェクトは、キーごとに `- {title}` の行を出し、値が文字列・数・真偽値ならその行の `: ` の後に、配列・オブジェクトならその行の下に 1 段下げた箇条書きで出す。表の列名は要素のスキーマの `title` にし、セルの値が配列なら要素を、オブジェクトなら `{title}: {値}` を `<br>` でつなぐ。`title` はスキーマの `properties`（オブジェクト）・`items`（配列）・同じスキーマの中を指す `$ref`（`#/` で始まるもの）をたどって参照し、`title` が無いキーはキー名のまま出す。一部の要素のみがオブジェクトの配列・配列の配列の要素と、セルの `{title}: {値}` の値がさらに配列・オブジェクトのものは、1 段下げた箇条書きで出し、セルの中では `<br>` でつなぐ。列挙の値は値のまま出す。どの値も JSON の文字列にしない'
 test_file: tests/integration/scripts/test_knowledge_markdown.py

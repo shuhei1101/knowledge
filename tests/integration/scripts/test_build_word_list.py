@@ -42,7 +42,7 @@ _WORD_LIST = (
 
 
 def _repo(root: Path, *, source: bool) -> Path:
-    """正本の対応表（source が真のとき）とコピーの置き場所を持つリポジトリの直下を作る。"""
+    """正本の対応表（source が真の場合）とコピーの置き場所を持つリポジトリの直下を作る。"""
     (root / _COPY).parent.mkdir(parents=True)
     if source:
         (root / _SOURCE).parent.mkdir(parents=True)

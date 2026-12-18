@@ -45,7 +45,7 @@ constants:
     summary: '`validators[]` の文書の違反の検査の `id`'
     value: '"knowledge-checks"'
   - name: YAMLLINT_EXTRA
-    title: yamllint だけを適用するファイル
+    title: yamllint のみを適用するファイル
     container: scripts/check_all.py
     usecase: 全ての文書の検査
     summary: '`documents[]` に無く、yamllint を適用するリポジトリの直下のファイル'
@@ -72,7 +72,7 @@ constants:
       - to: NFR-72-1
         item: requirements[Markdown のテンプレートの生成の所要時間]
         type: requires
-        when: 値を変えるときに、非機能要件の決定値と突き合わせる。
+        when: 値を変える際に、非機能要件の決定値と突き合わせる。
 functions:
   - name: main
     title: 全ての文書の検査のエントリーポイント
@@ -88,7 +88,7 @@ functions:
         type: Sequence[str] | None
         required: false
         default: None
-        description: コマンドの引数。`None` は `sys.argv[1:]`。`--lint-dir`（既定は `DEFAULT_LINT_DIR`）だけを取る
+        description: コマンドの引数。`None` は `sys.argv[1:]`。`--lint-dir`（既定は `DEFAULT_LINT_DIR`）のみを取る
     returns:
       type: int
       description: 終了コード。`0` = 違反なし、`1` = 違反が 1 件以上か想定していない例外、`2` = 検査を始めなかったか、mdmark の点検か Markdown のテンプレートの生成が失敗した
@@ -106,7 +106,7 @@ functions:
       8. 設計書のスキーマと `schemas/` の直下のスキーマを検査し（設計書のスキーマの検査・文書の種類のスキーマの検査）、違反を同じ形式の行で出す
       9. 対応表のコピーを検査し（対応表のコピーの検査）、違反を同じ形式の行で出す
          設計書のテンプレートを検査し（設計書のテンプレートの検査）、違反を同じ形式の行で出す
-         8 の設計書のスキーマの違反が 0 件で、設計書のテンプレートの検査にテンプレートが無い違反が無いとき、Markdown のテンプレートを検査し（Markdown のテンプレートの検査）、違反を同じ形式の行で出す
+         8 の設計書のスキーマの違反が 0 件で、設計書のテンプレートの検査にテンプレートが無い違反が無い場合、Markdown のテンプレートを検査し（Markdown のテンプレートの検査）、違反を同じ形式の行で出す
          - `MarkdownTemplateError` の場合、理由を記録して続け、最後の行を出した後に標準エラーへ理由を出し `2` を返却する
          5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を workflow のファイルと突き合わせ（workflow のファイルの突き合わせ）、違反を同じ形式の行で出す
       10. lint を適用する（lint の検査）。違反を `{ファイルのパス}:{行}: {項目のパス}: {tool}/{rule}: {message}`、`warning` の違反は `{内容}` の前に `warning: ` を付けた行で、文書のパスと行の順に出す。続けて、中身の読み込めた文書ごとに map を含む項目を取り出し（map を含む項目の取り出し）、npx で mdmark を起動するコマンドを組み立て（npx の mdmark のコマンドの組み立て）、まとめて map の点検を呼び（map の点検の呼び出し）、違反を lint と同じ形式の行で出す
@@ -147,9 +147,9 @@ functions:
         expected: '`1` を返却し、`markdownlint/MD036: ` の行と `warning: textlint/one-sentence-per-line: ` の行が出て、最後の行が違反 1 件・警告 1 件'
       - name: test_main_when_only_warnings
         case: 正常
-        summary: 警告だけ
+        summary: 警告のみ
         condition: 違反の無いリポジトリ
-        mock: lint の CLI の在りかの確認を差し替える。lint の検査を、`warning` の違反 1 件だけを返却する関数に差し替える
+        mock: lint の CLI の在りかの確認を差し替える。lint の検査を、`warning` の違反 1 件のみを返却する関数に差し替える
         expected: '`0` を返却する'
       - name: test_main_when_check_cli_missing
         case: 正常
@@ -204,7 +204,7 @@ functions:
     refs:
       - to: IF-72-3
         type: requires
-        when: "`main` を修正するときに、IF-72-3 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-72-3 の決まりと突き合わせる。"
   - name: check_lints
     title: lint の検査
     kind: 関数
@@ -251,12 +251,12 @@ functions:
       - name: test_check_lints
         case: 正常
         summary: 3 つの lint の違反を並べる
-        condition: '`body` が太字だけの段落の文書と、`key: foo #bar` を持つ `rules.yaml`。`lint_dir` に `extends: default`・`comments: {level: error}`・`document-start: disable`・`line-length: disable`・`truthy: {check-keys: false}`（`scripts/lint/.yamllint.yaml` と同じ内容） の `.yamllint.yaml` と、`test_check_lints_when_schemas_use_flow_style` と同じ `.yamllint-schemas.yaml`'
+        condition: '`body` が太字のみの段落の文書と、`key: foo #bar` を持つ `rules.yaml`。`lint_dir` に `extends: default`・`comments: {level: error}`・`document-start: disable`・`line-length: disable`・`truthy: {check-keys: false}`（`scripts/lint/.yamllint.yaml` と同じ内容） の `.yamllint.yaml` と、`test_check_lints_when_schemas_use_flow_style` と同じ `.yamllint-schemas.yaml`'
         mock: Markdown の lint の呼び出しを、受け取った `sources` の 1 件目に `MD036` の違反を返却する関数に差し替える
         expected: 文書の `MD036` の 1 件と、`rules.yaml` の `comments` の 2 件の 3 件がパスの順に並ぶ
       - name: test_check_lints_when_schemas_use_flow_style
         case: 正常
-        summary: スキーマのフロー形式だけを違反にする
+        summary: スキーマのフロー形式のみを違反にする
         condition: '`tags: [{name: scope:規約}]` の行を持つ文書と、`required: [id, title]` の行を持つ `schemas/rule.schema.yaml` と、`properties: {id: {type: string}}` の行を持つ `schemas/design/common.schema.yaml`。`lint_dir` に `test_check_lints` と同じ `.yamllint.yaml` と、`brackets: {forbid: non-empty}`・`braces: {forbid: non-empty}`（`scripts/lint/.yamllint-schemas.yaml` と同じ内容）の `.yamllint-schemas.yaml`'
         mock: Markdown の lint の呼び出しを、空を返却する関数に差し替える
         expected: '`schemas/design/common.schema.yaml` の `braces` の 2 件と `schemas/rule.schema.yaml` の `brackets` の 1 件の計 3 件がパスの順に並び、文書の違反は無い'
@@ -265,7 +265,7 @@ functions:
         summary: UTF-8 で読み込めないスキーマを飛ばす
         condition: '`test_check_lints_when_schemas_use_flow_style` と同じ `lint_dir` と、UTF-8 として不正なバイト列（`b"\xff"`）の `schemas/design/broken.schema.yaml` と、`required: [id, title]` の行を持つ `schemas/rule.schema.yaml`'
         mock: Markdown の lint の呼び出しを、空を返却する関数に差し替える
-        expected: 例外を出さず、`schemas/rule.schema.yaml` の `brackets` の 1 件だけを返却する
+        expected: 例外を出さず、`schemas/rule.schema.yaml` の `brackets` の 1 件のみを返却する
     callees:
       - MOD-176-1#functions[collect_sources]
       - MOD-176-1#functions[run_markdown_lints]
@@ -275,11 +275,11 @@ functions:
       - to: IF-72-3
         item: "constraints[lint の適用先]"
         type: requires
-        when: "`check_lints` を修正するときに、IF-72-3 の「lint の適用先」の決まりと突き合わせる。"
+        when: "`check_lints` を修正する際に、IF-72-3 の「lint の適用先」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[lint の設定]"
         type: requires
-        when: "`check_lints` を修正するときに、IF-72-3 の「lint の設定」の決まりと突き合わせる。"
+        when: "`check_lints` を修正する際に、IF-72-3 の「lint の設定」の決まりと突き合わせる。"
   - name: load_meta_validator
     title: 拡張したメタスキーマの読み込み
     kind: 関数
@@ -338,7 +338,7 @@ functions:
       - to: IF-72-3
         item: "exceptions[終了コード 2]"
         type: requires
-        when: "`load_meta_validator` を修正するときに、IF-72-3 の「終了コード 2」の決まりと突き合わせる。"
+        when: "`load_meta_validator` を修正する際に、IF-72-3 の「終了コード 2」の決まりと突き合わせる。"
   - name: check_document_schemas
     title: 文書の種類のスキーマの検査
     kind: 関数
@@ -392,11 +392,11 @@ functions:
       - to: IF-72-3
         item: "constraints[文書の種類のスキーマの検査]"
         type: requires
-        when: "`check_document_schemas` を修正するときに、IF-72-3 の「文書の種類のスキーマの検査」の決まりと突き合わせる。"
+        when: "`check_document_schemas` を修正する際に、IF-72-3 の「文書の種類のスキーマの検査」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[スキーマの違反の行]"
         type: requires
-        when: "`check_document_schemas` を修正するときに、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
+        when: "`check_document_schemas` を修正する際に、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
   - name: check_design_schemas
     title: 設計書のスキーマの検査
     kind: 関数
@@ -497,7 +497,7 @@ functions:
         summary: $ref の先の型の x-used-by
         condition: '`x-used-by` を持つ `$defs.t` を指す `properties.a` と、`x-used-by` を持たない `$defs.u` を指す `properties.b` と、解決できない `#/$defs/missing` を指す `properties.c` を持ち、どのキーも `x-used-by` を持たないスキーマ'
         mock: なし（一時ディレクトリ）
-        expected: '2 件で、`properties.b` の内容が `x-used-by: ` で始まり、`properties.c` は内容が `$ref: ` で始まる 1 件だけ（`properties.c` の `x-used-by: ` と `$defs.u` の行は出ない）'
+        expected: '2 件で、`properties.b` の内容が `x-used-by: ` で始まり、`properties.c` は内容が `$ref: ` で始まる 1 件のみ（`properties.c` の `x-used-by: ` と `$defs.u` の行は出ない）'
       - name: test_check_design_schemas_when_property_named_if
         case: 正常
         summary: if という名前のプロパティ
@@ -509,7 +509,7 @@ functions:
         summary: メタスキーマの誤りがあるファイルの x-used-by
         condition: '`type: strin` と `x-used-by` を持たない `properties.a` を持つスキーマ'
         mock: なし（一時ディレクトリ）
-        expected: '内容が `metaschema: ` で始まる行だけで、`x-used-by: ` で始まる行が無い'
+        expected: '内容が `metaschema: ` で始まる行のみで、`x-used-by: ` で始まる行が無い'
     callees:
       - MOD-72-2#functions[load_document]
       - MOD-72-2#functions[line_of]
@@ -518,15 +518,15 @@ functions:
       - to: IF-72-3
         item: "constraints[設計書のスキーマの検査]"
         type: requires
-        when: "`check_design_schemas` を修正するときに、IF-72-3 の「設計書のスキーマの検査」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「設計書のスキーマの検査」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[スキーマの違反の行]"
         type: requires
-        when: "`check_design_schemas` を修正するときに、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「スキーマの違反の行」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[`x-rules`・`x-bad-examples` の形式]"
         type: requires
-        when: "`check_design_schemas` を修正するときに、IF-72-3 の「`x-rules`・`x-bad-examples` の形式」の決まりと突き合わせる。"
+        when: "`check_design_schemas` を修正する際に、IF-72-3 の「`x-rules`・`x-bad-examples` の形式」の決まりと突き合わせる。"
   - name: check_word_list_copy
     title: 対応表のコピーの検査
     kind: 関数
@@ -547,7 +547,7 @@ functions:
       1. 原本が無ければ空を返却する（原本の違反は文書の検査で出る）
       2. 原本を読み込み（文書の読み込み）、コピーの中身を作る（コピーの中身の作成）
          - 読み込めない原本の場合、空を返却する
-      3. `COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "対応表のコピーが正本と一致しません。uv run --frozen --script scripts/build_word_list.py で作り直してください")` を返却する（コピーが無いときも同じ）
+      3. `COPY` を UTF-8 で読み込み、作った中身と一致しなければ `(COPY, 1, "$", "対応表のコピーが正本と一致しません。uv run --frozen --script scripts/build_word_list.py で作り直してください")` を返却する（コピーが無い場合も同じ）
     unit_tests:
       - name: test_check_word_list_copy
         case: 正常
@@ -568,7 +568,7 @@ functions:
       - to: IF-72-3
         item: "constraints[対応表のコピー]"
         type: requires
-        when: "`check_word_list_copy` を修正するときに、IF-72-3 の「対応表のコピー」の決まりと突き合わせる。"
+        when: "`check_word_list_copy` を修正する際に、IF-72-3 の「対応表のコピー」の決まりと突き合わせる。"
   - name: check_design_templates
     title: 設計書のテンプレートの検査
     kind: 関数
@@ -611,7 +611,7 @@ functions:
       - name: test_check_design_templates_when_template_missing
         case: 正常
         summary: テンプレートが無い
-        condition: '`er`・`common` のスキーマだけで、`template-er.yaml` が無い'
+        condition: '`er`・`common` のスキーマのみで、`template-er.yaml` が無い'
         mock: なし（一時ディレクトリ）
         expected: 1 件で、パスが `docs/template/template-er.yaml`
       - name: test_check_design_templates_when_ref_unresolvable
@@ -628,7 +628,7 @@ functions:
       - to: IF-72-3
         item: "constraints[設計書のテンプレート]"
         type: requires
-        when: "`check_design_templates` を修正するときに、IF-72-3 の「設計書のテンプレート」の決まりと突き合わせる。"
+        when: "`check_design_templates` を修正する際に、IF-72-3 の「設計書のテンプレート」の決まりと突き合わせる。"
   - name: list_targets
     title: 検査する文書の列挙
     kind: 関数
@@ -667,7 +667,7 @@ functions:
         summary: exclude と無効な行
         condition: '`exclude: ["index.yaml"]` の行に `index.yaml` と文書 1 件、`enabled: false` の行に文書 1 件'
         mock: なし（一時ディレクトリ）
-        expected: 文書 1 件だけ
+        expected: 文書 1 件のみ
     callees:
       - MOD-72-2#functions[list_row_files]
   - name: build_validators
@@ -732,7 +732,7 @@ functions:
         title: 中身
         type: str | None
         required: true
-        description: '`read_texts` が返却した中身。読み込めなかったときは `None`'
+        description: '`read_texts` が返却した中身。読み込めなかった場合は `None`'
       - name: validator
         title: スキーマの検査器
         type: Draft202012Validator | str
@@ -747,19 +747,19 @@ functions:
         title: ID の索引
         type: Mapping[str, frozenset[str]]
         required: true
-        description: '`build_id_index` が 1 度だけ作った索引'
+        description: '`build_id_index` が 1 度のみ作った索引'
       - name: names
         title: 名前の索引
         type: Mapping[str, Sequence[tuple[str, str]]]
         required: true
-        description: '`build_name_index` が 1 度だけ作った索引'
+        description: '`build_name_index` が 1 度のみ作った索引'
     returns:
       type: list[tuple[int, str, str]]
       description: （文書の行、項目のパス、内容）。スキーマの違反の後に文書の違反
     process: |-
-      1. `text` が `None` の場合、`(1, "$", "ファイルを UTF-8 で読めません")` だけを返却する
+      1. `text` が `None` の場合、`(1, "$", "ファイルを UTF-8 で読めません")` のみを返却する
       2. 文書として読み込む（文書の読み込み）
-         - 読み込めない文書の場合、`({行}, "$", "YAML として読めません: {理由}")` だけを返却する
+         - 読み込めない文書の場合、`({行}, "$", "YAML として読めません: {理由}")` のみを返却する
       3. `validator` が文字列の場合、`(1, "$", "スキーマ {schema} を使えません: {理由}")` を加える。検査器の場合、`iter_errors` の誤りごとに `(行, 項目のパス, "schema: {message}")` を加える（項目の行の引き当て・項目のパスの組み立て）
       4. `target.checks` なら、文書の違反を検査し（文書の検査。`index` と `names` を指定する）、各違反の `rule` の先頭の `{行} 行目: ` を行に、残りを内容にして加える
     unit_tests:
@@ -889,7 +889,7 @@ functions:
       - to: IF-72-3
         item: constraints[Markdown のテンプレート]
         type: requires
-        when: '`check_markdown_templates` を修正するときに、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
+        when: '`check_markdown_templates` を修正する際に、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
   - name: check_style_rules_copy
     title: 文体のルールのコピーの検査
     kind: 関数

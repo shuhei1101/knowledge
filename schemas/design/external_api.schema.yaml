@@ -2,7 +2,7 @@ $schema: https://json-schema.org/draft/2020-12/schema
 title: 外部API
 description: |-
   利用する外部 API 1 つにつき 1 ファイル。
-  そのプロジェクトで使用するエンドポイントだけを公式ドキュメントから抜き出す。
+  そのプロジェクトで使用するエンドポイントのみを公式ドキュメントから抜き出す。
 x-kind: external_api
 x-folder: docs/external-api
 x-id-prefix: API
@@ -21,7 +21,7 @@ properties:
     title: ID
     description: 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。
     x-rules:
-      - 設計書を作るときに振り、改名・移動でも変えない。
+      - 設計書を作る際に振り、改名・移動でも変えない。
   visibility:
     $ref: common.schema.yaml#/$defs/doc_visibility
     title: 公開範囲
@@ -53,7 +53,7 @@ properties:
     title: 使用箇所
     description: 呼び出す境界層のパス（リポジトリの直下から）。
     x-used-by:
-      - 保守で、API の仕様が変わったときに、修正する境界層のファイルを探す。
+      - 保守で、API の仕様が変わった際に、修正する境界層のファイルを探す。
     items:
       type: string
   verification:
@@ -155,13 +155,13 @@ properties:
     title: 公式 URL
     description: API の公式ページの URL。
     x-used-by:
-      - 実装で、仕様を確認するときに公式のページを開く。
+      - 実装で、仕様を確認する際に公式のページを開く。
   docs_url:
     type: string
     title: 公式ドキュメント
     description: API の公式ドキュメントの URL。
     x-used-by:
-      - 実装で、仕様を確認するときに公式のドキュメントを開く。
+      - 実装で、仕様を確認する際に公式のドキュメントを開く。
   terms_url:
     type: string
     title: 利用規約
@@ -179,7 +179,7 @@ properties:
     title: 障害情報の確認先
     description: 提供元の障害情報のページの URL。
     x-used-by:
-      - 保守で、呼び出しが失敗したときに提供元の障害かを確認する。
+      - 保守で、呼び出しが失敗した際に提供元の障害かを確認する。
   auth:
     type: object
     title: 認証セットアップ
@@ -265,7 +265,7 @@ properties:
     title: 再試行
     description: 超過時のステータスと再試行の方針（Retry-After・Exponential Backoff 等）。
     x-used-by:
-      - 実装で、上限を超えたときの再試行の処理にする。
+      - 実装で、上限を超えた場合の再試行の処理にする。
   pricing:
     type: array
     title: 課金単価
@@ -306,7 +306,7 @@ properties:
     x-used-by:
       - 保守で、単価が変わっていないかを公式のページで確認する。
     x-rules:
-      - 課金単価を記載するときは必ず持つ。
+      - 課金単価を記載する場合は必ず持つ。
   error_format:
     $ref: common.schema.yaml#/$defs/markdown
     title: エラー応答の形式
@@ -403,7 +403,7 @@ properties:
           title: 冪等
           description: 同じ要求を繰り返しても結果が変わらないなら `true`。
           x-used-by:
-            - 実装で、失敗したときに再試行してよいかを決める。
+            - 実装で、失敗した際に再試行してよいかを決める。
         description:
           $ref: common.schema.yaml#/$defs/markdown
           title: 説明
@@ -435,7 +435,7 @@ properties:
               type:
                 type: string
                 title: 型
-                description: 取りうる値が限られるときは列挙し、各値の意味は補足に記載する。
+                description: 取りうる値が限られる場合は列挙し、各値の意味は補足に記載する。
                 x-used-by:
                   - 実装で、パラメータの型にする。
               required:
@@ -509,13 +509,13 @@ properties:
         request_example:
           $ref: common.schema.yaml#/$defs/markdown
           title: リクエスト例
-          description: JSON のコードブロック。body を持たないときはリクエストライン。
+          description: JSON のコードブロック。body を持たない場合はリクエストライン。
           x-used-by:
             - テストで、Mock の要求の見本にする。
         response:
           type: array
           title: レスポンス
-          description: 別のエンドポイントと同形のときは持たず、`same_as` に記載する。
+          description: 別のエンドポイントと同形の場合は持たず、`same_as` に記載する。
           x-used-by:
             - 実装で、応答の解析に使用する型にする。
           x-heading: レスポンス
@@ -560,7 +560,7 @@ properties:
                 title: 補足
                 description: フィールドの前提（ほかのフィールドとの関係 等）。
                 x-used-by:
-                  - 実装で、フィールドが返らないときの扱いを決める。
+                  - 実装で、フィールドが返らない場合の扱いを決める。
               verification_state:
                 $ref: common.schema.yaml#/$defs/verification_state
               verified_at:
@@ -603,7 +603,7 @@ properties:
                 title: 補足
                 description: ヘッダーの前提（返らない条件 等）。
                 x-used-by:
-                  - 実装で、ヘッダが返らないときの扱いを決める。
+                  - 実装で、ヘッダが返らない場合の扱いを決める。
         response_example:
           $ref: common.schema.yaml#/$defs/markdown
           title: レスポンス例
@@ -720,7 +720,7 @@ properties:
         description:
           $ref: common.schema.yaml#/$defs/markdown
           title: 概要
-          description: 何が起きるかを事実だけで記載する。
+          description: 何が起きるかを事実のみで記載する。
           x-used-by:
             - 実装で、事象を回避する処理を入れるかを決める。
         conditions:
@@ -753,7 +753,7 @@ properties:
               method:
                 type: string
                 title: 方法
-                description: 回避策が無いときは `回避策なし`。
+                description: 回避策が無い場合は `回避策なし`。
                 x-used-by:
                   - 実装で、回避策の方法にする。
               result:
@@ -761,11 +761,11 @@ properties:
                 title: 結果
                 description: 得られるものと、本来やりたかったことからのずれ。
                 x-used-by:
-                  - 実装で、回避策を選ぶときに得られるものとずれを比べる。
+                  - 実装で、回避策を選ぶ際に得られるものとずれを比べる。
               recommended:
                 type: boolean
                 title: 推奨
-                description: 最初に試す 1 案だけ。
+                description: 最初に試す 1 案のみ。
                 x-used-by:
                   - 実装で、最初に試す回避策にする。
         upstream_issue:

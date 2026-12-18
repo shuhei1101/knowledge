@@ -278,7 +278,7 @@ def test_list_row_files_when_disabled(tmp_path: Path) -> None:
 
 
 def test_strings() -> None:
-    """文字列だけを返す（正常系）。"""
+    """文字列のみを返す（正常系）。"""
     # 実行
     result = strings(["a", 1, "b"])
     # 検証

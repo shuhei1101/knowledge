@@ -9,7 +9,7 @@ x-rules:
   - 観点の id はほかのファイルから指すので、一度決めたら変えない。
   - 機械で判定できる観点は `rule`、文で基準を記載できる観点は `llm`、人にしか判定できない観点は `human` にする。
   - '`human` の観点は、採点の LLM が採点の基準で点を付けた後、人が出力と LLM の点と理由を参照して点を確定する。'
-  - '`human` の観点で、出力が採点のモデルが受け取れない形式（画像・音声・動画）のときは、LLM の採点を省き、人だけが採点の基準で点を付ける。'
+  - '`human` の観点で、出力が採点のモデルが受け取れない形式（画像・音声・動画）の場合は、LLM の採点を省き、人のみが採点の基準で点を付ける。'
   - '`aspect:` の語彙は、プロジェクトの精度評価の仕組みの設計書に記載する。'
   - '`aspect:` の語彙は、タグ・確認すること・設ける場合（どういう対象にその観点を設けるか）の列を持つ表にする。'
   - 観点を設けるかは、チェックシート『精度評価の観点の抜け』（`checksheet-eval-aspect-coverage`）で確認する。
@@ -40,7 +40,7 @@ properties:
   method:
     type: string
     title: 確認の方法
-    description: '`rule`（判定の関数が合否と理由を返却する）/ `llm`（採点の LLM が採点の基準で点を付ける）/ `human`（採点の LLM の点を人が確定する。採点のモデルが受け取れない形式の出力は、人だけが採点する）。'
+    description: '`rule`（判定の関数が合否と理由を返却する）/ `llm`（採点の LLM が採点の基準で点を付ける）/ `human`（採点の LLM の点を人が確定する。採点のモデルが受け取れない形式の出力は、人のみが採点する）。'
     x-used-by:
       - 検査で、確認の方法ごとのキーの要否を確認する。
       - 実行で、採点の流れを決める。
@@ -56,7 +56,7 @@ properties:
       - 実行で、タグごとに点を集計する。
       - レビューで、対象に要る `aspect:` が全て付いた観点と、`difficulty:high` の観点が 1 つ以上あるかを確認する。
     x-rules:
-      - 語彙に無いタグが要るときは、プロジェクトの語彙に追加してから付ける。
+      - 語彙に無いタグが要る場合は、プロジェクトの語彙に追加してから付ける。
     minItems: 1
     uniqueItems: true
     items:
@@ -70,15 +70,15 @@ properties:
   question:
     type: string
     title: 質問
-    description: 採点の LLM と人への質問で、ケースの値は `{名前}` で入れる。`method` が `llm`・`human` のときは必須。
+    description: 採点の LLM と人への質問で、ケースの値は `{名前}` で入れる。`method` が `llm`・`human` の場合は必須。
     x-used-by:
       - 実行で、採点のプロンプトと人の採点の画面の質問にする。
     examples:
-    - '{need} が閾値を越えているとき、それを満たす行動を選んでいるか'
+    - '{need} が閾値を越えている場合、それを満たす行動を選んでいるか'
   rubric:
     type: array
     title: 採点の基準
-    description: 点ごとの採点の基準。`method` が `llm`・`human` のときは必須。
+    description: 点ごとの採点の基準。`method` が `llm`・`human` の場合は必須。
     x-used-by:
       - 実行で、採点のプロンプトの基準にする。
     x-rules:
@@ -90,13 +90,13 @@ properties:
   pass:
     $ref: '#/$defs/score'
     title: 合格の点
-    description: 合格の点。`method` が `llm`・`human` のときは必須。
+    description: 合格の点。`method` が `llm`・`human` の場合は必須。
     x-used-by:
       - 実行で、実行の回数 × 採点の回数の平均と比べて、観点 × ケースの合否を出す。
   check:
     type: object
     title: 判定の関数
-    description: '`method` が `rule` のときの判定の関数。`method` が `rule` のときは必須。'
+    description: '`method` が `rule` の場合の判定の関数。`method` が `rule` の場合は必須。'
     x-used-by:
       - 実行で、出力を判定する。
     x-shape: attributes
@@ -187,7 +187,7 @@ examples:
   method: llm
   tags:
   - aspect:状況の判断
-  question: '{need} が閾値を越えているとき、それを満たす行動を選んでいるか'
+  question: '{need} が閾値を越えている場合、それを満たす行動を選んでいるか'
   rubric:
   - score: 1
     description: '{need} を満たす行動の中で、最も合うものを選んでいる'

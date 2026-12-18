@@ -104,9 +104,9 @@ _WORD_LIST_KIND = "word-list"
 
 
 class IndexEntry(TypedDict):
-    """索引の元のファイル 1 件から取り出した値と、取り出したときのファイルの更新時刻・サイズ。"""
+    """索引の元のファイル 1 件から取り出した値と、取り出した場合のファイルの更新時刻・サイズ。"""
 
-    # 取り出したときの更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
+    # 取り出した場合の更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
     mtime_ns: int
     size: int
     # 最上位の id。文字列でない・読めない文書は None
@@ -145,7 +145,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         text = sys.stdin.read()
         violations = check_document(text, Path.cwd())
-        # lint と map の点検は文書の検査の後ろにつなぐ（全ての文書の検査は check_document だけを文書ごとに呼ぶ）
+        # lint と map の点検は文書の検査の後ろにつなぐ（全ての文書の検査は check_document のみを文書ごとに呼ぶ）
         violations.extend(check_markdown_lints(text, lint_dir))
         violations.extend(check_yamllint(text, lint_dir))
         violations.extend(check_map(text))
@@ -167,7 +167,7 @@ def check_document(
     try:
         doc = load_document(text)
     except DocumentError as error:
-        # 読めない文書は、索引を作らずに 1 件だけ返す
+        # 読めない文書は、索引を作らずに 1 件のみ返す
         return [
             {
                 "path": "$",
@@ -175,18 +175,18 @@ def check_document(
                 "fix": "YAML の文法の誤りを修正する",
             }
         ]
-    # 索引を指定されなかったときは、索引の元の値を集めて作る
+    # 索引を指定されなかった場合は、索引の元の値を集めて作る
     config_violations: list[Violation] = []
     if index is None or names is None:
         rows: list[DocumentRow] = []
         rows_loaded = False
-        # 名前の索引を作るときだけ project-index.yaml の行を読む
+        # 名前の索引を作る場合のみ project-index.yaml の行を読む
         if names is None:
             try:
                 rows = load_config(root)
                 rows_loaded = True
             except ConfigError as error:
-                # 照合の相手を決められないので、aliases の衝突は検査せずに 1 件だけ記録する
+                # 照合の相手を決められないので、aliases の衝突は検査せずに 1 件のみ記録する
                 config_violations.append(
                     {
                         "path": "$",
@@ -247,7 +247,7 @@ def build_id_index(entries: Mapping[PurePosixPath, IndexEntry]) -> dict[str, fro
     """索引の元の値のうち docs/**/*.yaml のものから、文書の ID → 項目の ID の索引を作る。"""
     index: dict[str, frozenset[str]] = {}
     for path, entry in sorted(entries.items()):
-        # docs の外のファイル（alias_type の行だけのもの）は ID の索引に入れない
+        # docs の外のファイル（alias_type の行のみのもの）は ID の索引に入れない
         if not path.full_match(_DOCS_GLOB):
             continue
         # id の無い文書は飛ばす（その文書の誤りはその文書の検査で出る）
@@ -311,8 +311,8 @@ def index_cache_path(root: Path) -> Path:
 def read_index_entries(
     root: Path, sources: Mapping[PurePosixPath, str | None], *, cache: Path | None
 ) -> dict[PurePosixPath, IndexEntry]:
-    """更新時刻とサイズが同じファイルはキャッシュの値を使い、違うファイルだけを読んで索引の元の値を集める。"""
-    # キャッシュを使うときは、無くなった配信元のキャッシュを消してから今のキャッシュを読む
+    """更新時刻とサイズが同じファイルはキャッシュの値を使い、違うファイルのみを読んで索引の元の値を集める。"""
+    # キャッシュを使う場合は、無くなった配信元のキャッシュを消してから今のキャッシュを読む
     cached: dict[PurePosixPath, IndexEntry] = {}
     if cache is not None:
         remove_stale_index_caches(cache.parent, cache)
@@ -354,7 +354,7 @@ def read_index_entries(
         extracted += 1
 
     ordered = dict(sorted(entries.items()))
-    # 取り出した値があるか、無くなったファイルがあるときだけキャッシュを書き直す
+    # 取り出した値があるか、無くなったファイルがある場合のみキャッシュを書き直す
     if cache is not None and (extracted > 0 or cached.keys() - ordered.keys()):
         save_index_cache(cache, root, ordered)
     return ordered
@@ -381,7 +381,7 @@ def extract_index_entry(data: object, names_key: str | None, stat: os.stat_resul
         doc_id = doc.get("id")
         entry_id = doc_id if isinstance(doc_id, str) else None
         item_ids = _item_id_list(doc)
-        # 名前の取り方を持つファイルだけ、照合の相手の名前を取り出す
+        # 名前の取り方を持つファイルのみ、照合の相手の名前を取り出す
         if names_key is not None:
             for target in _match_entries(doc, names_key):
                 names.extend(_entry_names(target))
@@ -428,7 +428,7 @@ def _cache_entry(value: object) -> IndexEntry | None:
     item_ids = as_list(entry.get("item_ids"))
     names_key = entry.get("names_key")
     names = as_list(entry.get("names"))
-    # bool は int の子なので除く
+    # bool は int の子のため除く
     if (
         type(mtime_ns) is not int
         or type(size) is not int
@@ -442,7 +442,7 @@ def _cache_entry(value: object) -> IndexEntry | None:
     triples: list[tuple[str, str, str]] = []
     for name in names:
         match as_list(name):
-            # （相手の id、name か aliases、値）の 3 つの文字列だけを受ける
+            # （相手の id、name か aliases、値）の 3 つの文字列のみを受ける
             case [str() as target_id, str() as field, str() as value]:
                 triples.append((target_id, field, value))
             case _:
@@ -458,7 +458,7 @@ def _cache_entry(value: object) -> IndexEntry | None:
 
 
 def load_index_cache(path: Path, root: Path) -> dict[PurePosixPath, IndexEntry]:
-    """索引のキャッシュを読み、書式のバージョンと配信元が合うときだけ値を返す。"""
+    """索引のキャッシュを読み、書式のバージョンと配信元が合う場合のみ値を返す。"""
     try:
         data = cast("object", json.loads(path.read_text(encoding="utf-8")))
     except OSError, UnicodeDecodeError, json.JSONDecodeError:
@@ -488,7 +488,7 @@ def load_index_cache(path: Path, root: Path) -> dict[PurePosixPath, IndexEntry]:
 
 
 def save_index_cache(path: Path, root: Path, entries: Mapping[PurePosixPath, IndexEntry]) -> None:
-    """索引の元の値を一時のファイルへ書いてから置き換える。書けないときは書かずに返す。"""
+    """索引の元の値を一時のファイルへ書いてから置き換える。書けない場合は書かずに返す。"""
     payload = {
         "version": INDEX_CACHE_VERSION,
         "root": root.resolve().as_posix(),
@@ -505,7 +505,7 @@ def save_index_cache(path: Path, root: Path, entries: Mapping[PurePosixPath, Ind
             json.dump(payload, file, ensure_ascii=False)
         os.replace(temp, path)
     except OSError:
-        # 書けないときはキャッシュを諦めて検査を続ける
+        # 書けない場合はキャッシュを諦めて検査を続ける
         if temp is not None:
             with contextlib.suppress(OSError):
                 temp.unlink()
@@ -525,7 +525,7 @@ def remove_stale_index_caches(directory: Path, keep: Path) -> None:
             continue
         top = as_mapping(data)
         root = top.get("root") if top is not None else None
-        # root が文字列で、そのフォルダが無いときだけ削除する
+        # root が文字列で、そのフォルダが無い場合のみ削除する
         if isinstance(root, str) and not Path(root).is_dir():
             with contextlib.suppress(OSError):
                 path.unlink()
@@ -557,7 +557,7 @@ def check_aliases(
             {
                 "path": f"aliases[{position}]",
                 "rule": f"{line} 行目: 別名 `{alias}` が {others} と衝突しています",
-                "fix": "指す文書を 1 件に決め、片方だけに登録する",
+                "fix": "指す文書を 1 件に決め、片方のみに登録する",
             }
         )
     return violations
@@ -568,7 +568,7 @@ def check_alias_duplicates(doc: CommentedMap) -> list[Violation]:
     value = _field(doc, "aliases")
     if not isinstance(value, CommentedSeq):
         return []
-    # name が文字列でなければ記録せず、前の要素だけと照合する
+    # name が文字列でなければ記録せず、前の要素のみと照合する
     name = _field(doc, "name")
     own_name = normalize_name(name) if isinstance(name, str) else None
     # 正規化した値 → 最初に出た要素の添字
@@ -586,7 +586,7 @@ def check_alias_duplicates(doc: CommentedMap) -> list[Violation]:
                 {
                     "path": f"aliases[{position}]",
                     "rule": f"{line} 行目: 別名 `{alias}` が name と同じです",
-                    "fix": "片方だけ登録する",
+                    "fix": "片方のみ登録する",
                 }
             )
         # 前の要素と一致: 最初に出た要素の添字を示す
@@ -595,7 +595,7 @@ def check_alias_duplicates(doc: CommentedMap) -> list[Violation]:
                 {
                     "path": f"aliases[{position}]",
                     "rule": f"{line} 行目: 別名 `{alias}` が aliases[{first[key]}] と重複しています",
-                    "fix": "片方だけ登録する",
+                    "fix": "片方のみ登録する",
                 }
             )
         # どちらとも一致しない: 前の要素として記録する
@@ -644,7 +644,7 @@ def check_references(doc: CommentedMap, index: Mapping[str, frozenset[str]]) -> 
         for match in ID_LINK.finditer(value):
             target_doc, target_item = match.group(1), match.group(2)
             offset = value.count("\n", 0, match.start())
-            # コードブロックの中の参照は記述例なので見ない
+            # コードブロックの中の参照は記述例のため見ない
             if offset in fenced:
                 continue
             # 本文の 1 行目の行に、一致の前にある改行の数を足した行

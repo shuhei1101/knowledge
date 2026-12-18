@@ -102,7 +102,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (FileNotFoundError, ValueError) as error:
             print(error, file=sys.stderr)
             return _EXIT_FAILED
-        # マーカーのある文書だけ対応表を読む
+        # マーカーのある文書のみ対応表を読む
         try:
             word_lists = load_word_lists(Path.cwd()) if has_embed(doc) else {}
         except ConfigError as error:
@@ -171,7 +171,7 @@ def _resolve_ref(
     seen: set[str] = set()
     while "$ref" in resolved:
         ref = resolved.pop("$ref")
-        # 別のファイル・たどった参照・たどれない参照は解決せず、兄弟のキーだけを残す
+        # 別のファイル・たどった参照・たどれない参照は解決せず、兄弟のキーのみを残す
         if not isinstance(ref, str) or not ref.startswith(_LOCAL_REF) or ref in seen:
             break
         seen.add(ref)
@@ -389,7 +389,7 @@ def _list_lines(
                 lines.append(f"{indent}- {title}")
                 lines.extend(_list_lines(item, child, schema, depth + 1))
         return lines
-    # 配列: 要素ごとの行。入れ子の要素は、定義の title か - だけの行の下に 1 段下げる
+    # 配列: 要素ごとの行。入れ子の要素は、定義の title か - のみの行の下に 1 段下げる
     item_definition = resolve_definition(schema, definition, None)
     for element in as_list(value) or []:
         if _is_scalar(element):
@@ -428,7 +428,7 @@ def render_word_list(entries: Sequence[Mapping[str, object]]) -> str:
         ok = "・".join(str(word) for word in as_list(entry.get("ok")) or [])
         if entry.get("note"):
             ok += f"（{entry['note']}）"
-        # 対応表の値は文字列だけで、スキーマの定義を使わない
+        # 対応表の値は文字列のみで、スキーマの定義を使わない
         lines.append(f"| {_cell(entry.get('ng'), None, {})} | {_cell(ok, None, {})} |")
     return '<!-- table: {"kind": "data"} -->\n\n' + "\n".join(lines) + "\n\n<!-- /table -->"
 
@@ -443,7 +443,7 @@ def _outside_fences(body: str) -> Iterator[tuple[int, str]]:
 
 
 def _embed_id(line: str) -> str | None:
-    """行が埋め込みのマーカーだけなら、指す文書の ID を返す。"""
+    """行が埋め込みのマーカーのみなら、指す文書の ID を返す。"""
     matched = EMBED_MARKER.fullmatch(line.strip())
     return matched.group("id") if matched else None
 
@@ -471,7 +471,7 @@ def load_word_lists(root: Path) -> dict[str, list[Mapping[str, object]]]:
         except DocumentError as error:
             message = f"{relative} の {error.line} 行目が読めません: {error.message}"
             raise ConfigError(message) from error
-        # 対応表の種類の文書だけを ID で引けるようにする
+        # 対応表の種類の文書のみを ID で引けるようにする
         mapping = cast("Mapping[str, object]", doc)
         doc_id = mapping.get("id")
         if mapping.get("kind") == WORD_LIST_KIND and isinstance(doc_id, str):

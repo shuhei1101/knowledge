@@ -1,6 +1,6 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: 非機能要件
-description: 外部コンポーネントの制約を踏まえてアプリとして守る値（コンポーネントをまたぐ要件だけ）。
+description: 外部コンポーネントの制約を踏まえてアプリとして守る値（コンポーネントをまたぐ要件のみ）。
 x-rules:
   - 1 プロジェクト 1 ファイルにする。
   - 1 コンポーネント内で閉じる要件は、その変更の計画に記載する（判定フローチャート『非機能要件のレイヤー』）。
@@ -20,7 +20,7 @@ properties:
     title: ID
     description: 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。
     x-rules:
-      - 設計書を作るときに振り、改名・移動でも変えない。
+      - 設計書を作る際に振り、改名・移動でも変えない。
   visibility:
     $ref: common.schema.yaml#/$defs/doc_visibility
     title: 公開範囲
@@ -44,7 +44,7 @@ properties:
       - project-index の検索で、文書の概要文にする。
     x-rules:
       - 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。
-      - 対象そのものが変わったときだけ書き換える。
+      - 対象そのものが変わった場合のみ書き換える。
     x-bad-examples:
       - value: 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。
         reason: 仕様を冒頭リードに記載している。仕様は各項目へ分ける
@@ -78,9 +78,9 @@ properties:
         id:
           type: string
           title: ID
-          description: 設計書の中で一意な要素の ID。1 要素 1 ページにするときのページの ID になる。
+          description: 設計書の中で一意な要素の ID。1 要素 1 ページにする場合のページの ID になる。
           x-used-by:
-            - 生成で、要素を 1 ページにするときのページの ID にする。
+            - 生成で、要素を 1 ページにする場合のページの ID にする。
             - 設計で、ほかの設計書の参照から要素を指す。
           x-rules:
             - 並びの順に `NFR-{番号}` を振る。
@@ -120,7 +120,7 @@ properties:
         source_kind:
           type: string
           title: 出所種別
-          description: 6 種類を 1 つずつ突き合わせ、どれにも該当しないときだけ `制限なし`。
+          description: 6 種類を 1 つずつ突き合わせ、どれにも該当しない場合のみ `制限なし`。
           x-used-by:
             - レビューで、外部の制約の出所を全ての種類と突き合わせたかを確認する。
           enum:
@@ -142,7 +142,7 @@ properties:
         value:
           type: string
           title: 決定値
-          description: 実装とテストが参照する値。まだ決められないときは `未確定`。
+          description: 実装とテストが参照する値。まだ決められない場合は `未確定`。
           x-used-by:
             - 実装で、上限・待ち・回数などの値にする。
             - テストで、境界の値にする。
@@ -158,7 +158,7 @@ properties:
           description: 外部の制約そのままでない理由。未確定なら何が分かれば決定するか。
           x-used-by:
             - レビューで、外部の制約そのままでない値の根拠を確認する。
-            - 設計で、値を変えるときに根拠が今も成り立つかを判断する。
+            - 設計で、値を変える際に根拠が今も成り立つかを判断する。
         measurement:
           type: string
           title: 測り方
@@ -218,9 +218,9 @@ properties:
             detail:
               type: string
               title: 確認内容
-              description: 不合格のとき、起きた事象。
+              description: 不合格の場合、起きた事象。
               x-used-by:
-                - 実装で、不合格の要件を修正するときに、起きた事象から原因を決める。
+                - 実装で、不合格の要件を修正する際に、起きた事象から原因を決める。
           examples:
           - device: Windows 11 の PC の Edge
             version: Edge 140
@@ -229,10 +229,10 @@ properties:
         overflow:
           $ref: common.schema.yaml#/$defs/markdown
           title: 超過時の挙動
-          description: 決定値を超えたときに何が起きるか（分割 / 待機 / リトライ / エラー）。
+          description: 決定値を超えた際に何が起きるか（分割 / 待機 / リトライ / エラー）。
           x-used-by:
-            - 実装で、値を超えたときの処理（分割・待機・リトライ・エラー）にする。
-            - テストで、値を超えたときのケースにする。
+            - 実装で、値を超えた場合の処理（分割・待機・リトライ・エラー）にする。
+            - テストで、値を超えた場合のケースにする。
           x-rules:
             - 黙って切り捨てない。
           x-heading: 超過時の挙動
@@ -379,7 +379,7 @@ examples:
     test_file: tests/nfr/test_input_limit.py
     overflow: |-
       上限を超える入力は送信の前に分割する。
-      分割できない単一のメッセージが超えたときは前の履歴から切り詰め、それでも収まらなければエラーにして呼び出し元へ返却する。
+      分割できない単一のメッセージが超えた場合は前の履歴から切り詰め、それでも収まらなければエラーにして呼び出し元へ返却する。
     breakdown:
     - part: 外部の上限
       value: 1,000,000
@@ -439,7 +439,7 @@ examples:
     source_kind: ユーザー要望
     source: https://github.com/{owner}/{repo}/issues/{番号}#issuecomment-{ID}
     value: Chrome と Edge の最新版
-    rationale: 利用者が社内の PC だけで使用するため
+    rationale: 利用者が社内の PC のみで使用するため
     measurement: Chrome と Edge の実機で、全ての画面の操作を最後まで完了できるかを確認する
     verification:
       device: Windows 11 の PC の Edge

@@ -29,7 +29,7 @@ _REPO = Path(__file__).resolve().parents[3]
 
 type RepoFactory = Callable[[Mapping[str, str]], Path]
 
-# 両方とも引けたときの lint の CLI の在りか
+# 両方とも引けた場合の lint の CLI の在りか
 _CLIS = {"markdownlint-cli2": "/bin/markdownlint-cli2", "textlint": "/bin/textlint"}
 
 # 失敗させるルールの違反と、警告にしたルールの違反
@@ -78,7 +78,7 @@ def _lints_returning(findings: list[LintFinding]) -> Callable[..., list[LintFind
 
 
 def _which_without_npx(name: str, *_args: object, **_kwargs: object) -> str | None:
-    """shutil.which の差し替え。npx だけ見つからない。"""
+    """shutil.which の差し替え。npx のみ見つからない。"""
     return None if name == "npx" else f"/bin/{name}"
 
 
@@ -231,7 +231,7 @@ def test_main_when_only_warnings(
     monkeypatch: pytest.MonkeyPatch,
     repo_factory: RepoFactory,
 ) -> None:
-    """警告だけ（正常系）。"""
+    """警告のみ（正常系）。"""
     # 準備
     root = repo_factory({"docs/rule/rule-a.yaml": _VALID_A, "docs/rule/rule-b.yaml": _VALID_B})
     monkeypatch.chdir(root)
@@ -701,7 +701,7 @@ def test_check_lints(
         "    body: |-\n"
         "      本文。\n"
         "\n"
-        "      **太字だけの段落**\n"
+        "      **太字のみの段落**\n"
     )
     root = repo_factory({"docs/rule/rule-a.yaml": doc, "rules.yaml": "key: foo #bar\n"})
     lint_dir = tmp_path / "lint"
@@ -751,7 +751,7 @@ def _schema_lint_dir(tmp_path: Path) -> Path:
 def test_check_lints_when_schemas_use_flow_style(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo_factory: RepoFactory
 ) -> None:
-    """スキーマのフロー形式だけを違反にする（正常系）。"""
+    """スキーマのフロー形式のみを違反にする（正常系）。"""
     # 準備
     root = repo_factory(
         {

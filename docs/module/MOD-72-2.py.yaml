@@ -24,7 +24,7 @@ data_models:
       - to: IF-72-1
         item: "response[stdout]"
         type: requires
-        when: "`Violation` を修正するときに、IF-72-1 の「stdout」の決まりと突き合わせる。"
+        when: "`Violation` を修正する際に、IF-72-1 の「stdout」の決まりと突き合わせる。"
   - name: DocumentError
     title: 読み込めない文書
     container: scripts/_common.py
@@ -35,7 +35,7 @@ data_models:
     properties:
       - name: line
         type: int
-        description: 読み込めなかった行（1 始まり）。行が分からないときは 1
+        description: 読み込めなかった行（1 始まり）。行が分からない場合は 1
       - name: message
         type: str
         description: 理由の 1 行（ruamel.yaml の `problem` か `最上位がマッピングではありません`）
@@ -92,7 +92,7 @@ data_models:
         description: '`False` なら行が指すファイルを列挙しない'
       - name: records
         type: str
-        description: 1 ファイルの中の配列を文書にするときの配列のキー
+        description: 1 ファイルの中の配列を文書にする場合の配列のキー
       - name: alias_type
         type: str
         description: 用語・エイリアスを持つ行の種類
@@ -113,7 +113,7 @@ constants:
       - to: NFR-72-1
         item: "requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]"
         type: requires
-        when: "`LIMIT_SEC` の値を変えるときに、NFR-72-1 の「検査と変換のスクリプトの 1 文書あたりの処理時間」の守る値と突き合わせる。"
+        when: "`LIMIT_SEC` の値を変える際に、NFR-72-1 の「検査と変換のスクリプトの 1 文書あたりの処理時間」の守る値と突き合わせる。"
   - name: READ_WORKERS
     title: 読み込みのスレッドの数
     container: scripts/_common.py
@@ -131,7 +131,7 @@ constants:
     title: mdmark の参照
     container: scripts/_common.py
     usecase: 共通
-    summary: 「Pages の成果物の作成」と「全ての文書の検査」が `npx` で呼ぶ mdmark の参照。外部ライブラリ『mdmark』の採用バージョン（LIB-137-1）と統一する。既定は develop の最新で、固定するときはタグか、develop の配布物を再作成した commit の SHA に書き換える
+    summary: 「Pages の成果物の作成」と「全ての文書の検査」が `npx` で呼ぶ mdmark の参照。外部ライブラリ『mdmark』の採用バージョン（LIB-137-1）と統一する。既定は develop の最新で、固定する場合はタグか、develop の配布物を再作成した commit の SHA に書き換える
     value: '"develop"'
   - name: FENCE
     title: コードブロックの囲み
@@ -252,7 +252,7 @@ functions:
     process: |-
       1. マッピングはキーごとに、配列は添字ごとに値を確認する
          - 値がマッピング・配列の場合、子へ再帰する
-         - 値が文字列の場合、`node.lc.value(キー)`（配列は `node.lc.item(添字)`）の行に 1 を加算して返却する。値が `LiteralScalarString`・`FoldedScalarString`（`|`・`>` のブロック）のときは、本文が次の行から始まるのでさらに 1 を加算する
+         - 値が文字列の場合、`node.lc.value(キー)`（配列は `node.lc.item(添字)`）の行に 1 を加算して返却する。値が `LiteralScalarString`・`FoldedScalarString`（`|`・`>` のブロック）の場合は、本文が次の行から始まるのでさらに 1 を加算する
          - それ以外の型（数・真偽値・null）は飛ばす
     unit_tests:
       - name: test_iter_strings
@@ -449,7 +449,7 @@ functions:
     title: 行の情報なしの読み込み
     container: scripts/_common.py
     usecase: 共通
-    summary: 行の情報の要らない YAML（スキーマ・project-index.yaml）を安全な型だけで読み込む
+    summary: 行の情報の要らない YAML（スキーマ・project-index.yaml）を安全な型のみで読み込む
     kind: 関数
     scope: public
     args:
@@ -533,7 +533,7 @@ functions:
       - name: test_load_config_when_no_documents
         case: 異常
         summary: documents が無い
-        condition: '`name: knowledge` だけの `project-index.yaml`'
+        condition: '`name: knowledge` のみの `project-index.yaml`'
         mock: なし（一時ディレクトリ）
         expected: '`ConfigError`'
         exception: '`documents` がマッピングの配列でない'
@@ -598,7 +598,7 @@ functions:
     container: scripts/_common.py
     usecase: 共通
     role: 変換
-    summary: YAML の値が配列なら、その中の文字列だけを返却する
+    summary: YAML の値が配列なら、その中の文字列のみを返却する
     kind: 関数
     scope: public
     args:
@@ -613,7 +613,7 @@ functions:
     unit_tests:
       - name: test_strings
         case: 正常
-        summary: 文字列だけを返却する
+        summary: 文字列のみを返却する
         condition: '`["a", 1, "b"]`'
         mock: なし
         expected: '`["a", "b"]`'
@@ -643,7 +643,7 @@ functions:
     process: |-
       1. 行を上から確認し、囲みの外で `FENCE` に該当する行を開きにする
          - バッククォートの開きで、`info` に `` ` `` を含む行は開きにしない
-      2. 囲みの中では、開きと同じ文字で開き以上の長さの `mark` を持ち、`info` が空白だけの行を閉じにする
+      2. 囲みの中では、開きと同じ文字で開き以上の長さの `mark` を持ち、`info` が空白のみの行を閉じにする
       3. 閉じが無いまま末尾に達した場合、`end` を `None` にする
       4. `info` の前後の空白を除いた最初の単語を情報文字列にして返却する
     unit_tests:

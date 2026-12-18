@@ -2,7 +2,7 @@
 id: claude-hook
 kind: rule
 name: フック作成ガイド
-description: フックをスクリプトとして作る決まり、PreToolUse のフックの出力に記載する permissionDecision と、Bash コマンドを一度だけ止めるワンタイムトークンの使用方法を定め、Claude Code のフックを作る・修正するときに参照する。
+description: フックをスクリプトとして作る決まり、PreToolUse のフックの出力に記載する permissionDecision と、Bash コマンドを一度のみ止めるワンタイムトークンの使用方法を定め、Claude Code のフックを作る・修正する際に参照する。
 tags:
   - name: scope:claude
   - name: topic:naming
@@ -49,22 +49,22 @@ items:
     group: ルール
     name: 1 セッション 1 回の決まり
     body: |-
-      - 文脈を注入するときは、[MCP サーバー作成ルール](id:claude-mcp) の 1 セッション 1 回の決まりに従う
+      - 文脈を注入する場合は、[MCP サーバー作成ルール](id:claude-mcp) の 1 セッション 1 回の決まりに従う
   - id: rules-04
     group: ルール
-    name: MCP に届かないときは何も追加しない
+    name: MCP に届かない場合は何も追加しない
     body: |-
-      - 文脈を追加するために MCP を呼んで届かないときは、何も追加せず、何も出力せずに終了コード 0 で終える。
+      - 文脈を追加するために MCP を呼んで届かない場合は、何も追加せず、何も出力せずに終了コード 0 で終える。
   - id: one-time-token-block-01
     group: ワンタイムトークン付き条件ブロック
     name: ワンタイムトークンの用途
     body: |-
-      - PreToolUseなどで特定のBashコマンドを一度だけ防ぐときの方法
+      - PreToolUseなどで特定のBashコマンドを一度のみ防ぐ場合の方法
   - id: one-time-token-block-02
     group: ワンタイムトークン付き条件ブロック
     name: ワンタイムトークンの使いどころ
     body: |-
-      - 例えば、Push時に一度だけ確認させたい場合等に使用する
+      - 例えば、Push時に一度のみ確認させたい場合等に使用する
         - 「確認 → 通過 → 確認 → 通過」を交互に繰り返す。
         - トークンなし時 → トークン作成 → ブロック（確認表示）
         - トークンあり時 → トークン削除（消費）→ 通過
@@ -79,10 +79,10 @@ items:
     group: PreToolUse の出力
     name: permissionDecision の記載
     body: |-
-      PreToolUse のフックが JSON を出力するときは、`hookSpecificOutput` に `hookEventName` と `permissionDecision` を記載する。
-      許可・拒否を判断せずに文脈を加えるときは除く（`pretooluse-output-02`）。
+      PreToolUse のフックが JSON を出力する場合は、`hookSpecificOutput` に `hookEventName` と `permissionDecision` を記載する。
+      許可・拒否を判断せずに文脈を加える場合は除く（`pretooluse-output-02`）。
       `permissionDecision` の値は `allow`・`deny`・`ask`・`defer` のどれか。
-      `updatedInput` を返却するときは `permissionDecision` を省略しない。
+      `updatedInput` を返却する場合は `permissionDecision` を省略しない。
 
       ```json
       {
@@ -101,10 +101,10 @@ items:
 
       | フックの処理 | 出力 |
       | --- | --- |
-      | 自分の MCP のツールの入力に値を追加するだけ | `permissionDecision: allow` |
+      | 自分の MCP のツールの入力に値を追加するのみ | `permissionDecision: allow` |
       | 利用者に確認させる | `permissionDecision: ask` |
       | 呼び出しを止める | `permissionDecision: deny` と、理由を `permissionDecisionReason` |
-      | 許可・拒否を判断せずに文脈を加える | `permissionDecision` を記載せず、`hookEventName` と `additionalContext` だけを出力する |
+      | 許可・拒否を判断せずに文脈を加える | `permissionDecision` を記載せず、`hookEventName` と `additionalContext` のみを出力する |
       | 許可・拒否を判断しない | 出力なしで終了コード 0 |
 
       <!-- /table -->

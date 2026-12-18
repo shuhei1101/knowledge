@@ -17,7 +17,7 @@ _REPO = Path(__file__).resolve().parents[3]
 
 
 def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """違反の無い文書だけなら終了コード 0 で終わる（正常系）。"""
+    """違反の無い文書のみなら終了コード 0 で終わる（正常系）。"""
     # 準備
     root = repo_factory(
         {
@@ -187,7 +187,7 @@ def test_normal_when_lint_violations(run_script: RunScript, repo_factory: RepoFa
     # 準備
     root = repo_factory(
         {
-            # items[0].body の 3 行目（文書の 10 行目）が太字だけの段落
+            # items[0].body の 3 行目（文書の 10 行目）が太字のみの段落
             "docs/rule/a.yaml": (
                 "id: a\n"
                 "kind: rule\n"
@@ -198,7 +198,7 @@ def test_normal_when_lint_violations(run_script: RunScript, repo_factory: RepoFa
                 "    body: |-\n"
                 "      本文。\n"
                 "\n"
-                "      **太字だけの段落**\n"
+                "      **太字のみの段落**\n"
             ),
             # 4 行目の引用符の無い値の # 以降がコメントになる
             "docs/rule/b.yaml": (
@@ -276,7 +276,7 @@ def test_normal_when_only_warnings(
             ),
         }
     )
-    # 既定の設定は警告にするルールを持たないため、one-sentence-per-line だけを警告にした lint のフォルダを作る
+    # 既定の設定は警告にするルールを持たないため、one-sentence-per-line のみを警告にした lint のフォルダを作る
     lint_dir = tmp_path / "lint"
     lint_dir.mkdir()
     for name in (
@@ -431,7 +431,7 @@ _MARKDOWN_ER = (
 
 
 def _fake_markdown_generation(bin_dir: Path, body: str) -> Path:
-    """build_markdown_templates.py の起動だけを body の動作に差し替え、それ以外は本物へ渡す uv を作る。"""
+    """build_markdown_templates.py の起動のみを body の動作に差し替え、それ以外は本物へ渡す uv を作る。"""
     real_uv = shutil.which("uv")
     assert real_uv is not None
     bin_dir.mkdir()
@@ -582,7 +582,7 @@ def _copy_schemas(root: Path, names: list[str]) -> None:
 
 
 def test_normal_when_maps_invalid(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """map の誤りだけを違反として出し、前の記法のマーカーの legacy_mark は違反にしない（正常系）。"""
+    """map の誤りのみを違反として出し、前の記法のマーカーの legacy_mark は違反にしない（正常系）。"""
     # 準備
     root = repo_factory(
         {"docs/rule/rule-a.yaml": _MAP_INVALID, "docs/rule/rule-b.yaml": _MAP_WITH_LEGACY_TABLE}
@@ -766,7 +766,7 @@ def test_normal_when_design_documents(run_script: RunScript, repo_factory: RepoF
                 "id: b\nkind: rule\nname: B\ndescription: B の文書\n"
                 "items:\n  - id: y\n    body: 本文。\n"
             ),
-            # 2 行目のコメントの前の空白が 1 つで、yamllint の comments の min-spaces-from-content だけに当たる
+            # 2 行目のコメントの前の空白が 1 つで、yamllint の comments の min-spaces-from-content のみに当たる
             "docs/scenario/SC-1-1.yaml": "id: SC-1-1\ntitle: シナリオ # bar\n",
         }
     )

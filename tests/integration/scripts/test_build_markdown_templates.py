@@ -117,7 +117,7 @@ _TEMPLATE_ER = (
     "id: template-er\n"
     "kind: template\n"
     'name: "テンプレート: ER図"\n'
-    "description: ER 図の書式を定め、ER 図を作るときに参照する。\n"
+    "description: ER 図の書式を定め、ER 図を作る際に参照する。\n"
     "aliases:\n"
     "  - ER図のテンプレート\n"
     "tags:\n"
@@ -131,7 +131,7 @@ _TEMPLATE_CONFIG = (
     "id: template-config\n"
     "kind: template\n"
     'name: "テンプレート: 設定"\n'
-    "description: 設定の書式を定め、設定の設計書を作るときに参照する。\n"
+    "description: 設定の書式を定め、設定の設計書を作る際に参照する。\n"
     "tags:\n"
     "  - name: topic:設定\n"
     "items: []\n"
@@ -145,7 +145,7 @@ _FAKE_MARKDOWN = (
     "    return '# 差し替え\\n'\n"
 )
 
-# 受け取った値を属性に持つだけの dev-docs の型の差し替え
+# 受け取った値を属性に持つのみの dev-docs の型の差し替え
 _FAKE_TYPE = (
     "class {name}:\n    def __init__(self, **kwargs):\n        self.__dict__.update(kwargs)\n"
 )
@@ -196,7 +196,7 @@ def _snapshot(root: Path) -> dict[str, bytes]:
 
 
 def test_normal(run_script: RunScript, tmp_path: Path) -> None:
-    """スキーマが変わった種類の雛形と記載例だけを書き出す（正常系）。"""
+    """スキーマが変わった種類の雛形と記載例のみを書き出す（正常系）。"""
     # 準備
     root = _repo_without_er_outputs(run_script, tmp_path / "repo")
     config_before = (root / _OUT / "config.md").read_bytes()
@@ -243,7 +243,7 @@ def test_normal(run_script: RunScript, tmp_path: Path) -> None:
     assert index["files"][3] == {
         "path": "er.md",
         "name": "テンプレート（Markdown）: ER図",
-        "description": "ER 図の書式を定め、ER 図を作るときに参照する。",
+        "description": "ER 図の書式を定め、ER 図を作る際に参照する。",
         "tags": ["topic:er図", "topic:テンプレート"],
     }
     assert index["files"][2]["name"] == "テンプレート（Markdown）の記載例: ER図"

@@ -8,7 +8,7 @@
 """schemas/design/ の設計書の種類のスキーマから、docs/template/ の対応するテンプレートの items を書き出す。
 
 リポジトリの直下で起動する。設計書のスキーマを変えたら実行し、テンプレートを一緒に commit する。
-全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うものだけを書き出す。
+全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うもののみを書き出す。
 
 Usage:
 # 設計書のテンプレートを作り直す
@@ -162,7 +162,7 @@ def _use_utf8(stream: object) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うものだけ書き出す。"""
+    """全てのスキーマとテンプレートを読み、全件の items を組み立ててから、違うもののみ書き出す。"""
     parser = argparse.ArgumentParser(
         description="設計書のスキーマから、対応するテンプレートの items を書き出す"
     )
@@ -260,7 +260,7 @@ def _iter_refs(node: object) -> Iterator[str]:
         if key in DATA_KEYWORDS:
             continue
         named = as_mapping(value) if key in _NAMED_SCHEMA_KEYWORDS else None
-        # 名前 → スキーマの対応は、値のスキーマだけを辿る
+        # 名前 → スキーマの対応は、値のスキーマのみを辿る
         if named is not None:
             for child in named.values():
                 yield from _iter_refs(child)
@@ -283,7 +283,7 @@ def build_items(name: str, schemas: SchemaSet) -> list[dict[str, str]]:
             {"id": "rules-01", "name": "決まり", "body": "\n".join(f"- {rule}" for rule in rules)}
         )
 
-    # キーの $ref が解決できないときは、どのスキーマのどの $ref かを返す
+    # キーの $ref が解決できない場合は、どのスキーマのどの $ref かを返す
     try:
         rows = list(_iter_keys(schema, resolver))
     except Unresolvable as error:
@@ -298,7 +298,7 @@ def build_items(name: str, schemas: SchemaSet) -> list[dict[str, str]]:
 
     examples = as_list(schema.get("examples")) or []
     for number, example in enumerate(examples, start=1):
-        # 記載例が 2 件以上のときだけ名前に番号を付ける
+        # 記載例が 2 件以上の場合のみ名前に番号を付ける
         title = "記載例" if len(examples) == 1 else f"記載例 {number}"
         block = _dump_block(example)
         fence = "`" * _fence_length(block)
@@ -313,7 +313,7 @@ def build_items(name: str, schemas: SchemaSet) -> list[dict[str, str]]:
 
 
 def _strings(value: object) -> list[str]:
-    """文字列の配列なら文字列だけを返す。配列でなければ空。"""
+    """文字列の配列なら文字列のみを返す。配列でなければ空。"""
     return [item for item in as_list(value) or [] if isinstance(item, str)]
 
 
@@ -342,7 +342,7 @@ def _iter_keys(
     """properties を深さ優先でスキーマの並びのとおりにたどり、$ref を解決したキーの行を返す。
 
     ancestors は、たどっている途中の親が解決した $ref の先の id()。
-    同じ先を再び指すキー（再帰する $ref）は、行だけを返して子はたどらない。
+    同じ先を再び指すキー（再帰する $ref）は、行のみを返して子はたどらない。
     """
     properties = as_mapping(schema.get("properties")) or {}
     required = set(_strings(schema.get("required")))
@@ -353,7 +353,7 @@ def _iter_keys(
         merged, sub_resolver, key_targets = resolve_ref(sub, resolver)
         name = f"{prefix}{key}"
         yield KeyRow(name=name, schema=merged, required=key in required)
-        # 配列の要素の $ref も、子へ潜る前に解決しておく
+        # 配列の要素の $ref も、子へ潜る前に解決する
         element = as_mapping(merged.get("items"))
         element_schema: Mapping[str, object] = {}
         element_resolver = sub_resolver
@@ -395,7 +395,7 @@ def _type_of(schema: Mapping[str, object]) -> str | None:
     types = _strings(type_value)
     if types:
         return " / ".join(types)
-    # type が無く anyOf・oneOf だけを持つときは、各要素の type をつなぐ
+    # type が無く anyOf・oneOf のみを持つ場合は、各要素の type をつなぐ
     options = as_list(schema.get("anyOf")) or as_list(schema.get("oneOf")) or []
     option_types = [
         option_type
@@ -406,7 +406,7 @@ def _type_of(schema: Mapping[str, object]) -> str | None:
 
 
 def _code(value: object) -> str:
-    """値を 1 行のインラインコードにする（値がバッククォートを含むときは 2 つで囲む）。"""
+    """値を 1 行のインラインコードにする（値がバッククォートを含む場合は 2 つで囲む）。"""
     text = _flow(value)
     if "`" in text:
         return f"`` {text} ``"

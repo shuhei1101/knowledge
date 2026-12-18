@@ -3,7 +3,7 @@ title: アーキテクチャ図
 description: システム全体の輪郭（サブシステムの分け方・外部システムとの境界）。
 x-rules:
   - 1 プロジェクト 1 ファイルにする。
-  - 後から変えると全サブシステムに波及するものだけを扱う。
+  - 後から変えると全サブシステムに波及するもののみを扱う。
 x-kind: architecture
 x-folder: docs/architecture
 x-id-prefix: ARCH
@@ -22,7 +22,7 @@ properties:
     title: ID
     description: 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。
     x-rules:
-      - 設計書を作るときに振り、改名・移動でも変えない。
+      - 設計書を作る際に振り、改名・移動でも変えない。
   visibility:
     $ref: common.schema.yaml#/$defs/doc_visibility
     title: 公開範囲
@@ -46,7 +46,7 @@ properties:
       - project-index の検索で、文書の概要文にする。
     x-rules:
       - 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。
-      - 対象そのものが変わったときだけ書き換える。
+      - 対象そのものが変わった場合のみ書き換える。
     x-bad-examples:
       - value: 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。
         reason: 仕様を冒頭リードに記載している。仕様は各項目へ分ける
@@ -110,7 +110,7 @@ properties:
             subsystem:
               type: string
               title: サブシステム
-              description: ポリレポのとき。
+              description: ポリレポの場合。
               x-used-by:
                 - 実装で、サブシステムとリポジトリを対応させる。
       notes:
@@ -203,7 +203,7 @@ properties:
       - 生成で、外部システム連携の表にする。
     x-rules:
       - 1 要素 = 外部疎通のテスト 1 ファイルにする。
-      - ログ・トレースを送出するサブシステムを持つときは、送信先の observability（OTLP のエンドポイント）を 1 要素記載し、`direction` を `送信のみ`、`protocol` を `OTLP/HTTP` か `OTLP/gRPC` にする。
+      - ログ・トレースを送出するサブシステムを持つ場合は、送信先の observability（OTLP のエンドポイント）を 1 要素記載し、`direction` を `送信のみ`、`protocol` を `OTLP/HTTP` か `OTLP/gRPC` にする。
     x-heading: 外部システム連携
     x-shape: table
     x-key: name
@@ -221,7 +221,7 @@ properties:
           title: 外部システム
           description: |-
             子プロセスとして起動する CLI も含む。
-            銘柄が決定していないときは `{種別}（銘柄未定）`。
+            銘柄が決定していない場合は `{種別}（銘柄未定）`。
           x-used-by:
             - 生成で、表の行の名前にする。
         purpose:
@@ -251,7 +251,7 @@ properties:
           title: 詳細
           description: |-
             API なら `docs/external-api/`、それ以外（SDK・CLI 等）なら `docs/library/` の設計書。
-            持たないのは銘柄未定の行と初期構築の工程の行だけ（設計書はその外部システムを使用し始める設計の工程で作る）。
+            持たないのは銘柄未定の行と初期構築の工程の行のみ（設計書はその外部システムを使用し始める設計の工程で作る）。
           x-used-by:
             - 実装で、呼び出しの仕様を決める外部 API・外部ライブラリの設計書を選ぶ。
         test_file:
@@ -290,7 +290,7 @@ properties:
     $ref: common.schema.yaml#/$defs/markdown
     title: 品質目標
     x-used-by:
-      - 設計で、方式を選ぶときに優先する品質を決める。
+      - 設計で、方式を選ぶ際に優先する品質を決める。
       - レビューで、方式が品質目標と食い違わないかを確認する。
     x-heading: 品質目標
   constraints:
@@ -305,8 +305,8 @@ properties:
     x-used-by:
       - 実装で、サブシステムをまたぐ処理（ログ・エラー・認証 等）の方式を統一する。
     x-rules:
-      - 他の設計書を指すときは説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。
-      - ログ・トレースを送出するときは、送信先を持つ設定のキーと、そのキーに値が無いときは送出しないことを記載する。
+      - 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。
+      - ログ・トレースを送出する場合は、送信先を持つ設定のキーと、そのキーに値が無い場合は送出しないことを記載する。
     x-heading: 横断の方針
   refs:
     $ref: common.schema.yaml#/$defs/related
@@ -393,4 +393,4 @@ examples:
     test_file: tests/external/test_observability.py
   crosscutting: |-
     バックエンドはログ・トレースを OTLP で observability へ送出する。
-    送信先は設定 `telemetry.otlp_endpoint` に持ち、値が無いときは送出しない。
+    送信先は設定 `telemetry.otlp_endpoint` に持ち、値が無い場合は送出しない。

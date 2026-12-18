@@ -23,7 +23,7 @@ _COMMAND_SEC = 120
 _VISIBLE_TRIES = 10
 _VISIBLE_INTERVAL_SEC = 1
 
-# gh run watch が実行の状態を参照する間隔と、参照に失敗したときに待ち直すまでの秒数を導く元の値。
+# gh run watch が実行の状態を参照する間隔と、参照に失敗した際に待ち直すまでの秒数を導く元の値。
 # GitHub の REST API の 1 時間の上限（gh のトークン 1 つあたり）
 _RATE_LIMIT_PER_HOUR = 5000
 # 上限に対して残す安全率（規約『資源の値の決め方』の既定値）
@@ -68,7 +68,7 @@ def branch_factory(
         worktree = tmp_path / f"worktree-{len(created)}"
         _run(["git", "worktree", "add", "--detach", str(worktree), "HEAD"], REPO_ROOT)
         created.append((branch, worktree))
-        # 変更を適用するフローだけ、変更を commit してから push する
+        # 変更を適用するフローのみ、変更を commit してから push する
         if mutation is not None:
             mutation(worktree)
             _run(["git", "add", "--all"], worktree)

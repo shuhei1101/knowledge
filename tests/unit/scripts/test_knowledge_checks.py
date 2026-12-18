@@ -51,7 +51,7 @@ _VALID_DOC = (
 # documents[] が空の project-index.yaml
 _EMPTY_CONFIG = 'version: "3"\nname: knowledge\ndocuments: []\n'
 
-# docs/rule/*.yaml の行だけが alias_type を持つ project-index.yaml
+# docs/rule/*.yaml の行のみが alias_type を持つ project-index.yaml
 _ALIAS_CONFIG = (
     'version: "3"\n'
     "name: knowledge\n"
@@ -318,7 +318,7 @@ def test_normalize_name() -> None:
 
 
 def test_build_name_index() -> None:
-    """名前の取り方を持つファイルの名前だけを集める（正常系）。"""
+    """名前の取り方を持つファイルの名前のみを集める（正常系）。"""
     # 準備
     sources = {
         PurePosixPath("docs/rule/a.yaml"): "$",
@@ -496,7 +496,7 @@ def test_read_index_entries_when_cached(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 def test_read_index_entries_when_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """変わったファイルだけを再読み込みする（正常系）。"""
+    """変わったファイルのみを再読み込みする（正常系）。"""
     # 準備
     _write_ab(tmp_path)
     cache = tmp_path / "cache" / "x.json"
@@ -620,7 +620,7 @@ def test_extract_index_entry_when_records(tmp_path: Path) -> None:
         "name": "用語集",
         "terms": [
             {"id": "ai-slop", "name": "AI slop", "aliases": ["AI らしい単語"]},
-            {"name": "名前だけ"},
+            {"name": "名前のみ"},
         ],
     }
     # 実行
@@ -776,7 +776,7 @@ def test_save_index_cache_when_unwritable(tmp_path: Path) -> None:
 
 
 def test_remove_stale_index_caches(tmp_path: Path) -> None:
-    """無くなった配信元のキャッシュだけを削除する（正常系）。"""
+    """無くなった配信元のキャッシュのみを削除する（正常系）。"""
     # 準備
     directory = tmp_path / "cache"
     directory.mkdir()
@@ -873,10 +873,10 @@ def test_check_alias_duplicates() -> None:
     assert [violation["path"] for violation in result] == ["aliases[1]", "aliases[3]"]
     assert "name" in result[0]["rule"]
     assert result[0]["rule"].startswith("5 行目: ")
-    assert result[0]["fix"] == "片方だけ登録する"
+    assert result[0]["fix"] == "片方のみ登録する"
     assert "aliases[0]" in result[1]["rule"]
     assert result[1]["rule"].startswith("7 行目: ")
-    assert result[1]["fix"] == "片方だけ登録する"
+    assert result[1]["fix"] == "片方のみ登録する"
 
 
 def test_check_alias_duplicates_when_no_name() -> None:

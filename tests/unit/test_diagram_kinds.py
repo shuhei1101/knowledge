@@ -87,6 +87,6 @@ def test_diagram_kinds(
     # 実行
     values, default = _schema_vocabulary(path)
     # 検証
-    assert values - expected_values == frozenset(), "スキーマにだけある値"
-    assert expected_values - values == frozenset(), "dev-docs の図の種類の定義にだけある値"
+    assert values - expected_values == frozenset(), "スキーマにのみある値"
+    assert expected_values - values == frozenset(), "dev-docs の図の種類の定義にのみある値"
     assert default == expected_default, "既定の値の食い違い"

@@ -109,7 +109,7 @@ def _config(run: list[str]) -> str:
 
 
 def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
-    """公開の文書だけを 1 枚の HTML にまとめ、終了コード 0 で終わる（正常系）。"""
+    """公開の文書のみを 1 枚の HTML にまとめ、終了コード 0 で終わる（正常系）。"""
     # 準備
     root = repo_factory(
         {

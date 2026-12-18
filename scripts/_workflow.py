@@ -132,12 +132,12 @@ def _load_workflow(path: Path) -> Mapping[str, object] | None:
 
 
 def workflow_path(value: str) -> PurePosixPath | None:
-    """entry.value の最初のコードスパンが workflow のファイルを指すとき、そのパスを返却する。"""
+    """entry.value の最初のコードスパンが workflow のファイルを指す場合、そのパスを返却する。"""
     match = _CODE_SPAN.search(value)
     if match is None:
         return None
     path = PurePosixPath(match[1])
-    # WORKFLOWS_DIR の直下の YAML だけを workflow のファイルとして扱う
+    # WORKFLOWS_DIR の直下の YAML のみを workflow のファイルとして扱う
     if path.parent != WORKFLOWS_DIR or path.suffix not in _WORKFLOW_SUFFIXES:
         return None
     return path
@@ -212,7 +212,7 @@ def check_request(doc: CommentedMap, workflow: Mapping[str, object]) -> list[Mis
             "type": _text(settings.get("type", "string")),
             "required": _text(settings.get("required", False)),
         }
-        # 既定値は workflow が持つときだけ比べる
+        # 既定値は workflow が持つ場合のみ比べる
         if "default" in settings:
             expected["default"] = _text(settings["default"])
         for key, value in expected.items():
@@ -232,7 +232,7 @@ def check_exclusivity(doc: CommentedMap, workflow: Mapping[str, object]) -> list
         if "cancel-in-progress" in exclusivity:
             return [(line, "exclusivity", "concurrency がありません")]
         return []
-    # 文字列の concurrency は group だけを持つ
+    # 文字列の concurrency は group のみを持つ
     settings = as_mapping(concurrency) or {}
     group = concurrency if isinstance(concurrency, str) else _text(settings.get("group", ""))
     cancel = _text(settings.get("cancel-in-progress", False))
@@ -385,7 +385,7 @@ def _mask(line: str) -> str:
                 continue
             masked.append(_MASK if in_pipe else char)
             continue
-        # 括弧の中: 入れ子の深さだけを数える
+        # 括弧の中: 入れ子の深さのみを数える
         if char in _OPENERS:
             depth += 1
         elif char in _CLOSERS:
@@ -440,7 +440,7 @@ def _parse_line(
 ) -> list[tuple[str, str, str]]:
     """flowchart の 1 行のノードを読み取り、行の中の線を返却する。"""
     masked = _mask(line)
-    # 線の位置は括弧と |...| の外だけで探す
+    # 線の位置は括弧と |...| の外のみで探す
     groups: list[list[str]] = []
     labels: list[str] = []
     start = 0

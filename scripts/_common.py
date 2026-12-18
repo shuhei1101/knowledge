@@ -29,7 +29,7 @@ READ_WORKERS = 16
 CONFIG = "project-index.yaml"
 
 # 「Pages の成果物の作成」と「全ての文書の検査」が npx で呼ぶ mdmark の参照
-# 既定は develop の最新。固定するときはタグか、develop の配布物を作り直した commit の SHA にする
+# 既定は develop の最新。固定する場合はタグか、develop の配布物を作り直した commit の SHA にする
 MDMARK_REF = "develop"
 
 # コードブロックの囲みの行。字下げ 3 文字までのバッククォートかチルダの 3 文字以上（mark）と、その後ろ（info）
@@ -60,7 +60,7 @@ class DocumentRow(TypedDict, total=False):
     exclude: list[str]
     # False なら行が指すファイルを列挙しない
     enabled: bool
-    # 1 ファイルの中の配列を文書にするときの配列のキー
+    # 1 ファイルの中の配列を文書にする場合の配列のキー
     records: str
     # 用語・エイリアスを持つ行の種類
     alias_type: str
@@ -101,7 +101,7 @@ class DocumentError(Exception):
 
     def __init__(self, line: int, message: str) -> None:
         super().__init__(f"{line} 行目: {message}")
-        # 読めなかった行（1 始まり）。行が分からないときは 1
+        # 読めなかった行（1 始まり）。行が分からない場合は 1
         self.line = line
         self.message = message
 
@@ -165,7 +165,7 @@ def _load(yaml: YAML, text: str) -> object:
 
 
 def load_safe(text: str) -> object:
-    """行の情報の要らない YAML（スキーマなど）を安全な型だけで読む。"""
+    """行の情報の要らない YAML（スキーマなど）を安全な型のみで読む。"""
     # C の実装はフローの中の : を持つ plain scalar を読めず round-trip と読める範囲が違うので、Python の実装に固定する
     return _load(YAML(typ="safe", pure=True), text)
 
@@ -303,7 +303,7 @@ def _document_row(index: int, row: Mapping[str, object]) -> DocumentRow:
 
 
 def strings(value: object) -> list[str]:
-    """文字列の配列の値から文字列だけを返す。配列でなければ空。"""
+    """文字列の配列の値から文字列のみを返す。配列でなければ空。"""
     elements = as_list(value)
     if elements is None:
         return []
@@ -345,7 +345,7 @@ def code_blocks(lines: Sequence[str]) -> list[CodeBlock]:
             words = info.split()
             opened = (index, mark, words[0] if words else "")
         elif mark[0] == opened[1][0] and len(mark) >= len(opened[1]) and not info.strip():
-            # 囲みの中: 開きと同じ文字で開き以上の長さのマーカーだけの行で閉じる
+            # 囲みの中: 開きと同じ文字で開き以上の長さのマーカーのみの行で閉じる
             blocks.append(CodeBlock(start=opened[0], end=index, info=opened[2]))
             opened = None
     # 閉じが無いまま末尾に達した囲みは、末尾まで囲みの中にする

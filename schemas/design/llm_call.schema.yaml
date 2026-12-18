@@ -1,7 +1,7 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: LLM の呼び出し
 description: |-
-  LLM・意思決定モデルを 1 回呼んで結果を受け取る処理（ステートレスな呼び出し）1 つの、モデル・プロンプト・入力・待つ上限・失敗したときの扱いを記載する設計書。
+  LLM・意思決定モデルを 1 回呼んで結果を受け取る処理（ステートレスな呼び出し）1 つの、モデル・プロンプト・入力・待つ上限・失敗した場合の扱いを記載する設計書。
   出力の書式はプロンプトファイルの `output` を原本にする。
 x-rules:
   - 1 ファイル = 1 つの呼び出しにする。
@@ -30,7 +30,7 @@ properties:
     x-used-by:
       - 設計で、『精度評価のスイート』の `targets`・`fallback.target` から指す。
     x-rules:
-      - 設計書を作るときに振り、改名・移動でも変えない。
+      - 設計書を作る際に振り、改名・移動でも変えない。
     examples:
     - LLM-1
   visibility:
@@ -132,7 +132,7 @@ properties:
   choices:
     type: object
     title: 選択肢
-    description: 選択肢の持ち方。`type` が `choose` のときだけ記載し、そのときは必須。
+    description: 選択肢の持ち方。`type` が `choose` の場合のみ記載し、その場合は必須。
     x-used-by:
       - 実装で、選択肢を組み立てる。
     x-shape: attributes
@@ -166,9 +166,9 @@ properties:
   retry:
     type: object
     title: 再試行
-    description: 失敗したときの再試行（規約『資源の値の決め方』）。記載しなければ再試行しない。
+    description: 失敗した場合の再試行（規約『資源の値の決め方』）。記載しなければ再試行しない。
     x-used-by:
-      - 実装で、失敗したときの処理にする。
+      - 実装で、失敗した場合の処理にする。
     x-rules:
       - 冪等でない呼び出しには記載しない。
       - 各回の待つ上限と間隔の合計が、外側の待ちに収まる回数にする。
@@ -199,9 +199,9 @@ properties:
   fallback:
     type: object
     title: 代わりの経路
-    description: 再試行しても失敗したときに使用する、仕様を満たす代わりの経路（判定フローチャート『フォールバックを置くか』）。記載しなければエラーにする。
+    description: 再試行しても失敗した際に使用する、仕様を満たす代わりの経路（判定フローチャート『フォールバックを置くか』）。記載しなければエラーにする。
     x-used-by:
-      - 実装で、失敗したときの処理にする。
+      - 実装で、失敗した場合の処理にする。
     x-shape: attributes
     additionalProperties: false
     required:
@@ -213,7 +213,7 @@ properties:
         title: 代わりの呼び出し
         description: 代わりの『LLM の呼び出し』への参照。
         x-used-by:
-          - 実装で、失敗したときに呼ぶ呼び出しにする。
+          - 実装で、失敗した際に呼ぶ呼び出しにする。
         examples:
         - LLM-2#
       basis:
@@ -260,7 +260,7 @@ examples:
   type: choose
   model:
     name: jev-1
-    reason: 選ぶだけなので速く安いモデルにする
+    reason: 選ぶのみのため速く安いモデルにする
   prompt: virtual-life/choose_action
   inputs:
   - name: character_status
@@ -280,4 +280,4 @@ examples:
   refs:
   - to: SC-5
     type: requires
-    when: 呼び出しの入力・出力を変えるときに、シナリオの流れと突き合わせる。
+    when: 呼び出しの入力・出力を変える際に、シナリオの流れと突き合わせる。

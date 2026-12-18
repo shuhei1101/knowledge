@@ -10,7 +10,7 @@ preconditions:
   - knowledge のクローンに、develop を踏んだワークツリー（`.claude/worktrees/develop`）があり、リモートとの差が無い
   - develop のワークツリーの `scripts/lint/` に markdownlint-cli2・textlint が入っている（開発コマンドの `npm ci --prefix scripts/lint`）
 success_guarantee: |-
-  検査に合格した、直コミットを許可した種類の文書だけが、develop のコミットとしてリモートへプッシュされる。
+  検査に合格した、直コミットを許可した種類の文書のみが、develop のコミットとしてリモートへプッシュされる。
   単語の対応表を書き換えたコミットには、原本と同じ内容で再作成した対応表のコピーが入る。
 minimal_guarantee: 直コミットを許可していない種類・管理用の YAML の行が指す本文の書き換え・直コミットを呼べない作業場所からの書き込みは、ワークツリーのファイルを変えず、コミットもせずに `isError` で返却する。
 scenarios:
@@ -45,7 +45,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、作ったノウハウのファイル `docs/knowhow/{ID}.yaml` だけを追加している
+      - リモートの develop の最新のコミットが、作ったノウハウのファイル `docs/knowhow/{ID}.yaml` のみを追加している
       - '応答の `commit` に、コミットの `sha` と `branch: develop` が入る'
     test: test_normal
   - name: 正常シナリオ（単語の対応表に行を追加する）
@@ -80,7 +80,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、`docs/word-list/word-list-ai-slop.yaml` と `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` の 2 ファイルだけを変えている
+      - リモートの develop の最新のコミットが、`docs/word-list/word-list-ai-slop.yaml` と `plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json` の 2 ファイルのみを変えている
       - コミットの後の対応表のコピーの `entries` が、原本の `entries` と同じ並びで、追加した行を持つ
       - 全ての文書の検査が、対応表のコピーの違反を出さない
     test: test_normal_when_word_list_entry_added
@@ -112,7 +112,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、`docs/terms.yaml` だけを変えている
+      - リモートの develop の最新のコミットが、`docs/terms.yaml` のみを変えている
       - develop のワークツリーを参照する `search_docs`（`term` に追加した用語の名前）が、追加した用語を返却する
     test: test_normal_when_term_added
   - name: 異常シナリオ（直コミットを許可していない種類）
@@ -192,7 +192,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、`scripts/files.yaml` だけを変えている
+      - リモートの develop の最新のコミットが、`scripts/files.yaml` のみを変えている
       - 行が指すスクリプトのファイルが変わらない
     test: test_normal_when_files_row_tag_added
   - name: 正常シナリオ（規約の別名を追加する）
@@ -226,7 +226,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - リモートの develop の最新のコミットが、別名を追加した規約のファイル `docs/rule/{ID}.yaml` だけを変えている
+      - リモートの develop の最新のコミットが、別名を追加した規約のファイル `docs/rule/{ID}.yaml` のみを変えている
       - develop のワークツリーを参照する `search_docs`（`term` に追加した別名）が、その規約を返却する
     test: test_normal_when_rule_alias_added
   - name: 異常シナリオ（管理用の YAML の行の本文を書き換える）

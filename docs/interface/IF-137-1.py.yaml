@@ -6,7 +6,7 @@ entry:
   value: リポジトリの直下で起動するコマンド（CLI）。公開文書の配信のワークフローと開発者の手元から呼ぶ
 flows:
   - name: 正常系
-    summary: 公開の文書だけを 1 枚の HTML にまとめ、終了コード 0 で終わる
+    summary: 公開の文書のみを 1 枚の HTML にまとめ、終了コード 0 で終わる
     setup:
       - name: Mock
         description: 差し替えない
@@ -37,7 +37,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 出力のフォルダにあるファイルは `index.html` だけ
+      - 出力のフォルダにあるファイルは `index.html` のみ
       - '`index.html` に公開の文書 2 件の本文が入り、internal の文書の本文は入らない'
       - 公開の文書の項目への参照は `index.html` の中のリンクになり、internal の文書への参照は GitHub の develop の YAML の URL になる
     test: test_normal
@@ -129,7 +129,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`visibility: internal` の文書だけを持つ一時フォルダ'
+        description: '`visibility: internal` の文書のみを持つ一時フォルダ'
     flow: |-
       <!-- map -->
 
@@ -201,7 +201,7 @@ response:
     description: 'mdmark の `build` の結果の行（`書き出した: {出力}（文書 {件数} 件）`）'
   - name: stderr
     type: str
-    description: 終了コード 1・2 のときの理由。変換の失敗は失敗した文書のパスと変換のスクリプトの標準エラー
+    description: 終了コード 1・2 の場合の理由。変換の失敗は失敗した文書のパスと変換のスクリプトの標準エラー
   - name: exit_code
     type: Literal[0, 1, 2]
     description: 0 = 出力を作った。1 = 変換か mdmark の `build` が失敗した。2 = `project-index.yaml` が読み込めないか、公開の文書が 0 件で、成果物を作り始めなかった
@@ -221,7 +221,7 @@ constraints:
     constraint: '`(id:{ID})`・`(id:{ID}#{項目})` を、参照先が公開の文書なら `./{ID}.md`（項目があれば `#{見出しの ID}`）、それ以外なら `https://github.com/shuhei1101/knowledge/blob/develop/{参照先の YAML のパス}` に書き換える'
     notes: 見出しの ID は、変換のスクリプトがその項目に出す見出しの文字から、mdmark と同じ GitHub の規則で作る
   - item: mdmark の呼び方
-    constraint: '`npx -y github:shuhei1101/mdmark#{参照} build --config {一時フォルダの設定}`。参照は外部ライブラリ『mdmark』の採用バージョンで、既定は `develop`（mdmark の develop の最新）、固定するときはタグ（`v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA。commit の SHA は、mdmark の develop の配布物を再作成した commit（件名が `develop の配布物を再作成する（{元の短縮 SHA}）`）に限る。一時フォルダの設定に `version` は記載しない（mdmark の `upgrade` だけが読み込む）'
+    constraint: '`npx -y github:shuhei1101/mdmark#{参照} build --config {一時フォルダの設定}`。参照は外部ライブラリ『mdmark』の採用バージョンで、既定は `develop`（mdmark の develop の最新）、固定する場合はタグ（`v{MAJOR}.{MINOR}.{PATCH}`）か commit の SHA。commit の SHA は、mdmark の develop の配布物を再作成した commit（件名が `develop の配布物を再作成する（{元の短縮 SHA}）`）に限る。一時フォルダの設定に `version` は記載しない（mdmark の `upgrade` のみが読み込む）'
   - item: 1 文書あたりの処理時間
     constraint: 20 秒。超えた変換は失敗として扱い、終了コード 1 で終える
     decided_by: NFR-72-1#requirements[検査と変換のスクリプトの 1 文書あたりの処理時間]

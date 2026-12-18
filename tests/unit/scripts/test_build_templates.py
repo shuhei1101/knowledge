@@ -278,7 +278,7 @@ def test_main(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """items が更新前のテンプレートだけ書き換える（正常系）。"""
+    """items が更新前のテンプレートのみ書き換える（正常系）。"""
     # 準備
     root = repo_factory(_REPO_FILES)
     monkeypatch.chdir(root)
@@ -678,7 +678,7 @@ def test_format_cell(value: object, expected: str) -> None:
 
 
 def test_replace_items(tmp_path: Path) -> None:
-    """items だけが変わる（正常系）。"""
+    """items のみが変わる（正常系）。"""
     # 準備
     path = tmp_path / "template-er.yaml"
     path.write_text(_TEMPLATE_ER_STALE, encoding="utf-8")

@@ -25,13 +25,13 @@ STEPS = (
     "ログを成果物に上げる",
 )
 
-# step「mdmark の参照先の commit を取得する」がログに出す参照先の commit と、step「mdmark のキャッシュを復元する」が復元したときに出す行
+# step「mdmark の参照先の commit を取得する」がログに出す参照先の commit と、step「mdmark のキャッシュを復元する」が復元した際に出す行
 _MDMARK_REF_STEP = "mdmark の参照先の commit を取得する"
 _MDMARK_CACHE_STEP = "mdmark のキャッシュを復元する"
 _MDMARK_SHA = re.compile(r"^sha=([0-9a-f]{40})$")
 _MDMARK_RESTORED = "Cache restored from key: mdmark-npx-"
 
-# step「Python のキャッシュを復元する」が uv が入れた Python を復元したときに出す行
+# step「Python のキャッシュを復元する」が uv が入れた Python を復元した際に出す行
 _PYTHON_CACHE_STEP = "Python のキャッシュを復元する"
 _PYTHON_RESTORED = "Cache restored from key: uv-python-"
 
@@ -93,7 +93,7 @@ def _add_failing_test(worktree: Path) -> None:
 
 
 def _change_lint_lock_hash(worktree: Path) -> None:
-    """scripts/lint/package-lock.json の末尾に改行を追加し、依存の解決を変えずにキャッシュのキーだけを変える。"""
+    """scripts/lint/package-lock.json の末尾に改行を追加し、依存の解決を変えずにキャッシュのキーのみを変える。"""
     lock = worktree / "scripts/lint/package-lock.json"
     lock.write_text(lock.read_text(encoding="utf-8") + "\n", encoding="utf-8")
 
@@ -167,7 +167,7 @@ def test_normal_when_cache_restored(
     run_log_reader: RunLogReader,
 ) -> None:
     """前の実行が保存した lint の道具・mdmark・uv が入れた Python のキャッシュを復元し、lint の道具を入れずに結合テストの層の全件を回して成功で終わる（正常系）。"""
-    # 準備: 同じブランチの 1 回目の実行でキャッシュを保存しておく
+    # 準備: 同じブランチの 1 回目の実行でキャッシュを保存する
     branch = branch_factory(_change_lint_lock_hash)
     first_id, first, _ = workflow_runner(WORKFLOW, branch, {"layer": "integration"})
     assert first == "success"
@@ -191,7 +191,7 @@ def test_normal_when_cache_restored(
             "ログを成果物に上げる": "success",
         },
     )
-    # 前提: 2 回の実行の間に mdmark の参照先が進んでいない（進んだときはキーが変わり、復元しないのが正しい）
+    # 前提: 2 回の実行の間に mdmark の参照先が進んでいない（進んだ場合はキーが変わり、復元しないのが正しい）
     run_log = run_log_reader(run_id)
     first_sha = _mdmark_sha(run_log_reader(first_id))
     assert _mdmark_sha(run_log) == first_sha, (

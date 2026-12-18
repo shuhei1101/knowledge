@@ -8,8 +8,8 @@
 
 - project-index の配信元に登録すると、どの作業場所からでも dev-docs の画面と project-index の文書の MCP（`source: knowledge`）で文書を検索・取得できる（[knowledge を project-index の配信元に登録する](./docs/guide/guide-setup-docs-mcp.yaml)）
 - ノウハウ・単語の対応表・用語集・規約・判定フローチャート・判定表・チェックシート・使い方と、管理用の YAML（`files.yaml`）の行のメタデータは、許可した作業場所から直コミットで登録できる（同じページの「knowledge へ直コミットできるようにする」）
-- ファイルを触ったときにヒットする規約を案内させるときは、rule-inject の索引を適用する（[規約の索引を適用する](./docs/guide/guide-setup-apply-rule-index.yaml)）
-- 書き込んだ中身にある AI slop の単語と置き換え先を通知させるときは、プラグイン slop-check を追加する（[knowledge のプラグインを入れる](./docs/guide/guide-setup-install-plugin.yaml)）
+- ファイルを触った際にヒットする規約を案内させる場合は、rule-inject の索引を適用する（[規約の索引を適用する](./docs/guide/guide-setup-apply-rule-index.yaml)）
+- 書き込んだ中身にある AI slop の単語と置き換え先を通知させる場合は、プラグイン slop-check を追加する（[knowledge のプラグインを入れる](./docs/guide/guide-setup-install-plugin.yaml)）
 
 ## 文書の検査
 
@@ -23,4 +23,4 @@ uv sync --script scripts/check_all.py
 uv run --frozen --script scripts/check_all.py
 ```
 
-1 行目は初回だけ実行する。
+1 行目は初回のみ実行する。

@@ -107,7 +107,7 @@ def test_main_when_called_with_paths(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
 
 def test_render_copy() -> None:
-    """残すキーだけを固定の順で（正常系）。"""
+    """残すキーのみを固定の順で（正常系）。"""
     # 準備
     doc = load_document(
         "entries:\n"

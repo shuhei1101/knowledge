@@ -273,7 +273,7 @@ def test_normal_when_invalid_yaml(run_script: RunScript, repo_factory: RepoFacto
     assert " 行目: " in violations[0]["rule"]
 
 
-# docs/checksheet/*.yaml の行だけを持つ project-index.yaml
+# docs/checksheet/*.yaml の行のみを持つ project-index.yaml
 _CHECKSHEET_CONFIG = (
     'version: "3"\n'
     "name: knowledge\n"
@@ -361,7 +361,7 @@ def test_normal_when_textlint_warning_only(
     """警告にしたルールの違反は返さず、空の配列を返す（正常系）。"""
     # 準備
     root = repo_factory({})
-    # 既定の設定は警告にするルールを持たないため、one-sentence-per-line だけを警告にした lint のフォルダを作る
+    # 既定の設定は警告にするルールを持たないため、one-sentence-per-line のみを警告にした lint のフォルダを作る
     lint_dir = tmp_path / "lint"
     lint_dir.mkdir()
     (lint_dir / ".textlintrc.json").write_text(
@@ -572,7 +572,7 @@ def test_normal_when_mdmark_missing(
     root = repo_factory({})
     folder = tmp_path / "bin"
     folder.mkdir()
-    # node（markdownlint-cli2・textlint が使用する）と uv だけを置き、mdmark を置かない
+    # node（markdownlint-cli2・textlint が使用する）と uv のみを置き、mdmark を置かない
     for name in ("node", "uv"):
         found = shutil.which(name)
         assert found is not None
@@ -707,7 +707,7 @@ def test_normal_when_index_cache_unwritable(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """索引のキャッシュを書き込めないときも、全ての文書から作った索引で検査する（正常系）。"""
+    """索引のキャッシュを書き込めない場合も、全ての文書から作った索引で検査する（正常系）。"""
     # 準備
     home = tmp_path / "cache-file"
     home.write_text("フォルダでない", encoding="utf-8")

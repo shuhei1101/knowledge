@@ -31,7 +31,7 @@ from slop_check import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-# 「直す」の 1 行だけを持つ対応表のコピー
+# 「直す」の 1 行のみを持つ対応表のコピー
 _NAOSU_COPY = (
     '{"entries": [{"id": "naosu", "ng": "直す", "ok": ["修正"], '
     '"pattern": "(?<![㐀-鿿々])直(?:さ|し|す|せ|そ|っ)"}]}\n'

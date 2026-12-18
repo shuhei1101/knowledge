@@ -25,7 +25,7 @@ constants:
       - to: IF-72-2
         item: "constraints[埋め込みのマーカー]"
         type: requires
-        when: "`EMBED_MARKER` を修正するときに、IF-72-2 の「埋め込みのマーカー」の決まりと突き合わせる。"
+        when: "`EMBED_MARKER` を修正する際に、IF-72-2 の「埋め込みのマーカー」の決まりと突き合わせる。"
   - name: COMMON_SCHEMA
     title: 共通のメタデータのスキーマ
     container: scripts/knowledge_markdown.py
@@ -36,7 +36,7 @@ constants:
       - to: IF-72-2
         item: constraints[出さないキー]
         type: requires
-        when: '`COMMON_SCHEMA` を修正するときに、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
+        when: '`COMMON_SCHEMA` を修正する際に、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
 functions:
   - name: main
     title: 文書の Markdown への変換のエントリーポイント
@@ -52,7 +52,7 @@ functions:
         type: Sequence[str] | None
         required: false
         default: None
-        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` だけ）
+        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` のみ）
     returns:
       type: int
       description: 終了コード。`0` = 変換できた、`1` = 読み込めない文書・`kind` のスキーマが無い・共通のメタデータのスキーマが読み込めない・想定していない例外
@@ -106,7 +106,7 @@ functions:
       - name: test_main_when_common_schema_missing
         case: 正常
         summary: 共通のメタデータのスキーマが無い
-        condition: 標準入力に rule の文書。作業ディレクトリは `schemas/rule.schema.yaml` だけを持つ一時フォルダ
+        condition: 標準入力に rule の文書。作業ディレクトリは `schemas/rule.schema.yaml` のみを持つ一時フォルダ
         mock: なし（一時ディレクトリ）
         expected: '`1` を返却し、標準出力が空で、標準エラーに `schemas/knowledge-common.schema.yaml` が出る'
     callees:
@@ -115,7 +115,7 @@ functions:
     refs:
       - to: IF-72-2
         type: requires
-        when: "`main` を修正するときに、IF-72-2 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-72-2 の決まりと突き合わせる。"
   - name: load_schema
     title: スキーマの読み込み
     kind: 関数
@@ -292,7 +292,7 @@ functions:
         summary: 同じ階層を繰り返さない
         condition: '`group` が `A`・`A > B`・`A > B`・`C` の 4 項目'
         mock: なし
-        expected: '`## A`・`### {1 つ目の name}`・`### B`・`#### {2 つ目}`・`#### {3 つ目}`・`## C`・`### {4 つ目}` の順で、`### B` は 1 回だけ'
+        expected: '`## A`・`### {1 つ目の name}`・`### B`・`#### {2 つ目}`・`#### {3 つ目}`・`## C`・`### {4 つ目}` の順で、`### B` は 1 回のみ'
       - name: test_render_items_when_no_group
         case: 正常
         summary: group が無い項目
@@ -347,7 +347,7 @@ functions:
          - それ以外（数・真偽値）の場合、`str(値)` の段落
       2. 箇条書きは深さ 0 から組み立て、深さ 1 つごとに行頭へ空白 2 つを追加する
          - オブジェクトの場合、キーごとに定義の解決でキーの定義を求め、値が文字列・数・真偽値なら `- {title}: {値}`、配列・オブジェクトなら `- {title}` の行と、その下に深さを 1 つ追加した値の行を出す
-         - 配列の場合、要素ごとに、文字列・数・真偽値なら `- {値}`、配列・オブジェクトなら、要素の定義に `title` があれば `- {title}`、無ければ `-` だけの行と、その下に深さを 1 つ追加した要素の行を出す
+         - 配列の場合、要素ごとに、文字列・数・真偽値なら `- {値}`、配列・オブジェクトなら、要素の定義に `title` があれば `- {title}`、無ければ `-` のみの行と、その下に深さを 1 つ追加した要素の行を出す
       3. どの値も `json.dumps` で文字列にしない
     unit_tests:
       - name: test_render_value_when_string
@@ -394,7 +394,7 @@ functions:
         expected: 'セルが `x<br>y` と `c: 1`'
       - name: test_render_value_when_mixed_list
         case: 正常
-        summary: 一部の要素だけがオブジェクトの配列
+        summary: 一部の要素のみがオブジェクトの配列
         condition: '`["a", {"x": 1}]` と定義 `None`'
         mock: なし
         expected: '`- a\n-\n  - x: 1`'
@@ -459,8 +459,8 @@ functions:
         expected: '`True`'
       - name: test_has_embed_when_in_code_block
         case: 正常
-        summary: コードブロックの中だけ
-        condition: '```` ``` ```` で囲んだ中にだけマーカーを持つ項目と、`<!-- embed: docs/a.yaml#entries -->` の行を持つ項目'
+        summary: コードブロックの中のみ
+        condition: '```` ``` ```` で囲んだ中にのみマーカーを持つ項目と、`<!-- embed: docs/a.yaml#entries -->` の行を持つ項目'
         mock: なし
         expected: '`False`'
     callees:
@@ -487,7 +487,7 @@ functions:
       2. `id` が `WORD_LIST_ROW` の行が無ければ空の対応を返却する
       3. 行のファイルを並べ（documents の行のファイルの列挙）、1 つずつ文書として読み込む（文書の読み込み）
          - `DocumentError` の場合、`ConfigError` を送出する
-      4. `kind` が `WORD_LIST_KIND` の文書だけを、`id` から `entries` のマッピングの要素への対応にして返却する
+      4. `kind` が `WORD_LIST_KIND` の文書のみを、`id` から `entries` のマッピングの要素への対応にして返却する
     exceptions:
       - name: ConfigError
         condition: '`project-index.yaml` が無い・読み込めない'
@@ -523,7 +523,7 @@ functions:
       - to: IF-72-2
         item: "flows[異常系（対応表が読み込めない・終了コード 1）]"
         type: requires
-        when: "`load_word_lists` を修正するときに、IF-72-2 の「異常系（対応表が読み込めない・終了コード 1）」の決まりと突き合わせる。"
+        when: "`load_word_lists` を修正する際に、IF-72-2 の「異常系（対応表が読み込めない・終了コード 1）」の決まりと突き合わせる。"
   - name: expand_embeds
     title: 埋め込みの展開
     kind: 関数
@@ -588,7 +588,7 @@ functions:
       - to: IF-72-2
         item: "constraints[埋め込みのマーカー]"
         type: requires
-        when: "`expand_embeds` を修正するときに、IF-72-2 の「埋め込みのマーカー」の決まりと突き合わせる。"
+        when: "`expand_embeds` を修正する際に、IF-72-2 の「埋め込みのマーカー」の決まりと突き合わせる。"
   - name: resolve_definition
     title: 定義の解決
     kind: 関数
@@ -620,7 +620,7 @@ functions:
       2. `key` が文字列なら `properties.{key}`、`None` なら `items` を取り出す。マッピングでなければ `None` を返却する
       3. 取り出した定義が `#/` で始まる `$ref` を持つ場合、`/` で分けたパスを `schema` からたどった参照先に、`$ref` 以外の兄弟のキー（`title` など）を重ねた定義にする
          - 参照先がさらに `$ref` を持つ場合も同じく解決し、同じ参照を 2 度たどったら止める
-         - たどれない参照と、`#/` で始まらない参照（別のファイル）の場合、`$ref` を解決せずに兄弟のキーだけの定義にする
+         - たどれない参照と、`#/` で始まらない参照（別のファイル）の場合、`$ref` を解決せずに兄弟のキーのみの定義にする
       4. 解決した定義を返却する
     unit_tests:
       - name: test_resolve_definition
@@ -705,7 +705,7 @@ functions:
       - name: test_load_metadata_keys_when_no_properties
         case: 異常
         summary: properties が無い
-        condition: '`$defs` だけを持つ `schemas/knowledge-common.schema.yaml`'
+        condition: '`$defs` のみを持つ `schemas/knowledge-common.schema.yaml`'
         mock: なし（一時ディレクトリ）
         expected: '`ValueError`'
         exception: '`$defs.metadata.properties` がマッピングでない'
@@ -715,7 +715,7 @@ functions:
       - to: IF-72-2
         item: constraints[出さないキー]
         type: requires
-        when: '`load_metadata_keys` を修正するときに、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
+        when: '`load_metadata_keys` を修正する際に、IF-72-2 の「出さないキー」の決まりと突き合わせる。'
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。
   再利用と新規作成の判定: |-

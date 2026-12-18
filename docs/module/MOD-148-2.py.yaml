@@ -48,7 +48,7 @@ constants:
         value: content
       - key: Edit
         value: new_string
-        description: ファイル全体を読み込めないときだけ使用する
+        description: ファイル全体を読み込めない場合のみ使用する
       - key: NotebookEdit
         value: new_source
   - name: EXCLUDED_KEYS
@@ -61,7 +61,7 @@ constants:
       - to: IF-148-1
         item: "constraints[取り出す中身]"
         type: requires
-        when: "`EXCLUDED_KEYS` を修正するときに、IF-148-1 の「取り出す中身」の決まりと突き合わせる。"
+        when: "`EXCLUDED_KEYS` を修正する際に、IF-148-1 の「取り出す中身」の決まりと突き合わせる。"
   - name: WORD_LIST_PATH
     title: 対応表のパス
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
@@ -72,13 +72,13 @@ constants:
       - to: IF-148-1
         item: "constraints[照合しない書き込む先]"
         type: requires
-        when: "`WORD_LIST_PATH` を修正するときに、IF-148-1 の「照合しない書き込む先」の決まりと突き合わせる。"
+        when: "`WORD_LIST_PATH` を修正する際に、IF-148-1 の「照合しない書き込む先」の決まりと突き合わせる。"
   - name: NOTICE_HEAD
     title: 通知の文の前半
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
     summary: 表の前の 2 行と、表の見出しの 2 行
-    value: '"AI がよく使う単語（AI slop）が入っています。OK の単語に置き換えてください。\nNG の単語でないと意味が通らない理由があるときだけ、そのままにしてかまいません。\n\n| NG | OK |\n| --- | --- |"'
+    value: '"AI がよく使う単語（AI slop）が入っています。OK の単語に置き換えてください。\nNG の単語でないと意味が通らない理由がある場合のみ、そのままにしてかまいません。\n\n| NG | OK |\n| --- | --- |"'
   - name: NOTICE_TAIL
     title: 通知の文の後半
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
@@ -95,29 +95,29 @@ constants:
       - to: IF-148-1
         item: "response[stdout.systemMessage]"
         type: requires
-        when: "`SYSTEM_MESSAGE_HEAD` を修正するときに、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
+        when: "`SYSTEM_MESSAGE_HEAD` を修正する際に、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
   - name: SHOW_ADDED_ENV
     title: 画面への表示の環境変数
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: 値が `SHOW_ADDED_VALUE` のときだけ `systemMessage` を出す環境変数の名前
+    summary: 値が `SHOW_ADDED_VALUE` の場合のみ `systemMessage` を出す環境変数の名前
     value: '"SLOP_CHECK_SHOW_ADDED"'
     refs:
       - to: IF-148-1
         item: constraints[画面への表示の設定]
         type: requires
-        when: '`SHOW_ADDED_ENV` を修正するときに、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
+        when: '`SHOW_ADDED_ENV` を修正する際に、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
   - name: SHOW_ADDED_VALUE
     title: 画面へ表示する値
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
     usecase: 書き込んだ中身の照合
-    summary: '`SHOW_ADDED_ENV` がこの値と一致するときだけ表示する'
+    summary: '`SHOW_ADDED_ENV` がこの値と一致する場合のみ表示する'
     value: '"1"'
     refs:
       - to: IF-148-1
         item: constraints[画面への表示の設定]
         type: requires
-        when: '`SHOW_ADDED_VALUE` を修正するときに、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
+        when: '`SHOW_ADDED_VALUE` を修正する際に、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
   - name: WORD_LIST_ENV
     title: 対応表の場所の環境変数
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
@@ -128,7 +128,7 @@ constants:
       - to: IF-148-1
         item: constraints[対応表の場所の設定]
         type: requires
-        when: '`WORD_LIST_ENV` を修正するときに、IF-148-1 の「対応表の場所の設定」の決まりと突き合わせる。'
+        when: '`WORD_LIST_ENV` を修正する際に、IF-148-1 の「対応表の場所の設定」の決まりと突き合わせる。'
   - name: READ_VERBS
     title: 読み取りの動詞
     container: plugins/slop-check/hooks/post-tool-use/slop_check.py
@@ -139,7 +139,7 @@ constants:
       - to: IF-148-1
         item: constraints[対象のツール]
         type: requires
-        when: '`READ_VERBS` を修正するときに、IF-148-1 の「対象のツール」の決まりと突き合わせる。'
+        when: '`READ_VERBS` を修正する際に、IF-148-1 の「対象のツール」の決まりと突き合わせる。'
 functions:
   - name: main
     title: 書き込んだ中身の照合のエントリーポイント
@@ -148,14 +148,14 @@ functions:
     usecase: 書き込んだ中身の照合
     role: エントリーポイント
     scope: public
-    summary: 標準入力の PostToolUse の入力を照合し、ヒットがあれば通知の文と、画面への表示を有効にしたときは利用者向けの 1 行の JSON を標準出力へ出す
+    summary: 標準入力の PostToolUse の入力を照合し、ヒットがあれば通知の文と、画面への表示を有効にした場合は利用者向けの 1 行の JSON を標準出力へ出す
     args:
       - name: argv
         title: 引数
         type: Sequence[str] | None
         required: false
         default: None
-        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` だけ）
+        description: コマンドの引数。`None` は `sys.argv[1:]`。引数は取らない（`--help` のみ）
       - name: word_list
         title: 対応表のコピーのパス
         type: Path | None
@@ -175,7 +175,7 @@ functions:
       5. 中身を取り出す（中身の取り出し）。空なら `0` を返却する
       6. 対応表を読み込む（対応表の読み込み）
          - `OSError`・`ValueError` の場合、標準エラーへ `対応表を読めません: {パス}: {理由}` を出し `0` を返却する
-      7. ヒットした行を求め（ヒットした行の照合）、1 行以上なら `{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": 通知の文}}` を作り（通知の文の組み立て）、画面への表示の判定が `True` のときだけ `"systemMessage": 利用者向けの 1 行` を加えて（利用者向けの 1 行の組み立て）、`ensure_ascii=False` で標準出力へ出す
+      7. ヒットした行を求め（ヒットした行の照合）、1 行以上なら `{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": 通知の文}}` を作り（通知の文の組み立て）、画面への表示の判定が `True` の場合のみ `"systemMessage": 利用者向けの 1 行` を加えて（利用者向けの 1 行の組み立て）、`ensure_ascii=False` で標準出力へ出す
       8. `0` を返却する
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `0` を返却する
     unit_tests:
@@ -224,7 +224,7 @@ functions:
     refs:
       - to: IF-148-1
         type: requires
-        when: "`main` を修正するときに、IF-148-1 の決まりと突き合わせる。"
+        when: "`main` を修正する際に、IF-148-1 の決まりと突き合わせる。"
   - name: is_target
     title: 対象のツールの判定
     kind: 関数
@@ -309,7 +309,7 @@ functions:
     usecase: 書き込んだ中身の照合
     scope: public
     summary: ツールごとに、照合する中身を取り出す
-    side_effects: Edit のときファイルを読み込む
+    side_effects: Edit の場合ファイルを読み込む
     args:
       - name: tool_name
         title: ツール名
@@ -442,7 +442,7 @@ functions:
       - name: test_load_entries_when_broken
         case: 異常
         summary: JSON として読み込めない
-        condition: '`{` だけのファイル'
+        condition: '`{` のみのファイル'
         mock: なし（一時ディレクトリ）
         expected: '`ValueError` を送出する'
         exception: JSON として読み込めないか `entries` が配列でない
@@ -510,7 +510,7 @@ functions:
         description: '`load_entries` が返却した行'
     returns:
       type: list[Entry]
-      description: ヒットした行（1 行は 1 回だけ）
+      description: ヒットした行（1 行は 1 回のみ）
     process: |-
       1. 各行に行の照合を適用し、ヒットした行を並びの順に返却する
     unit_tests:
@@ -584,7 +584,7 @@ functions:
       - to: IF-148-1
         item: "constraints[書き込みの名前]"
         type: requires
-        when: "`tool_label` を修正するときに、IF-148-1 の「書き込みの名前」の決まりと突き合わせる。"
+        when: "`tool_label` を修正する際に、IF-148-1 の「書き込みの名前」の決まりと突き合わせる。"
   - name: build_system_message
     title: 利用者向けの 1 行の組み立て
     kind: 関数
@@ -618,7 +618,7 @@ functions:
       - to: IF-148-1
         item: "response[stdout.systemMessage]"
         type: requires
-        when: "`build_system_message` を修正するときに、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
+        when: "`build_system_message` を修正する際に、IF-148-1 の「stdout.systemMessage」の決まりと突き合わせる。"
   - name: shows_added
     title: 画面への表示の判定
     kind: 関数
@@ -636,7 +636,7 @@ functions:
     returns:
       type: bool
       description: 表示するなら `True`
-    process: 1. `SHOW_ADDED_ENV` の値が `SHOW_ADDED_VALUE` と一致すれば `True`、無いとき・他の値のときは `False` を返却する（前後の空白はそのまま比べる）
+    process: 1. `SHOW_ADDED_ENV` の値が `SHOW_ADDED_VALUE` と一致すれば `True`、無い場合・他の値の場合は `False` を返却する（前後の空白はそのまま比べる）
     unit_tests:
       - name: test_shows_added
         case: 正常
@@ -660,7 +660,7 @@ functions:
       - to: IF-148-1
         item: constraints[画面への表示の設定]
         type: requires
-        when: '`shows_added` を修正するときに、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
+        when: '`shows_added` を修正する際に、IF-148-1 の「画面への表示の設定」の決まりと突き合わせる。'
   - name: default_word_list
     title: 対応表の読み込み先の決定
     kind: 関数
@@ -705,9 +705,9 @@ functions:
       - to: IF-148-1
         item: constraints[対応表のコピー]
         type: requires
-        when: '`default_word_list` を修正するときに、IF-148-1 の「対応表のコピー」の決まりと突き合わせる。'
+        when: '`default_word_list` を修正する際に、IF-148-1 の「対応表のコピー」の決まりと突き合わせる。'
 notes:
-  依存: Python の標準ライブラリだけ（`argparse`・`json`・`os`・`re`・`sys`・`traceback`・`dataclasses`・`pathlib`）。PEP 723 のメタデータは持たない。端末の `python3`（2026-11-03 に WSL2 で測った値は 3.12.3）を下限にし、3.13 以降の構文・API を使用しない
+  依存: Python の標準ライブラリのみ（`argparse`・`json`・`os`・`re`・`sys`・`traceback`・`dataclasses`・`pathlib`）。PEP 723 のメタデータは持たない。端末の `python3`（2026-11-03 に WSL2 で測った値は 3.12.3）を下限にし、3.13 以降の構文・API を使用しない
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 

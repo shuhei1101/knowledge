@@ -107,20 +107,20 @@ subsystems:
     runs_on: project-index が起動する子プロセス・手元のコマンド・CI
   - name: CI
     scope: ci
-    role: develop への push で公開の文書だけを HTML にして GitHub Pages へ配信する。手動の起動で、テスト実行方法の `location` が `runner` の層の全件を回してログを成果物に上げる。develop への push で依存を固定したファイルが変わったときと定期の起動で、その層の依存を入れて Actions のキャッシュに保存する
+    role: develop への push で公開の文書のみを HTML にして GitHub Pages へ配信する。手動の起動で、テスト実行方法の `location` が `runner` の層の全件を回してログを成果物に上げる。develop への push で依存を固定したファイルが変わった場合と定期の起動で、その層の依存を入れて Actions のキャッシュに保存する
     runtime: GitHub Actions のワークフロー
     runs_on: GitHub Actions
   - name: slop-check
     scope: slopcheck
     role: 書き込むツールの実行の後に、書き込んだ中身を対応表のコピーで照合し、ヒットした単語と置き換え先の通知と、画面への表示を有効にした端末では利用者の画面に出す検知した単語の 1 行を返却する（書き込みは止めない）。対応表の原本は文書の `docs/word-list/`、コピーは検査と変換のスクリプトが作る
-    runtime: Python 3.12 以上（標準ライブラリだけ）
+    runtime: Python 3.12 以上（標準ライブラリのみ）
     runs_on: Claude Code が PostToolUse で起動する子プロセス（端末の python3）
 lead: |-
   knowledge は規約・テンプレートなどの文書を YAML で持ち、project-index の配信元として dev-docs の画面と文書の MCP から参照される。
-  索引・検索・書き込みの MCP と検査・変換のスクリプトの起動は project-index、画面は dev-docs が持ち、knowledge は文書・スキーマ・検査と変換のスクリプト・CI と、書き込んだ中身を照合するプラグイン slop-check だけを持つ。
+  索引・検索・書き込みの MCP と検査・変換のスクリプトの起動は project-index、画面は dev-docs が持ち、knowledge は文書・スキーマ・検査と変換のスクリプト・CI と、書き込んだ中身を照合するプラグイン slop-check のみを持つ。
 external_systems:
   - name: project-index
-    purpose: knowledge の文書を文書の MCP と読み取り API で配信し、書き込みのときに検査のスクリプト、配信のときに変換のスクリプトを呼ぶ。規約の配信元の直コミットを許可した種類への直コミットでは、書き込みの後に develop へコミットしてプッシュする（単語の対応表は、生成で再作成した対応表のコピーも同じコミットに入れる）
+    purpose: knowledge の文書を文書の MCP と読み取り API で配信し、書き込みの際に検査のスクリプト、配信の際に変換のスクリプトを呼ぶ。規約の配信元の直コミットを許可した種類への直コミットでは、書き込みの後に develop へコミットしてプッシュする（単語の対応表は、生成で再作成した対応表のコピーも同じコミットに入れる）
     direction: 双方向
     protocol: 子プロセス（標準入力に文書の YAML、標準出力に JSON / Markdown）
     notes:
@@ -130,7 +130,7 @@ external_systems:
     direction: 送信のみ
     protocol: 画面は project-index の読み取り API。変換は Python の import（スクリプトの依存の宣言でコミットを固定する）
     notes:
-      事前確認: 不要。画面は knowledge から呼ばない。変換は、uv が固定したコミットを取得できなければ「Markdown のテンプレートの生成」が起動しない。全ての文書の検査は、そのとき他の検査を終えてから終了コード 2 で終わる
+      事前確認: 不要。画面は knowledge から呼ばない。変換は、uv が固定したコミットを取得できなければ「Markdown のテンプレートの生成」が起動しない。全ての文書の検査は、その場合他の検査を終えてから終了コード 2 で終わる
     detail: LIB-574-1#
   - name: GitHub Actions
     purpose: develop への push で公開文書の配信のワークフローを、手動の起動でテストの全件実行のワークフローを動かす。develop への push（依存を固定したファイルの変更）と定期の起動で、テストの全件実行のワークフローが依存のキャッシュを作る

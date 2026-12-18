@@ -109,7 +109,7 @@ constants:
     title: スキーマの yamllint の設定のファイル名
     container: scripts/_lint.py
     usecase: 全ての文書の検査
-    summary: '`schemas/` のスキーマに適用する、lint のフォルダの yamllint の設定。`brackets`・`braces` の `forbid: non-empty` だけを持つ'
+    summary: '`schemas/` のスキーマに適用する、lint のフォルダの yamllint の設定。`brackets`・`braces` の `forbid: non-empty` のみを持つ'
     value: '".yamllint-schemas.yaml"'
   - name: MAP_START
     title: map の開きのマーカー
@@ -178,7 +178,7 @@ functions:
     unit_tests:
       - name: test_collect_sources
         case: 正常
-        summary: body の項目だけを取り出す
+        summary: body の項目のみを取り出す
         condition: '`name`・`body: |-` を持つ項目が 2 つある文書'
         mock: なし
         expected: 2 件で、`item_path` が `items[0].body`・`items[1].body`、`start_line` が `body:` の行 + 1
@@ -256,14 +256,14 @@ functions:
     refs:
       - to: LIB-176-1
         type: references
-        when: "`run_markdown_lints` の外部ライブラリの呼び出し方を修正するときに、LIB-176-1 の使用する部分を確認する。"
+        when: "`run_markdown_lints` の外部ライブラリの呼び出し方を修正する際に、LIB-176-1 の使用する部分を確認する。"
       - to: LIB-176-2
         type: references
-        when: "`run_markdown_lints` の外部ライブラリの呼び出し方を修正するときに、LIB-176-2 の使用する部分を確認する。"
+        when: "`run_markdown_lints` の外部ライブラリの呼び出し方を修正する際に、LIB-176-2 の使用する部分を確認する。"
       - to: IF-72-3
         item: "constraints[lint の行]"
         type: requires
-        when: "`run_markdown_lints` を修正するときに、IF-72-3 の「lint の行」の決まりと突き合わせる。"
+        when: "`run_markdown_lints` を修正する際に、IF-72-3 の「lint の行」の決まりと突き合わせる。"
     callees:
       - '#functions[_write_sources]'
       - '#functions[_call_textlint]'
@@ -306,7 +306,7 @@ functions:
     refs:
       - to: LIB-176-3
         type: references
-        when: "`load_yamllint_config` の外部ライブラリの呼び出し方を修正するときに、LIB-176-3 の使用する部分を確認する。"
+        when: "`load_yamllint_config` の外部ライブラリの呼び出し方を修正する際に、LIB-176-3 の使用する部分を確認する。"
   - name: run_yamllint
     title: yamllint の呼び出し
     kind: 関数
@@ -330,12 +330,12 @@ functions:
         title: yamllint の設定
         type: YamlLintConfig
         required: true
-        description: '`load_yamllint_config` が 1 度だけ作った設定'
+        description: '`load_yamllint_config` が 1 度のみ作った設定'
     returns:
       type: list[LintFinding]
       description: 行の順の違反。`item_path` は `-`、`tool` は `yamllint`
     process: |-
-      1. `yamllint.linter.run(text, config, str(path))` の違反ごとに `LintFinding` を作る。`rule` は違反の `rule`（YAML として読み込めない誤りで `None` のときは `syntax`）、`warning` は `level` が `warning`
+      1. `yamllint.linter.run(text, config, str(path))` の違反ごとに `LintFinding` を作る。`rule` は違反の `rule`（YAML として読み込めない誤りで `None` の場合は `syntax`）、`warning` は `level` が `warning`
     unit_tests:
       - name: test_run_yamllint
         case: 正常
@@ -352,7 +352,7 @@ functions:
     refs:
       - to: LIB-176-3
         type: references
-        when: "`run_yamllint` の外部ライブラリの呼び出し方を修正するときに、LIB-176-3 の使用する部分を確認する。"
+        when: "`run_yamllint` の外部ライブラリの呼び出し方を修正する際に、LIB-176-3 の使用する部分を確認する。"
   - name: collect_map_sources
     title: map を含む項目の取り出し
     kind: 関数
@@ -382,7 +382,7 @@ functions:
     unit_tests:
       - name: test_collect_map_sources
         case: 正常
-        summary: map を含む項目だけを取り出す
+        summary: map を含む項目のみを取り出す
         condition: map を含む `flows[0].flow`・`overall_flow` と、map を含まない `flows[0].summary` を持つ文書
         mock: なし
         expected: 2 件で、`item_path` が `flows[0].flow`・`overall_flow`、`start_line` が各キーの行 + 1
@@ -406,7 +406,7 @@ functions:
       - to: IF-72-3
         item: "constraints[map の点検の範囲]"
         type: requires
-        when: "`collect_map_sources` を修正するときに、IF-72-3 の「map の点検の範囲」の決まりと突き合わせる。"
+        when: "`collect_map_sources` を修正する際に、IF-72-3 の「map の点検の範囲」の決まりと突き合わせる。"
   - name: run_map_check
     title: map の点検の呼び出し
     kind: 関数
@@ -425,7 +425,7 @@ functions:
         title: mdmark を起動するコマンド
         type: Sequence[str]
         required: true
-        description: '`check --text -` の前までのコマンド。全ての文書の検査は `mdmark_npx_command` が返却した npx のコマンド、書き込みの検査は PATH の `mdmark` の絶対パスだけ'
+        description: '`check --text -` の前までのコマンド。全ての文書の検査は `mdmark_npx_command` が返却した npx のコマンド、書き込みの検査は PATH の `mdmark` の絶対パスのみ'
     returns:
       type: list[LintFinding]
       description: mdmark が出した順の map の違反。`tool` は `mdmark`、`rule` はずれの種類、`warning` は `False`
@@ -439,10 +439,10 @@ functions:
     unit_tests:
       - name: test_run_map_check
         case: 正常
-        summary: map のずれだけを元の文書の行で返却する
+        summary: map のずれのみを元の文書の行で返却する
         condition: '`start_line` が 10 と 40 の 2 件（どちらも 5 行）'
         mock: 'mdmark の CLI を、つないだ中の 2 件目の 3 行目の `map_invalid` と 1 行目の `legacy_mark` と `ずれ 2 件` を標準出力へ出し終了コード 1 で終わるスクリプトに差し替える'
-        expected: '`line` が 42・`rule` が `map_invalid`・`tool` が `mdmark` の 1 件だけ'
+        expected: '`line` が 42・`rule` が `map_invalid`・`tool` が `mdmark` の 1 件のみ'
       - name: test_run_map_check_when_empty
         case: 正常
         summary: map を含む項目が無い
@@ -466,19 +466,19 @@ functions:
     refs:
       - to: LIB-137-1
         type: references
-        when: "`run_map_check` の外部ライブラリの呼び出し方を修正するときに、LIB-137-1 の使用する部分を確認する。"
+        when: "`run_map_check` の外部ライブラリの呼び出し方を修正する際に、LIB-137-1 の使用する部分を確認する。"
       - to: IF-72-3
         item: "constraints[map の点検の呼び出し]"
         type: requires
-        when: "`run_map_check` を修正するときに、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。"
+        when: "`run_map_check` を修正する際に、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[map の違反にするずれ]"
         type: requires
-        when: "`run_map_check` を修正するときに、IF-72-3 の「map の違反にするずれ」の決まりと突き合わせる。"
+        when: "`run_map_check` を修正する際に、IF-72-3 の「map の違反にするずれ」の決まりと突き合わせる。"
       - to: IF-72-3
         item: "constraints[map の違反の行]"
         type: requires
-        when: "`run_map_check` を修正するときに、IF-72-3 の「map の違反の行」の決まりと突き合わせる。"
+        when: "`run_map_check` を修正する際に、IF-72-3 の「map の違反の行」の決まりと突き合わせる。"
   - name: extract_map_mermaid
     title: map の中の Mermaid の取り出し
     kind: 関数
@@ -508,7 +508,7 @@ functions:
       - name: test_extract_map_mermaid_when_missing
         case: 正常
         summary: map が無い
-        condition: map の範囲の外にだけ mermaid のブロックを持つ Markdown
+        condition: map の範囲の外にのみ mermaid のブロックを持つ Markdown
         mock: なし
         expected: '`None`'
       - name: test_extract_map_mermaid_when_tilde_fence
@@ -521,7 +521,7 @@ functions:
       - to: IF-72-3
         item: "constraints[workflow の突き合わせ]"
         type: requires
-        when: "`extract_map_mermaid` を修正するときに、IF-72-3 の「workflow の突き合わせ」の決まりと突き合わせる。"
+        when: "`extract_map_mermaid` を修正する際に、IF-72-3 の「workflow の突き合わせ」の決まりと突き合わせる。"
     callees:
       - MOD-72-2#functions[code_blocks]
   - name: _write_sources
@@ -585,7 +585,7 @@ functions:
     refs:
       - to: LIB-176-2
         type: references
-        when: '`_call_textlint` の外部ライブラリの呼び出し方を修正するときに、LIB-176-2 の使用する部分を確認する。'
+        when: '`_call_textlint` の外部ライブラリの呼び出し方を修正する際に、LIB-176-2 の使用する部分を確認する。'
   - name: mdmark_npx_command
     title: npx の mdmark のコマンドの組み立て
     kind: 関数
@@ -616,6 +616,6 @@ functions:
       - to: IF-72-3
         item: constraints[map の点検の呼び出し]
         type: requires
-        when: '`mdmark_npx_command` を修正するときに、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。'
+        when: '`mdmark_npx_command` を修正する際に、IF-72-3 の「map の点検の呼び出し」の決まりと突き合わせる。'
 test_files:
   - tests/unit/scripts/test_lint.py

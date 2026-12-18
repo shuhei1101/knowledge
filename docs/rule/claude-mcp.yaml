@@ -2,7 +2,7 @@
 id: claude-mcp
 kind: rule
 name: MCP サーバー作成ルール
-description: MCP サーバーの SDK・構成・ツール定義のスキーマ・読み取りのツールの共通の決まり・登録・動作確認を定め、MCP サーバーやそのツールを作る・修正するときに参照する。
+description: MCP サーバーの SDK・構成・ツール定義のスキーマ・読み取りのツールの共通の決まり・登録・動作確認を定め、MCP サーバーやそのツールを作る・修正する際に参照する。
 tags:
   - name: scope:claude
   - name: topic:http
@@ -113,18 +113,18 @@ items:
     body: |-
       - stdio はセッションごとに 1 プロセスが立つ。
         5 セッション並べれば同じサーバが 5 個起動し、依存解決も 5 回走る。
-        並行で起動するセッションの数だけプロセスが増える
+        並行で起動するセッションの数のみプロセスが増える
   - id: sdk-transport-04
     group: SDK とトランスポート
     name: 起動のノンブロッキング
     body: |-
       - Claude Code の MCP 起動は既定でノンブロッキング。
-        接続中のサーバーのツールが要るときは、Claude が接続完了を待つ
+        接続中のサーバーのツールが要る場合は、Claude が接続完了を待つ
   - id: sdk-transport-05
     group: SDK とトランスポート
     name: alwaysLoad の付け方
     body: |-
-      - 毎ターン使用するツールを持つサーバーだけ `.mcp.json` に `"alwaysLoad": true` を付ける。
+      - 毎ターン使用するツールを持つサーバーのみ `.mcp.json` に `"alwaysLoad": true` を付ける。
         ツール検索を介さず最初のプロンプトから載り、起動がツールの確定まで待つ（上限は `MCP_CONNECT_TIMEOUT_MS`）
   - id: sdk-transport-06
     group: SDK とトランスポート
@@ -136,7 +136,7 @@ items:
         指定方法は判定フローチャート [MCP・フックの渡し方](id:flowchart-mcp-hook-delivery) で決める。
       - 起動と管理は systemd --user を主にする。
         立て方は [ローカルサーバーの立て方](id:dev-local-server) に従う。
-      - SessionStart のフックは、落ちていたときの起動の補助にする。
+      - SessionStart のフックは、落ちていた場合の起動の補助にする。
       - 状態の確認・再読込・再起動・更新は、サーバー自身が出す管理の MCP ツールで行う。
   - id: sdk-transport-07
     group: SDK とトランスポート
@@ -149,8 +149,8 @@ items:
     body: |-
       - ロジックの配置先はツールの重さで決める
         - 外部 API を 1 回叩く程度の薄い操作は、サーバーファイルに直接書いてよい。
-          subprocess を挟むと起動コストと引数の受け渡しが増えるだけで得るものがない
-        - 分岐・状態管理を伴う処理は `scripts/` や `tools/` の単体実行可能な CLI に切り出し、サーバーはそれを呼ぶだけにする。
+          subprocess を挟むと起動コストと引数の受け渡しが増えるのみで得るものがない
+        - 分岐・状態管理を伴う処理は `scripts/` や `tools/` の単体実行可能な CLI に切り出し、サーバーはそれを呼ぶのみにする。
           CLI 単体でデバッグでき、ロジックが MCP に縛られない
   - id: structure-02
     group: 構成
@@ -168,11 +168,11 @@ items:
 
       | 要素 | 記載方法 |
       | --- | --- |
-      | description | `content/prompts/mcp/{サーバー名}.yaml`（`kind: mcp`。[テンプレート: MCP のプロンプトファイル](id:template-mcp-prompt)）の `tools.{ツール名}` を、登録のときに参照する。記載する内容は [注入文の書き分けと書き方](id:claude-context-placement) に従う |
+      | description | `content/prompts/mcp/{サーバー名}.yaml`（`kind: mcp`。[テンプレート: MCP のプロンプトファイル](id:template-mcp-prompt)）の `tools.{ツール名}` を、登録の際に参照する。記載する内容は [注入文の書き分けと書き方](id:claude-context-placement) に従う |
       | title | `@mcp.tool(title="日本語タイトル")` |
-      | 引数の説明 | `content/prompts/mcp/{サーバー名}.yaml` の `tools.{ツール名}.args.{引数名}` を、登録のときに `Annotated[型, Field(description=...)]` へ指定する。本文をコードに記載しない |
+      | 引数の説明 | `content/prompts/mcp/{サーバー名}.yaml` の `tools.{ツール名}.args.{引数名}` を、登録の際に `Annotated[型, Field(description=...)]` へ指定する。本文をコードに記載しない |
       | 引数の選択肢制限 | `Literal[...]` → enum としてスキーマに反映 |
-      | 出力スキーマ | 型付きで返却するツールだけ、戻り値を Pydantic モデルにする → outputSchema 自動生成。各フィールドに `Field(description=...)` |
+      | 出力スキーマ | 型付きで返却するツールのみ、戻り値を Pydantic モデルにする → outputSchema 自動生成。各フィールドに `Field(description=...)` |
       | ツールの性質 | `ToolAnnotations(readOnlyHint=..., destructiveHint=...)` |
 
       <!-- /table -->
@@ -198,7 +198,7 @@ items:
     name: limit・total・next_cursor
     body: |-
       - 既定の `limit` を持ち、絞り込みに該当した総数 `total` を返却する。
-        続きがあるときは `next_cursor` を返却する。
+        続きがある場合は `next_cursor` を返却する。
         型付きで返却するツールは、どちらも共通モデルに項目を追加して返却する
   - id: read-tool-14
     group: 読み取りのツール
@@ -210,7 +210,7 @@ items:
     name: format 引数
     body: |-
       - 読み取りのツールに共通の `format`（`markdown` / `json`、既定 `markdown`）を持たせる
-        `json` のときは structuredContent と text に同じ JSON を入れ、`markdown` のときは structuredContent を返却しない
+        `json` の場合は structuredContent と text に同じ JSON を入れ、`markdown` の場合は structuredContent を返却しない
   - id: read-tool-16
     group: 読み取りのツール
     name: 会話キー
@@ -219,20 +219,20 @@ items:
         エージェントには記載させない
   - id: read-tool-17
     group: 読み取りのツール
-    name: 同じ内容は 1 回だけ指定する
+    name: 同じ内容は 1 回のみ指定する
     body: |-
-      - 1 つのセッションで同じ内容は 1 回だけ指定する。
+      - 1 つのセッションで同じ内容は 1 回のみ指定する。
         対象は、関連に結合した相手の名前・概要文、1 件を取るツールの末尾の用語の一覧、同じバージョンの文書の本文。
-        サーバーは会話キーごとに返却した内容のハッシュを記録し、2 回目は返却済みのマーカーだけを返却する（用語の一覧は、返却した単語を省く）。
+        サーバーは会話キーごとに返却した内容のハッシュを記録し、2 回目は返却済みのマーカーのみを返却する（用語の一覧は、返却した単語を省く）。
         `repeat_seen` で再取得できるようにし、`/clear`・圧縮の後はフックで記録を捨てる。
-        会話キーが無いときは省かない。
+        会話キーが無い場合は省かない。
         検索結果の各行の概要文は、選ぶために使用するので省かない
   - id: read-tool-18
     group: 読み取りのツール
     name: 1 回の決まりの適用範囲
     body: |-
-      - 1 セッション 1 回の決まりは、MCP のツールに限らず、フック・mod で文脈を追加するときにも適用する。
-        入力に用語の文脈を追加するときは、そのセッションで初めて出た単語だけ、単語・ID・説明・関連する文書（ID と名前）を 1 回だけ追加する
+      - 1 セッション 1 回の決まりは、MCP のツールに限らず、フック・mod で文脈を追加する際にも適用する。
+        入力に用語の文脈を追加する場合は、そのセッションで初めて出た単語のみ、単語・ID・説明・関連する文書（ID と名前）を 1 回のみ追加する
   - id: registration-01
     group: 登録
     name: プロジェクト用の登録
@@ -265,7 +265,7 @@ items:
     group: 登録
     name: type の添付
     body: |-
-      - `url` を記載するときは `type` を添える。
+      - `url` を記載する場合は `type` を添える。
         `type` の無いエントリは stdio として参照され、サーバーごとスキップされる
   - id: registration-08
     group: 登録
@@ -278,13 +278,13 @@ items:
     group: 登録
     name: ポートの上書き
     body: |-
-      - ポートがぶつかるときだけ、`~/.claude/settings.json` の `env` に `{ツール名}_PORT` を記載して上書きする
+      - ポートがぶつかる場合のみ、`~/.claude/settings.json` の `env` に `{ツール名}_PORT` を記載して上書きする
   - id: registration-10
     group: 登録
     name: サーバー側のポート
     body: |-
       - サーバーは起動時に同じ `{ツール名}_PORT` を参照し、無ければ台帳（`${XDG_CONFIG_HOME:-~/.config}/mcp-ports.yaml`）の `port` で待ち受ける。
-        上書きするときは、サーバーを起動する環境にも同じ値を指定する
+        上書きする場合は、サーバーを起動する環境にも同じ値を指定する
   - id: registration-11
     group: 登録
     name: ポート台帳の案内
@@ -311,4 +311,4 @@ items:
 related:
   - to: claude-mcp-docs-server
     type: references
-    when: 文書を配信する MCP（project-index）のツールを作る・修正するとき
+    when: 文書を配信する MCP（project-index）のツールを作る・修正する場合

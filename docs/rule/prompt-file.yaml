@@ -2,7 +2,7 @@
 id: prompt-file
 kind: rule
 name: プロンプトファイル
-description: プロンプトを 1 枚の YAML に記載するときの配置・構造・本文・検査・スキーマの指し方・更新の決まりを定め、LLM の呼び出しや注入文のプロンプトを作る・修正するときに参照する。
+description: プロンプトを 1 枚の YAML に記載する場合の配置・構造・本文・検査・スキーマの指し方・更新の決まりを定め、LLM の呼び出しや注入文のプロンプトを作る・修正する際に参照する。
 tags:
   - name: scope:prompt
   - name: topic:id
@@ -62,9 +62,9 @@ items:
       - プラグインのフックが参照する文は、プラグインのルートの `content/prompts/` に配置する
   - id: layout-04
     group: 配置
-    name: コードは参照して描画するだけ
+    name: コードは参照して描画するのみ
     body: |-
-      - コードは YAML を参照して描画するだけにし、本文をコードに埋め込まない
+      - コードは YAML を参照して描画するのみにし、本文をコードに埋め込まない
   - id: structure-01
     group: 構造
     name: 1 枚の構造
@@ -88,10 +88,10 @@ items:
       | `tags` | - | 分類のタグ |
       | `vars` | - | 本文で使用する変数。変数名 → 変数の定義（`structure-05`） |
       | `examples[]` | - | 名前付きのサンプルの値の組（`id`・`name`・`values`）。画面で組ごとに描画する。`values` で省いた変数は `vars.{名前}.example` を使用する |
-      | `output` | - | 出力の形式。`kind: llm` のときだけ |
+      | `output` | - | 出力の形式。`kind: llm` の場合のみ |
       | `parts` | `kind: mcp` 以外で ✓ | 部品の配列。並びが追加順になる。`kind: mcp` では記載しない |
-      | `instructions` | `kind: mcp` のとき ✓ | MCP のサーバーの instructions の本文（`texts[]`）。`kind: mcp` 以外では記載しない |
-      | `tools` | `kind: mcp` のとき ✓ | ツールの名前 → ツールの description（`texts[]`）と、引数の名前 → 引数の description（`args.{引数名}.texts[]`）。`kind: mcp` 以外では記載しない |
+      | `instructions` | `kind: mcp` の場合 ✓ | MCP のサーバーの instructions の本文（`texts[]`）。`kind: mcp` 以外では記載しない |
+      | `tools` | `kind: mcp` の場合 ✓ | ツールの名前 → ツールの description（`texts[]`）と、引数の名前 → 引数の description（`args.{引数名}.texts[]`）。`kind: mcp` 以外では記載しない |
       | `x-{名前}` | - | プロジェクト固有の拡張。どの階層にも配置できる。それ以外の知らないキーは検査で落とす |
 
       <!-- /table -->
@@ -109,8 +109,8 @@ items:
       | キー | 必須 | 内容 |
       | --- | --- | --- |
       | `id` | ✓ | 部品の識別子 |
-      | `role` | `kind: llm` のとき ✓ | `system` / `user` など、追加先。`kind: llm` 以外では記載しない |
-      | `tags` | - | 部品の分類。精度評価で部品を差し替えるときに使用する |
+      | `role` | `kind: llm` の場合 ✓ | `system` / `user` など、追加先。`kind: llm` 以外では記載しない |
+      | `tags` | - | 部品の分類。精度評価で部品を差し替える際に使用する |
       | `when` | - | 使用する条件。`vars` を使用する Jinja2 の式で、無い部品は常に使用する |
       | `texts[]` | ✓ | 言語ごとの本文。各要素は `lang`（BCP 47 の言語タグ）と `text`（本文） |
 
@@ -129,11 +129,11 @@ items:
       | `description` | ✓ | 何が入るか。画面のツールチップに出す |
       | `required` | -（既定 `false`） | 必須か。必須でない変数は、指定されなければ `default` か `None` として指定する |
       | `example` | `vars` の直下で ✓ | `type` に合うサンプルの値 |
-      | `default` | - | 指定されないときの値 |
+      | `default` | - | 指定されない場合の値 |
       | `enum` | - | 取りうる値の一覧 |
       | `source` | - | 値の出典 |
-      | `items` | `type: array` のとき ✓ | 配列の要素の定義 |
-      | `properties` | `type: object` のとき ✓ | キー名 → 変数の定義 |
+      | `items` | `type: array` の場合 ✓ | 配列の要素の定義 |
+      | `properties` | `type: object` の場合 ✓ | キー名 → 変数の定義 |
 
       <!-- /table -->
   - id: structure-06
@@ -313,9 +313,9 @@ items:
         ```
   - id: schema-ref-02
     group: スキーマの指し方
-    name: 変えたいプロジェクトだけコピーする
+    name: 変えたいプロジェクトのみコピーする
     body: |-
-      - スキーマを変えたいプロジェクトだけ、`prompt.schema.yaml` と、`$ref` で指す `knowledge-common.schema.yaml` をコピーし、モードラインでコピーを指す
+      - スキーマを変えたいプロジェクトのみ、`prompt.schema.yaml` と、`$ref` で指す `knowledge-common.schema.yaml` をコピーし、モードラインでコピーを指す
   - id: update-01
     group: 更新
     name: 更新は MCP の書き込み

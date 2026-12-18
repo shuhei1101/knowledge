@@ -50,7 +50,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         root = Path.cwd()
-        # 正本が読めないときは、前回のコピーを残す
+        # 正本が読めない場合は、前回のコピーを残す
         try:
             doc = load_document((root / SOURCE).read_text(encoding="utf-8"))
         except (OSError, DocumentError) as error:
@@ -79,7 +79,7 @@ def render_copy(doc: CommentedMap) -> str:
             if not isinstance(entry, CommentedMap):
                 continue
             mapping = cast("Mapping[str, object]", entry)
-            # 残すキーだけを固定の順で、値があるものだけ取り出す
+            # 残すキーのみを固定の順で、値があるもののみ取り出す
             rows.append(
                 {key: _plain(mapping[key]) for key in COPY_KEYS if mapping.get(key) is not None}
             )

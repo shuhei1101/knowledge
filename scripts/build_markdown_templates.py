@@ -9,12 +9,12 @@
 """schemas/design/ の設計書の種類のスキーマから、docs/template/markdown/ の雛形と記載例の Markdown を書き出す。
 
 リポジトリの直下で起動する。設計書のスキーマを変えたら実行し、Markdown のテンプレートを一緒に commit する。
-変換は dev-docs の schema_to_markdown を使用し、全ての種類を作ってから、違うファイルだけを書き出す。
+変換は dev-docs の schema_to_markdown を使用し、全ての種類を作ってから、違うファイルのみを書き出す。
 
 Usage:
 # Markdown のテンプレートを作り直す
 uv run --frozen --script scripts/build_markdown_templates.py
-# 書き出さずに、今のファイルとのずれだけを出す
+# 書き出さずに、今のファイルとのずれのみを出す
 uv run --frozen --script scripts/build_markdown_templates.py --check
 """
 
@@ -136,7 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _EXIT_NOT_BUILT
         changed, stale = list_differences(root, outputs)
 
-        # --check のとき: ずれを出すだけで、書き換えない
+        # --check の場合: ずれを出すのみで、書き換えない
         if check:
             lines = [(o.path, f"{o.path}\t{o.schema_path}") for o in changed]
             lines += [(path, str(path)) for path in stale]
@@ -144,7 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(line)
             return _EXIT_DIFFERENT if lines else 0
 
-        # 書き出すとき: ずれたファイルを書き、生成の対象に無い Markdown を削除する
+        # 書き出す場合: ずれたファイルを書き、生成の対象に無い Markdown を削除する
         for output in changed:
             target = root / output.path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -180,7 +180,7 @@ def build_outputs(
             _inline_refs(schema, schemas.registry.resolver(base_uri=name), frozenset()),
         )
 
-        # 雛形は必ず作り、記載例はトップの examples があるときだけ最初の 1 件から作る
+        # 雛形は必ず作り、記載例はトップの examples がある場合のみ最初の 1 件から作る
         documents: list[tuple[PurePosixPath, DocumentRole, Mapping[str, object]]] = [
             (MARKDOWN_DIR / f"{stem}.md", "template", build_placeholder(name, schemas))
         ]
@@ -292,7 +292,7 @@ def _placeholder_value(
             return _placeholder_object(schema, resolver, ancestors)
         case _ if has_properties:
             return _placeholder_object(schema, resolver, ancestors)
-        # 配列: 要素を 1 件だけ入れる
+        # 配列: 要素を 1 件のみ入れる
         case "array":
             return _placeholder_array(label, schema, resolver, ancestors)
         # 文字列・数・null・型なし: title を波括弧で囲む
@@ -308,7 +308,7 @@ def _placeholder_array(
     resolver: Resolver[Schema],
     ancestors: frozenset[int],
 ) -> list[object] | None:
-    """配列のキーのプレースホルダとして、要素を 1 件だけ持つ配列を作る。"""
+    """配列のキーのプレースホルダとして、要素を 1 件のみ持つ配列を作る。"""
     element = as_mapping(schema.get("items"))
     # 要素のスキーマが無い: 配列のキーの title で 1 件にする
     if element is None:
@@ -350,7 +350,7 @@ def render_markdown(
         source_id=_SOURCE_ID,
         path=str(path),
         data=cast("PlainDict", dict(data)),
-        # 文書に見出しのキー（title・name）が無いときは、dev-docs が metadata の name を見出しにする
+        # 文書に見出しのキー（title・name）が無い場合は、dev-docs が metadata の name を見出しにする
         metadata={"name": path.name},
         version="",
     )

@@ -115,7 +115,7 @@ def test_main(
     repo_writer: RepoWriter,
     fake_mdmark: list[_BundleConfig],
 ) -> None:
-    """公開の文書だけをまとめる（正常系）。"""
+    """公開の文書のみをまとめる（正常系）。"""
     # 準備
     root = repo_writer(
         {

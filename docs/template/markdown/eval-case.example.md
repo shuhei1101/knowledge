@@ -25,9 +25,9 @@
 **採点する観点**
 
 <!-- table: {"kind": "data"} -->
-| 観点の id | プレースホルダーの値 | このケースだけの観点 |
+| 観点の id | プレースホルダーの値 | このケースのみの観点 |
 | --- | --- | --- |
 | state_fit | need: 空腹 |  |
 | character_likeness |  |  |
-|  |  | title: 朝食の時間帯を考える、method: llm、tags: ['aspect:状況の判断', 'difficulty:high']、question: 朝食の時間帯であることを踏まえて行動を選んでいるか、rubric: [{'score': 1, 'description': '朝食の時間帯と空腹の両方を踏まえている'}, {'score': 0.75, 'description': '両方を踏まえているが、選択肢の選び方に無駄がある'}, {'score': 0.5, 'description': 'どちらか一方だけを踏まえている'}, {'score': 0.25, 'description': '時間帯を誤って解釈している'}, {'score': 0, 'description': 'どちらも踏まえていない'}]、pass: 0.75 |
+|  |  | title: 朝食の時間帯を考える、method: llm、tags: ['aspect:状況の判断', 'difficulty:high']、question: 朝食の時間帯であることを踏まえて行動を選んでいるか、rubric: [{'score': 1, 'description': '朝食の時間帯と空腹の両方を踏まえている'}, {'score': 0.75, 'description': '両方を踏まえているが、選択肢の選び方に無駄がある'}, {'score': 0.5, 'description': 'どちらか一方のみを踏まえている'}, {'score': 0.25, 'description': '時間帯を誤って解釈している'}, {'score': 0, 'description': 'どちらも踏まえていない'}]、pass: 0.75 |
 <!-- /table -->
