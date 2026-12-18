@@ -1182,6 +1182,25 @@ properties:
           description: 日付・時刻・数値の表示形式と、表示例。
           x-used-by:
             - 実装で、日付・時刻・数値の書式にする。
+        markdown:
+          type: string
+          title: Markdown の出し方
+          description: Markdown を含み得る値を描くか、文字のまま出すか。
+          x-used-by:
+            - 実装で、値を Markdown として描くか、文字のまま出すか、記号を除くかにする。
+            - レビューで、Markdown を含み得る値の出し方が値の用途に合っているかを確認する。
+          x-rules:
+            - 規約『Markdown を含み得る値の出し方』の `display-01` にある表で選ぶ。
+            - Markdown を含み得る値（Issue / PR の本文とコメント・AI が記載した文・文書の本文・利用者の自由記述）を出す要素には必ず記載し、ほかの要素には記載しない。
+            - '`render`: Markdown として描く。'
+            - '`render_with_source`: 描いて、元の文字との切り替えを持つ。'
+            - '`raw`: 文字のまま出す。'
+            - '`strip`: 記号を除いた文字にする。'
+          enum:
+          - render
+          - render_with_source
+          - raw
+          - strip
         align:
           type: string
           title: 文字揃え
@@ -1879,17 +1898,26 @@ properties:
             - 規約『表示の安定』の `close-behavior-01` にある表で選ぶ。
             - Esc は一番上の層のみを閉じる（規約『画面の分け方』の `modal-01`）。
             - '`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。'
+            - 処理中（送信中・書き込み中）は、記載した値によらず外側のクリックと Esc で閉じない。
           additionalProperties: false
           required:
           - outside_click
           - escape
           properties:
             outside_click:
-              type: boolean
+              type: string
               title: 外側のクリック
-              description: 外側をクリックしたら閉じるなら `true`。
+              description: 外側をクリックした場合の扱い。
               x-used-by:
-                - 実装で、外側のクリックで閉じるかにする。
+                - 実装で、外側のクリックの扱いにする。
+              x-rules:
+                - '`close`: 閉じる。'
+                - '`confirm`: 未入力なら閉じ、入力済みなら破棄の確認を挟んでから閉じる（入力を持つダイアログ）。'
+                - '`none`: 閉じない。'
+              enum:
+              - close
+              - confirm
+              - none
             escape:
               type: string
               title: Esc
@@ -1898,7 +1926,7 @@ properties:
                 - 実装で、Esc を押した場合の扱いにする。
               x-rules:
                 - '`close`: 閉じる。'
-                - '`confirm`: 確認を挟んでから閉じる（入力を持つダイアログ）。'
+                - '`confirm`: 未入力なら閉じ、入力済みなら破棄の確認を挟んでから閉じる（入力を持つダイアログ）。'
                 - '`none`: 閉じない。'
               enum:
               - close
@@ -2166,6 +2194,7 @@ examples:
       type: truncate
       lines: 3
       unbounded: true
+    markdown: strip
     source: プロジェクト詳細取得.project.description
   - name: タスク名入力欄
     kind: input
