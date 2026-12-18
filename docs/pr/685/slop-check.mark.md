@@ -137,7 +137,7 @@ R7 の行は、結合テストが参照するリポジトリのファイル（`t
 | `docs/interface/IF-72-3.py.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `docs/interface/README.mark.md` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `docs/interface/index.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
-| `docs/knowhow/knowhow-design-site-genre.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
+| `docs/knowhow/knowhow-design-site-genre.yaml` | R7（参照する結合テストを調べた） | `tests/integration/scripts/test_knowledge_markdown.py` | - |
 | `docs/knowhow/knowhow-dev-schema-typed-list.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `docs/knowhow/knowhow-eval-case-pairwise.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `docs/knowhow/knowhow-eval-error-analysis.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
@@ -557,7 +557,7 @@ R7 の行は、結合テストが参照するリポジトリのファイル（`t
 | `docs/template/template-viewpoint-uc-list.yaml` | R7（参照する結合テストを調べた） | `tests/integration/scripts/test_check_all.py` `tests/integration/scripts/test_build_templates.py` `tests/integration/scripts/test_build_markdown_templates.py` | - |
 | `docs/terms.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `docs/test-procedure/TP-72-1.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
-| `docs/word-list/word-list-ai-slop.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
+| `docs/word-list/word-list-ai-slop.yaml` | R7（参照する結合テストを調べた） | `tests/integration/scripts/test_knowledge_markdown.py` | - |
 | `files.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `plugins/slop-check/.claude-plugin/plugin.json` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
 | `plugins/slop-check/files.yaml` | R7（参照する結合テストを調べた） | なし（結合テストが参照しない） | - |
