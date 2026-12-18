@@ -542,6 +542,92 @@ def test_check_word_list_copy_when_stale(repo_factory: RepoFactory) -> None:
     assert "build_word_list.py" in result[0][3]
 
 
+# 項目 style-rules-01 を持つ規約『文章の書き方』
+_STYLE_RULES_SOURCE = (
+    "id: convention-writing-style\n"
+    "kind: rule\n"
+    "items:\n"
+    "  - id: style-rules-01\n"
+    "    name: 文体の 5 ルール\n"
+    "    body: |-\n"
+    "      全てに、次の 5 ルールを適用する。\n"
+    "      | # | ルール |\n"
+)
+
+# _STYLE_RULES_SOURCE から作ったコピー
+_STYLE_RULES_COPY = (
+    "{\n"
+    '  "source": "convention-writing-style#style-rules-01",\n'
+    '  "text": "全てに、次の 5 ルールを適用する。\\n| # | ルール |"\n'
+    "}\n"
+)
+
+
+def test_check_style_rules_copy(repo_factory: RepoFactory) -> None:
+    """一致する（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "docs/rule/convention-writing-style.yaml": _STYLE_RULES_SOURCE,
+            "plugins/slop-check/hooks/session-start/writing-style-rules.json": _STYLE_RULES_COPY,
+        }
+    )
+    # 実行
+    result = check_all.check_style_rules_copy(root)
+    # 検証
+    assert result == []
+
+
+def test_check_style_rules_copy_when_stale(repo_factory: RepoFactory) -> None:
+    """一致しない（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "docs/rule/convention-writing-style.yaml": _STYLE_RULES_SOURCE,
+            "plugins/slop-check/hooks/session-start/writing-style-rules.json": (
+                "{\n"
+                '  "source": "convention-writing-style#style-rules-01",\n'
+                '  "text": "全てに、次の 5 ルールを適用する。"\n'
+                "}\n"
+            ),
+        }
+    )
+    # 実行
+    result = check_all.check_style_rules_copy(root)
+    # 検証
+    assert len(result) == 1
+    assert result[0][0] == "plugins/slop-check/hooks/session-start/writing-style-rules.json"
+    assert result[0][1] == 1
+    assert result[0][2] == "$"
+    assert "build_style_rules.py" in result[0][3]
+
+
+def test_check_style_rules_copy_when_item_missing(repo_factory: RepoFactory) -> None:
+    """項目が無い（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "docs/rule/convention-writing-style.yaml": (
+                "id: convention-writing-style\n"
+                "kind: rule\n"
+                "items:\n"
+                "  - id: overview\n"
+                "    name: 概要\n"
+                "    body: 概要の本文。\n"
+            ),
+            "plugins/slop-check/hooks/session-start/writing-style-rules.json": _STYLE_RULES_COPY,
+        }
+    )
+    # 実行
+    result = check_all.check_style_rules_copy(root)
+    # 検証
+    assert len(result) == 1
+    assert result[0][0] == "docs/rule/convention-writing-style.yaml"
+    assert result[0][1] == 1
+    assert result[0][2] == "$"
+    assert "style-rules-01" in result[0][3]
+
+
 # テンプレートの検査に使う ER 図のスキーマ
 _TEMPLATE_SOURCE_ER = (
     "$schema: https://json-schema.org/draft/2020-12/schema\n"
