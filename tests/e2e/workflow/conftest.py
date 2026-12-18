@@ -26,7 +26,7 @@ _VISIBLE_INTERVAL_SEC = 1
 # gh run watch が実行の状態を参照する間隔と、参照に失敗した際に待ち直すまでの秒数を導く元の値。
 # GitHub REST API が 1 時間に許す上限（gh のトークン 1 つあたり）
 _RATE_LIMIT_PER_HOUR = 5000
-# 上限に対して残す安全率（規約『資源の値の決め方』の既定値）
+# 上限に対して残す安全率（規約『資源値の決め方』の既定値）
 _SAFETY_RATIO = 0.2
 # 同じトークンで同時に実行を待つ数。runner の層を回す workflow を持つリポジトリ（knowledge と、
 # ai-monitor・claude-balancer・shuhdev-gateway・dev-docs・mdmark・aituber）が 1 つずつ待つとみなす
