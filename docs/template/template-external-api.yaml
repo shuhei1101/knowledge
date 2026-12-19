@@ -28,7 +28,7 @@ items:
 
       | 名前 | title | 型 | 必須 | 選択肢 | 制約 | description | 使用先 | examples |
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `IF-12` / `IF-3038-1` |
+      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書が指すリンク先にする。 | `IF-12` / `IF-3038-1` |
       | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
@@ -64,7 +64,7 @@ items:
       | rate_limits[].target | 対象 | string | 必須 | - | - | 上限が掛かる単位（API キー・エンドポイント・IP 等）。 | 実装で、上限が掛かる単位（API キー・エンドポイント）にする。 | - |
       | rate_limits[].limit | 上限 | string | 必須 | - | - | 単位（RPM / TPM 等）を付ける。 | 実装で、呼び出しの上限にする。 | - |
       | rate_limits[].notes | 補足 | string | - | - | - | 上限の前提（数え方・リセットの時刻・プラン 等）。 | 実装で、上限を数える単位とリセットの時刻を、呼び出し間隔の制御にする。 | - |
-      | retry | 再試行 | string | - | - | - | 超過時のステータスと再試行の方針（Retry-After・Exponential Backoff 等）。 | 実装で、上限を超えた場合の再試行の処理にする。 | - |
+      | retry | 再試行 | string | - | - | - | 超過時のステータスと再試行の方針（Retry-After・Exponential Backoff 等）。 | 実装で、上限を超えた場合の再試行処理にする。 | - |
       | pricing | 課金単価 | array | - | - | - | 料金の単価。1 要素 = 課金の単位 1 つ。 | 実行で、実行の前に料金を見積もってユーザーの確認が要るかを判断する。 | - |
       | pricing[].target | 対象 | string | 必須 | - | - | 課金の単位（要求・トークン・秒 等）。 | 実行で、料金を見積もる単位にする。 | - |
       | pricing[].price | 単価 | string | 必須 | - | - | 単位あたりの料金（通貨を添える）。 | 実行で、料金の見積もりにする。 | - |
@@ -87,29 +87,29 @@ items:
       | endpoints[].request[].name | パラメータ | string | 必須 | - | - | オブジェクトの子は `parent.child`、配列要素の子は `parent[].child`。 | 実装で、要求のパラメータ名にする。 | - |
       | endpoints[].request[].type | 型 | string | 必須 | - | - | 取りうる値が限られる場合は列挙し、各値の意味は補足に記載する。 | 実装で、パラメータの型にする。 | - |
       | endpoints[].request[].required | 必須 | boolean | - | - | - | 省けないパラメータなら `true`。 | 実装で、省けないパラメータにする。 | - |
-      | endpoints[].request[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | endpoints[].request[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーが持つ値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
       | endpoints[].request[].default | 既定 | string | - | - | - | 任意パラメータを省略した場合の値。 | 実装で、パラメータを省くか、明示するかを決める。 | - |
       | endpoints[].request[].description | 説明 | string | 必須 | - | - | パラメータが何を表すか。 | 実装で、パラメータに入れる値を決める。 | - |
       | endpoints[].request[].constraints | 制限 | string | - | - | - | 値の上限・下限・長さ・形式などの制限。 | 実装で、送信する前の検証にする。 | - |
-      | endpoints[].request[].notes | 補足 | string | - | - | - | パラメータの前提（ほかのパラメータとの組み合わせ・既定の挙動 等）。 | 実装で、パラメータの組み合わせと前提を、要求の組み立てか送信する前の検証にする。 | - |
+      | endpoints[].request[].notes | 補足 | string | - | - | - | パラメータの前提（組み合わせるほかのパラメータ・既定の挙動 等）。 | 実装で、パラメータの組み合わせと前提を、要求の組み立てか送信する前の検証にする。 | - |
       | endpoints[].request[].location | 配置場所 | string | - | `path` / `query` / `header` / `cookie` / `body` | - | パラメータを入れる場所。 | 実装で、パラメータを入れる場所（パス・クエリ・ヘッダ・本文）にする。 | - |
       | endpoints[].request[].format | 形式 | string | - | - | - | 文字列の形式（`date-time`・`uuid` 等）。 | 実装で、文字列の形式にする。 | - |
       | endpoints[].request[].example | 例 | string | - | - | - | 値の具体例。 | テストで、Mock 要求の値にする。 | - |
       | endpoints[].request[].nullable | 空を許可 | boolean | - | - | - | `null` を送信してよいなら `true`。 | 実装で、`null` を送信してよいかを決める。 | - |
       | endpoints[].request[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
-      | endpoints[].request[].verification_state | 確認の状態 | string | - | `verified` / `docs_only` / `unverified` | - | 外部 API・外部ライブラリの項目（パラメータ・フィールド・設定のキー）1 つを確認した方法で、`verified`（動かして確認した）/ `docs_only`（公式ドキュメントで確認したのみ）/ `unverified`（確認していない）のどれか。記載しなければ `unverified` として扱う。 | 実装で、`docs_only`・`unverified` の値を使用する前に動かして確認し、`verified` へ書き換える。<br>レビューで、`verified` でない値を確認せずに実装していないかを確認する。<br>生成で、表の確認状態の列にする。 | - |
-      | endpoints[].request[].verified_at | 確認日時 | string | - | - | format: `date-time` | `verification_state` を `verified` にした日時（ISO 8601、タイムゾーン付き）。 | 保守で、外部 API・外部ライブラリのバージョンが上がった際に、その後に再確認したかを判断する。<br>生成で、表の確認日時の列にする。 | `2026-11-14T10:00:00+09:00` |
+      | endpoints[].request[].verification_state | 確認の状態 | string | - | `verified` / `docs_only` / `unverified` | - | 外部 API・外部ライブラリの項目（パラメータ・フィールド・設定のキー）1 つを確認した方法で、`verified`（動かして確認した）/ `docs_only`（公式ドキュメントで確認したのみ）/ `unverified`（確認していない）のどれか。記載しなければ `unverified` として扱う。 | 実装で、`docs_only`・`unverified` の値を使用する前に動かして確認し、`verified` へ書き換える。<br>レビューで、`verified` でない値を確認せずに実装していないかを確認する。<br>生成で、表にある確認状態の列にする。 | - |
+      | endpoints[].request[].verified_at | 確認日時 | string | - | - | format: `date-time` | `verification_state` を `verified` にした日時（ISO 8601、タイムゾーン付き）。 | 保守で、外部 API・外部ライブラリのバージョンが上がった際に、その後に再確認したかを判断する。<br>生成で、表にある確認日時の列にする。 | `2026-11-14T10:00:00+09:00` |
       | endpoints[].request_example | リクエスト例 | string | - | - | - | JSON のコードブロック。body を持たない場合はリクエストライン。 | テストで、Mock 要求の見本にする。 | - |
       | endpoints[].response | レスポンス | array | - | - | - | 別のエンドポイントと同形の場合は持たず、`same_as` に記載する。 | 実装で、応答の解析に使用する型にする。 | - |
       | endpoints[].response[].name | フィールド | string | 必須 | - | - | 返らないことがあるフィールドは `field?` と記載し、条件を `condition` に記載する。 | 実装で、応答のフィールド名にする。 | - |
       | endpoints[].response[].type | 型 | string | 必須 | - | - | フィールドの型。 | 実装で、フィールドの型にする。 | - |
-      | endpoints[].response[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | endpoints[].response[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーが持つ値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
       | endpoints[].response[].description | 説明 | string | 必須 | - | - | フィールドの値が何を表すか。 | 実装で、フィールドの値で分岐する条件を決める。 | - |
       | endpoints[].response[].constraints | 制限 | string | - | - | - | 値の上限・形式などの制限。 | 実装で、応答の値を受け取る型と検証の範囲にする。 | - |
-      | endpoints[].response[].notes | 補足 | string | - | - | - | フィールドの前提（ほかのフィールドとの関係 等）。 | 実装で、フィールドが返らない場合の扱いを決める。 | - |
-      | endpoints[].response[].verification_state | 確認の状態 | string | - | `verified` / `docs_only` / `unverified` | - | 外部 API・外部ライブラリの項目（パラメータ・フィールド・設定のキー）1 つを確認した方法で、`verified`（動かして確認した）/ `docs_only`（公式ドキュメントで確認したのみ）/ `unverified`（確認していない）のどれか。記載しなければ `unverified` として扱う。 | 実装で、`docs_only`・`unverified` の値を使用する前に動かして確認し、`verified` へ書き換える。<br>レビューで、`verified` でない値を確認せずに実装していないかを確認する。<br>生成で、表の確認状態の列にする。 | - |
-      | endpoints[].response[].verified_at | 確認日時 | string | - | - | format: `date-time` | `verification_state` を `verified` にした日時（ISO 8601、タイムゾーン付き）。 | 保守で、外部 API・外部ライブラリのバージョンが上がった際に、その後に再確認したかを判断する。<br>生成で、表の確認日時の列にする。 | `2026-11-14T10:00:00+09:00` |
-      | endpoints[].same_as | 同形のレスポンス | string | - | - | - | レスポンスが同形のエンドポイントの名前。 | 実装で、同じ構造の応答型を再利用する。 | - |
+      | endpoints[].response[].notes | 補足 | string | - | - | - | フィールドの前提（ほかのフィールドと結ぶ関係 等）。 | 実装で、フィールドが返らない場合の扱いを決める。 | - |
+      | endpoints[].response[].verification_state | 確認の状態 | string | - | `verified` / `docs_only` / `unverified` | - | 外部 API・外部ライブラリの項目（パラメータ・フィールド・設定のキー）1 つを確認した方法で、`verified`（動かして確認した）/ `docs_only`（公式ドキュメントで確認したのみ）/ `unverified`（確認していない）のどれか。記載しなければ `unverified` として扱う。 | 実装で、`docs_only`・`unverified` の値を使用する前に動かして確認し、`verified` へ書き換える。<br>レビューで、`verified` でない値を確認せずに実装していないかを確認する。<br>生成で、表にある確認状態の列にする。 | - |
+      | endpoints[].response[].verified_at | 確認日時 | string | - | - | format: `date-time` | `verification_state` を `verified` にした日時（ISO 8601、タイムゾーン付き）。 | 保守で、外部 API・外部ライブラリのバージョンが上がった際に、その後に再確認したかを判断する。<br>生成で、表にある確認日時の列にする。 | `2026-11-14T10:00:00+09:00` |
+      | endpoints[].same_as | 同形のレスポンス | string | - | - | - | レスポンスが同形のエンドポイント名。 | 実装で、同じ構造の応答型を再利用する。 | - |
       | endpoints[].response_headers | 応答のヘッダー | array | - | - | - | 処理で読み取る応答のヘッダー。1 要素 = 1 ヘッダー。 | 実装で、応答のヘッダを読み取る処理にする。 | - |
       | endpoints[].response_headers[].name | ヘッダー | string | 必須 | - | - | ヘッダーの名前。 | 実装で、読み取るヘッダの名前にする。 | - |
       | endpoints[].response_headers[].description | 説明 | string | 必須 | - | - | ヘッダーの値が何を表すか。 | 実装で、ヘッダの値で分岐する条件にする。 | - |
@@ -121,7 +121,7 @@ items:
       | endpoints[].status_codes[].notes | 補足 | string | - | - | - | 再試行の方針など。 | 実装で、再試行の方針にする。 | - |
       | endpoints[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | endpoints[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | endpoints[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | endpoints[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | endpoints[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | endpoints[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | endpoints[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
@@ -134,18 +134,18 @@ items:
       | issues[].title | タイトル | string | 必須 | - | - | 事象を 1 行で表したタイトル。 | 生成で、セクションの見出しにする。 | - |
       | issues[].summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 1 行で事象を要約する。 | 生成で、不具合一覧の説明にする。 | - |
       | issues[].occurred_on | 発生日 | string | 必須 | - | pattern: `^[0-9]{4}-[0-9]{2}-[0-9]{2}$` | 事象を確認した日（`YYYY-MM-DD`）。再確認して続いていたら更新する。 | 保守で、事象が今も続いているかを再確認する時期を判断する。 | - |
-      | issues[].state | 状態 | string | - | `未解決` / `回避策あり` / `解消済み` | - | 提供元での対応の状態。 | 保守で、回避策を入れたままにするかを判断する。 | - |
+      | issues[].state | 状態 | string | - | `未解決` / `回避策あり` / `解消済み` | - | 提供元での対応状況。 | 保守で、回避策を入れたままにするかを判断する。 | - |
       | issues[].description | 概要 | string | 必須 | - | - | 何が起きるかを事実のみで記載する。 | 実装で、事象を回避する処理を入れるかを決める。 | - |
       | issues[].conditions | 条件 | array | - | - | - | 再現する状況。 | 実装で、事象を回避する条件にする。<br>テストで、事象を再現するケースにする。 | - |
       | issues[].workarounds | 対処法 | array | 必須 | - | minItems: `1` | 回避策。1 要素 = 1 つの回避策。 | 実装で、回避策を入れる。 | - |
       | issues[].workarounds[].method | 方法 | string | 必須 | - | - | 回避策が無い場合は `回避策なし`。 | 実装で、回避策の方法にする。 | - |
       | issues[].workarounds[].result | 結果 | string | 必須 | - | - | 得られるものと、本来やりたかったことからのずれ。 | 実装で、回避策を選ぶ際に得られるものとずれを比べる。 | - |
       | issues[].workarounds[].recommended | 推奨 | boolean | - | - | - | 最初に試す 1 案のみ。 | 実装で、最初に試す回避策にする。 | - |
-      | issues[].upstream_issue | 上流の Issue | string | - | - | - | 上流の Issue の URL。 | 保守で、上流で解消したかを確認する先にする。 | - |
+      | issues[].upstream_issue | 上流の Issue | string | - | - | - | 上流 Issue の URL。 | 保守で、上流で解消したかを確認する先にする。 | - |
       | issues[].fixed_in | 解消版 | string | - | - | - | 解消したバージョン。達したら回避策を削除する候補になる。 | 保守で、解消したバージョンへ上げた後に回避策を削除する。 | - |
       | issues[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | issues[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | issues[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | issues[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | issues[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | issues[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | issues[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
@@ -153,7 +153,7 @@ items:
       | issues[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |

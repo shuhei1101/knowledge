@@ -14,7 +14,7 @@ items:
   - id: overview
     name: 概要
     body: |-
-      リポジトリ直下からの全てのフォルダとファイル（エントリ）を、入れ子の `entries[]` で記載する設計書。
+      リポジトリ直下から並べた全てのフォルダとファイル（エントリ）を、入れ子の `entries[]` で記載する設計書。
       フォルダを切る観点とレビューの観点は規約『フォルダ構成の切り方とレビュー』（`dev-folder-layout`）に従う。
   - id: rules-01
     name: 決まり
@@ -30,7 +30,7 @@ items:
 
       | 名前 | title | 型 | 必須 | 選択肢 | 制約 | description | 使用先 | examples |
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `LAY-1` |
+      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書が指すリンク先にする。 | `LAY-1` |
       | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
@@ -44,7 +44,7 @@ items:
       | content_types[].name | 種類 | string | 必須 | - | pattern: `^[a-z][a-z0-9_]*$` | 種類の単語（英語）。 | 設計で、エントリの `content_types` から種類を指す。 | `config` |
       | content_types[].group | 分類 | string | 必須 | `role` / `feature` | - | `role`（役割）か `feature`（機能）。 | レビューで、フォルダの切り方が役割と機能のどちらかを確認する。 | - |
       | content_types[].summary | 説明 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 種類の意味を 1 行で説明する。 | 実装で、ファイルに入れる中身の種類を決める。 | `設定ファイル` |
-      | entries | エントリ | array | 必須 | - | minItems: `1` | リポジトリの直下のフォルダとファイル。 | 実装で、リポジトリの直下のフォルダとファイルにする。<br>生成で、ファイルツリーにする。 | - |
+      | entries | エントリ | array | 必須 | - | minItems: `1` | リポジトリ直下のフォルダとファイル。 | 実装で、リポジトリ直下のフォルダとファイルにする。<br>生成で、ファイルツリーにする。 | - |
       | entries[].type | 種別 | string | 必須 | `folder` / `file` | - | `folder` か `file`。 | 実装で、フォルダとファイルを分ける。 | - |
       | entries[].name | 名前 | string | 必須 | - | pattern: `^[^/]+$` | 親フォルダからの名前。可変の部分は英語の `{名前}` で記載する。 | 実装で、フォルダ・ファイルの名前にする。 | `shared` / `{feature}` |
       | entries[].contents | 配置するもの | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | このフォルダかファイルに配置するものを 1 行で記載する。 | 実装で、新規のファイルを配置するフォルダを決める。 | `全ての機能が参照する設定・ログ・例外` |
@@ -54,12 +54,12 @@ items:
       | entries[].generated_from.command | 生成するコマンド | string | - | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 生成するコマンドを持つ『開発コマンド』の分類への参照。 | 実装で、生成物を再生成するコマンドを実行する。 | `CMD-1#categories[ビルド・生成]` |
       | entries[].generated_from.source | 外部の生成元 | string | - | - | - | リポジトリの外にある生成元と、そのバージョン。 | 実装で、複製を取り直す場合の取得元とバージョンにする。<br>レビューで、同梱した複製のバージョンが記載と一致するかを確認する。 | `npm:yaml@2.6.1` / `shuhei1101/ai-monitor@v1.2.0:docs/_theme/` |
       | entries[].generated_from.tracked | git で管理する理由 | string | - | - | - | 生成物・複製を `gitignore` に記載せず git で管理する理由。 | レビューで、`gitignore` に無い生成物・複製が、記載漏れか意図して管理しているかを見分ける。 | `hooks モジュールが実行時に import する` |
-      | entries[].placeholders | 可変の部分 | array | - | - | - | `name`・`naming` の `{名前}` ごとの、値の語彙への参照。 | 実装で、`{名前}` に入れる値を候補から選ぶ。 | - |
+      | entries[].placeholders | 可変の部分 | array | - | - | - | `name`・`naming` の `{名前}` ごとの、値の語彙を指す参照。 | 実装で、`{名前}` に入れる値を候補から選ぶ。 | - |
       | entries[].placeholders[].name | 名前 | string | 必須 | - | - | `{名前}` の名前。 | 実装で、置き換える `{名前}` を決める。 | `stage` |
-      | entries[].placeholders[].from | 語彙 | string | 必須 | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 値の語彙を持つ設計書の項目への参照。 | 実装で、`{名前}` に入れる値を、語彙を持つ設計書の値から選ぶ。 | `AG-1#stages` |
+      | entries[].placeholders[].from | 語彙 | string | 必須 | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 値の語彙を持つ設計書にある項目を指す参照。 | 実装で、`{名前}` に入れる値を、語彙を持つ設計書の値から選ぶ。 | `AG-1#stages` |
       | entries[].children | 配下のエントリ | array | - | - | - | `type` が `folder` の場合のみ記載する、配下のフォルダとファイル。 | 実装で、フォルダの配下に配置するフォルダとファイルにする。 | - |
       | entries[].naming | ファイル名の決まり | array | - | - | - | `type` が `folder` の場合のみ記載する、配下にあるファイル名のパターン（英語）。 | 実装で、配下のファイル名にする。<br>レビューで、ファイル名がパターンに合うかを確認する。 | `['{stage}.yaml']` |
-      | entries[].used_by | 参照する構成要素 | array | - | - | - | `type` が `folder` の場合のみ記載する、配下を参照する構成要素の設計書への参照。 | レビューで、フォルダを参照する構成要素と依存の向きを確認する。 | `[AG-1#, AG-2#]` |
+      | entries[].used_by | 参照する構成要素 | array | - | - | - | `type` が `folder` の場合のみ記載する、配下を参照する構成要素の設計書を指す参照。 | レビューで、フォルダを参照する構成要素と依存の向きを確認する。 | `[AG-1#, AG-2#]` |
       | entries[].id_root | ID の起点 | boolean | - | - | - | `type` が `folder` の場合のみ記載する。配下のファイルにある文書の ID を、このフォルダからのパスにするか。 | 検索で、project-index が配下にある文書の ID をフォルダからのパスにする。 | - |
       | entries[].convention | 配下の規約 | string | - | - | - | `type` が `folder` の場合のみ記載する、配下の配置を定める knowledge 規約の ID。 | 実装で、配下のファイル配置を規約に合わせる。 | `python-architecture-layout` |
       | gitignore | Git で管理しないもの | array | - | - | - | `.gitignore` に記載するパターンと、管理しない理由。 | 実装で、`.gitignore` の行にする。 | - |
@@ -67,7 +67,7 @@ items:
       | gitignore[].reason | 理由 | string | 必須 | - | - | Git で管理しない理由。 | レビューで、Git で管理しない理由が成り立つかを確認する。 | `一時ファイル` |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
@@ -84,7 +84,7 @@ items:
       | --- | --- | --- | --- |
       | id | 設計書を作る際に振り、改名・移動でも変えない。 | - | - |
       | title | 種類の名前（`データ: `・`ER 図: ` など）・フォルダの名前を前置きに付けない。 | - | - |
-      | repository | アーキテクチャ図の `repository.repositories[].name` のどれかと同じ値にする。 | - | - |
+      | repository | アーキテクチャ図にある `repository.repositories[].name` のどれかと同じ値にする。 | - | - |
       | lead | 初回に記載した内容のまま保ち、後から情報を追加しない。<br>対象そのものが変わった場合のみ書き換える。 | - | - |
       | entries[].name | 区切りの `/` を含めず、1 階層の名前にする。 | - | - |
       | entries[].content_types | 付ける単語は判定フローチャート『フォルダ内容種別の決め方』（`flowchart-folder-content-type`）で決める。 | - | - |

@@ -31,7 +31,7 @@ items:
 
       | 名前 | title | 型 | 必須 | 選択肢 | 制約 | description | 使用先 | examples |
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `IF-12` / `IF-3038-1` |
+      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書が指すリンク先にする。 | `IF-12` / `IF-3038-1` |
       | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
@@ -39,18 +39,18 @@ items:
       | aliases | 別名 | array | - | - | - | 検索でヒットさせたい言い換え。 | project-index の検索で、文書を名前と同じように検索できる言い換えにする。 | - |
       | inject_when | 照合条件 | object / object / object | - | - | - | alias-inject が文書の name・aliases を照合した本文に、この条件に該当する場合のみ文書を案内する。条件 1 つか、`and`・`or`・`not` のどれか 1 つを持つ束で、束の入れ子は 3 レイヤーまで。 | alias-inject の照合で、name・aliases が本文に出ても条件に該当しない場合は文書を案内しない。 | `{field: text, op: contains, values: [React, tsx]}` / `{and: [{field: text, op: contains, values: [React, tsx]}, {field: text, op: not_contains, values: [Python]}]}` / `{or: [and: [not: {field: text, op: contains, values: [Python]}, {field: text, op: contains, values: [React]}], {field: text, op: contains, values: [tsx]}]}` |
       | title | タイトル | string | 必須 | - | - | サブシステムの名前。 | 生成で、ページの見出しにする。<br>project-index の検索で、文書の名前にする。 | - |
-      | lead | 冒頭リード | string | - | - | - | 設定値の一覧であることと、実装・サンプルのファイルへのポインタ。<br>初回に記載した内容のまま保ち、後から情報を追加しない。 | 生成で、ページ冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | - |
+      | lead | 冒頭リード | string | - | - | - | 設定値の一覧であることと、実装・サンプルのファイルを指すポインタ。<br>初回に記載した内容のまま保ち、後から情報を追加しない。 | 生成で、ページ冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | - |
       | files | ファイル一覧 | array | - | - | - | 設定ファイルを持たないサブシステムは持たない。 | 実装で、設定を読み込むファイルとその配置先を決める。<br>生成で、ファイル一覧の表にする。 | - |
       | files[].file | ファイル | string | 必須 | - | - | リポジトリ直下からの相対パス・ホーム起点の絶対パス・ファイル名のいずれか。 | 実装で、設定を読み込むファイルのパスにする。 | - |
       | files[].manages | 管理する値 | string | 必須 | - | - | そのファイルで管理する値の範囲。 | 実装で、ファイルごとに持たせる値を決める。 | - |
       | files[].notes | 補足 | string | - | - | - | ファイルの前提（読み込む順番・git 管理の対象外 等）。 | 実装で、ファイルを読み込む順番と、無い場合の扱いを決める。 | - |
       | settings | キー一覧 | array | - | - | - | 設定のキー 1 つ = 1 要素。 | 実装で、設定を読み込む型と既定値にする。<br>生成で、キー一覧の表にする。 | - |
-      | settings[].key | キー | string | 必須 | - | - | 階層はドットで結ぶ（`logging.level`）。配列要素の子は `parent[].child`。 | 実装で、設定ファイルから値を取り出すキーにする。<br>設計で、ほかの設計書の参照（`settings[logging.level]`）からキーを指す。 | - |
+      | settings[].key | キー | string | 必須 | - | - | 階層はドットで結ぶ（`logging.level`）。配列要素の子は `parent[].child`。 | 実装で、設定ファイルから値を取り出すキーにする。<br>設計で、ほかの設計書にある参照（`settings[logging.level]`）からキーを指す。 | - |
       | settings[].title | 論理名 | string | 必須 | - | - | 業務用語。 | 生成で、表の論理名にする。 | - |
       | settings[].file | ファイル | string | 必須 | - | - | このキーを持つファイル（`files` の `file`）。 | 実装で、キーを読み込むファイルにする。 | - |
       | settings[].type | 型 | string | 必須 | - | - | 取りうる値が限られる場合はリテラルの列挙。 | 実装で、値の型と検証にする。 | - |
       | settings[].required | 必須 | boolean | - | - | - | 省けない項目なら `true`。 | 実装で、無い際にエラーにするかを決める。 | - |
-      | settings[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーの値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
+      | settings[].condition | 条件 | string | - | - | pattern: `^[^\n]+$` | ほかのキーが持つ値でこのキーを持つかが変わる場合の条件。`{キー}: {値}` か、そのキーを省略した場合の `{キー} なし`。 | 実装で、条件に該当する場合のみキーを持たせる検証にする。<br>レビューで、判別のキーで分かれるキーを表で一覧して確認する。 | `type: anime` / `work なし` / `styles[].type: parody` |
       | settings[].default | 既定値 | string | - | - | - | 必須のキーには記載しない。 | 実装で、キーが無い場合の値にする。 | - |
       | settings[].description | 説明 | string | 必須 | - | - | 設定の値が何を決めるか。 | 実装で、設定の値を読み込む処理と、値で変わる挙動を決める。<br>生成で、表の説明にする。 | - |
       | settings[].missing | 欠落時の挙動 | string | - | - | - | 必須のキーが無い場合の挙動（`起動時にエラー` 等）。 | 実装で、必須のキーが無い場合の処理にする。<br>テストで、キーが無い場合のケースにする。 | - |
@@ -60,11 +60,11 @@ items:
       | settings[].allowed | 許可する値や範囲 | string | - | - | - | 許可する値の候補や数値の範囲。 | 実装で、値検証の範囲にする。<br>テストで、範囲外の値を使うケースにする。 | - |
       | settings[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | settings[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | settings[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | settings[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | settings[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | settings[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | settings[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
-      | settings[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合い記録にある検討事項の ID。 | 生成で、話し合い記録の検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | settings[].decisions | 検討事項 | array | - | - | - | 根拠になった話し合い記録にある検討事項の ID。 | 生成で、話し合い記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
       | settings[].reason | 理由 | string | - | - | - | そうしている理由。参照する側の判断が変わるもののみを記載する。 | レビューで、理由が今も成り立つかと、同じ判断を変える変更が無いかを確認する。 | - |
       | settings[].status | 状態 | string | - | `planned` / `implemented` / `deprecated` / `removed` | - | 項目の状態で、`planned`（予定）/ `implemented`（実装済み）/ `deprecated`（非推奨）/ `removed`（廃止）のどれか。記載しなければ実装済みとして扱う。 | 実装で、`planned` の項目を作る対象にし、`deprecated`・`removed` の項目を新規に使用しない。<br>生成で、状態の表示にする。 | - |
       | settings[].visibility | 公開 | string | - | `user` / `developer` | - | Pages に出すか（`user` はユーザー向けで Pages に出し、`developer` は開発者向けで dev-docs の画面のみで出す）。記載しなければ親の値を引き継ぎ、最上位の既定は `developer`。 | 生成で、Pages に出すかを決める。 | - |
@@ -74,14 +74,14 @@ items:
       | overrides[].key | キー | string | 必須 | - | - | 上書きする設定のキー。 | 実装で、上書きするキーにする。 | - |
       | overrides[].value | 値 | string | 必須 | - | - | その環境での値。 | 実装で、その環境での値にする。 | - |
       | overrides[].description | 説明 | string | - | - | - | その環境で上書きする理由。 | レビューで、上書きする理由が環境の違いに対応しているかを確認する。 | - |
-      | overrides[].notes | 補足 | string | - | - | - | 上書きの前提（有効になる条件・ほかの上書きとの順番 等）。 | 実装で、上書きを有効にする条件を決める。 | - |
+      | overrides[].notes | 補足 | string | - | - | - | 上書きの前提（有効になる条件・ほかの上書きと比べた順番 等）。 | 実装で、上書きを有効にする条件を決める。 | - |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
-      | decisions | 検討事項 | array | - | - | - | 根拠になった話し合い記録にある検討事項の ID。 | 生成で、話し合い記録の検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
+      | decisions | 検討事項 | array | - | - | - | 根拠になった話し合い記録にある検討事項の ID。 | 生成で、話し合い記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
       | notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
 
       <!-- /table -->

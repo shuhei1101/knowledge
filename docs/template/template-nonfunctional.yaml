@@ -31,7 +31,7 @@ items:
 
       | 名前 | title | 型 | 必須 | 選択肢 | 制約 | description | 使用先 | examples |
       | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書からのリンク先にする。 | `IF-12` / `IF-3038-1` |
+      | id | ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。 | 検査で、ほかの設計書にある参照（`{ID}#{項目のパス}`）の解決先にする。<br>生成で、ページの名前と、ほかの設計書が指すリンク先にする。 | `IF-12` / `IF-3038-1` |
       | visibility | 公開範囲 | string | - | `public` / `internal` | - | 文書を Pages に出す（`public`）か出さない（`internal`）かで、記載しなければ `internal` として扱う。項目の公開（`visibility` の `user` / `developer`）とは別。 | 生成で、文書を Pages に出すかを決める。<br>project-index の配信で、文書の公開範囲を表すメタデータにする。 | - |
       | tags | タグ | array | - | - | - | 設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。<br>付け方は knowledge の規約『文書のタグと description の記載』に従う。 | project-index の検索で、文書をタグで絞り込む。 | `[{main: true, name: topic:タグ}, name: action:記載]` |
       | tags[].name | タグの名前 | string | 必須 | - | minLength: `1` | タグの名前。`action:`・`topic:`・`tool:` などで始める。 | 検索で、文書をタグで絞り込む値にする。 | - |
@@ -60,7 +60,7 @@ items:
       | requirements[].verification.result | 合否 | string | 必須 | `合格` / `不合格` | - | 確認した結果の合否。 | 実装で、不合格の要件を修正する対象にする。 | - |
       | requirements[].verification.detail | 確認内容 | string | - | - | - | 不合格の場合、起きた事象。 | 実装で、不合格の要件を修正する際に、起きた事象から原因を決める。 | - |
       | requirements[].overflow | 超過時の挙動 | string | - | - | - | 決定値を超えた際に何が起きるか（分割 / 待機 / リトライ / エラー）。 | 実装で、値を超えた場合の処理（分割・待機・リトライ・エラー）にする。<br>テストで、値を超えた場合のケースにする。 | - |
-      | requirements[].breakdown | 内訳 | array | - | - | - | 決定値に至る内訳（外部の上限からの差し引き、または内側にある値の合計）。内訳の無い項目は持たない。 | レビューで、決定値が内訳から導けるかを確認する。 | - |
+      | requirements[].breakdown | 内訳 | array | - | - | - | 決定値に至る内訳（外部上限からの差し引き、または内側にある値の合計）。内訳の無い項目は持たない。 | レビューで、決定値が内訳から導けるかを確認する。 | - |
       | requirements[].breakdown[].part | 区分 | string | 必須 | - | - | 決定値を分けた区分の名前。 | レビューで、内訳の区分に漏れが無いかを確認する。 | - |
       | requirements[].breakdown[].value | 値 | string | 必須 | - | - | その区分に割り当てる値。 | レビューで、内訳にある値の合計・差し引きが決定値と一致するかを確認する。 | - |
       | requirements[].breakdown[].notes | 補足 | string | - | - | - | なぜその値か。 | レビューで、内訳にある値の根拠を確認する。 | - |
@@ -73,7 +73,7 @@ items:
       | requirements[].tests[].notes | 補足 | string | - | - | - | テストの前提（環境・データの量 等）。 | テストで、ケースの準備（環境・データの量）にする。 | - |
       | requirements[].refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | requirements[].refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | requirements[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | requirements[].refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | requirements[].refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | requirements[].refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | requirements[].refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
@@ -83,7 +83,7 @@ items:
       | requirements[].notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
       | refs | 関連 | array | - | - | maxItems: `8` | 関連する設計書の一覧。 | 生成で、関連する設計書へのリンクにする。<br>レビューで、関連する設計書をたどって食い違いを確認する。 | - |
       | refs[].to | 相手の ID | string | 必須 | - | pattern: `^[A-Z]+-\d+(-\d+)?$` | 関連先設計書で最上位の `id`。項目のパスは `item` に分ける。 | 検査で、関連先の設計書が実在するかを確認する。<br>project-index の `trace_related` で、文書の ID と一致させて関連をたどる。 | `IF-12` / `IF-3038-1` |
-      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先の項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
+      | refs[].item | 項目のパス | string | - | - | pattern: `^(?:[^\s\[\]#]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 関連先にある項目のパス。設計書全体を指す場合は記載しない。 | 検査で、`to` の設計書に項目が実在するかを確認する。<br>生成で、関連先にある項目へのリンクにする。 | `flows[正常系]` / `functions[resolve_base].exceptions` |
       | refs[].type | 関係の種類 | string | 必須 | `requires` / `references` / `replaces` / `part_of` / `change_together` | - | 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。 | レビューで、関連先の変更がこの設計書へ及ぶかを判断する。<br>project-index の `trace_related` で、たどった関連が影響する理由にする。 | - |
       | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
@@ -101,7 +101,7 @@ items:
       | id | 設計書を作る際に振り、改名・移動でも変えない。 | - | - |
       | lead | 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。<br>対象そのものが変わった場合のみ書き換える。 | 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。 | 仕様を冒頭リードに記載している。仕様は各項目へ分ける |
       | requirements | 決定していない項目も同じ一覧に配置し、決定値を `未確定` にする。<br>未確定だった項目が決定したら同じ要素を書き換える。 | - | - |
-      | requirements[].id | 並びの順に `NFR-{番号}` を振る。<br>新規に追加する要素には、既にある最大の番号の次を振る。<br>並べ替えても変えない。 | - | - |
+      | requirements[].id | 並びの順に `NFR-{番号}` を振る。<br>新規に追加する要素には、既にある最大番号の次を振る。<br>並べ替えても変えない。 | - | - |
       | requirements[].overflow | 黙って切り捨てない。 | - | - |
       | requirements[].refs[].item | 記載方法は参照（`ref`）の `#` より後と同じにする。 | - | - |
       | requirements[].refs[].type | 片側のみに記載し、逆向きはツールで出す。`change_together` のみは両側に記載する。<br>`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。 | - | - |
@@ -256,7 +256,7 @@ items:
         test_file: tests/nfr/test_input_devices.py
         tests:
         - name: test_input_devices
-          summary: 全ての論理操作への割り当て
+          summary: 全論理操作への割り当て
           condition: 論理操作ごとに、キーボードとゲームパッドの割り当てを 1 回ずつ送信する
           measurement: ゲームが受け取った論理操作
           expected: 全ての論理操作を、どちらの入力からも受け取る
