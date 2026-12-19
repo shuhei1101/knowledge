@@ -10,23 +10,54 @@ tags:
   - name: topic:プロジェクト
     main: true
   - name: topic:リポジトリ
+  - name: topic:構成図
+  - name: topic:タブ
+  - name: action:導入
 status: current
 visibility: internal
-rev: 5
+rev: 6
 items:
   - id: overview
     name: 概要
     body: |-
       リポジトリルートの `README.md` の書式。
-      読者は GitHub でリポジトリを開いた人で、ドキュメントへの起点のみを配置する。
+      読者は GitHub か dev-docs のタブ「はじめに」で最初に開いた人で、何のためのものか・自分の用途に合うか・どこから始めるかを判断できる内容のみを配置する。
+      詳細は使い方・設計書へのリンク先に任せ、長さは 150 行以内を目安にする。
+
+      `README.md` はリポジトリ直下の実ファイルにし、シンボリックリンクにしない。
+      リンクと画像は GitHub で開ける `README.md` からの相対パスで記載する。
+      新規作成する場合は、配信の設定で `README.md` を名前「概要」の文書として配信し、`nav` のタブ「はじめに」の先頭から指す（[開発ドキュメントのナビゲーション](id:dev-docs-navigation#tab-01)）。
 
       `docs/` 配下の `README.md`（目次ページ）は書式が違う。
   - id: section-list-01
     name: セクション一覧
     body: |-
+      <!-- table: {"kind": "data"} -->
+
       | セクション | サブセクション | 必須or条件 |
       | --- | --- | --- |
       | `# {プロジェクト名}` | - | 必須 |
+      | `## 主な機能` | - | 必須 |
+      | `## 仕組み` | - | 利用者が意識する部品が複数ある場合のみ |
+      | `## 導入` | - | 必須 |
+      | `## ドキュメント` | - | 必須 |
+      | `## ライセンス` | - | 公開するリポジトリの場合のみ |
+
+      <!-- /table -->
+
+      次の内容は README に記載せず、記載先の列の文書に記載する。
+
+      <!-- table: {"kind": "data"} -->
+
+      | 内容 | 記載先 |
+      | --- | --- |
+      | 背景の長文・あいさつ | 一言に縮める |
+      | 技術スタック・DB 設計・アーキテクチャ・フォルダ構成 | 設計書 |
+      | 設定の項目 | リファレンス |
+      | 進捗・バージョンの表 | 変更履歴・計画 |
+      | 機能や画面ごとの詳しい説明 | 使い方 |
+
+      <!-- /table -->
   - id: project-name-01
     name: "`# {プロジェクト名}`"
     body: |-
@@ -35,18 +66,120 @@ items:
       ```markdown
       # TaskFlow
 
-      チームのタスクを 1 画面で共有・編集できるタスク管理ツール。
+      チームのタスクを 1 画面で共有・編集でき、担当と期限の抜けを防ぐタスク管理ツール。
 
-      ドキュメント: [docs/](./docs/)
+      [使い方](./docs/guide/) ・ [導入](./docs/guide/導入/guide-setup-install.yaml) ・ [変更履歴](./docs/changelog.yaml)
+
+      ![タスク一覧の画面](./docs/images/task-list.png)
       ```
 
       ### 補足
 
-      - 見出し・1 行・ドキュメントへのリンクの 3 つのみを配置する
       - 見出しはプロダクト名にする（リポジトリ名と同じでもよい）
-      - 1 行は GitHub の repository description と同じ文言にし、「誰の何を解決するか」を記載する
-      - リンクはドキュメントのトップ 1 本のみにする
-      - ドキュメントを GitHub Pages で公開している場合は、リンクを Pages トップの URL（`https://{owner}.github.io/{repo}/`）にする
-      - 初回に記載した内容のまま保ち、後から情報を追加しない。
-        概要・機能・セットアップはドキュメントの `使い方` に記載する。
-        対象そのものが変わった場合のみ既存の記述を書き換える
+      - 見出しの直下に見出しを付けずに、一言・リンクの行・画面か図の 1 枚をこの順に配置する
+      - 一言は「何を・誰に・何が良いか」を 1 文で記載し、GitHub の repository description と同じ文言にする
+      - リンクの行は、使い方・導入の手順書・変更履歴の 3 つを ` ・ ` で区切って並べる
+      - 画面か図は 1 枚のみにする
+      - 画面が無いプロジェクトは、利用の流れの図にする
+  - id: features-01
+    name: "`## 主な機能`"
+    body: |-
+      ### 記述例
+
+      ```markdown
+      ## 主な機能
+
+      - [タスクを共有する](./docs/guide/共有/guide-share-task.yaml): チームの全員が同じ一覧を編集できる
+      - [期限を通知する](./docs/guide/通知/guide-notify-deadline.yaml): 期限の前日に担当者へ通知する
+      - [担当を割り当てる](./docs/guide/割り当て/guide-assign-task.yaml): 担当の無いタスクを一覧の先頭に出す
+      ```
+
+      ### 補足
+
+      - 3〜6 個を 1 行ずつ並べる
+      - 各行は使い方の手順書へリンクし、何ができるかを 1 文で記載する
+  - id: mechanism-01
+    name: "`## 仕組み`"
+    body: |-
+      ### 記述例
+
+      ````markdown
+      ## 仕組み
+
+      ```mermaid
+      flowchart LR
+        user([利用者])
+
+        subgraph pc[利用者の端末]
+          browser[ブラウザ]
+          server[TaskFlow のサーバー]
+        end
+
+        db[(タスクの DB)]
+        admin([TaskFlow の管理者])
+
+        user -->|画面を開く| browser
+        browser --> server
+        server -->|保存する| db
+        db ---|チームとアカウントを管理する| admin
+      ```
+      ````
+
+      ### 補足
+
+      - 利用者が意識する構成図を 1 枚のみ配置する
+      - 描き方は [テンプレート: 手順書](id:template-guide-procedure#mechanism-01) の `仕組み` の補足に従う
+      - mdmark の map で包まずに、Mermaid のコードブロックのみで描く
+  - id: setup-01
+    name: "`## 導入`"
+    body: |-
+      ### 記述例
+
+      ````markdown
+      ## 導入
+
+      ```bash
+      uv tool install taskflow
+      taskflow serve
+      ```
+
+      詳しい手順は [TaskFlow を導入する](./docs/guide/導入/guide-setup-install.yaml) を参照してください。
+      ````
+
+      ### 補足
+
+      - 導入から利用の開始までのコマンドを 1〜3 行のコードブロックにする
+      - 前提・確認・トラブルシューティングは使い方の導入の手順書に記載し、その手順書へリンクする
+  - id: documents-01
+    name: "`## ドキュメント`"
+    body: |-
+      ### 記述例
+
+      ```markdown
+      ## ドキュメント
+
+      | タブ | 内容 |
+      | --- | --- |
+      | [使い方](./docs/guide/) | 機能ごとの手順書 |
+      | [設計書](./docs/architecture/) | アーキテクチャ図・シナリオ・インターフェース定義などの設計書 |
+      | [規約](./docs/rule/) | 規約・テンプレート・判定フローチャート |
+      | [リファレンス](./docs/interface/) | 利用者が触る設定など |
+      ```
+
+      ### 補足
+
+      - dev-docs のタブ（[開発ドキュメントのナビゲーション](id:dev-docs-navigation#tab-01)）のうち、はじめにを除く配信元のタブを並べ、タブごとに先頭のページかフォルダへリンクする
+  - id: license-01
+    name: "`## ライセンス`"
+    body: |-
+      ### 記述例
+
+      ```markdown
+      ## ライセンス
+
+      [MIT](./LICENSE)
+      ```
+
+      ### 補足
+
+      - ライセンスの名前を記載し、`LICENSE` ファイルへリンクする
