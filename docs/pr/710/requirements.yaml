@@ -1,0 +1,42 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: changed
+    detail: 書き込む文書の文章に文体のルール 2・4・5 の違反があると、書き込みを止める
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: changed
+    detail: 全ての文書の検査で、文体のルール 2・4・5 の違反を出す
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-536-1.yaml
+    impact: following
+    detail: 直コミットの検査も書き込みの検査と同じ文体の検出に追随する
+    depends_on:
+      - docs/scenario/SC-72-5.yaml
+  - kind: single
+    scenario: docs/scenario/SC-685-1.yaml
+    impact: run_only
+    detail: 注入する文体のルールの原本を修正する場合に、注入が壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/rule/convention-writing-style.yaml
+    new: false
+    change: textlint が検出する文体のルールと検出しない言い回しを記載する（style-rules-01 を変える場合は slop-check の注入のコピーも再生成する）
+    status: todo
+  - page: docs/library/LIB-176-2.yaml
+    new: false
+    change: 文体のルール 2・4・5 を検出する設定・独自ルールと、追加するパッケージを catalogs に記載する
+    status: todo
+  - page: docs/layout/LAY-72-1.yaml
+    new: false
+    change: scripts/lint/ に textlint の独自ルールを追加する場合、そのファイルを記載する
+    status: todo
+scope_out:
+  - item: 文体のルール 1（口語）・3（外来語）の textlint での検出
+    reason: 要望はルール 2・4・5 が対象。ルール 1 の口語の単語は slop-check の対応表の照合で通知される
+    plan: none
+  - item: 他のリポジトリの文書の文体のルール 2・4・5 の違反の修正
+    reason: 要望は knowledge の全文書の検査と書き込みの検査が対象。他のリポジトリは各リポジトリの作業で合わせる
+    plan: none
