@@ -274,6 +274,47 @@ def test_normal_when_user_doc_mixes_styles(
     assert not any(line.startswith("docs/rule/a.yaml:") and "textlint" in line for line in lines)
 
 
+def test_normal_when_documents_chain_no(run_script: RunScript, repo_factory: RepoFactory) -> None:
+    """「の」の連鎖と「の」を挟む言い回しを違反にし、良い例で記載した規約は違反にしない（正常系）。"""
+    # 準備
+    body = "    body: |-\n      {first}を確認する。\n      {second}を確認する。\n"
+    root = repo_factory(
+        {
+            "project-index.yaml": (
+                'version: "3"\n'
+                "name: knowledge\n"
+                "documents:\n"
+                "  - id: rule\n"
+                "    paths:\n"
+                "      - docs/rule/*.yaml\n"
+                "    schema: schemas/rule.schema.yaml\n"
+            ),
+            # items[0].body の 1 行目が文書の 8 行目、2 行目が 9 行目
+            "docs/rule/a.yaml": (
+                "id: a\nkind: rule\nname: A\ndescription: A の文書\nitems:\n  - id: x\n"
+                + body.format(first="文書の検索の条件", second="検知の画面への表示")
+            ),
+            "docs/rule/b.yaml": (
+                "id: b\nkind: rule\nname: B\ndescription: B の文書\nitems:\n  - id: x\n"
+                + body.format(first="文書検索の条件", second="検知の画面表示")
+            ),
+        }
+    )
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    lines = result.stdout.splitlines()
+    assert result.exit_code == 1
+    for line_number in (8, 9):
+        assert any(
+            line.startswith(
+                f"docs/rule/a.yaml:{line_number}: items[0].body: textlint/no-noun-no-chain: "
+            )
+            for line in lines
+        )
+    assert not any(line.startswith("docs/rule/b.yaml:") and "textlint" in line for line in lines)
+
+
 def test_normal_when_schemas_use_flow_style(
     run_script: RunScript, repo_factory: RepoFactory
 ) -> None:

@@ -355,6 +355,59 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
     assert _hashes(root) == before
 
 
+def test_normal_when_body_chains_no(run_script: RunScript, repo_factory: RepoFactory) -> None:
+    """段落と表のセルにある「の」の連鎖を、元文書の行を指す no-noun-no-chain の違反で返す（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    before = _hashes(root)
+    # 段落が文書の 5 行目、表のセルが文書の 9 行目
+    stdin = (
+        "id: self\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      文書の検索の条件を確認する。\n"
+        "\n"
+        "      | 番号 | 例 |\n"
+        "      | --- | --- |\n"
+        "      | 1 | MCP のツールの完全名 |\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    violations = json.loads(result.stdout)
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == ["items[0].body", "items[0].body"]
+    assert sorted(violation["rule"].split(": ")[0] for violation in violations) == [
+        "5 行目",
+        "9 行目",
+    ]
+    assert all(": textlint/no-noun-no-chain: " in violation["rule"] for violation in violations)
+    assert _hashes(root) == before
+
+
+def test_normal_when_bad_example_in_inline_code(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """インラインコードで囲んだ悪い例は 1 つの単語として扱い、違反にしない（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    stdin = (
+        "id: self\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      | 悪い例 | 良い例 |\n"
+        "      | --- | --- |\n"
+        "      | `文書の検索の条件` | 文書検索の条件 |\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    assert result.exit_code == 0
+    assert json.loads(result.stdout) == []
+
+
 def test_normal_when_guide_lead_textlint(run_script: RunScript, repo_factory: RepoFactory) -> None:
     """手順書の直下の lead にもユーザー向けの textlint を適用し、違反を lead のパスで返す（正常系）。"""
     # 準備
