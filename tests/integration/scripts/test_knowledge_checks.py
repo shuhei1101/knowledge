@@ -375,7 +375,7 @@ def test_normal_when_body_chains_no(run_script: RunScript, repo_factory: RepoFac
     # 実行
     result = run_script("knowledge_checks", root, stdin)
     # 検証
-    violations = json.loads(result.stdout)
+    violations = cast("list[dict[str, str]]", json.loads(result.stdout))
     assert result.exit_code == 0
     assert [violation["path"] for violation in violations] == ["items[0].body", "items[0].body"]
     assert sorted(violation["rule"].split(": ")[0] for violation in violations) == [
