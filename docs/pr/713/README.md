@@ -1,0 +1,1 @@
+# 規約スキーマの項目を見出しと本文で描く指定・共通観点 aspect-review-common-21 の見直し・LICENSE の追加・repository description の統一
