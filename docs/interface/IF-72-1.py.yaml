@@ -845,6 +845,67 @@ flows:
       - 標準出力の配列が 1 件で、`path` が `lead`
       - '`rule` が `{行} 行目: textlint/` で始まり、行が `lead` の該当する文の行と一致する'
     test: test_normal_when_guide_lead_textlint
+  - name: 正常系（段落と表のセルに「の」の連鎖がある）
+    summary: 段落と表のセルにある「の」の連鎖を、元の文書の行に対応させた違反として返却する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
+      - name: 標準入力
+        description: '`items[0].body` の 1 行目に段落「文書の検索の条件を確認する。」、その後ろに表のセル「MCP のツールの完全名」を持つ 1 行の表を持つ規約の文書'
+        notes: '`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反検査
+        participant T as textlint
+        D->>S: 標準入力に文書の YAML
+        S->>S: Markdown の項目を一時の .md に書き出す
+        S->>T: 一時の .md と .textlintrc.json
+        T-->>S: 段落と表のセルの no-noun-no-chain の error
+        S->>S: 元の文書の行と項目のパスに対応させる
+        S-->>D: 終了コード 0 と違反の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の配列が 2 件で、どちらも `path` が `items[0].body`
+      - '`rule` がそれぞれ `{行} 行目: textlint/no-noun-no-chain: ` で始まり、行が段落の行と表のセルの行に一致する'
+    test: test_normal_when_body_chains_no
+  - name: 正常系（悪い例をインラインコードで囲む）
+    summary: インラインコードで囲んだ悪い例は 1 つの単語として扱い、違反にしない
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
+      - name: 標準入力
+        description: '`items[0].body` に、セルをインラインコードで囲んだ悪い例「文書の検索の条件」と良い例「文書検索の条件」にした 1 行の表を持つ、ほかの違反の無い規約の文書'
+        notes: '`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反検査
+        participant T as textlint
+        D->>S: 標準入力に文書の YAML
+        S->>T: 一時の .md と .textlintrc.json
+        T-->>S: 違反なし
+        S-->>D: 終了コード 0 と空の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力が空の配列
+    test: test_normal_when_bad_example_in_inline_code
 lead: 標準入力の文書 1 件に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、project-index の validators が定めた約束で標準出力へ返却する。
 identifier: knowledge-checks
 idempotent: true
@@ -863,6 +924,8 @@ callers:
   - SC-536-1#scenarios[正常シナリオ]
   - SC-536-1#scenarios[異常シナリオ（本文に textlint の違反がある）]
   - SC-536-1#scenarios[異常シナリオ（本文に markdownlint-cli2 の違反がある）]
+  - SC-72-5#scenarios[異常シナリオ（本文の段落と表のセルに「の」の連鎖がある）]
+  - SC-72-5#scenarios[正常シナリオ（規約が引用する悪い例をインラインコードで囲む）]
 exclusivity: 制限なし（読み込むのみで、同時に起動されても結果は変わらない）
 request:
   - name: stdin

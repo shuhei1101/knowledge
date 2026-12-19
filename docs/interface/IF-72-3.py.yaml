@@ -607,12 +607,41 @@ flows:
       - '標準出力に `docs/guide/{文書}.yaml:{行}: items[0].body: textlint/ja-technical-writing/no-mix-dearu-desumasu: {内容}` の行が出て、行は「設定が必要である。」の行'
       - 標準出力に `docs/rule/` にある文書の textlint の違反の行が出ない
     test: test_normal_when_user_doc_mixes_styles
+  - name: 正常系（文書に「の」の連鎖がある・終了コード 1）
+    summary: 段落の「の」の連鎖と「の」を挟む言い回しを違反にし、良い例で記載した文書は違反にしない
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行）と、`kind: rule` の文書 2 件・`schemas/meta.schema.yaml` を持つ一時フォルダ'
+        notes: 1 件目の `items[0].body` は「文書の検索の条件を確認する。」と「検知の画面への表示を確認する。」の 2 行、2 件目の `items[0].body` は「文書検索の条件を確認する。」と「検知の画面表示を確認する。」の 2 行にする。`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant T as textlint
+        C->>S: リポジトリの直下で起動する
+        S->>T: 2 件の文書の一時の .md と .textlintrc.json
+        T-->>S: 1 件目の 2 行の no-noun-no-chain の error
+        S-->>C: 終了コード 1 と違反の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - '標準出力に、1 件目の文書の 2 行それぞれについて `{文書のパス}:{行}: items[0].body: textlint/no-noun-no-chain: {内容}` の行が出る'
+      - 標準出力に 2 件目の文書の textlint の違反の行が出ない
+    test: test_normal_when_documents_chain_no
 lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
 side_effects: なし（ファイルを書き換えない）
 callers:
   - SC-72-6#scenarios[正常シナリオ]
+  - SC-72-6#scenarios[異常シナリオ（文書に「の」の連鎖がある）]
 exclusivity: 制限なし
 request:
   - name: cwd
@@ -724,7 +753,14 @@ constraints:
     constraint: '`docs/rule/convention-writing-style.yaml` から「文体ルールのコピー作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/session-start/writing-style-rules.json` と一致する。違えばコピーのパスで違反 1 件にする'
     decided_by: IF-685-2#constraints[コピーの書式]
   - item: 文体設定の切り替え
-    constraint: 'textlint の設定は、`kind` が `guide`（使い方）の YAML 文書の Markdown 項目にユーザー向けの `.textlintrc.user.json`、それ以外の文書（変更履歴・`kind` を読み込めない文書・`.md` の文書を含む）に開発者向けの `.textlintrc.json` を適用する。2 つの設定は `preset-ja-technical-writing` の `no-mix-dearu-desumasu` のみが異なり、開発者向けは `preferInBody: である`、ユーザー向けは `preferInBody: ですます` にし、どちらも `preferInHeader: ""`・`preferInList: である`・`strict: false` にする。ユーザー向けの文書が無ければ `.textlintrc.user.json` を指定せず、在るかも確認しない'
+    constraint: 'textlint の設定は、`kind` が `guide`（使い方）の YAML 文書の Markdown 項目にユーザー向けの `.textlintrc.user.json`、それ以外の文書（変更履歴・`kind` を読み込めない文書・`.md` の文書を含む）に開発者向けの `.textlintrc.json` を適用する。2 つの設定は `preset-ja-technical-writing` の `no-mix-dearu-desumasu` のみが異なり（[「の」の連鎖の検出](id:IF-72-3#constraints[「の」の連鎖の検出]) のルールはどちらも同じ設定で持つ）、開発者向けは `preferInBody: である`、ユーザー向けは `preferInBody: ですます` にし、どちらも `preferInHeader: ""`・`preferInList: である`・`strict: false` にする。ユーザー向けの文書が無ければ `.textlintrc.user.json` を指定せず、在るかも確認しない'
+  - item: 「の」の連鎖の検出
+    constraint: |-
+      textlint の 2 つの設定は、`scripts/lint/` の下のローカルパッケージ `textlint-rule-no-noun-no-chain`（`package.json` の devDependencies に `file:` で追加する）をルール名 `no-noun-no-chain` で `error` にして持つ。
+      ルールは Markdown の段落と表のセルの原文を、インラインコードを同じ長さの 1 つの英字の単語に、リンクの URL を空白に、`<br>` を句点に置き換えて位置を保ったまま kuromojin で形態素解析する。
+      名詞の並び（接頭詞・英字・空白と、英字の単語の中の `-`・`_`・`.` を含む）を連体化の「の」（直前の格助詞を含む。への・との など）でつないだ連鎖で、2 つ目の「の」の後ろに名詞が続いたら、2 つ目の「の」の位置で違反 1 件にし、`textlint/no-noun-no-chain: 「の」が 2 つ以上続いています（文体のルール 2）` を出す。
+      非自立の名詞（うち・とおり・まま・ため など）と、それ以外の記号（中黒・矢印・コロン・スラッシュ・等号・句読点・括弧）と、名詞・「の」・格助詞以外のトークンは連鎖を切る
+    decided_by: IF-72-3#constraints[文体設定の切り替え]
 test_file: tests/integration/scripts/test_check_all.py
 aliases:
   - 全ての文書の検査
