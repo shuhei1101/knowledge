@@ -305,6 +305,30 @@ scenarios:
       - 標準出力に、使い方の文書のパス・常体の文の元の YAML の行・ルール名 `ja-technical-writing/no-mix-dearu-desumasu` の違反が出る
       - 本文を常体で記載した規約の違反は出ない
     test: test_error_when_user_doc_mixes_polite_and_plain_body
+  - name: 異常シナリオ（文書に「の」の連鎖がある）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: knowledge のクローン
+        description: 本文の段落に「の」を 2 回以上つなぐ文（文書の検索の条件）と、「の」を挟む言い回し（検知の画面への表示）を 1 つずつ持つ規約と、同じ言い回しを良い例（文書検索の条件・検知の画面表示）で記載した違反の無い規約を 1 つずつ含む
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor D as 開発者
+        participant C as 全文書の検査
+        D->>C: クローンの直下で起動する
+        C->>C: 文書の Markdown の項目に、「の」の連鎖を検出する textlint のルール
+        C-->>D: 「の」の連鎖の違反を出して終了コード 1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コード 1 で終わる
+      - 標準出力に、悪い例を持つ規約のパス・2 つの文の元の YAML の行・「の」の連鎖を検出する textlint のルール名の違反が出る
+      - 良い例で記載した規約の違反は出ない
+    test: test_error_when_documents_chain_no
 lead: 開発者が knowledge クローンで全文書の検査を実行し、全ての文書へスキーマ検査と検査スクリプトを適用して、違反があれば終了コードで失敗を返却する。
 primary_actor: 開発者
 trigger: 開発者が knowledge クローンで全文書の検査をコマンド（`uv run --frozen --script scripts/check_all.py`）で実行する
