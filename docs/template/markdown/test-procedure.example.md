@@ -155,7 +155,7 @@ systemd-run --user --wait --pipe --collect --same-dir -E PATH="$PATH" -p MemoryM
 | パス | 理由 |
 | --- | --- |
 | tests/conftest.py | 全ての結合テストが使用するフィクスチャを持つ |
-| uv.lock | 依存のバージョンが変わると、全ての結合テストの実行環境が変わる |
+| uv.lock | 依存のバージョンが変わると、全ての結合テストで実行環境が変わる |
 <!-- /table -->
 
 <!-- table: {"kind": "data"} -->

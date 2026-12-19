@@ -336,6 +336,63 @@ scenarios:
       - 作業ツリーの文書が変わらない
       - 応答が `isError` で、違反の `path` が項目 `body` のパス、`rule` に常体の文の行と textlint のルール名 `ja-technical-writing/no-mix-dearu-desumasu` が入る
     test: test_error_when_user_doc_mixes_polite_and_plain_body
+  - name: 異常シナリオ（本文の段落と表のセルに「の」の連鎖がある）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 書き込む内容
+        description: スキーマと検査スクリプトの他の検査には合い、項目の `body` の段落と表のセルに、連体化の「の」で名詞を 2 回以上つなぐ文を 1 つずつ持つ規約の YAML
+        notes: 段落は「文書の検索の条件を確認する。」、表のセルは「MCP のツールの完全名」（規約『文章の書き方』の文体のルール 2・5 の悪い例）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as knowledge の検査のスクリプト
+        E->>M: write_docs に source knowledge と文書
+        M->>V: 標準入力に文書の YAML
+        V->>V: 項目の Markdown の段落と表のセルに、「の」の連鎖を検出する textlint のルールを適用する
+        V-->>M: 終了コード 0 と違反の配列
+        M-->>E: isError と違反の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作業ツリーの文書が変わらない
+      - 応答が `isError` で、段落の文と表のセルの 2 件の違反が出て、それぞれの `path` が項目 `body` のパス、`rule` に文書の行と「の」の連鎖を検出する textlint のルール名が入る
+    test: test_error_when_body_chains_no
+  - name: 正常シナリオ（規約が引用する悪い例をインラインコードで囲む）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 作業場所
+        description: knowledge の worktree
+      - name: 書き込む内容
+        description: 項目の `body` の表のセルに、悪い例 `文書の検索の条件` をインラインコードで囲んで記載し、良い例「文書検索の条件」を並べた、他の違反が無い規約の YAML
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as knowledge の検査のスクリプト
+        participant W as knowledge の作業ツリー
+        E->>M: write_docs に source knowledge と文書
+        M->>V: 標準入力に文書の YAML
+        V->>V: インラインコードを 1 つの単語として、「の」の連鎖を検出する textlint のルールを適用する
+        V-->>M: 終了コード 0 と空の違反の配列
+        M->>W: 文書を書き込む
+        M-->>E: 書き込んだ文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作業ツリーの文書が指定した内容になる
+      - 応答が `isError` でない
+    test: test_normal_when_bad_example_in_inline_code
 lead: エージェントが knowledge のクローンか worktree で `write_docs` を呼び、project-index がスキーマと knowledge の検査スクリプトで検査してから文書を書き込む。
 primary_actor: エージェント
 trigger: エージェントが規約を追加・修正する
