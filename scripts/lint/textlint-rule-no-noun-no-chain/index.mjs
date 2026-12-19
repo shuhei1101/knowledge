@@ -48,8 +48,15 @@ export function findChains(tokens) {
   };
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
-    // kuromojin はカタカナの語と中黒をまとめて 1 つの名詞で返却することがあるため、中黒を含む名詞は中黒の位置で連鎖を切る
+    // kuromojin はカタカナの語と中黒をまとめて 1 つの名詞で返却することがあるため、中黒を含む名詞は中黒の位置で連鎖を切る。
+    // 最初の中黒より前の部分は直前の連鎖に続く名詞として数え、最後の中黒より後ろの部分は次の連鎖の始めにする
     if (token.pos === "名詞" && token.surface_form.includes("・")) {
+      if (!token.surface_form.startsWith("・")) {
+        nouns++;
+        if (links.length >= 2 && nouns === 1) {
+          found.push(links[1]);
+        }
+      }
       reset();
       nouns = token.surface_form.endsWith("・") ? 0 : 1;
       continue;
