@@ -1,0 +1,138 @@
+# ランナーで実行しなかった理由
+TP-72-1 の結合テストの run_runner は層の全件のみを実行し、合格した実行範囲を指定できないため、手元の個別実行（run_one）で実行した。
+
+# 1. UV_CACHE_DIR を設定していない環境で、実行範囲の全てを実行（-v・-x・--durations=5 を追加）
+env -u UV_CACHE_DIR uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" pytest -v -x --durations=5 tests/integration/scripts
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/uv/builds-v0/.tmp3VSPSs/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/knowledge/.claude/worktrees/fix-tests-uv-cache-dir-isolation
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 86 items
+
+tests/integration/scripts/test_build_markdown_templates.py::test_normal PASSED [  1%]
+tests/integration/scripts/test_build_markdown_templates.py::test_normal_when_check_finds_differences PASSED [  2%]
+tests/integration/scripts/test_build_markdown_templates.py::test_normal_when_stale_markdown_exists PASSED [  3%]
+tests/integration/scripts/test_build_markdown_templates.py::test_error_when_ref_unresolvable PASSED [  4%]
+tests/integration/scripts/test_build_markdown_templates.py::test_error_when_template_missing PASSED [  5%]
+tests/integration/scripts/test_build_markdown_templates.py::test_error_when_conversion_fails PASSED [  6%]
+tests/integration/scripts/test_build_pages.py::test_normal PASSED        [  8%]
+tests/integration/scripts/test_build_pages.py::test_error_when_converter_fails PASSED [  9%]
+tests/integration/scripts/test_build_pages.py::test_error_when_reference_missing PASSED [ 10%]
+tests/integration/scripts/test_build_pages.py::test_error_when_mdmark_fails PASSED [ 11%]
+tests/integration/scripts/test_build_pages.py::test_error_when_no_public PASSED [ 12%]
+tests/integration/scripts/test_build_pages.py::test_error_when_config_missing PASSED [ 13%]
+tests/integration/scripts/test_build_style_rules.py::test_normal PASSED  [ 15%]
+tests/integration/scripts/test_build_style_rules.py::test_error_when_source_missing PASSED [ 16%]
+tests/integration/scripts/test_build_style_rules.py::test_error_when_item_missing PASSED [ 17%]
+tests/integration/scripts/test_build_style_rules.py::test_normal_when_called_as_generator PASSED [ 18%]
+tests/integration/scripts/test_build_templates.py::test_normal PASSED    [ 19%]
+tests/integration/scripts/test_build_templates.py::test_normal_recursive_ref PASSED [ 20%]
+tests/integration/scripts/test_build_templates.py::test_error_when_ref_unresolvable PASSED [ 22%]
+tests/integration/scripts/test_build_templates.py::test_error_when_schema_unreadable PASSED [ 23%]
+tests/integration/scripts/test_build_templates.py::test_error_when_template_missing PASSED [ 24%]
+tests/integration/scripts/test_build_word_list.py::test_normal PASSED    [ 25%]
+tests/integration/scripts/test_build_word_list.py::test_normal_when_called_as_generator PASSED [ 26%]
+tests/integration/scripts/test_build_word_list.py::test_error_when_source_missing PASSED [ 27%]
+tests/integration/scripts/test_check_all.py::test_normal PASSED          [ 29%]
+tests/integration/scripts/test_check_all.py::test_normal_when_design_schemas_invalid PASSED [ 30%]
+tests/integration/scripts/test_check_all.py::test_normal_when_repository_schemas PASSED [ 31%]
+tests/integration/scripts/test_check_all.py::test_normal_when_violations PASSED [ 32%]
+tests/integration/scripts/test_check_all.py::test_normal_when_lint_violations PASSED [ 33%]
+tests/integration/scripts/test_check_all.py::test_normal_when_user_doc_mixes_styles PASSED [ 34%]
+tests/integration/scripts/test_check_all.py::test_normal_when_documents_chain_no PASSED [ 36%]
+tests/integration/scripts/test_check_all.py::test_normal_when_schemas_use_flow_style PASSED [ 37%]
+tests/integration/scripts/test_check_all.py::test_normal_when_only_warnings PASSED [ 38%]
+tests/integration/scripts/test_check_all.py::test_normal_when_word_list_copy_stale PASSED [ 39%]
+tests/integration/scripts/test_check_all.py::test_normal_when_style_rules_copy_stale PASSED [ 40%]
+tests/integration/scripts/test_check_all.py::test_normal_when_templates_out_of_date PASSED [ 41%]
+tests/integration/scripts/test_check_all.py::test_normal_when_markdown_templates_out_of_date PASSED [ 43%]
+tests/integration/scripts/test_check_all.py::test_error_when_markdown_template_generation_fails PASSED [ 44%]
+tests/integration/scripts/test_check_all.py::test_normal_when_maps_invalid PASSED [ 45%]
+tests/integration/scripts/test_check_all.py::test_normal_when_workflows_differ_from_interfaces PASSED [ 46%]
+tests/integration/scripts/test_check_all.py::test_error_when_mdmark_check_fails PASSED [ 47%]
+tests/integration/scripts/test_check_all.py::test_error_when_check_cli_missing PASSED [ 48%]
+tests/integration/scripts/test_check_all.py::test_error_when_config_missing PASSED [ 50%]
+tests/integration/scripts/test_check_all.py::test_error_when_meta_schema_unusable PASSED [ 51%]
+tests/integration/scripts/test_check_all.py::test_normal_when_design_documents PASSED [ 52%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal PASSED   [ 53%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_violations PASSED [ 54%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_word_list_examples_fail PASSED [ 55%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_aliases_collide PASSED [ 56%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_aliases_collide_with_terms PASSED [ 58%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_aliases_duplicate PASSED [ 59%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_config_missing PASSED [ 60%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_invalid_yaml PASSED [ 61%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_aspect_ids_duplicate PASSED [ 62%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_textlint_violations PASSED [ 63%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_body_chains_no PASSED [ 65%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_bad_example_in_inline_code PASSED [ 66%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_guide_lead_textlint PASSED [ 67%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_user_doc_mixes_styles PASSED [ 68%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_developer_doc_mixes_styles PASSED [ 69%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_textlint_warning_only PASSED [ 70%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_textlint_missing PASSED [ 72%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_textlint_fails PASSED [ 73%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_markdownlint_violations PASSED [ 74%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_markdownlint_fails PASSED [ 75%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_yamllint_violations PASSED [ 76%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_map_violations PASSED [ 77%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_mdmark_missing PASSED [ 79%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_map_check_fails PASSED [ 80%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_source_changed PASSED [ 81%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_cache_broken PASSED [ 82%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_source_deleted PASSED [ 83%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_cache_unwritable PASSED [ 84%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_stale_index_cache_exists PASSED [ 86%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal PASSED [ 87%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal_when_kind_specific_keys PASSED [ 88%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal_when_knowhow PASSED [ 89%]
+tests/integration/scripts/test_knowledge_markdown.py::test_error_when_schema_missing PASSED [ 90%]
+tests/integration/scripts/test_knowledge_markdown.py::test_error_when_invalid_yaml PASSED [ 91%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal_when_embed_marker PASSED [ 93%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal_when_embed_target_missing PASSED [ 94%]
+tests/integration/scripts/test_knowledge_markdown.py::test_error_when_word_list_unreadable PASSED [ 95%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal_when_common_key_added PASSED [ 96%]
+tests/integration/scripts/test_knowledge_markdown.py::test_error_when_common_schema_unreadable PASSED [ 97%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal_when_guide PASSED [ 98%]
+tests/integration/scripts/test_knowledge_markdown.py::test_normal_when_guide_optional_sections_empty PASSED [100%]
+
+============================= slowest 5 durations ==============================
+13.51s call     tests/integration/scripts/test_check_all.py::test_normal_when_maps_invalid
+11.35s call     tests/integration/scripts/test_build_pages.py::test_normal
+10.56s call     tests/integration/scripts/test_check_all.py::test_normal_when_workflows_differ_from_interfaces
+9.36s call     tests/integration/scripts/test_check_all.py::test_normal_when_repository_schemas
+9.18s call     tests/integration/scripts/test_knowledge_checks.py::test_normal_when_map_violations
+======================== 86 passed in 200.46s (0:03:20) ========================
+
+# 2. UV_CACHE_DIR を設定した環境で、索引のキャッシュを扱う 5 件を実行（uv キャッシュは設定先に作られ、一時の XDG_CACHE_HOME の下には作られなかった）
+UV_CACHE_DIR=/tmp/pr729/uvc uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" pytest -v --basetemp=/tmp/pr729/bt tests/integration/scripts/test_knowledge_checks.py -k index_
+
+   Updating https://github.com/shuhei1101/dev-docs (d3e851ae4a23d97723e3c1026a9634c117a7a9e7)
+Downloading cryptography (4.7MiB)
+Downloading pygments (1.2MiB)
+Downloading pydantic-core (2.2MiB)
+ Downloaded pydantic-core
+ Downloaded cryptography
+ Downloaded pygments
+    Updated https://github.com/shuhei1101/dev-docs (d3e851ae4a23d97723e3c1026a9634c117a7a9e7)
+   Building dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7
+      Built dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7
+Installed 46 packages in 93ms
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /tmp/pr729/uvc/builds-v0/.tmpeNE6OT/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/knowledge/.claude/worktrees/fix-tests-uv-cache-dir-isolation
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 29 items / 24 deselected / 5 selected
+
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_source_changed PASSED [ 20%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_cache_broken PASSED [ 40%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_source_deleted PASSED [ 60%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_index_cache_unwritable PASSED [ 80%]
+tests/integration/scripts/test_knowledge_checks.py::test_normal_when_stale_index_cache_exists PASSED [100%]
+
+====================== 5 passed, 24 deselected in 29.92s =======================
