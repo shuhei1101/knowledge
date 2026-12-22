@@ -1,13 +1,29 @@
-"""knowledge の `write_api_kinds` に `docs_folder` が無く、ほかの配信元に残っているかを確認する。"""
+"""配信元 knowledge の行の write_api_kinds に docs_folder が無く、配信を続けているかを観測する。"""
 
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import SETTINGS, count_others, find_kind  # noqa: E402
+import common  # noqa: E402
 
-lines = SETTINGS.read_text(encoding="utf-8").splitlines(keepends=True)
-found, others = len(find_kind(lines)), count_others(lines)
-print(f"knowledge の docs_folder: {'failed' if found else 'ok'}（{found} 件）")
-print(f"ほかの配信元の docs_folder: {'ok' if others else 'failed'}（{others} 件）")
-sys.exit(1 if found or not others else 0)
+
+def main() -> int:
+    """観測した値を出し、どれかが合わなければ 1 を返却する。"""
+    try:
+        _, row = common.fetch()
+    except RuntimeError as error:
+        return common.fail("端末の設定の API", str(error))
+    kinds = common.write_api_kinds(row)
+    removed = common.KIND not in kinds
+    print(f"{common.TARGET} の writeApiKinds: {'ok' if removed else 'failed'}（{kinds}）")
+    # 配信を続けているか
+    served = row.get("status")
+    serving = served == "serving"
+    print(f"{common.TARGET} の状態: {'ok' if serving else 'failed'}（{served}）")
+    return 0 if removed and serving else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

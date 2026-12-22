@@ -1,101 +1,55 @@
-"""端末の設定で、knowledge の `write_api_kinds` から `docs_folder` を削除する。"""
+"""配信元 knowledge の行の `write_api_kinds` から docs_folder を削除する。
 
-import difflib
-import os
-import shutil
-import subprocess
+ほかの種類は変えず、1 行の変更（PATCH）で送信して、その行の配信元を再読み込みさせる。
+"""
+
 import sys
-import tempfile
-import time
+from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import BACKUP_NAME, KIND, SETTINGS, count_others, find_kind  # noqa: E402
-
-STEP = "docs_folder の削除"
-
-
-def run_git(args: list[str]) -> str:
-    """git を実行する。一時的な通信エラーに備え、間隔を空けて合計 3 回まで試す。"""
-    error = ""
-    for attempt in range(1, 4):
-        try:
-            result = subprocess.run(
-                ["git", *args], capture_output=True, text=True, timeout=60, check=False
-            )
-        except subprocess.TimeoutExpired:
-            error = "60 秒で終わりませんでした"
-        else:
-            if result.returncode == 0:
-                return result.stdout
-            error = result.stderr
-        if attempt < 3:
-            time.sleep(attempt * 2)
-    raise RuntimeError(f"git {' '.join(args)}\n{error}")
+import common  # noqa: E402
 
 
-def kind_in_develop() -> bool:
-    """origin/develop の配信設定に種類 `docs_folder` が残っているかを返す。"""
-    ref = "refs/reflection/pr748"
-    run_git(["fetch", "--quiet", "--force", "origin", f"develop:{ref}"])
-    return KIND in run_git(["show", f"{ref}:project-index.yaml"])
-
-
-def main() -> int:
-    """前提確認 → 計画 → 適用の順に実行する。"""
-    if sys.argv[1:] not in ([], ["--dry-run"]):
-        print("前提確認: failed（引数は無しか --dry-run だけです）")
-        return 1
-    dry_run = bool(sys.argv[1:])
-    try:
-        text = SETTINGS.read_text(encoding="utf-8")
-        lines = text.splitlines(keepends=True)
-        found = find_kind(lines)
-        remains = kind_in_develop()
-    except (OSError, ValueError, RuntimeError) as error:
-        print(f"前提確認: failed\n{error}")
-        return 1
-    if len(found) > 1:
-        print(f"前提確認: failed（docs_folder が {len(found)} 件あります）")
-        return 1
-    if remains and not dry_run:
-        print(
-            "前提確認: failed（origin/develop の project-index.yaml に docs_folder が残っています）"
+def main(argv: list[str]) -> int:
+    """前提確認 → 計画 → 適用の順に進める。"""
+    # 前提確認: 引数は無しか --dry-run だけ
+    if argv not in ([], ["--dry-run"]):
+        return common.fail("前提確認", f"受け付けない引数です: {argv}")
+    if not common.CONFIG.is_file():
+        return common.fail("前提確認", f"{common.CONFIG} がありません")
+    # 配信元の設定に docs_folder が残っている: マージした変更が develop のワークツリーへ入っていない
+    if common.KIND in (common.allowed_kinds() or []):
+        return common.fail(
+            "前提確認", f"{common.CONFIG} の direct_commit.kinds に {common.KIND} が残っています"
         )
-        return 1
-    if remains:
-        print("前提確認: missing（マージ前のため origin/develop に docs_folder が残っている）")
-    else:
-        print("前提確認: ok")
+    try:
+        version, row = common.fetch()
+    except RuntimeError as error:
+        return common.fail("前提確認", str(error))
+    print("前提確認: ok")
 
-    # 計画（--dry-run もここを通る）
-    if not found:
-        print(f"{STEP}: skipped")
+    # 計画: 送信する write_api_kinds
+    step = "直コミットできる種類の削除"
+    current = common.write_api_kinds(row)
+    planned = common.without_kind(current)
+    if planned == current:
+        print(f"{step}: skipped")
         return 0
-    new_lines = [line for i, line in enumerate(lines) if i != found[0]]
-    sys.stdout.writelines(difflib.unified_diff(lines, new_lines, str(SETTINGS), str(SETTINGS), n=2))
-    if find_kind(new_lines) or count_others(new_lines) != count_others(lines):
-        print("検証: failed")
-        return 1
-    print("検証: ok")
-    if dry_run:
-        print(f"{STEP}: changed")
+    print(f"{common.TARGET} の write_api_kinds: {current} → {planned}")
+    if argv:
+        print(f"{step}: changed")
         return 0
 
-    # 適用（退避 → 一時ファイル → 置き換え）
-    shutil.copy2(SETTINGS, BACKUP_NAME)
-    handle, temporary = tempfile.mkstemp(dir=SETTINGS.parent)
-    with os.fdopen(handle, "w", encoding="utf-8") as file:
-        file.writelines(new_lines)
-    shutil.copymode(SETTINGS, temporary)
-    if SETTINGS.read_text(encoding="utf-8") != text:
-        os.unlink(temporary)
-        print(f"{STEP}: failed（計画の後に設定が書き換わりました）")
-        return 1
-    os.replace(temporary, SETTINGS)
-    print(f"退避: ok（{BACKUP_NAME}）")
-    print(f"{STEP}: changed")
+    # 適用: 1 行の変更で write_api_kinds を送信し、その行の配信元を再読み込みさせる
+    try:
+        common.apply_kinds(version, row, common.without_kind)
+    except RuntimeError as error:
+        return common.fail(step, str(error))
+    print(f"{step}: changed")
     return 0
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
