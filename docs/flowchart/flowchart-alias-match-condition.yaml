@@ -4,7 +4,7 @@ name: 名前とエイリアスの照合 判定フローチャート
 description: 文書・用語の name・aliases を照合させるか、題名を変えるか、照合条件を付けるかを判定し、name・aliases・inject_when を記載・修正する際に参照する。
 status: current
 visibility: internal
-rev: 1
+rev: 2
 items:
   - id: overview
     name: 概要
@@ -12,6 +12,7 @@ items:
       文書・用語の name・aliases を照合させるか、題名を変えるか、照合条件を付けるかを判定し、name・aliases・inject_when を記載・修正する際に参照する。
 
       判定の単位は alias_type を持つ文書 1 件（用語集は用語 1 件）。
+      先頭の質問のみ、文書の種類ごとに判定する。
       照合条件 inject_when は文書に 1 つで name と aliases の全てに適用されるため、name を先に判定し、次に aliases を 1 単語ずつ判定する。
       name が無い文書はファイル名が name として照合されるため、ファイル名を name として判定する。
   - id: alias-match-condition-flow-01
@@ -23,6 +24,8 @@ items:
       ```mermaid
       flowchart TB
         start(("文書の name・aliases・inject_when を決めたい"))
+        qk0{"スキーマが題名を物理ファイル名に決めている種類か"}
+        rk0(["種類の行に alias_type を記載せず、照合の対象から除外する"])
         qn1{"name はその文書に固有の単語か"}
         qn2{"題名を固有の単語に変えられるか"}
         an1["題名を固有の単語に変える"]
@@ -42,7 +45,9 @@ items:
         ac2["条件で落ちた箇所と通った箇所を 10 件ずつ参照する"]
         qc2{"どちらも誤りが 2 件未満か"}
         r2(["照合条件を付けて登録を終える"])
-        start --> qn1
+        start --> qk0
+        qk0 -->|YES| rk0
+        qk0 -->|NO| qn1
         qn1 -->|YES| qa0
         qn1 -->|NO| qn2
         qn2 -->|YES| an1
@@ -72,9 +77,12 @@ items:
         qc2 -->|YES| r2
       ```
 
-      <!-- map-data: {"version": 1, "notes": {"qn1": {"annotations": ["alias-match-condition-n1"]}, "qn2": {"annotations": ["alias-match-condition-n2"]}, "qa0": {"annotations": ["alias-match-condition-n3"]}, "qa1": {"annotations": ["alias-match-condition-n4"]}, "qa2": {"annotations": ["alias-match-condition-n5"]}, "qa3": {"annotations": ["alias-match-condition-n6"]}, "qa4": {"annotations": ["alias-match-condition-n7"]}, "qa5": {"annotations": ["alias-match-condition-n1", "alias-match-condition-n8"]}, "ac1": {"annotations": ["alias-match-condition-n9"]}, "ac2": {"annotations": ["alias-match-condition-n10"]}}} -->
+      <!-- map-data: {"version": 1, "notes": {"qk0": {"annotations": ["alias-match-condition-n11"]}, "qn1": {"annotations": ["alias-match-condition-n1"]}, "qn2": {"annotations": ["alias-match-condition-n2"]}, "qa0": {"annotations": ["alias-match-condition-n3"]}, "qa1": {"annotations": ["alias-match-condition-n4"]}, "qa2": {"annotations": ["alias-match-condition-n5"]}, "qa3": {"annotations": ["alias-match-condition-n6"]}, "qa4": {"annotations": ["alias-match-condition-n7"]}, "qa5": {"annotations": ["alias-match-condition-n1", "alias-match-condition-n8"]}, "ac1": {"annotations": ["alias-match-condition-n9"]}, "ac2": {"annotations": ["alias-match-condition-n10"]}}} -->
 
       <!-- /map -->
+
+      ※[alias-match-condition-n11]: 題名を物理ファイル名に決めている種類: モジュール構成。
+          除外した設計書は [同名モジュール構成の見分け方](id:dev-document-management#same-name-01) に従って探す。
 
       ※[alias-match-condition-n1]: 固有の単語: その単語が出た箇所（会話・Issue・他文書の本文）を無作為に 10 件参照して判定する。
           この文書の description が役に立たない箇所が 2 件以上なら固有でない。
