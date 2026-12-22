@@ -99,3 +99,31 @@ c=load_yamllint_config(lint)
 for i,it in enumerate(items): v+=[f for f in run_yamllint(PurePosixPath(f'{i}.yaml'),it['body'],c) if not f.warning]
 t4=time.monotonic(); v+=run_map_check(M,[shutil.which('mdmark')]); t5=time.monotonic()
 print(json.dumps(dict(n=len(items),viol=len(v),index=round(t1-t0,2),doc=round(t2-t1,2),mdlint=round(t3-t2,2),yaml=round(t4-t3,2),map=round(t5-t4,2))))
+
+## 3. 実装後（commit e838d00）
+
+$ python3 after.py（検査スクリプトに文書の JSON 配列を指定。time.monotonic）
+load (16.96484375, 17.98291015625, 19.55224609375)
+想定最大 13 件 19293 文字（秒, 違反の数） [(3.22, 0), (2.72, 0), (2.31, 0)]
+大きい順 13 件 124641 文字（秒, 違反の数） [(7.47, 0), (7.19, 0), (6.99, 0)]
+load (19.04541015625, 18.3955078125, 19.6328125)
+
+$ python3 live.py（稼働中の project-index の write_docs の dry_run 全体。検査スクリプトは実装後のもの）
+live docs 13 values 26 total 17.75 stub [] before stub None ok 
+live docs 13 values 26 total 13.68 stub [] before stub None ok 
+
+template-module 5 件 511430 文字 13.16 秒、違反 0 件
+
+## after.py
+
+import subprocess,json,time,glob,os
+def t(inp):
+    s=time.monotonic(); r=subprocess.run(['uv','run','--frozen','--script','scripts/knowledge_checks.py'],input=inp,capture_output=True,text=True); e=round(time.monotonic()-s,2)
+    assert r.returncode==0,r.stderr[-300:]; return e,len(json.loads(r.stdout))
+J=lambda ps:json.dumps([{"id":p,"kind":"x","body":open(p).read()} for p in ps])
+A=subprocess.run(['git','show','--format=','--name-only','a3f8f42'],capture_output=True,text=True).stdout.split()
+B=sorted((p for d in('knowhow','rule') for p in glob.glob(f'docs/{d}/*.yaml') if 'index' not in p),key=os.path.getsize,reverse=True)[:13]
+print('load',os.getloadavg()); t(J(A[:1]))
+print('想定最大 13 件',sum(len(open(p).read()) for p in A),'文字（秒, 違反の数）',[t(J(A)) for _ in range(3)],flush=True)
+print('大きい順 13 件',sum(len(open(p).read()) for p in B),'文字（秒, 違反の数）',[t(J(B)) for _ in range(3)],flush=True)
+print('load',os.getloadavg())
