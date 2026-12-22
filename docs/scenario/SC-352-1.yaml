@@ -1,21 +1,21 @@
 id: SC-352-1
 visibility: internal
-title: 開発者がランナーでテスト層の全件を実行する
-lead: 開発者がテスト実行方法の `run_runner` を実行し、GitHub Actions のランナーでテスト層の全件を回して、手元でログと合否を受け取る。
+title: 開発者がランナーでテストを実行する
+lead: 開発者がテスト実行方法の `run_runner` を実行し、GitHub Actions のランナーでテスト層の全件か指定した結合テストを回して、手元でログと合否を受け取る。
 primary_actor: 開発者（エージェントを含む）
 stakeholders:
   - name: 開発者
-    interest: 手元の WSL のメモリを使用せずに層の全件を回し、手元で回した場合と同じ合否とログを受け取る
+    interest: 手元の WSL のメモリを使用せずに層の全件か指定した結合テストを回し、手元で回した場合と同じ合否とログを受け取る
   - name: レビュワー
     interest: 配置されたテストのログが `run_runner` の出力で、テストランナーの集計を含むことを照合できる
 trigger: 開発者が作業ブランチを push した後に、テスト実行方法で `location` が `runner` である層の `run_runner` を実行する
 preconditions:
-  - develop に、テスト全件実行のワークフローがある
+  - develop に、テスト実行のワークフローがある
   - 作業ブランチが GitHub へ push してある
   - 手元の `gh` が knowledge のリポジトリへ認証してある
-success_guarantee: ランナーで層の全件を回した結果のログが手元に出て、`run_runner` の終了コードがテストの合否と一致する。
-minimal_guarantee: テストが失敗した場合もログを手元に出してから失敗で終わる。ワークフローを起動できない場合は失敗で終わり、開発者は同じ層の `run_all` を手元で実行できる。依存のキャッシュを復元できない場合は、層の道具を入れてから層の全件を回す。
-frequency: 作業 PR ごとに、テスト作成・実装で全件実行するたびに 1 回
+success_guarantee: ランナーで層の全件か、指定した結合テストのみを回した結果のログが手元に出て、`run_runner` の終了コードがテストの合否と一致する。
+minimal_guarantee: テストが失敗した場合もログを手元に出してから失敗で終わる。ワークフローを起動できない場合は失敗で終わり、開発者は同じ層の `run_all`・`run_one` を手元で実行できる。依存のキャッシュを復元できない場合は、層の道具を入れてからテストを回す。
+frequency: 作業 PR ごとに、テスト作成・実装でランナーの層を実行するたびに 1 回
 scenarios:
   - name: 正常シナリオ
     setup:
@@ -31,7 +31,7 @@ scenarios:
         actor D as 開発者
         participant C as gh
         participant G as GitHub Actions
-        participant W as テスト全件実行のワークフロー
+        participant W as テスト実行のワークフロー
         D->>C: run_runner を実行する
         C->>G: 作業ブランチと層を指定してワークフローを起動する
         G->>W: ランナーで起動する
@@ -51,6 +51,40 @@ scenarios:
       - 手元に出たログに、テストランナー最終行の集計（成功・skip の件数）が出る
       - GitHub Actions 実行の成果物にログがある
     test: test_normal
+  - name: 正常シナリオ（結合テストのパスを指定する）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 作業ブランチ
+        description: 指定する結合テストのファイルは全て成功し、指定しない結合テストのファイルに必ず失敗するテストが 1 件ある状態で push してある
+      - name: 結合テストのパス
+        description: '`tests/integration/` の下にあるファイルを、空白で区切って 2 つ指定する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor D as 開発者
+        participant C as gh
+        participant G as GitHub Actions
+        participant W as テスト実行のワークフロー
+        D->>C: 結合テストのパスを指定して run_runner を実行する
+        C->>G: 作業ブランチ・層・結合テストのパスを指定してワークフローを起動する
+        G->>W: ランナーで起動する
+        W->>W: 指定した結合テストのみを回す
+        W->>G: ログを成果物に上げて成功で終わる
+        C->>G: 終わるまで待つ
+        C-->>G: ログを取得する
+        G-->>C: ログ
+        C-->>D: ログを出して終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`run_runner` の終了コードが 0'
+      - 手元に出たログに、指定した 2 つのファイルの名前とテストランナー最終行の集計が出る
+      - 手元に出たログに、指定しないファイルの名前が出ない
+    test: test_normal_when_paths_specified
   - name: 異常シナリオ（テストが失敗する）
     setup:
       - name: Mock
@@ -65,7 +99,7 @@ scenarios:
         actor D as 開発者
         participant C as gh
         participant G as GitHub Actions
-        participant W as テスト全件実行のワークフロー
+        participant W as テスト実行のワークフロー
         D->>C: run_runner を実行する
         C->>G: 作業ブランチと層を指定してワークフローを起動する
         G->>W: ランナーで起動する
@@ -82,6 +116,40 @@ scenarios:
       - '`run_runner` の終了コードが 0 以外'
       - 手元に出たログに、失敗したテストの名前とテストランナーの集計が出る
     test: test_error_when_tests_fail
+  - name: 異常シナリオ（結合テスト層以外のパスを指定する）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 作業ブランチ
+        description: 層の全てのテストが成功する状態で push してある
+      - name: 結合テストのパス
+        description: '`tests/unit/` の下にあるファイルを 1 つ指定する'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor D as 開発者
+        participant C as gh
+        participant G as GitHub Actions
+        participant W as テスト実行のワークフロー
+        D->>C: 結合テストのパスを指定して run_runner を実行する
+        C->>G: 作業ブランチ・層・結合テストのパスを指定してワークフローを起動する
+        G->>W: ランナーで起動する
+        W->>W: テストを回さずに、パスを受け付けない理由をログに出す
+        W->>G: ログを成果物に上げて失敗で終わる
+        C->>G: 終わるまで待つ
+        C-->>G: ログを取得する
+        G-->>C: ログ
+        C-->>D: ログを出して 0 以外の終了コード
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`run_runner` の終了コードが 0 以外'
+      - 手元に出たログに、受け付けないパスとその理由が出る
+      - 手元に出たログに、テストランナーの集計が出ない
+    test: test_error_when_path_outside_layer
   - name: 異常シナリオ（ワークフローを起動できない）
     setup:
       - name: Mock
@@ -114,11 +182,13 @@ refs:
     when: 実行する層の種類を確認する場合。
 notes:
   E2E テストの動かし方: 検証用のブランチを push し、テスト実行方法にある `run_runner` のコマンドを子プロセスとして起動して、終了コード・標準出力・標準エラーで確認する。ブランチの用意と削除は、規約『GitHub Actions workflow のテスト』にあるブランチの用意と削除と同じにする。本番で起動できない場面（無料枠の使い切り・GitHub の障害）は、起動する workflow ファイル名の差し替えで誘発する
-test_file: tests/e2e/単一ユースケース/test_開発者がランナーでテストの層の全件を実行する.py
+test_file: tests/e2e/単一ユースケース/test_開発者がランナーでテストを実行する.py
 tags:
   - name: topic:ランナー
     main: true
   - name: topic:テスト
+  - name: topic:結合テスト
+  - name: topic:パス
   - name: topic:ci
   - name: topic:キャッシュ
   - name: topic:依存
@@ -127,4 +197,5 @@ tags:
   - name: action:実行
   - name: action:復元
 aliases:
+  - 開発者がランナーでテスト層の全件を実行する
   - 開発者がランナーでテストの層の全件を実行する
