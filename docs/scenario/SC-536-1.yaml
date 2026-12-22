@@ -1,9 +1,9 @@
 id: SC-536-1
 visibility: internal
 title: エージェントが knowledge へ直コミットを許可した種類の文書を書き込む
-lead: エージェントが、knowledge ワークツリーの外部にある作業場所から、直コミットを許可した種類（ノウハウ・単語の対応表・用語集・規約などの文書・管理用の YAML・ルール索引のエントリ）の文書を `write_docs`・`delete_docs` の `commit` で配信元 `knowledge` へ書き込み、project-index が検査してから develop へコミットしてプッシュする。
+lead: エージェントが、knowledge ワークツリーの外部にある作業場所から、直コミットを許可した種類（`project-index.yaml` の `direct_commit.kinds`）の文書を `write_docs`・`delete_docs` の `commit` で配信元 `knowledge` へ書き込み、project-index が検査してから develop へコミットしてプッシュする。
 primary_actor: エージェント
-trigger: エージェントが、利用者と確認したノウハウ・単語対応表の行・用語・規約などの文書メタデータ・管理用 YAML の行を登録する、またはルール索引のエントリを書き換える・削除する
+trigger: エージェントが、利用者と確認した内容で、直コミットを許可した種類の文書を登録する・書き換える・削除する
 preconditions:
   - 配信元 `knowledge` が端末設定の `sources[]` に登録され、配信中
   - エージェントの作業場所が knowledge ワークツリーの外部で、端末設定にある `knowledge` 行の `direct_commit.scope` に該当する
@@ -420,5 +420,5 @@ scenarios:
       - 応答が `isError` で、`rule` のファイルが無いことの違反が入る
     test: test_error_when_rule_index_entry_invalid
 notes:
-  E2E テストの動かし方: 一時フォルダに knowledge クローンと bare リポジトリの `origin` を作り、一時フォルダの端末設定で project-index を起動して、文書 MCP の `write_docs` を呼ぶ。クローンの develop ワークツリーで `npm ci --prefix scripts/lint` を実行して `scripts/lint/node_modules` を用意する。プッシュ先は bare リポジトリにし、GitHub へはプッシュしない
+  E2E テストの動かし方: 一時フォルダに knowledge クローンと bare リポジトリの `origin` を作り、一時フォルダの端末設定で project-index を起動して、文書 MCP の `write_docs`・`delete_docs` を呼ぶ。project-index の起動環境の PATH に、rule-inject の検査コマンド `rule-inject-validate-entry` を用意する。クローンの develop ワークツリーで `npm ci --prefix scripts/lint` を実行して `scripts/lint/node_modules` を用意する。プッシュ先は bare リポジトリにし、GitHub へはプッシュしない
 test_file: tests/e2e/単一ユースケース/test_エージェントがknowledgeへ直コミットで書き込む.py
