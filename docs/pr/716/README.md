@@ -17,3 +17,4 @@ AI Monitor の `rules.global.yaml` への適用は [shuhei1101/ai-monitor#3989](
 | --- | --- |
 | [要件](./要件.mark.md) | 要望の整理と変更箇所の由来 |
 | [文書](./文書.mark.md) | 文書（ルール索引・規約・使い方）の計画書 |
+| [反映作業](./反映作業/index.yaml) | マージの前に、ホームに登録された rule-inject を更新する作業 |
