@@ -127,3 +127,25 @@ print('load',os.getloadavg()); t(J(A[:1]))
 print('想定最大 13 件',sum(len(open(p).read()) for p in A),'文字（秒, 違反の数）',[t(J(A)) for _ in range(3)],flush=True)
 print('大きい順 13 件',sum(len(open(p).read()) for p in B),'文字（秒, 違反の数）',[t(J(B)) for _ in range(3)],flush=True)
 print('load',os.getloadavg())
+
+## 4. 5 件をまとめた検査と 1 件ずつの検査の比較（commit 9314c5b の検査スクリプト）
+$ python3 five.py
+load (6.28662109375, 8.9755859375, 13.10498046875)
+5 件をまとめた 1 回 2.1 秒 / 1 件ずつの合計 7.53 秒 / 違反が一致 True 0 件
+5 件をまとめた 1 回 1.97 秒 / 1 件ずつの合計 6.94 秒 / 違反が一致 True 0 件
+5 件をまとめた 1 回 2.04 秒 / 1 件ずつの合計 7.16 秒 / 違反が一致 True 0 件
+$ uv run --frozen --script scripts/check_all.py
+463 件の文書を検査し、違反は 0 件、警告は 0 件でした
+
+## five.py
+import json,os,subprocess,time
+def t(ps):
+    inp=json.dumps([{"id":p,"kind":"x","body":open(p).read()} for p in ps])
+    s=time.monotonic(); r=subprocess.run(['uv','run','--frozen','--script','scripts/knowledge_checks.py'],input=inp,capture_output=True,text=True); e=time.monotonic()-s
+    assert r.returncode==0,r.stderr[-300:]
+    return round(e,2),[(v["path"],v["rule"],v["fix"]) for v in json.loads(r.stdout)]
+A=['docs/rule/dev-coding-general.yaml','docs/rule/python-core-comment.yaml','docs/rule/dev-v-model.yaml','docs/flowchart/flowchart-integration-test-scope.yaml','docs/rule/convention-writing-style.yaml']
+print('load',os.getloadavg()); t(A[:1])
+for _ in range(3):
+    b,bv=t(A); s=[t([p]) for p in A]
+    print('5 件をまとめた 1 回',b,'秒 / 1 件ずつの合計',round(sum(x for x,_ in s),2),'秒 / 違反が一致',bv==[v for _,vs in s for v in vs],len(bv),'件',flush=True)
