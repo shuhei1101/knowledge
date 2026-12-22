@@ -1,5 +1,5 @@
 mdmark の読み込み先の固定:
-  説明: "mdmark の参照を v0.16.0 のタグに固定し、mdmark-version.ini を作る（配布元の作業: https://github.com/shuhei1101/mdmark/tree/v0.16.0/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/mdmark%20%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E5%85%88%E3%81%AE%E5%9B%BA%E5%AE%9A ）。配布元のスクリプトは改名前の npm パッケージ名を参照して前提確認で止まる（shuhei1101/mdmark#987）ため、疎通確認と実行のスクリプトは配置せず、実装の工程で手作業で書き換える（止まった出力は作業フォルダの dry-run.log）。確認スクリプトは、確認方法の値を観測する内容に修正した。切り戻しは git restore"
+  説明: "mdmark の参照を v0.16.0 のタグに固定し、mdmark-version.ini を作る（配布元の作業: https://github.com/shuhei1101/mdmark/tree/v0.16.0/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/mdmark%20%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E5%85%88%E3%81%AE%E5%9B%BA%E5%AE%9A ）。配布元のスクリプトは改名前の npm パッケージ名を参照して前提確認で止まる（shuhei1101/mdmark#987）ため、疎通確認と実行のスクリプトは配置せず、実装の工程で手作業で書き換える（止まった出力は作業フォルダの dry-run.log）。共通のスクリプト common.py は shuhei1101/mdmark#990 の修正後のものにし、確認スクリプトは、確認方法の値と手作業で判断する参照を観測する内容に修正した。切り戻しは git restore"
   タグ: [配布先, 読み込み先]
   実行者: planner
   時期: マージの前
@@ -27,33 +27,18 @@ mdmark の読み込み先の固定:
   確認方法: "作業ブランチの直下で確認スクリプトが、位置引数の呼び出しを 0 件と出力する"
   状態: todo
 端末の mdmark CLI の入れ直し:
-  説明: "端末の PATH にある mdmark の CLI（現在は v0.15.0+develop.7486bee）を、npm install -g github:shuhei1101/mdmark#v0.16.0 で入れ直す。書き込みの検査（knowledge-checks）が PATH の CLI で map を点検するため、全文書の検査とバージョンを合わせる。切り戻しは、元の commit を指定した同じコマンド"
+  説明: "端末の PATH にある mdmark の CLI（develop の配布物）を、npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.16.0 で入れ直す。書き込みの検査（knowledge-checks）が PATH の CLI で map を点検するため、全文書の検査とバージョンを合わせる。今の CLI は ~/.local/state/knowledge/reflection-740/mdmark へ退避し、切り戻しは退避した CLI を書き戻す"
   タグ: [端末の設定, mdmark]
   実行者: planner
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: 端末の mdmark CLI の入れ直し/疎通確認.sh
+  実行: 端末の mdmark CLI の入れ直し/実行.sh
+  確認: 端末の mdmark CLI の入れ直し/確認.sh
+  切り戻し: 端末の mdmark CLI の入れ直し/切り戻し.sh
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
-  確認方法: "mdmark --version が v0.16.0 を出力する"
-  状態: skipped
-mdmark プラグインの更新と常駐サーバーの再起動:
-  説明: "端末のプラグイン mdmark を更新し、/mdmark:global-setup の手順で MCP の常駐サーバーを起動し直す。常駐サーバーは全てのセッションが共有するため、再起動の間は mdmark の MCP ツールを使用できない"
-  タグ: [端末の設定, 再起動]
-  実行者: planner
-  時期: マージの後
-  回数: 1 回限り
-  起動し直す対象: mdmark-mcp
-  可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
-  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
-  確認方法: "claude plugin list の mdmark（Scope: user）が v0.16.0 以降の commit で、systemctl --user is-active mdmark-mcp が active を出力し、mdmark の MCP ツール check が結果を返却する"
+  確認方法: "mdmark --version が v0.16.0 を出力し、mdmark check --text - が終了コード 0 で終わる"
   状態: skipped
 設計書のスキーマのタグの作成:
   説明: "作業 PR を develop へマージした後に、`design-schemas/v*` の最新のタグのパッチを上げたタグを、メッセージに `(#740)` を入れて develop の squash commit へ作成して push する（外部ライブラリのスキーマの `version.pinning` の説明の文言のみを変え、検査の結果を変えないため、パッチを上げる）。切り戻しは、メッセージに `(#740)` を持つタグのみを削除する"

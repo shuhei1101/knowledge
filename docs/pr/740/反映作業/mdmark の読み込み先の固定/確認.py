@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-from common import COMPLIANCE_FILE, remaining, target_root  # noqa: E402
+from common import COMPLIANCE_FILE, pinned, remaining, target_root  # noqa: E402
 
 # 固定するバージョン（先頭の v を除く）
 VERSION = "0.16.0"
@@ -31,7 +31,7 @@ def record_lines(root: Path) -> range:
 
 
 def main(argv: list[str]) -> int:
-    """準拠バージョンの記録・参照の定数・設定のバージョン・残りの参照を観測する。"""
+    """準拠バージョンの記録・参照の定数・設定のバージョン・残りの参照・手作業で判断する参照を観測する。"""
     try:
         root, _ = target_root(argv)
     except ValueError as error:
@@ -60,6 +60,11 @@ def main(argv: list[str]) -> int:
     for line in rest:
         print(line)
     print(f"mdmark の参照: failed（{len(rest)} 行）" if rest else "mdmark の参照: ok")
+    # 書き換えの対象外の参照。残すかを手作業で判断するため、失敗にはしない
+    kept = pinned(root, VERSION)
+    for line in kept:
+        print(line)
+    print(f"手作業で判断する参照（commit の ID・integrity）: ok（{len(kept)} 件）")
     return 1 if failed or rest else 0
 
 
