@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 import check_all
+import knowledge_checks
 from _lint import LintFinding, LintSource, MdmarkCheckError
 from check_all import (
     MetaSchemaError,
@@ -434,7 +435,9 @@ def test_check_target(repo_factory: RepoFactory) -> None:
         checks=True,
     )
     # 実行
-    result = check_target(target, _BROKEN_BOTH, validator, root, {}, {})
+    result = check_target(
+        target, _BROKEN_BOTH, validator, knowledge_checks.DocumentIndexes(ids={}, names={})
+    )
     # 検証
     assert len(result) == 2
     assert result[0][2].startswith("schema: ")
@@ -455,22 +458,25 @@ def test_check_target_when_no_checks(repo_factory: RepoFactory) -> None:
         checks=False,
     )
     # 実行
-    result = check_target(target, text, validator, root, {}, {})
+    result = check_target(
+        target, text, validator, knowledge_checks.DocumentIndexes(ids={}, names={})
+    )
     # 検証
     assert result == []
 
 
-def test_check_target_when_unreadable(repo_factory: RepoFactory) -> None:
+def test_check_target_when_unreadable() -> None:
     """読めないファイル（正常系）。"""
     # 準備
-    root = repo_factory({})
     target = Target(
         path=PurePosixPath("docs/rule/rule-c.yaml"),
         schema="schemas/rule.schema.yaml",
         checks=True,
     )
     # 実行
-    result = check_target(target, None, "スキーマが無い", root, {}, {})
+    result = check_target(
+        target, None, "スキーマが無い", knowledge_checks.DocumentIndexes(ids={}, names={})
+    )
     # 検証
     assert result == [(1, "$", "ファイルを UTF-8 で読めません")]
 
@@ -486,7 +492,12 @@ def test_check_target_when_broken(repo_factory: RepoFactory) -> None:
         checks=True,
     )
     # 実行
-    result = check_target(target, "items:\n  - id: a\n    name: [\n", validator, root, {}, {})
+    result = check_target(
+        target,
+        "items:\n  - id: a\n    name: [\n",
+        validator,
+        knowledge_checks.DocumentIndexes(ids={}, names={}),
+    )
     # 検証
     assert len(result) == 1
     assert result[0][0] >= 3

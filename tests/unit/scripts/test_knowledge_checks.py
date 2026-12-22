@@ -10,7 +10,13 @@ from ruamel.yaml import YAMLError
 
 import knowledge_checks
 from _common import MDMARK_REF, load_config, load_document
-from _lint import DEFAULT_LINT_DIR, LintFinding, LintOutputError, MdmarkCheckError
+from _lint import (
+    DEFAULT_LINT_DIR,
+    LintFinding,
+    LintOutputError,
+    LintSource,
+    MdmarkCheckError,
+)
 from knowledge_checks import (
     INDEX_CACHE_VERSION,
     build_id_index,
@@ -32,7 +38,7 @@ from knowledge_checks import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Sequence
 
     from knowledge_checks import IndexEntry
 
@@ -64,6 +70,16 @@ _ALIAS_CONFIG = (
 )
 
 
+def _violation(index: int, rule: str) -> dict[str, str | int]:
+    """位置と内容のみが違う違反を作る。"""
+    return {"index": index, "path": "items[0].body", "rule": rule, "fix": "f"}
+
+
+def _no_violations(*_args: object) -> list[dict[str, str | int]]:
+    """違反を返さない検査の差し替え。"""
+    return []
+
+
 def test_main(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -72,42 +88,76 @@ def test_main(
 ) -> None:
     """違反の無い文書（正常系）。"""
     # 準備
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "project-index.yaml").write_text(_EMPTY_CONFIG, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    received: list[tuple[object, ...]] = []
 
-    def _no_lint(*_args: object) -> list[dict[str, str]]:
+    def _record(*args: object) -> list[dict[str, str | int]]:
+        received.append(args)
         return []
 
-    monkeypatch.setattr(knowledge_checks, "check_markdown_lints", _no_lint)
-    monkeypatch.setattr(knowledge_checks, "check_yamllint", _no_lint)
-    monkeypatch.setattr(knowledge_checks, "check_map", _no_lint)
+    monkeypatch.setattr(knowledge_checks, "check_documents", _record)
+    stdin_factory('[{"id": "a", "kind": "rule", "body": "id: a\\n"}]')
+    # 実行
+    code = knowledge_checks.main(["--lint-dir", str(tmp_path / "lint")])
+    # 検証
+    assert code == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert received == [(["id: a\n"], tmp_path, tmp_path / "lint")]
+
+
+def test_main_when_violations(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    stdin_factory: Callable[[str], None],
+) -> None:
+    """違反を JSON で出す（正常系）。"""
+
+    # 準備
+    def _found(*_args: object) -> list[dict[str, str | int]]:
+        return [_violation(0, "3 行目: 重複")]
+
+    monkeypatch.setattr(knowledge_checks, "check_documents", _found)
+    stdin_factory('[{"id": "a", "kind": "rule", "body": "id: a\\n"}]')
+    # 実行
+    code = knowledge_checks.main([])
+    # 検証
+    out = capsys.readouterr().out
+    assert code == 0
+    assert json.loads(out) == [
+        {"index": 0, "path": "items[0].body", "rule": "3 行目: 重複", "fix": "f"}
+    ]
+    assert "行目: 重複" in out
+
+
+def test_main_when_stdin_invalid(
+    capsys: pytest.CaptureFixture[str], stdin_factory: Callable[[str], None]
+) -> None:
+    """標準入力が配列でない（正常系）。"""
+    # 準備
     stdin_factory(_VALID_DOC)
     # 実行
     code = knowledge_checks.main([])
     # 検証
-    assert code == 0
-    assert json.loads(capsys.readouterr().out) == []
+    captured = capsys.readouterr()
+    assert code == 1
+    assert captured.out == ""
+    assert "Traceback" in captured.err
 
 
 def test_main_when_unexpected_error(
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     stdin_factory: Callable[[str], None],
 ) -> None:
     """想定していない例外（正常系）。"""
-    # 準備
-    (tmp_path / "docs").mkdir()
-    monkeypatch.chdir(tmp_path)
 
-    def _raise(*_args: object, **_kwargs: object) -> list[object]:
+    # 準備
+    def _raise(*_args: object) -> list[object]:
         message = "想定していない例外"
         raise RuntimeError(message)
 
-    monkeypatch.setattr(knowledge_checks, "check_document", _raise)
-    stdin_factory(_VALID_DOC)
+    monkeypatch.setattr(knowledge_checks, "check_documents", _raise)
+    stdin_factory("[]")
     # 実行
     code = knowledge_checks.main([])
     # 検証
@@ -115,47 +165,153 @@ def test_main_when_unexpected_error(
     assert "Traceback" in capsys.readouterr().err
 
 
-def test_main_when_lint_violations(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    stdin_factory: Callable[[str], None],
-) -> None:
-    """lint の違反をつなぐ（正常系）。"""
+def test_read_documents() -> None:
+    """body を配列の順に取り出す（正常系）。"""
     # 準備
-    (tmp_path / "docs").mkdir()
+    text = (
+        '[{"id": "b", "kind": "rule", "body": "id: b\\n"},'
+        ' {"id": "a", "kind": "guide", "body": "id: a\\n"}]'
+    )
+    # 実行
+    result = knowledge_checks.read_documents(text)
+    # 検証
+    assert result == ["id: b\n", "id: a\n"]
+
+
+def test_read_documents_when_not_array() -> None:
+    """配列でない JSON（異常系）。"""
+    # 実行・検証
+    with pytest.raises(ValueError, match="JSON 配列"):
+        knowledge_checks.read_documents('{"body": "id: a"}')
+
+
+def test_read_documents_when_body_missing() -> None:
+    """body の無い要素（異常系）。"""
+    # 実行・検証
+    with pytest.raises(ValueError, match="1 番目"):
+        knowledge_checks.read_documents('[{"id": "a", "body": "id: a"}, {"id": "b"}]')
+
+
+def test_check_documents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """違反を文書の位置と検査の順に並べる（正常系）。"""
+    # 準備
     (tmp_path / "project-index.yaml").write_text(_EMPTY_CONFIG, encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    lint_dir = tmp_path / "lint"
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    duplicated = "id: b\nitems:\n  - id: x\n  - id: x\n"
     received: list[Path] = []
-    markdown = {"path": "items[0].body", "rule": "8 行目: textlint/r: m", "fix": "f"}
-    yaml = {"path": "-", "rule": "1 行目: yamllint/comments: m", "fix": "f"}
-    map_ = {"path": "items[0].body", "rule": "4 行目: mdmark/map_invalid: m", "fix": "f"}
 
-    def _markdown(_text: str, lint: Path) -> list[dict[str, str]]:
+    def _markdown(_texts: Sequence[str], lint: Path) -> list[dict[str, str | int]]:
         received.append(lint)
-        return [markdown]
+        return [_violation(1, "markdown"), _violation(0, "markdown")]
 
-    def _yaml(_text: str, lint: Path) -> list[dict[str, str]]:
+    def _yaml(_texts: Sequence[str], lint: Path) -> list[dict[str, str | int]]:
         received.append(lint)
-        return [yaml]
+        return [_violation(1, "yaml"), _violation(0, "yaml")]
 
-    def _map(_text: str) -> list[dict[str, str]]:
-        return [map_]
+    def _map(_texts: Sequence[str]) -> list[dict[str, str | int]]:
+        return [_violation(0, "map")]
 
     monkeypatch.setattr(knowledge_checks, "check_markdown_lints", _markdown)
     monkeypatch.setattr(knowledge_checks, "check_yamllint", _yaml)
     monkeypatch.setattr(knowledge_checks, "check_map", _map)
-    stdin_factory(_VALID_DOC)
     # 実行
-    code = knowledge_checks.main(["--lint-dir", str(lint_dir)])
+    result = knowledge_checks.check_documents([_VALID_DOC, duplicated], tmp_path, tmp_path / "lint")
     # 検証
-    assert code == 0
-    assert json.loads(capsys.readouterr().out) == [markdown, yaml, map_]
-    assert received == [lint_dir, lint_dir]
+    assert [violation["index"] for violation in result] == [0, 0, 0, 1, 1, 1]
+    assert [violation["rule"] for violation in result[:3]] == ["markdown", "yaml", "map"]
+    assert result[3]["path"] == "items[1].id"
+    assert [violation["rule"] for violation in result[4:]] == ["markdown", "yaml"]
+    assert received == [tmp_path / "lint", tmp_path / "lint"]
 
 
-def test_check_document(tmp_path: Path) -> None:
+def test_check_documents_when_index_shared(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """索引を 1 回のみ作る（正常系）。"""
+    # 準備
+    calls: list[Path] = []
+
+    def _build(root: Path) -> object:
+        calls.append(root)
+        return knowledge_checks.DocumentIndexes(ids={}, names={})
+
+    monkeypatch.setattr(knowledge_checks, "build_indexes", _build)
+    monkeypatch.setattr(knowledge_checks, "check_markdown_lints", _no_violations)
+    monkeypatch.setattr(knowledge_checks, "check_yamllint", _no_violations)
+    monkeypatch.setattr(knowledge_checks, "check_map", _no_violations)
+    # 実行
+    result = knowledge_checks.check_documents(
+        [_VALID_DOC, _VALID_DOC, _VALID_DOC], tmp_path, tmp_path / "lint"
+    )
+    # 検証
+    assert result == []
+    assert calls == [tmp_path]
+
+
+def test_check_documents_when_config_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """project-index.yaml が無い（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setattr(knowledge_checks, "check_markdown_lints", _no_violations)
+    monkeypatch.setattr(knowledge_checks, "check_yamllint", _no_violations)
+    monkeypatch.setattr(knowledge_checks, "check_map", _no_violations)
+    # 実行
+    result = knowledge_checks.check_documents(
+        [_VALID_DOC, "items: [\n", _VALID_DOC], tmp_path, tmp_path / "lint"
+    )
+    # 検証
+    assert [violation["index"] for violation in result] == [0, 1, 2]
+    assert [violation["path"] for violation in result] == ["$", "$", "$"]
+    assert "project-index.yaml" in result[0]["rule"]
+    assert "YAML として読めません" in result[1]["rule"]
+    assert "project-index.yaml" in result[2]["rule"]
+
+
+def test_check_documents_when_empty(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """文書が無い（正常系）。"""
+    # 準備
+    monkeypatch.setattr(knowledge_checks, "build_indexes", _fail)
+    # 実行
+    result = knowledge_checks.check_documents([], tmp_path, tmp_path / "lint")
+    # 検証
+    assert result == []
+
+
+def test_build_indexes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """2 つの索引を作る（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    (tmp_path / "project-index.yaml").write_text(_ALIAS_CONFIG, encoding="utf-8")
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text(
+        "id: a\nname: Alpha\nitems:\n  - id: x\n", encoding="utf-8"
+    )
+    # 実行
+    result = knowledge_checks.build_indexes(tmp_path)
+    # 検証
+    assert result.ids == {"a": frozenset({"x"})}
+    assert result.names == {"alpha": [("a", "name")]}
+    assert result.config_violations == ()
+
+
+def test_build_indexes_when_config_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """project-index.yaml が無い（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
+    # 実行
+    result = knowledge_checks.build_indexes(tmp_path)
+    # 検証
+    assert result.ids == {"a": frozenset()}
+    assert result.names is None
+    assert len(result.config_violations) == 1
+    assert result.config_violations[0]["path"] == "$"
+    assert "project-index.yaml" in result.config_violations[0]["rule"]
+    assert "aliases の衝突を検査できません" in result.config_violations[0]["rule"]
+
+
+def test_check_document() -> None:
     """違反を検査の順に並べる（正常系）。"""
     # 準備
     text = (
@@ -172,8 +328,9 @@ def test_check_document(tmp_path: Path) -> None:
         "    type: references\n"
         "    when: いつでも\n"
     )
+    indexes = knowledge_checks.DocumentIndexes(ids={"a": frozenset()}, names={})
     # 実行
-    result = check_document(text, tmp_path, index={"a": frozenset()}, names={})
+    result = check_document(text, indexes)
     # 検証
     assert [v["path"] for v in result] == [
         "items[1].id",
@@ -182,7 +339,7 @@ def test_check_document(tmp_path: Path) -> None:
     ]
 
 
-def test_check_document_when_word_list(tmp_path: Path) -> None:
+def test_check_document_when_word_list() -> None:
     """対応表にある examples の違反をつなぐ（正常系）。"""
     # 準備
     text = (
@@ -197,72 +354,55 @@ def test_check_document_when_word_list(tmp_path: Path) -> None:
         "      pass: []\n"
     )
     # 実行
-    result = check_document(text, tmp_path, index={}, names={})
+    result = check_document(text, knowledge_checks.DocumentIndexes(ids={}, names={}))
     # 検証
     assert [violation["path"] for violation in result] == ["entries[0].examples.hit[0]"]
 
 
-def test_check_document_when_aliases_collide(tmp_path: Path) -> None:
+def test_check_document_when_aliases_collide() -> None:
     """aliases 衝突の違反を参照の後に並べる（正常系）。"""
     # 準備
     text = "id: b\naliases:\n  - アルファ\nitems:\n  - id: x\n    body: '[B](id:missing)'\n"
-    # 実行
-    result = check_document(
-        text,
-        tmp_path,
-        index={"a": frozenset()},
-        names={"アルファ": [("a", "aliases")]},
+    indexes = knowledge_checks.DocumentIndexes(
+        ids={"a": frozenset()}, names={"アルファ": [("a", "aliases")]}
     )
+    # 実行
+    result = check_document(text, indexes)
     # 検証
     assert [violation["path"] for violation in result] == ["items[0].body", "aliases[0]"]
 
 
-def test_check_document_when_config_missing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """project-index.yaml が無い（正常系）。"""
+def test_check_document_when_config_missing() -> None:
+    """project-index.yaml を読み込めない（正常系）。"""
     # 準備
-    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    text = "id: b\naliases:\n  - アルファ\n"
+    text = (
+        "id: b\naliases:\n  - アルファ\n  - ｱﾙﾌｧ\nitems:\n  - id: x\n    body: '[B](id:missing)'\n"
+    )
+    indexes = knowledge_checks.DocumentIndexes(
+        ids={},
+        names=None,
+        config_violations=({"path": "$", "rule": "1 行目: 無い", "fix": "置く"},),
+    )
     # 実行
-    result = check_document(text, tmp_path, index={})
+    result = check_document(text, indexes)
     # 検証
-    assert len(result) == 1
-    assert result[0]["path"] == "$"
-    assert "project-index.yaml" in result[0]["rule"]
-    assert "aliases の衝突を検査できません" in result[0]["rule"]
+    assert [violation["path"] for violation in result] == ["items[0].body", "$", "aliases[1]"]
 
 
-def test_check_document_when_aliases_duplicate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """project-index.yaml が無くても文書にある aliases の重複を検査する（正常系）。"""
+def test_check_document_when_broken() -> None:
+    """読み込めない YAML（正常系）。"""
     # 準備
-    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    text = "id: b\naliases:\n  - アルファ\n  - ｱﾙﾌｧ\n"
+    indexes = knowledge_checks.DocumentIndexes(
+        ids={},
+        names=None,
+        config_violations=({"path": "$", "rule": "1 行目: 無い", "fix": "置く"},),
+    )
     # 実行
-    result = check_document(text, tmp_path, index={})
-    # 検証
-    assert [violation["path"] for violation in result] == ["$", "aliases[1]"]
-
-
-def test_check_document_when_broken(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """読めない YAML（正常系）。"""
-    # 準備
-    calls: list[Mapping[PurePosixPath, IndexEntry]] = []
-
-    def _spy_index(entries: Mapping[PurePosixPath, IndexEntry]) -> dict[str, frozenset[str]]:
-        calls.append(entries)
-        return {}
-
-    monkeypatch.setattr(knowledge_checks, "build_id_index", _spy_index)
-    # 実行
-    result = check_document("items:\n  - id: a\n    name: [\n", tmp_path)
+    result = check_document("items:\n  - id: a\n    name: [\n", indexes)
     # 検証
     assert len(result) == 1
     assert result[0]["path"] == "$"
     assert "行目: YAML として読めません" in result[0]["rule"]
-    assert calls == []
 
 
 def _entry(
@@ -1129,19 +1269,25 @@ _MAP_DOC = (
 )
 
 
+# Markdown の項目を持たない文書
+_NO_MARKDOWN_DOC = "id: self\nkind: rule\nname: 文書\ndescription: 説明\n"
+
+
 def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """error の違反を元文書の行で返す（正常系）。"""
+    """error の違反を元の文書の位置と行で返却する（正常系）。"""
     # 準備
     _create_lint_clis(tmp_path / "lint", ["markdownlint-cli2", "textlint"])
-    source = PurePosixPath("-.yaml")
+    received: list[Sequence[LintSource]] = []
 
-    def _fake(*_args: object) -> list[LintFinding]:
+    def _fake(sources: Sequence[LintSource], *_args: object) -> list[LintFinding]:
+        received.append(sources)
+        first, second = sources
         return [
             LintFinding(
-                source, 3, "items[0].body", "markdownlint", "MD019", "空白が多い", warning=False
+                first.path, 3, "items[0].body", "markdownlint", "MD019", "空白が多い", warning=False
             ),
             LintFinding(
-                source,
+                second.path,
                 5,
                 "items[0].body",
                 "textlint",
@@ -1150,7 +1296,7 @@ def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
                 warning=False,
             ),
             LintFinding(
-                source,
+                second.path,
                 6,
                 "items[0].body",
                 "textlint",
@@ -1162,9 +1308,10 @@ def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _fake)
     # 実行
-    result = knowledge_checks.check_markdown_lints(_VALID_DOC, tmp_path / "lint")
+    result = knowledge_checks.check_markdown_lints([_VALID_DOC, _VALID_DOC], tmp_path / "lint")
     # 検証
-    assert len(result) == 2
+    assert [len(sources) for sources in received] == [2]
+    assert [violation["index"] for violation in result] == [0, 1]
     assert result[0]["rule"].startswith("3 行目: markdownlint/MD019: ")
     assert result[1]["rule"].startswith("5 行目: textlint/ja-technical-writing/no-doubled-joshi: ")
     assert [violation["path"] for violation in result] == ["items[0].body", "items[0].body"]
@@ -1175,10 +1322,9 @@ def test_check_markdown_lints_when_no_markdown(
 ) -> None:
     """Markdown の項目が無い（正常系）。"""
     # 準備
-    text = "id: self\nkind: rule\nname: 文書\ndescription: 説明\n"
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _fail)
     # 実行
-    result = knowledge_checks.check_markdown_lints(text, tmp_path / "missing")
+    result = knowledge_checks.check_markdown_lints([_NO_MARKDOWN_DOC], tmp_path / "missing")
     # 検証
     assert result == []
 
@@ -1190,10 +1336,12 @@ def test_check_markdown_lints_when_missing(tmp_path: Path, monkeypatch: pytest.M
     _create_lint_clis(lint_dir, ["textlint"])
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _fail)
     # 実行
-    result = knowledge_checks.check_markdown_lints(_VALID_DOC, lint_dir)
+    result = knowledge_checks.check_markdown_lints(
+        [_VALID_DOC, _NO_MARKDOWN_DOC, _VALID_DOC], lint_dir
+    )
     # 検証
-    assert len(result) == 1
-    assert result[0]["path"] == "$"
+    assert [violation["index"] for violation in result] == [0, 2]
+    assert [violation["path"] for violation in result] == ["$", "$"]
     assert "markdownlint-cli2" in result[0]["rule"]
     assert str(lint_dir) in result[0]["rule"]
     assert "textlint が" not in result[0]["rule"]
@@ -1211,10 +1359,10 @@ def test_check_markdown_lints_when_failed(tmp_path: Path, monkeypatch: pytest.Mo
 
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _raise)
     # 実行
-    result = knowledge_checks.check_markdown_lints(_VALID_DOC, tmp_path / "lint")
+    result = knowledge_checks.check_markdown_lints([_VALID_DOC, _VALID_DOC], tmp_path / "lint")
     # 検証
-    assert len(result) == 1
-    assert result[0]["path"] == "$"
+    assert [violation["index"] for violation in result] == [0, 1]
+    assert [violation["path"] for violation in result] == ["$", "$"]
     assert "終了コード 2" in result[0]["rule"]
     assert "boom" in result[0]["rule"]
 
@@ -1224,9 +1372,10 @@ def test_check_yamllint() -> None:
     # 準備
     text = "#コメント\n" + _VALID_DOC
     # 実行
-    result = knowledge_checks.check_yamllint(text, DEFAULT_LINT_DIR)
+    result = knowledge_checks.check_yamllint([_VALID_DOC, text], DEFAULT_LINT_DIR)
     # 検証
     assert len(result) == 1
+    assert result[0]["index"] == 1
     assert result[0]["path"] == "-"
     assert result[0]["rule"].startswith("1 行目: yamllint/comments: ")
 
@@ -1241,7 +1390,7 @@ def test_check_yamllint_when_warning(tmp_path: Path) -> None:
     )
     text = "#コメント\n" + _VALID_DOC
     # 実行
-    result = knowledge_checks.check_yamllint(text, tmp_path)
+    result = knowledge_checks.check_yamllint([text], tmp_path)
     # 検証
     assert result == []
 
@@ -1251,7 +1400,7 @@ def test_check_yamllint_when_broken(monkeypatch: pytest.MonkeyPatch) -> None:
     # 準備
     monkeypatch.setattr(knowledge_checks, "run_yamllint", _fail)
     # 実行
-    result = knowledge_checks.check_yamllint("items:\n  - id: a\n    name: [", DEFAULT_LINT_DIR)
+    result = knowledge_checks.check_yamllint(["items:\n  - id: a\n    name: ["], DEFAULT_LINT_DIR)
     # 検証
     assert result == []
 
@@ -1266,26 +1415,31 @@ def _which_none(_name: str) -> None:
 
 
 def test_check_map(monkeypatch: pytest.MonkeyPatch) -> None:
-    """map のずれを元文書の行で返す（正常系）。"""
+    """map のずれを元の文書の位置と行で返却する（正常系）。"""
     # 準備
-    source = PurePosixPath("-.yaml")
-
     received: list[Sequence[str]] = []
 
-    def _fake(_sources: object, command: Sequence[str]) -> list[LintFinding]:
+    def _fake(sources: Sequence[LintSource], command: Sequence[str]) -> list[LintFinding]:
         received.append(command)
         return [
             LintFinding(
-                source, 4, "items[0].body", "mdmark", "map_invalid", "描けない", warning=False
+                sources[0].path,
+                4,
+                "items[0].body",
+                "mdmark",
+                "map_invalid",
+                "描けない",
+                warning=False,
             )
         ]
 
     monkeypatch.setattr(knowledge_checks.shutil, "which", _which_mdmark)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _fake)
     # 実行
-    result = knowledge_checks.check_map(_MAP_DOC)
+    result = knowledge_checks.check_map([_VALID_DOC, _MAP_DOC])
     # 検証
     assert len(result) == 1
+    assert result[0]["index"] == 1
     assert result[0]["path"] == "items[0].body"
     assert result[0]["rule"].startswith("4 行目: mdmark/map_invalid: ")
     assert received == [["/usr/bin/mdmark"]]
@@ -1297,7 +1451,7 @@ def test_check_map_when_no_map(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge_checks.shutil, "which", _fail)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _fail)
     # 実行
-    result = knowledge_checks.check_map(_VALID_DOC)
+    result = knowledge_checks.check_map([_VALID_DOC])
     # 検証
     assert result == []
 
@@ -1308,10 +1462,10 @@ def test_check_map_when_mdmark_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge_checks.shutil, "which", _which_none)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _fail)
     # 実行
-    result = knowledge_checks.check_map(_MAP_DOC)
+    result = knowledge_checks.check_map([_MAP_DOC, _VALID_DOC, _MAP_DOC])
     # 検証
-    assert len(result) == 1
-    assert result[0]["path"] == "$"
+    assert [violation["index"] for violation in result] == [0, 2]
+    assert [violation["path"] for violation in result] == ["$", "$"]
     assert "mdmark の CLI" in result[0]["rule"]
     assert (
         f"npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}"
@@ -1330,9 +1484,11 @@ def test_check_map_when_failed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge_checks.shutil, "which", _which_mdmark)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _raise)
     # 実行
-    result = knowledge_checks.check_map(_MAP_DOC)
+    result = knowledge_checks.check_map([_MAP_DOC])
     # 検証
     assert len(result) == 1
+    assert result[0]["index"] == 0
     assert result[0]["path"] == "$"
     assert "終了コード 2" in result[0]["rule"]
     assert "boom" in result[0]["rule"]
+    assert "check --config" in result[0]["fix"]

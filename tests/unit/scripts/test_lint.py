@@ -1,5 +1,6 @@
 """scripts/_lint.py の単体テスト。"""
 
+import json
 import sys
 import textwrap
 from collections.abc import Callable
@@ -39,6 +40,21 @@ _FAKE_CLI = textwrap.dedent(
     sys.stdout.write({stdout!r}.replace("{{first}}", first))
     sys.stderr.write({stderr!r}.replace("{{first}}", first))
     sys.exit({exit_code!r})
+    """
+)
+
+# 引数と作業ディレクトリのファイルを JSON の 1 行で記録し、ずれ 0 件で終わる mdmark の差し替え
+_RECORD_CLI = textwrap.dedent(
+    """\
+    #!{python}
+    import json
+    import sys
+    from pathlib import Path
+
+    files = {{p.name: p.read_text(encoding="utf-8") for p in sorted(Path.cwd().iterdir())}}
+    with Path({log!r}).open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps({{"args": sys.argv[1:], "files": files}}) + "\\n")
+    sys.stdout.write("ずれ 0 件\\n")
     """
 )
 
@@ -269,8 +285,8 @@ def test_run_map_check(fake_cli_factory: FakeCliFactory) -> None:
     mdmark = fake_cli_factory(
         "mdmark",
         stdout=(
-            "-:10: map_invalid: 2 行目 `A->>B hello` を読めません\n"
-            "-:1: legacy_mark: table のマーカーの引数が今の書き方です\n"
+            "00001.mark.md:3: map_invalid: 2 行目 `A->>B hello` を読めません\n"
+            "00000.mark.md:1: legacy_mark: table のマーカーの引数が今の書き方です\n"
             "ずれ 2 件\n"
         ),
         exit_code=1,
@@ -292,6 +308,33 @@ def test_run_map_check(fake_cli_factory: FakeCliFactory) -> None:
             "2 行目 `A->>B hello` を読めません",
             warning=False,
         )
+    ]
+
+
+def test_run_map_check_when_files_written(tmp_path: Path) -> None:
+    """1 項目 1 ファイルで書き出して 1 回呼ぶ（正常系）。"""
+    # 準備
+    log = tmp_path / "calls.jsonl"
+    mdmark = tmp_path / "mdmark"
+    mdmark.write_text(_RECORD_CLI.format(python=sys.executable, log=str(log)), encoding="utf-8")
+    mdmark.chmod(0o755)
+    sources = [
+        LintSource(PurePosixPath("docs/a.yaml"), "flows[0].flow", 10, "```mermaid\nflowchart LR"),
+        LintSource(PurePosixPath("docs/b.yaml"), "overall_flow", 40, "本文\n"),
+    ]
+    # 実行
+    result = run_map_check(sources, [str(mdmark)])
+    # 検証
+    assert result == []
+    assert [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] == [
+        {
+            "args": ["check", "--config", "mdmark.config.yaml"],
+            "files": {
+                "00000.mark.md": "```mermaid\nflowchart LR\n",
+                "00001.mark.md": "本文\n",
+                "mdmark.config.yaml": 'build:\n  include: ["*.mark.md"]\n  out: out.html\n',
+            },
+        }
     ]
 
 
