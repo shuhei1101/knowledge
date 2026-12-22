@@ -11,7 +11,7 @@ inject_when:
     - tests/e2e/workflow
 status: current
 visibility: internal
-rev: 4
+rev: 5
 last_reviewed: '2026-11-17'
 related:
   - to: template-interface
@@ -45,7 +45,9 @@ items:
       3. `gh api "repos/{owner}/{repo}/actions/runs/{ID}?exclude_pull_requests=true"` で実行を参照できるまで待つ。
          決めた回数で参照できなければ失敗で終える
       4. `gh run watch {ID} --interval 30 --exit-status` で終わるまで待つ
-      5. `gh run view {ID} --json conclusion,jobs` で、実行の結論と step ごとの結論を取得する
+      5. `gh run view {ID} --json status,conclusion,jobs` で、実行の結論と step ごとの結論を取得する。
+         取得できないか `status` が `completed` でなければ、`gh run watch` が途中で停止しているため、30 秒空けて手順 4 からやり直す。
+         決めた上限の時間で `completed` にならなければ失敗で終える
       6. フロー図の step が図のとおりに通り、図に無い step が `skipped` かと、`expected` を確認する
       7. 成果物を確認するフローは、`gh run download {ID} -n {成果物} -D {一時フォルダ}` で取得して中身を確認する
       8. 検証用のブランチを削除する

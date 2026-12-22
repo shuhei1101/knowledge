@@ -4,7 +4,7 @@ name: Git フックと CI で動かすもの
 description: Git フックと CI で動かすもの・動かさないものと、ランナーで回すテストに要る依存のキャッシュ・workflow を変えた作業 PR をランナーで動かしてからマージする手順を定め、Git フックや CI のワークフローを作る・修正する際に参照する。
 status: current
 visibility: internal
-rev: 3
+rev: 4
 last_reviewed: '2026-11-17'
 items:
   - id: overview
@@ -45,7 +45,9 @@ items:
 
       1. 次の表にある方法で、作業ブランチの workflow を起動する
       2. `gh run list --branch {作業ブランチ} --workflow {workflow のファイル}` で、起動した実行の ID を探す
-      3. `gh run watch {ID} --interval 30 --exit-status` で成功を確認する
+      3. `gh run watch {ID} --interval 30 --exit-status` で終わるまで待つ。
+         続けて `gh run view {ID} --json status,conclusion` の `conclusion` が `success` であることを確認する。
+         `status` が `completed` でなければ、30 秒空けて `gh run watch` からやり直す
       4. 実行の URL を PR ドキュメントにある計画書の `## テスト結果` へ記録する
       5. 手順 1 で `push` を追加した場合は、除外して push してから、マージする
 
