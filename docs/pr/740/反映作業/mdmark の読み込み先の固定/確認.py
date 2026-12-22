@@ -1,41 +1,66 @@
-"""配布先のリポジトリの mdmark の参照が全て最新のタグのバージョンを指し、mdmark-version.ini がそのタグかを確認する。"""
+"""リポジトリの mdmark の参照が全て固定するタグを指し、準拠バージョンの記録がそのタグかを確認する。"""
 
+import re
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-from common import COMPLIANCE_FILE, latest_version, remaining, target_root  # noqa: E402
+from common import COMPLIANCE_FILE, remaining, target_root  # noqa: E402
+
+# 固定するバージョン（先頭の v を除く）
+VERSION = "0.16.0"
+# 過去の動作確認の記録（verification）を持つ設計書。記録のバージョンは固定の対象にしない
+RECORD_FILE = "docs/library/LIB-137-1.yaml"
+
+
+def first_match(path: Path, pattern: str) -> str | None:
+    """ファイルの行のうち、パターンに最初に一致した値を返却する。"""
+    if not path.exists():
+        return None
+    found = re.search(pattern, path.read_text(encoding="utf-8"), re.M)
+    return found.group(1) if found else None
+
+
+def record_lines(root: Path) -> range:
+    """過去の動作確認の記録がある行番号の範囲を返却する。"""
+    lines = (root / RECORD_FILE).read_text(encoding="utf-8").splitlines()
+    start = lines.index("verification:") + 1
+    end = next(no for no in range(start, len(lines)) if re.match(r"\S", lines[no]))
+    return range(start, end + 1)
 
 
 def main(argv: list[str]) -> int:
-    """準拠バージョンと残りの参照を観測する。"""
+    """準拠バージョンの記録・参照の定数・設定のバージョン・残りの参照を観測する。"""
     try:
         root, _ = target_root(argv)
     except ValueError as error:
         print("対象のリポジトリ: failed")
         print(error)
         return 1
-    version = latest_version()
     failed = False
-    # 準拠バージョンのファイル
-    ini = root / COMPLIANCE_FILE
-    first = ini.read_text(encoding="utf-8").splitlines()[0] if ini.exists() else None
-    print(f"{COMPLIANCE_FILE}: {first}")
-    if first == f"v{version}":
-        print("準拠バージョン: ok")
-    else:
-        print("準拠バージョン: failed")
-        failed = True
-    # ほかのバージョンを指す参照
-    rest = remaining(root, version)
+    observed = {
+        COMPLIANCE_FILE: first_match(root / COMPLIANCE_FILE, r"\A(.*)$"),
+        "MDMARK_REF": first_match(root / "scripts/_common.py", r'^MDMARK_REF = "(.*)"$'),
+        "mdmark.config.yaml の version": first_match(
+            root / "mdmark.config.yaml", r"^version:[ \t]*(\S+)[ \t]*$"
+        ),
+    }
+    for name, value in observed.items():
+        ok = value == f"v{VERSION}"
+        print(f"{name}: {'ok' if ok else 'failed'}（{value}）")
+        failed = failed or not ok
+    # 固定するタグ以外を指す参照（過去の動作確認の記録を除く）
+    records = record_lines(root)
+    rest = [
+        line
+        for line in remaining(root, VERSION)
+        if not (line.startswith(f"{RECORD_FILE}:") and int(line.split(":")[1]) in records)
+    ]
     for line in rest:
         print(line)
-    if rest:
-        print(f"mdmark の参照: failed（{len(rest)} 行）")
-        failed = True
-    else:
-        print("mdmark の参照: ok")
-    return 1 if failed else 0
+    print(f"mdmark の参照: failed（{len(rest)} 行）" if rest else "mdmark の参照: ok")
+    return 1 if failed or rest else 0
 
 
 if __name__ == "__main__":
