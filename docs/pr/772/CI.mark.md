@@ -38,10 +38,78 @@
 
 ## テスト結果
 
+lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件で違反 0 件・警告 0 件だった（`テスト結果/20261223084321_ba018d3_lint.log`）。
+
+### ランナーでの確認
+
+規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」のとおり、作業ブランチの `test.yml` をランナーで動かす。
+
+| 起動 | 実行 | 結論 | 確認したこと |
+| --- | --- | --- | --- |
+| `layer: integration` と `paths`（2 ファイル）。TL-3 の `run_runner` で起動 | [51200206157](https://github.com/shuhei1101/knowledge/actions/runs/51200206157) | success | 結果の行は指定した 2 ファイルのみで、7 件 pass。`run_runner` の終了コードは 0 |
+| `layer: integration`（全件） | 未実施 | - | 結合テスト作成の工程で実行する |
+| `layer: unit`（全件） | 未実施 | - | 結合テスト作成の工程で実行する |
+
 ### 単体
 
 なし（変更は workflow・E2E テスト・文書のみで、規約『V字モデル』の対応表で関係する単体テストが無い）
 
+### 結合テストの実行範囲
+
+#### 結合テスト（バック）（TL-3）
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `.github/workflows/test.yml` | R7（`tests/integration/` は参照しない。TL-6 で確認する） | - | - |
+| `docs/architecture/ARCH-72-1.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/interface/IF-352-1.yml.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/interface/index.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/layout/LAY-72-1.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/library/LIB-137-1.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/library/LIB-574-1.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/nonfunctional/NFR-72-1.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/CI.mark.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/README.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/requirements.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/tasks.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/テスト結果/20261223084321_ba018d3_lint.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/要件.mark.md` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/files.yml` | R7（参照する結合テストが無い） | - | - |
+| `docs/scenario/SC-352-1.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/scenario/index.yaml` | R7（参照する結合テストが無い） | - | - |
+| `docs/test-procedure/TP-72-1.yaml` | R7（参照する結合テストが無い） | - | - |
+| `files.yaml` | R7（参照する結合テストが無い） | - | - |
+| `scripts/files.yaml` | R7（参照する結合テストが無い） | - | - |
+| `tests/files.yaml` | R7（参照する結合テストが無い） | - | - |
+
+実行範囲は空のため、実行しない（関係する結合テストが無い）。
+
+#### E2E テスト（TL-6）
+
+| 変更したファイル | 結果 | 実行する結合テスト | 結合テストが無いエントリーポイント |
+| --- | --- | --- | --- |
+| `.github/workflows/test.yml` | R7（IF-352-1 の `test_file` が指す） | `tests/e2e/workflow/test_test_yml.py`（全件。既存の 5 件は変更した step を全て通り、パス指定の 3 件を新規作成する） | - |
+| `docs/architecture/ARCH-72-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/interface/IF-352-1.yml.yaml` | R7（`test.yml` の設計書。テストのフローを決める） | `tests/e2e/workflow/test_test_yml.py`（同上） | - |
+| `docs/interface/index.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/layout/LAY-72-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/library/LIB-137-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/library/LIB-574-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/nonfunctional/NFR-72-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/CI.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/README.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/requirements.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/tasks.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/テスト結果/20261223084321_ba018d3_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/要件.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/scenario/SC-352-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/scenario/index.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/test-procedure/TP-72-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `scripts/files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `tests/files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+
 ### 結合
 
-未実施（`run_runner` は、`test.yml` に入力 `paths` を追加した後にランナーで実行して確認する）
+未実施（結合テスト作成の工程で、TL-6 の `tests/e2e/workflow/test_test_yml.py` を実行する）
