@@ -40,6 +40,9 @@ overview:
     - id: pages
       label: GitHub Pages
       kind: external
+    - id: ruleinject
+      label: rule-inject
+      kind: external
   edges:
     - from: user
       to: devdocs
@@ -83,6 +86,9 @@ overview:
     - from: scripts
       to: slopcheck
       label: 対応表・文体ルールのコピー作成
+    - from: pindex
+      to: ruleinject
+      label: 索引の検査
   frame:
     label: knowledge
     nodes:
@@ -157,6 +163,12 @@ external_systems:
     protocol: フック（子プロセス、標準入力に PostToolUse・SessionStart の入力 JSON、標準出力に `hookSpecificOutput` の JSON）
     notes:
       事前確認: 不要。Claude Code がフックを呼ぶ側で、slop-check から Claude Code を呼ばない
+  - name: rule-inject
+    purpose: ルール索引（`rules.yaml`）を参照し、エージェントが触るファイルに該当する規約を案内する。索引のスキーマと、エントリ 1 件の検査コマンド `rule-inject-validate-entry` を提供し、索引の書き込みの際に project-index が呼ぶ
+    direction: 双方向
+    protocol: CLI（project-index が起動する子プロセス。標準入力にエントリの YAML、標準出力に違反の JSON）。スキーマは `project-index.yaml` の `schema.ref` でタグを固定して参照する
+    notes:
+      事前確認: 不要。検査コマンドが端末に無ければ、project-index が索引の書き込みを断る
 inject_when:
   field: text
   op: contains
