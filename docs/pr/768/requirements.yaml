@@ -1,0 +1,32 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: changed
+    detail: エージェントが、新規の文書とそれを参照する文書を 1 回で書き込める流れと、同じ別名を持つ文書を 1 回で書き込むと断られる流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-536-1.yaml
+    impact: run_only
+    detail: 直コミットの書き込みも同じ検査を受ける。流れの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 全文書の検査も同じ照合を使用する。検査の結果と流れの記述は変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-72-1.py.yaml
+    new: false
+    change: 参照の実在と aliases の衝突を、書き込む内容に置き換えた索引で照合する制約とフローに変え、標準入力の kind の用途を追加する
+    status: todo
+  - page: docs/module/MOD-72-4.py.yaml
+    new: false
+    change: 標準入力の読み込みで種類も取り出し、索引の元の値を書き込む内容で置き換える処理とテストケースを追加する
+    status: todo
+scope_out:
+  - item: write_docs の rename で ID を変えた文書を、改名前の自分と照合しないようにする
+    reason: 検査の標準入力に改名前の ID が無く、project-index が改名前の ID を指定する変更が前提になる。起点 Issue の要望（まとめて検査する文書どうしの照合）に含まれない
+    plan: '#769'
+  - item: 書き込む文書の変更（項目の削除・name の変更など）によって、書き込みに含まれない文書に生じる参照切れと aliases の衝突の検出
+    reason: 検査が返却する違反は書き込む文書の違反のみで、起点 Issue の要望に含まれない。書き込みに含まれない文書の違反は、全文書の検査（scripts/check_all.py）が検出する
+    plan: none
