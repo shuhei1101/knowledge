@@ -13,9 +13,9 @@ retry() {
   done
 }
 
-# この PR の変更を表すマーカー（外部ライブラリのスキーマの version.pinning の説明が、リリース済みの最新のタグへの固定を定める）
+# この PR の変更を表すマーカー（外部ライブラリのスキーマの version.pinning の説明が、リリース済みの最新タグへの固定を定める）
 has_change() {
-  git show "$1:schemas/design/library.schema.yaml" 2>/dev/null | grep -q '^        description: バージョンの固定方法.*リリース済みの最新のタグに固定し'
+  git show "$1:schemas/design/library.schema.yaml" 2>/dev/null | grep -q '^        description: バージョンの固定方法.*リリース済みの最新タグに固定し'
 }
 
 # origin にある最新の design-schemas のタグ
