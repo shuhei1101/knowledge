@@ -1,0 +1,55 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: run_only
+    detail: ルール索引のエントリも、検査に合格した内容のみが書き込まれるようになる。既存の文書の書き込みの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-4.yaml
+    impact: run_only
+    detail: 検索の対象にルール索引のエントリが加わる。既存の文書の検索・取得の結果が変わらないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-2.yaml
+    impact: run_only
+    detail: 配信元の登録時の点検に、ルール索引の行が加わる。違反なしで登録できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 配信設定に外部のスキーマを指す行が加わっても、全文書の検査が違反なしで通ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-3.yaml
+    impact: none
+    detail: タブとサイドバーの並びを変えない
+    depends_on: []
+docs:
+  - page: project-index.yaml
+    new: false
+    change: 'documents に rules.yaml を records: rules で配信する rule_index の行（schema は source: rule-inject・ref: v0.3.0、名前は metadata で rule の列から取得）を、validators に rule-inject-validate-entry を呼ぶ rule_index_entry を追加し、instructions に rule_index の種類の説明を加える'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:23:24.607803+00:00'
+  - page: docs/architecture/ARCH-72-1.yaml
+    new: false
+    change: 外部システムに rule-inject（索引のスキーマの参照先と、索引のエントリの検査コマンド）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:23:24.607803+00:00'
+  - page: docs/guide/導入/guide-setup-docs-mcp.yaml
+    new: false
+    change: rules.yaml のエントリの書き込みが「コマンド rule-inject-validate-entry が見つかりません」で断られた場合の対処（/rule-inject:global-setup の実行）をトラブルシューティングに追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T01:23:24.607803+00:00'
+scope_out:
+  - item: rules.yaml のエントリへの exclude_args の適用と on の見直し
+    reason: 同じ rules.yaml を対象にする別の要望で、open の Issue がある。この作業 PR は rules.yaml を変えない
+    plan: '#677'
+  - item: direct_commit.kinds への rule_index の追加
+    reason: '要望に無い。rules.yaml の本文は今も直コミットの対象外（root の行が body: false）で、その扱いを維持する'
+    plan: none
+  - item: nav への rule_index のページの追加
+    reason: 要望に無い。索引は検索と書き込みのために配信し、rules.yaml は今も nav に無い
+    plan: none
