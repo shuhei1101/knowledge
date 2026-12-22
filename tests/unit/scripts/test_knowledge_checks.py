@@ -9,7 +9,7 @@ import pytest
 from ruamel.yaml import YAMLError
 
 import knowledge_checks
-from _common import load_config, load_document
+from _common import MDMARK_REF, load_config, load_document
 from _lint import DEFAULT_LINT_DIR, LintFinding, LintOutputError, MdmarkCheckError
 from knowledge_checks import (
     INDEX_CACHE_VERSION,
@@ -1313,7 +1313,10 @@ def test_check_map_when_mdmark_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(result) == 1
     assert result[0]["path"] == "$"
     assert "mdmark の CLI" in result[0]["rule"]
-    assert "npm install -g github:shuhei1101/mdmark#develop" in result[0]["fix"]
+    assert (
+        f"npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}"
+        in result[0]["fix"]
+    )
 
 
 def test_check_map_when_failed(monkeypatch: pytest.MonkeyPatch) -> None:
