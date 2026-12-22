@@ -1,0 +1,44 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-352-1.yaml
+    impact: run_only
+    detail: 開発者が実行する手順と期待結果は変わらない。待機が途中で停止した場合も、ログと合否を受け取れるようになる
+    depends_on: []
+docs:
+  - page: schemas/design/test_procedure.schema.yaml
+    new: false
+    change: '`run_runner` の `examples` を、実行の `status` が `completed` になるまで上限つきで待機を再開し、終了コードを実行の結論で決めるコマンドにする。`x-rules` に同じ決まりを追加する'
+    status: todo
+  - page: docs/template/template-test-procedure.yaml
+    new: false
+    change: 修正したスキーマから再生成する
+    status: todo
+  - page: docs/template/markdown/test-procedure.example.md
+    new: false
+    change: 修正したスキーマから再生成する
+    status: todo
+  - page: docs/test-procedure/TP-72-1.yaml
+    new: false
+    change: TL-2・TL-3 の `run_runner` を、スキーマの記載例と同じ待機のコマンドにする
+    status: todo
+  - page: docs/rule/python-testing-workflow.yaml
+    new: false
+    change: '`steps-01` の手順 4〜5 に、`status` の確認と待機の再開を追加する'
+    status: todo
+  - page: docs/rule/dev-hook-ci-scope.yaml
+    new: false
+    change: '`workflow-merge-01` の手順 3 を、`gh run watch` が停止した場合も実行の終了を確認してから成否を判定する記載にする'
+    status: todo
+scope_out:
+  - item: tests/e2e/workflow/conftest.py の _watch
+    reason: status が completed になるまで上限 45 分で待機を再開する処理を実装済みのため、変更は不要
+    plan: none
+  - item: observability の run_runner と E2E テストの fixture
+    reason: 別リポジトリの作業で、shuhei1101/observability#166 で対応済み
+    plan: none
+  - item: gui-support の workflow の E2E テスト
+    reason: 別リポジトリの作業で、shuhei1101/gui-support#301 が対応する
+    plan: none
+  - item: ほかのプロジェクトのテスト実行方法にある run_runner と、workflow の E2E テストの待機
+    reason: 別リポジトリの作業で、この PR で決める記載例と規約に合わせる後続のため、この PR のマージが前提になる
+    plan: to_file
