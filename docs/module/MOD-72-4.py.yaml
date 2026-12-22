@@ -49,7 +49,7 @@ functions:
     process: |-
       1. argparse で `--lint-dir` を読み込む
       2. 標準入出力を UTF-8 にする（`sys.stdin.reconfigure(encoding="utf-8")`・`sys.stdout` も同じ）
-      3. 標準入力を読み込み、文書の YAML の並びにする（標準入力の文書の読み込み）
+      3. 標準入力を読み込み、文書の並びにする（標準入力の文書の読み込み）
       4. 作業ディレクトリを配信元の直下にして、`--lint-dir` を指定して検査する（複数文書の検査）
       5. 違反の配列を `json.dumps(..., ensure_ascii=False)` で標準出力へ出し、`0` を返却する
          - 手順 3〜4 で例外が発生した場合、`traceback.print_exc()` で標準エラーへ出し、標準出力へは何も出さずに `1` を返却する
@@ -59,7 +59,7 @@ functions:
         summary: 違反の無い文書
         condition: 標準入力に違反の無い文書 1 件の配列。引数は `--lint-dir {一時フォルダ}`
         mock: 複数文書の検査を、受け取った引数を記録して空を返却する関数に差し替える
-        expected: '`0` を返却し、標準出力が `[]`。複数文書の検査に、文書の `body`・作業ディレクトリ・`--lint-dir` の値が渡る'
+        expected: '`0` を返却し、標準出力が `[]`。複数文書の検査に、文書の `kind` と `body`・作業ディレクトリ・`--lint-dir` の値が渡る'
       - name: test_main_when_violations
         case: 正常
         summary: 違反を JSON で出す
@@ -888,7 +888,7 @@ functions:
     usecase: 文書の違反検査
     role: ドメインロジック
     scope: public
-    summary: 安全な型で読み込んだ文書から、ID の索引と名前の索引の元になる値を取り出す
+    summary: 安全な型で読み込んだ文書から、ID の索引と名前の索引の元になる値を取り出し、ファイルの更新時刻とサイズを加える
     args:
       - name: data
         title: 文書の値
@@ -909,41 +909,22 @@ functions:
       type: IndexEntry
       description: 取り出した値
     process: |-
-      1. `data` がマッピングでなければ、`id` を `None`、`item_ids`・`names` を空にする
-      2. 最上位の `id` が文字列ならそれを `id` に、`items[]` の要素のうちマッピングで `id` が文字列のものの `id` を並び順に `item_ids` にする
-      3. `names_key` が `None` なら `names` を空にする。`WHOLE_DOCUMENT` なら文書そのもの、それ以外は `names_key` が指すキーの配列のうち、マッピングの要素を照合の相手にする（キーの値が配列でなければ相手なし）
-      4. 相手ごとに、`id` が文字列なら `name`（文字列の場合）を `(id, "name", 値)`、`aliases` の文字列の要素を `(id, "aliases", 値)` で並び順に `names` に入れる。`id` が文字列でない相手は飛ばす
-      5. `names_key` と、`stat.st_mtime_ns`・`stat.st_size` を加えて返却する
+      1. 索引の値を取り出す（索引の値の取り出し）
+      2. `stat.st_mtime_ns`・`stat.st_size` を加えて返却する
     unit_tests:
       - name: test_extract_index_entry
         case: 正常
-        summary: 文書そのものの名前
-        condition: '`{"id": "a", "name": "Alpha", "aliases": ["アルファ", 1], "items": [{"id": "x"}, {"name": "no-id"}, {"id": "y"}]}`、`names_key` が `$`'
+        summary: 索引の値に更新時刻とサイズを加える
+        condition: '`{"id": "a", "name": "Alpha", "items": [{"id": "x"}]}`、`names_key` が `$`'
         mock: なし
-        expected: '`id` が `a`、`item_ids` が `["x", "y"]`、`names` が `[("a", "name", "Alpha"), ("a", "aliases", "アルファ")]`、`mtime_ns`・`size` が `stat` の値'
-      - name: test_extract_index_entry_when_records
-        case: 正常
-        summary: records 要素の名前
-        condition: '`{"id": "terms", "name": "用語集", "terms": [{"id": "ai-slop", "name": "AI slop", "aliases": ["AI らしい単語"]}, {"name": "名前のみ"}]}`、`names_key` が `terms`'
-        mock: なし
-        expected: '`names` が `[("ai-slop", "name", "AI slop"), ("ai-slop", "aliases", "AI らしい単語")]`（文書そのものの `用語集` と `id` の無い要素は入らない）'
-      - name: test_extract_index_entry_when_not_mapping
-        case: 正常
-        summary: マッピングでない値
-        condition: '`data` が `None`、`names_key` が `$`'
-        mock: なし
-        expected: '`id` が `None`、`item_ids`・`names` が空'
-      - name: test_extract_index_entry_without_names_key
-        case: 正常
-        summary: 名前を取り出さない
-        condition: '`name` を持つ文書、`names_key` が `None`'
-        mock: なし
-        expected: '`names` が空で、`id`・`item_ids` は取り出す'
+        expected: '`id` が `a`、`item_ids` が `["x"]`、`names` が `[("a", "name", "Alpha")]`、`mtime_ns`・`size` が `stat` の値'
     refs:
       - to: IF-72-1
         item: constraints[`aliases` の衝突]
         type: requires
         when: '`extract_index_entry` を修正する際に、IF-72-1 にある「`aliases` の衝突」の決まりと突き合わせる。'
+    callees:
+      - '#functions[extract_index_values]'
   - name: load_index_cache
     title: 索引キャッシュの読み込み
     kind: 関数
@@ -1161,7 +1142,7 @@ functions:
     usecase: 文書の違反検査
     role: 読み込み
     scope: public
-    summary: project-index が指定した文書の JSON 配列から、文書の YAML を配列の順に取り出す
+    summary: project-index が指定した文書の JSON 配列から、文書の種類と YAML を配列の順に取り出す
     args:
       - name: text
         title: 標準入力
@@ -1169,23 +1150,23 @@ functions:
         required: true
         description: 標準入力の全体
     returns:
-      type: list[str]
-      description: 要素の `body` を配列の順に並べたもの
+      type: list[InputDocument]
+      description: 要素の `kind` と `body` を配列の順に並べたもの
     exceptions:
       - name: ValueError
-        condition: JSON として読み込めない（`json.JSONDecodeError`）・配列でない・要素が文字列の `body` を持つオブジェクトでない
+        condition: JSON として読み込めない（`json.JSONDecodeError`）・配列でない・要素が文字列の `kind` と `body` を持つオブジェクトでない
     process: |-
       1. `json.loads` で読み込む
       2. 配列でない場合、`標準入力が文書の JSON 配列ではありません` の `ValueError` を送出する
-      3. 要素ごとに `body` を取り出して並べる
-         - オブジェクトでないか `body` が文字列でない場合、`標準入力の配列の {位置} 番目に文字列の body がありません` の `ValueError` を送出する
+      3. 要素ごとに `kind` と `body` を取り出して並べる
+         - オブジェクトでないか `kind`・`body` のどちらかが文字列でない場合、`標準入力の配列の {位置} 番目に文字列の kind と body がありません` の `ValueError` を送出する
     unit_tests:
       - name: test_read_documents
         case: 正常
-        summary: body を配列の順に取り出す
+        summary: kind と body を配列の順に取り出す
         condition: '`id`・`kind`・`body` を持つ要素 2 件の配列'
         mock: なし
-        expected: 2 件の `body` が配列の順に並ぶ
+        expected: 2 件の `kind` と `body` が配列の順に並ぶ
       - name: test_read_documents_when_not_array
         case: 異常
         summary: 配列でない JSON
@@ -1196,10 +1177,17 @@ functions:
       - name: test_read_documents_when_body_missing
         case: 異常
         summary: body の無い要素
-        condition: 1 件目が `body` を持ち、2 件目が `id` のみを持つ配列
+        condition: 1 件目が `kind` と `body` を持ち、2 件目が `id` と `kind` のみを持つ配列
         mock: なし
         expected: '`ValueError` で、メッセージに位置 `1`'
         exception: 要素が文字列の `body` を持たない
+      - name: test_read_documents_when_kind_missing
+        case: 異常
+        summary: kind の無い要素
+        condition: '`body` のみを持つ要素 1 件の配列'
+        mock: なし
+        expected: '`ValueError` で、メッセージに位置 `0`'
+        exception: 要素が文字列の `kind` を持たない
     callees:
       - MOD-72-2#functions[as_list]
       - MOD-72-2#functions[as_mapping]
@@ -1217,11 +1205,11 @@ functions:
     scope: public
     summary: まとめて受け取った文書に全ての検査を適用し、違反を文書の位置の順に並べて返却する
     args:
-      - name: texts
+      - name: documents
         title: 文書の並び
-        type: Sequence[str]
+        type: Sequence[InputDocument]
         required: true
-        description: 標準入力の配列の順に並べた文書の YAML
+        description: 標準入力の配列の順に並べた文書
       - name: root
         title: 配信元の直下
         type: Path
@@ -1236,8 +1224,8 @@ functions:
       type: list[IndexedViolation]
       description: '`index` の順。同じ文書の中では、文書の検査・markdownlint-cli2・textlint・yamllint・map の点検の順'
     process: |-
-      1. `texts` が空の場合、空を返却する
-      2. 索引を 1 回のみ作る（文書索引の作成）
+      1. `documents` が空の場合、空を返却する
+      2. 索引を、`documents` の内容に置き換えて 1 回のみ作る（文書索引の作成）
       3. 文書ごとに検査し（文書の検査）、違反に文書の位置を `index` で付ける
       4. 全ての文書をまとめて、Markdown lint の検査・yamllint の検査・map の点検を 1 回ずつ適用し、違反をこの順に後ろへつなぐ
       5. `index` で安定ソートして返却する
@@ -1284,13 +1272,18 @@ functions:
     usecase: 文書の違反検査
     role: サービス
     scope: public
-    summary: 配信元の文書から ID の索引と名前の索引を、索引のキャッシュを使用して作る
+    summary: 配信元の文書を、まとめて受け取った文書の内容に置き換えて、ID の索引と名前の索引を作る
     args:
       - name: root
         title: 配信元の直下
         type: Path
         required: true
         description: '`docs/**/*.yaml` と `project-index.yaml` を読み込むリポジトリの直下'
+      - name: documents
+        title: まとめて受け取った文書
+        type: Sequence[InputDocument]
+        required: true
+        description: 配信元の内容と置き換える文書
     returns:
       type: DocumentIndexes
       description: 2 つの索引と、`project-index.yaml` を読み込めない場合の違反
@@ -1298,20 +1291,41 @@ functions:
       1. `project-index.yaml` を読み込む（project-index.yaml の読み込み）
          - `ConfigError` の場合、行を空にし、名前の索引を作らずに `path: $`・`1 行目: {理由}。aliases の衝突を検査できません`・`配信元の直下に読める project-index.yaml を置く` の違反を 1 件記録する
       2. 行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引キャッシュのパスで（索引キャッシュのパス作成）索引の元になる値を集める（索引元の値収集）
-      3. ID の索引を作り（ID 索引の作成）、行を読み込めた場合のみ名前の索引を作る（名前索引の作成）
+      3. `documents` から、文書 ID → 索引の値を取り出す（標準入力の索引値の取り出し）
+      4. 手順 2 の値から、`id` が手順 3 の文書 ID にあるものを除く。索引のキャッシュは手順 2 で書き込み済みで、手順 3 の値は入らない
+      5. 手順 4 の値から ID の索引を作り（ID 索引の作成）、手順 3 の文書 ID と `item_ids` の集合を加える
+      6. 行を読み込めた場合のみ、手順 4 の値から名前の索引を作り（名前索引の作成）、手順 3 の `names` を同じ正規化で加える
     unit_tests:
       - name: test_build_indexes
         case: 正常
         summary: 2 つの索引を作る
-        condition: '`docs/rule/*.yaml` の行が `alias_type: doc` を持つ `project-index.yaml` と、項目 `x`・`name: Alpha` を持つ `docs/rule/a.yaml` を持つ一時フォルダ。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
+        condition: '`docs/rule/*.yaml` の行が `alias_type: doc` を持つ `project-index.yaml` と、項目 `x`・`name: Alpha` を持つ `docs/rule/a.yaml` を持つ一時フォルダ。`documents` は空。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
         mock: なし
         expected: '`ids` が `{"a": {"x"}}`、`names` に `alpha` があり、`config_violations` が空'
       - name: test_build_indexes_when_config_missing
         case: 正常
         summary: project-index.yaml が無い
-        condition: '`docs/rule/a.yaml` のみを持つ一時フォルダ。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
+        condition: '`docs/rule/a.yaml` のみを持つ一時フォルダ。`documents` に `aliases` を持つ `id: b` の文書 1 件。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
         mock: なし
-        expected: '`ids` に `a` があり、`names` が `None`、`config_violations` が `path` `$` の 1 件で、`rule` が `project-index.yaml` と `aliases の衝突を検査できません` を含む'
+        expected: '`ids` に `a` と `b` があり、`names` が `None`、`config_violations` が `path` `$` の 1 件で、`rule` が `project-index.yaml` と `aliases の衝突を検査できません` を含む'
+      - name: test_build_indexes_when_documents_replace
+        case: 正常
+        summary: 同じ ID の文書を受け取った内容に置き換える
+        condition: '`docs/rule/*.yaml` の行が `alias_type: doc` を持つ `project-index.yaml` と、項目 `x`・`aliases: [アルファ]` を持つ `docs/rule/a.yaml` を持つ一時フォルダ。`documents` に、`kind` が `rule`、項目 `y`・`aliases: [ベータ]` を持つ `id: a` の文書 1 件。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
+        mock: なし
+        expected: '`ids` が `{"a": {"y"}}`、`names` に `ベータ` があり `アルファ` が無い'
+      - name: test_build_indexes_when_documents_new
+        case: 正常
+        summary: 配信元に無い文書を索引に加える
+        condition: '同じ行を持つ `project-index.yaml` と、`aliases: [アルファ]` を持つ `docs/rule/a.yaml` を持つ一時フォルダ。`documents` に、`kind` が `rule`、項目 `x`・`aliases: [" ｱﾙﾌｧ "]` を持つ `id: b` の文書 1 件。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
+        mock: なし
+        expected: '`ids` に `a` と `b`（項目 `x`）があり、`names` の `アルファ` に `a` と `b` の `aliases` が並ぶ'
+      - name: test_build_indexes_when_documents_not_cached
+        case: 正常
+        summary: 受け取った内容をキャッシュに書き込まない
+        condition: '`test_build_indexes_when_documents_replace` と同じ条件で呼んだ後、`documents` を空にして 2 回目を呼ぶ'
+        mock: なし
+        expected: '2 回目の `ids` が `{"a": {"x"}}`、`names` に `アルファ` があり `ベータ` が無い'
     callees:
       - MOD-72-2#functions[load_config]
       - '#functions[list_index_sources]'
@@ -1319,6 +1333,8 @@ functions:
       - '#functions[read_index_entries]'
       - '#functions[build_id_index]'
       - '#functions[build_name_index]'
+      - '#functions[extract_input_values]'
+      - '#functions[normalize_name]'
   - name: _source_path
     title: 文書の位置を表すパスの作成
     kind: 関数
@@ -1375,6 +1391,119 @@ functions:
       type: list[IndexedViolation]
       description: 項目を持つ文書の位置の順に並べた違反
     process: 1. `sources` の `path` から文書の位置を重複なく取り出し、小さい順に、`violation` に `index` を付けて返却する
+  - name: extract_index_values
+    title: 索引の値の取り出し
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: ドメインロジック
+    scope: public
+    summary: 安全な型で読み込んだ文書から、ID の索引と名前の索引の元になる値を取り出す
+    args:
+      - name: data
+        title: 文書の値
+        type: object
+        required: true
+        description: 安全な型で読み込んだ値。YAML として読み込めなかった場合は `None`
+      - name: names_key
+        title: 名前の取り方
+        type: str | None
+        required: true
+        description: '`IndexValues` の `names_key` と同じ値'
+    returns:
+      type: IndexValues
+      description: 取り出した値
+    process: |-
+      1. `data` がマッピングでなければ、`id` を `None`、`item_ids`・`names` を空にする
+      2. 最上位の `id` が文字列ならそれを `id` に、`items[]` の要素のうちマッピングで `id` が文字列のものの `id` を並び順に `item_ids` にする
+      3. `names_key` が `None` なら `names` を空にする。`WHOLE_DOCUMENT` なら文書そのもの、それ以外は `names_key` が指すキーの配列のうち、マッピングの要素を照合の相手にする（キーの値が配列でなければ相手なし）
+      4. 相手ごとに、`id` が文字列なら `name`（文字列の場合）を `(id, "name", 値)`、`aliases` の文字列の要素を `(id, "aliases", 値)` で並び順に `names` に入れる。`id` が文字列でない相手は飛ばす
+      5. `names_key` を加えて返却する
+    unit_tests:
+      - name: test_extract_index_values
+        case: 正常
+        summary: 文書そのものの名前
+        condition: '`{"id": "a", "name": "Alpha", "aliases": ["アルファ", 1], "items": [{"id": "x"}, {"name": "no-id"}, {"id": "y"}]}`、`names_key` が `$`'
+        mock: なし
+        expected: '`id` が `a`、`item_ids` が `["x", "y"]`、`names` が `[("a", "name", "Alpha"), ("a", "aliases", "アルファ")]`'
+      - name: test_extract_index_values_when_records
+        case: 正常
+        summary: records 要素の名前
+        condition: '`{"id": "terms", "name": "用語集", "terms": [{"id": "ai-slop", "name": "AI slop", "aliases": ["AI らしい単語"]}, {"name": "名前のみ"}]}`、`names_key` が `terms`'
+        mock: なし
+        expected: '`names` が `[("ai-slop", "name", "AI slop"), ("ai-slop", "aliases", "AI らしい単語")]`（文書そのものの `用語集` と `id` の無い要素は入らない）'
+      - name: test_extract_index_values_when_not_mapping
+        case: 正常
+        summary: マッピングでない値
+        condition: '`data` が `None`、`names_key` が `$`'
+        mock: なし
+        expected: '`id` が `None`、`item_ids`・`names` が空'
+      - name: test_extract_index_values_without_names_key
+        case: 正常
+        summary: 名前を取り出さない
+        condition: '`name` を持つ文書、`names_key` が `None`'
+        mock: なし
+        expected: '`names` が空で、`id`・`item_ids` は取り出す'
+    refs:
+      - to: IF-72-1
+        item: constraints[`aliases` の衝突]
+        type: requires
+        when: '`extract_index_values` を修正する際に、IF-72-1 にある「`aliases` の衝突」の決まりと突き合わせる。'
+  - name: extract_input_values
+    title: 標準入力の索引値の取り出し
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: ドメインロジック
+    scope: public
+    summary: まとめて受け取った文書から、配信元の値と置き換える索引の値を文書 ID ごとに取り出す
+    args:
+      - name: documents
+        title: まとめて受け取った文書
+        type: Sequence[InputDocument]
+        required: true
+        description: 標準入力の配列の順に並べた文書
+      - name: rows
+        title: documents の行
+        type: Sequence[DocumentRow]
+        required: true
+        description: '`load_config` が返却した `documents[]` の行。読み込めなかった場合は空'
+    returns:
+      type: dict[str, IndexValues]
+      description: 文書 ID → 索引の値。読み込めない文書と、`id` が文字列でない文書は持たない
+    process: |-
+      1. `alias_type` を持つ行の `id` を集める
+      2. 文書ごとに `body` を読み込む（索引元文書の読み込み）
+         - `YAMLError` の場合、その文書を飛ばす（配信元に同じ ID の文書があれば、その値が残る）
+      3. `kind` が手順 1 にあれば `WHOLE_DOCUMENT`、無ければ `None` を名前の取り方にして、索引の値を取り出す（索引の値の取り出し）
+      4. `id` が `None` でない値を、文書 ID をキーにして入れる
+    unit_tests:
+      - name: test_extract_input_values
+        case: 正常
+        summary: alias_type を持つ種類の文書のみ名前を取り出す
+        condition: '`alias_type: doc` を持つ `id: rule` の行と、`alias_type` を持たない `id: word-list` の行。`kind` が `rule` の `id: a`（`name: Alpha`・項目 `x`）と、`kind` が `word-list` の `id: w`（`name: 単語表`）の文書'
+        mock: なし
+        expected: '`a` の `names` が `[("a", "name", "Alpha")]`・`item_ids` が `["x"]`、`w` の `names` が空'
+      - name: test_extract_input_values_when_unreadable
+        case: 正常
+        summary: 索引に使用できない文書を飛ばす
+        condition: '`items: [`・`- a`（最上位が配列）・`name: 名前のみ`・`id: b` の文書 4 件'
+        mock: なし
+        expected: '`b` のみを持つ'
+      - name: test_extract_input_values_when_no_rows
+        case: 正常
+        summary: 行が無い
+        condition: '`rows` が空で、`kind` が `rule` の `id: a`（`name: Alpha`）の文書 1 件'
+        mock: なし
+        expected: '`a` の値があり、`names` が空'
+    callees:
+      - '#functions[load_index_data]'
+      - '#functions[extract_index_values]'
+    refs:
+      - to: IF-72-1
+        item: constraints[書き込む内容での照合]
+        type: requires
+        when: '`extract_input_values` を修正する際に、IF-72-1 にある「書き込む内容での照合」の決まりと突き合わせる。'
 notes:
   依存: |-
     PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と、安全な型の読み込みを C の実装にする `ruamel.yaml.clib==0.2.15`（LIB-673-1）と、`_lint.py` が import する `yamllint==1.38.0`（LIB-176-3。`check_all.py` と同じバージョン）を記載し、`uv lock --script scripts/knowledge_checks.py` でロック（`knowledge_checks.py.lock`）を更新して、`_common.py`・`_lint.py` を同じフォルダから import する。
@@ -1403,6 +1532,9 @@ notes:
     | `read_documents` | 標準入力・JSON・配列・stdin | `load_index_cache` の JSON の読み込み、`slop_check.py` の PostToolUse の入力の読み込み | 別に新規作成する（理由: 読み込む構造と、読み込めない場合の扱いが違う） |
     | `check_documents` | 複数・まとめ・documents | `check_document`（文書 1 件の検査）、`check_all.py` の `main`（全文書の検査） | 別に新規作成する（理由: 複数の文書の違反に位置を付けて並べる役割で、出力が違う。中で `check_document` を使用する） |
     | `_source_path`・`_source_position`・`_shared_violations`（非公開の関数） | 位置・パス・添字・stem | `_lint.py` の `_source_index`（一時の `.md` のファイル名から添字を取り出す） | 別に新規作成する（理由: `LintSource.path` と文書の位置を対応させる役割で、対象のファイルが違う。1 か所にまとめ、3 つの検査が共通で呼ぶ） |
+    | `InputDocument` | 文書・標準入力・種類・document・input・kind | `DocumentRow`（MOD-72-2。`documents[]` の 1 行） | 別に新規作成する（理由: `DocumentRow` は設定の行で、標準入力の文書と意味が違う） |
+    | `IndexValues`・`extract_index_values` | 索引・値・取り出し・index・extract | `IndexEntry`・`extract_index_entry` | 既存を広げる（ファイルを持たない文書にも同じ取り出し方を使用するため、更新時刻とサイズを除いた部分を分け、`IndexEntry`・`extract_index_entry` が使用する） |
+    | `extract_input_values` | 置き換え・書き込む内容・標準入力・replace・overlay | `read_index_entries`（作業ツリーのファイルからの値の収集） | 別に新規作成する（理由: 入力が文書の中身で、ファイルの状態とキャッシュを扱わない。中で `load_index_data`・`extract_index_values` を使用する） |
 
     <!-- /table -->
 test_files:
@@ -1413,7 +1545,7 @@ data_models:
     container: scripts/knowledge_checks.py
     usecase: 文書の違反検査
     role: DTO
-    summary: 索引の元になるファイル 1 件から取り出した、ID の索引と名前の索引の元になる値と、取り出した時点のファイル更新時刻・サイズ
+    summary: 索引の元になるファイル 1 件から取り出した索引の値と、取り出した時点のファイル更新時刻・サイズ
     description: '`TypedDict`。索引キャッシュへは JSON オブジェクトで書き込み、`names` の要素は 3 要素の配列にする。'
     properties:
       - name: mtime_ns
@@ -1422,23 +1554,12 @@ data_models:
       - name: size
         type: int
         description: 取り出した時点のファイルサイズ（バイト）
-      - name: id
-        type: str | None
-        description: 最上位の `id`。文字列でない・YAML として読み込めない・最上位がマッピングでない文書は `None`
-      - name: item_ids
-        type: list[str]
-        description: '`items[]` の要素が持つ文字列の `id` を並び順に'
-      - name: names_key
-        type: str | None
-        description: 名前を取り出した、照合相手の取り方。`None` = 名前を取り出さない（`alias_type` を持つ行に無いファイル）、`WHOLE_DOCUMENT` = 文書そのもの、それ以外 = `records` のキー
-      - name: names
-        type: list[tuple[str, str, str]]
-        description: （相手の `id`、`"name"` か `"aliases"`、値）を相手の並び順・`name` → `aliases` の順に
     refs:
       - to: IF-72-1
         item: constraints[索引のキャッシュ]
         type: requires
         when: '`IndexEntry` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせ、`INDEX_CACHE_VERSION` を 1 増やす。'
+    inherits: '`IndexValues`'
   - name: IndexedViolation
     title: 文書の位置を持つ違反
     container: scripts/knowledge_checks.py
@@ -1474,6 +1595,45 @@ data_models:
         type: tuple[Violation, ...]
         default: ()
         description: '`project-index.yaml` を読み込めない違反（0 件か 1 件）。読み込めた文書ごとの違反に加える'
+  - name: InputDocument
+    title: まとめて受け取った文書
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: DTO
+    summary: 標準入力の配列の要素 1 件から取り出した、検査する文書
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: kind
+        type: str
+        description: 文書の種類。`project-index.yaml` の `documents[].id`
+      - name: body
+        type: str
+        description: 文書の YAML
+    refs:
+      - to: IF-72-1
+        item: request[stdin[].kind]
+        type: requires
+        when: '`InputDocument` を修正する際に、IF-72-1 にある「stdin[].kind」の決まりと突き合わせる。'
+  - name: IndexValues
+    title: 索引の値
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: DTO
+    summary: 文書 1 件から取り出した、ID の索引と名前の索引の元になる値
+    description: '`TypedDict`。'
+    properties:
+      - name: id
+        type: str | None
+        description: 最上位の `id`。文字列でない・YAML として読み込めない・最上位がマッピングでない文書は `None`
+      - name: item_ids
+        type: list[str]
+        description: '`items[]` の要素が持つ文字列の `id` を並び順に'
+      - name: names_key
+        type: str | None
+        description: 名前を取り出した、照合相手の取り方。`None` = 名前を取り出さない（`alias_type` を持つ行に無いファイル・種類）、`WHOLE_DOCUMENT` = 文書そのもの、それ以外 = `records` のキー
+      - name: names
+        type: list[tuple[str, str, str]]
+        description: （相手の `id`、`"name"` か `"aliases"`、値）を相手の並び順・`name` → `aliases` の順に
 tags:
   - name: topic:文書
     main: true
