@@ -1,18 +1,18 @@
 id: flowchart-sidebar-group-split
 kind: flowchart
 name: サイドバーグループの分け方 判定フローチャート
-description: dev-docs のサイドバーにある 1 つのグループを分けるかと、主題のタグ・機能・フォルダのどれで分けるかを判定し、配信設定（project-index.yaml の nav）のグループを記載・見直す際に参照する。
+description: dev-docs のサイドバーにある 1 つのグループを分けるかと、分ける軸（主題のタグ・機能・フォルダ・意味のまとまり）を判定し、配信設定（project-index.yaml の nav）のグループを記載・見直す際に参照する。
 aliases:
   - サイドバーグループの分け方
   - サイドバーのグループの分け方 判定フローチャート
   - サイドバーのグループの分け方
 status: current
 visibility: internal
-rev: 1
+rev: 2
 items:
   - id: overview
     name: 概要
-    body: dev-docs のサイドバーにある 1 つのグループを分けるかと、主題のタグ・機能・フォルダのどれで分けるかを判定する。
+    body: dev-docs のサイドバーにある 1 つのグループを分けるかと、分ける軸（主題のタグ・機能・フォルダ・意味のまとまり）を判定する。
   - id: sidebar-group-split-flow-01
     group: サイドバーグループの分け方 判定フローチャート
     name: 判定フロー
@@ -30,6 +30,8 @@ items:
         r3(["auto.group_by に '@folder' を記載する"])
         q4{"主題のタグを持たない文書があるか"}
         a1["文書に主題のタグを付ける"]
+        q5{"意味のまとまりで 2 つ以上のグループに分けられるか"}
+        r5(["まとまりごとに group を記載し、auto.filter で文書を振り分ける"])
         r4(["分けずに並べる"])
         start --> q1
         q1 -->|YES| r1
@@ -39,18 +41,25 @@ items:
         q3 -->|YES| r3
         q3 -->|NO| q4
         q4 -->|YES| a1
-        q4 -->|NO| r4
+        q4 -->|NO| q5
+        q5 -->|YES| r5
+        q5 -->|NO| r4
         a1 --> q1
       ```
 
-      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["sidebar-group-split-n2"]}, "q2": {"annotations": ["sidebar-group-split-n3"]}}} -->
+      <!-- map-data: {"version": 1, "notes": {"q1": {"annotations": ["sidebar-group-split-n1", "sidebar-group-split-n2"]}, "q2": {"annotations": ["sidebar-group-split-n1", "sidebar-group-split-n3"]}, "q5": {"annotations": ["sidebar-group-split-n4"]}}} -->
 
       <!-- /map -->
 
+      ※[sidebar-group-split-n1]: 分かれる: 項目の値が、複数の文書をまとめる分類になっている状態。
+          値が文書ごとにほぼ固有で、1 件のみのグループが並ぶ場合は、分かれるとしない。
+
       ※[sidebar-group-split-n2]: 主題のタグ: 文書のタグのうち `main: true` のタグ。
-          全てのグループが 1 件ずつになる場合は、分かれるとしない。
 
       ※[sidebar-group-split-n3]: 機能を表す項目: サブシステム・ユースケースなど、利用者の作業単位か機能単位を値に持つ文書の項目。
+
+      ※[sidebar-group-split-n4]: 意味のまとまり: 利用者の作業単位か機能単位で文書をまとめた分類。
+          条件に使用できる値（ID の接頭辞・タグなど）が無い場合は、まとまりを表すタグを文書に付けて振り分ける。
   - id: sidebar-group-split-flow-02
     group: サイドバーグループの分け方 判定フローチャート
     name: 分けた後のグループ
