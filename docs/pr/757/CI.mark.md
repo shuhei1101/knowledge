@@ -60,4 +60,4 @@ lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件
 | --- | --- | --- | --- | --- |
 | [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | 全実行 | 実行のみ | ✓ | 5 テスト pass（10 分 19 秒）<br>`テスト結果/20261223015232_d249072_結合テスト.log` |
 
-所要時間は、間隔が約 19 秒だった [#658](https://github.com/shuhei1101/knowledge/pull/658) の全 pass の 2 回（9 分 33 秒・10 分 23 秒）と同程度で、30 秒への変更による明らかな増加は無い。
+所要時間は、[#658](https://github.com/shuhei1101/knowledge/pull/658) の作業中に測った全 pass の 2 回（間隔 30 秒で 9 分 33 秒、19 秒で 10 分 23 秒）と同程度で、30 秒への変更による明らかな増加は無い。
