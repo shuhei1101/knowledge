@@ -4,8 +4,6 @@ import sys
 
 sys.dont_write_bytecode = True
 
-import subprocess
-
 import common
 
 commit = common.read_commit()
@@ -17,13 +15,23 @@ print(f"プロジェクトの登録: ok（{commit}）")
 common.is_supported(commit)
 print("commit の照合: ok")
 
-for name, command in (
-    ("claude の CLI", ["claude", "--version"]),
-    ("rule-inject のリポジトリ", ["git", "-C", common.CLONE, "ls-remote", "origin", "develop"]),
+for name, command, timeout, attempts in (
+    ("claude の CLI", ["claude", "--version"], common.LOCAL_TIMEOUT, 1),
+    (
+        "rule-inject のリポジトリ",
+        ["git", "-C", common.CLONE, "ls-remote", "origin", "develop"],
+        common.LS_REMOTE_TIMEOUT,
+        common.ATTEMPTS,
+    ),
 ):
-    result = subprocess.run(command, capture_output=True, text=True, timeout=60)
-    if result.returncode != 0:
+    for attempt in range(1, attempts + 1):
+        code, detail = common.run(command, timeout)
+        if code == 0:
+            print(f"{name}: ok")
+            break
+        if attempt < attempts:
+            common.wait_before_retry(attempt, detail)
+    else:
         print(f"{name}: failed")
-        print(command, result.stderr.strip())
+        print(detail)
         raise SystemExit(1)
-    print(f"{name}: ok")

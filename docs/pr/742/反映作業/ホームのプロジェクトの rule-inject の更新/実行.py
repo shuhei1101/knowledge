@@ -5,7 +5,6 @@ import sys
 sys.dont_write_bytecode = True
 
 import shutil
-import subprocess
 
 import common
 
@@ -35,12 +34,16 @@ if arguments:
 
 shutil.copy2(common.INSTALLED, common.BACKUP)
 print("登録のバックアップ: changed")
-result = subprocess.run(
-    command, cwd=common.PROJECT, capture_output=True, text=True, timeout=240
-)
-after = common.read_commit()
-if result.returncode != 0 or after is None or not common.is_supported(after):
-    print("rule-inject の更新: failed")
-    print(command, result.stdout.strip(), result.stderr.strip(), f"更新後の commit: {after}")
-    raise SystemExit(1)
-print(f"rule-inject の更新: changed（{after}）")
+for attempt in range(1, common.ATTEMPTS + 1):
+    _, detail = common.run(command, common.UPDATE_TIMEOUT, common.PROJECT)
+    # 失敗・タイムアウトの後も更新が済んでいる場合があるため、終了コードではなく登録の commit で判定する
+    after = common.read_commit()
+    if after is not None and common.is_supported(after):
+        print(f"rule-inject の更新: changed（{after}）")
+        raise SystemExit(0)
+    if attempt < common.ATTEMPTS:
+        common.wait_before_retry(attempt, detail)
+print("rule-inject の更新: failed")
+print(detail)
+print(f"更新後の commit: {after}")
+raise SystemExit(1)
