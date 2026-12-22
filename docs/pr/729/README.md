@@ -1,4 +1,4 @@
-# scripts の結合テストで、XDG_CACHE_HOME を差し替えても uv のキャッシュの場所が変わらないようにする
+# scripts の結合テストで、XDG_CACHE_HOME を差し替えても uv キャッシュの場所が変わらないようにする
 
 ## 概要
 
