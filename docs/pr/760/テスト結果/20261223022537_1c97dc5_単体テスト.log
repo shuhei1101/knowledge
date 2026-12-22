@@ -1,0 +1,313 @@
+$ TL-2 の run_runner
+run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
+  # 上限の 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
+  end=$(($(date +%s) + 2700))
+  while :; do
+    left=$((end - $(date +%s)))
+    timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
+    result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+    case "$result" in completed*) break ;; esac
+    if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 2700 秒で終わりません" >&2; exit 1; fi
+    sleep 30
+  done
+  n=0
+  until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+    n=$((n+1))
+    if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+    sleep 30
+  done
+  printf '%s\n' "$log"
+  [ "$result" = "completed success" ]
+)
+
+test	Set up job	﻿2026-12-22T17:21:21.3497993Z Current runner version: '2.338.2'
+test	Set up job	2026-12-22T17:21:21.3524705Z ##[group]Runner Image Provisioner
+test	Set up job	2026-12-22T17:21:21.3525671Z Hosted Compute Agent
+test	Set up job	2026-12-22T17:21:21.3526212Z Version: 20261207.648
+test	Set up job	2026-12-22T17:21:21.3526803Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+test	Set up job	2026-12-22T17:21:21.3527505Z Build Date: 2026-12-07T12:11:09Z
+test	Set up job	2026-12-22T17:21:21.3528127Z Worker ID: {b50055e8-9475-403d-a77d-351faaa58993}
+test	Set up job	2026-12-22T17:21:21.3528796Z Region: westus3
+test	Set up job	2026-12-22T17:21:21.3529337Z Cloud: Azure
+test	Set up job	2026-12-22T17:21:21.3529834Z ##[endgroup]
+test	Set up job	2026-12-22T17:21:21.3531606Z ##[group]Operating System
+test	Set up job	2026-12-22T17:21:21.3532192Z Ubuntu
+test	Set up job	2026-12-22T17:21:21.3532731Z 26.04.1
+test	Set up job	2026-12-22T17:21:21.3533206Z LTS
+test	Set up job	2026-12-22T17:21:21.3533658Z ##[endgroup]
+test	Set up job	2026-12-22T17:21:21.3534211Z ##[group]Runner Image
+test	Set up job	2026-12-22T17:21:21.3534768Z Image: ubuntu-26.04
+test	Set up job	2026-12-22T17:21:21.3535290Z Version: 20261214.36.1
+test	Set up job	2026-12-22T17:21:21.3536288Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+test	Set up job	2026-12-22T17:21:21.3538248Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+test	Set up job	2026-12-22T17:21:21.3539158Z ##[endgroup]
+test	Set up job	2026-12-22T17:21:21.3540187Z ##[group]GITHUB_TOKEN Permissions
+test	Set up job	2026-12-22T17:21:21.3542890Z Contents: read
+test	Set up job	2026-12-22T17:21:21.3543549Z Metadata: read
+test	Set up job	2026-12-22T17:21:21.3544061Z ##[endgroup]
+test	Set up job	2026-12-22T17:21:21.3546208Z Secret source: Actions
+test	Set up job	2026-12-22T17:21:21.3547164Z Cache mode: write
+test	Set up job	2026-12-22T17:21:21.3547792Z Prepare workflow directory
+test	Set up job	2026-12-22T17:21:21.3943617Z Prepare all required actions
+test	Set up job	2026-12-22T17:21:21.3993948Z Getting action download info
+test	Set up job	2026-12-22T17:21:21.8638733Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+test	Set up job	2026-12-22T17:21:21.9700712Z Download action repository 'astral-sh/setup-uv@v6' (SHA:d0cc045d04ccac9d8b7881df0226f9e82c39688e)
+test	Set up job	2026-12-22T17:21:22.6718614Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+test	Set up job	2026-12-22T17:21:22.7277819Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+test	Set up job	2026-12-22T17:21:22.7831729Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+test	Set up job	2026-12-22T17:21:23.0183587Z Complete job name: test
+test	ブランチを取得する	﻿2026-12-22T17:21:23.1169928Z ##[group]Run actions/checkout@v4
+test	ブランチを取得する	2026-12-22T17:21:23.1171729Z with:
+test	ブランチを取得する	2026-12-22T17:21:23.1172657Z   repository: shuhei1101/knowledge
+test	ブランチを取得する	2026-12-22T17:21:23.1180603Z   token: ***
+test	ブランチを取得する	2026-12-22T17:21:23.1181458Z   ssh-strict: true
+test	ブランチを取得する	2026-12-22T17:21:23.1182316Z   ssh-user: git
+test	ブランチを取得する	2026-12-22T17:21:23.1183246Z   persist-credentials: true
+test	ブランチを取得する	2026-12-22T17:21:23.1184197Z   clean: true
+test	ブランチを取得する	2026-12-22T17:21:23.1185080Z   sparse-checkout-cone-mode: true
+test	ブランチを取得する	2026-12-22T17:21:23.1186128Z   fetch-depth: 1
+test	ブランチを取得する	2026-12-22T17:21:23.1186982Z   fetch-tags: false
+test	ブランチを取得する	2026-12-22T17:21:23.1187853Z   show-progress: true
+test	ブランチを取得する	2026-12-22T17:21:23.1188731Z   lfs: false
+test	ブランチを取得する	2026-12-22T17:21:23.1189543Z   submodules: false
+test	ブランチを取得する	2026-12-22T17:21:23.1190548Z   set-safe-directory: true
+test	ブランチを取得する	2026-12-22T17:21:23.1191546Z   allow-unsafe-pr-checkout: false
+test	ブランチを取得する	2026-12-22T17:21:23.1192838Z env:
+test	ブランチを取得する	2026-12-22T17:21:23.1193690Z   UV_PYTHON_PREFERENCE: only-managed
+test	ブランチを取得する	2026-12-22T17:21:23.1194732Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:23.2256498Z Syncing repository: shuhei1101/knowledge
+test	ブランチを取得する	2026-12-22T17:21:23.2260507Z ##[group]Getting Git version info
+test	ブランチを取得する	2026-12-22T17:21:23.2263064Z Working directory is '/home/runner/work/knowledge/knowledge'
+test	ブランチを取得する	2026-12-22T17:21:23.2265430Z [command]/usr/bin/git version
+test	ブランチを取得する	2026-12-22T17:21:23.2266737Z git version 2.56.1
+test	ブランチを取得する	2026-12-22T17:21:23.2270954Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:23.2277505Z Temporarily overriding HOME='/home/runner/work/_temp/e0c34e74-618a-44c3-a99b-e19cb6381b56' before making global git config changes
+test	ブランチを取得する	2026-12-22T17:21:23.2279986Z Adding repository directory to the temporary git global config as a safe directory
+test	ブランチを取得する	2026-12-22T17:21:23.2282292Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/knowledge/knowledge
+test	ブランチを取得する	2026-12-22T17:21:23.2315121Z Deleting the contents of '/home/runner/work/knowledge/knowledge'
+test	ブランチを取得する	2026-12-22T17:21:23.2318847Z ##[group]Initializing the repository
+test	ブランチを取得する	2026-12-22T17:21:23.2325511Z [command]/usr/bin/git init /home/runner/work/knowledge/knowledge
+test	ブランチを取得する	2026-12-22T17:21:23.2434030Z hint: Using 'master' as the name for the initial branch. This default branch name
+test	ブランチを取得する	2026-12-22T17:21:23.2437773Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+test	ブランチを取得する	2026-12-22T17:21:23.2442222Z hint: to use in all of your new repositories, which will suppress this warning,
+test	ブランチを取得する	2026-12-22T17:21:23.2445142Z hint: call:
+test	ブランチを取得する	2026-12-22T17:21:23.2446551Z hint:
+test	ブランチを取得する	2026-12-22T17:21:23.2448302Z hint: 	git config --global init.defaultBranch <name>
+test	ブランチを取得する	2026-12-22T17:21:23.2450595Z hint:
+test	ブランチを取得する	2026-12-22T17:21:23.2452598Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+test	ブランチを取得する	2026-12-22T17:21:23.2455679Z hint: 'development'. The just-created branch can be renamed via this command:
+test	ブランチを取得する	2026-12-22T17:21:23.2458013Z hint:
+test	ブランチを取得する	2026-12-22T17:21:23.2459437Z hint: 	git branch -m <name>
+test	ブランチを取得する	2026-12-22T17:21:23.2461260Z hint:
+test	ブランチを取得する	2026-12-22T17:21:23.2463370Z hint: Disable this message with "git config set advice.defaultBranchName false"
+test	ブランチを取得する	2026-12-22T17:21:23.2466678Z Initialized empty Git repository in /home/runner/work/knowledge/knowledge/.git/
+test	ブランチを取得する	2026-12-22T17:21:23.2472357Z [command]/usr/bin/git remote add origin https://github.com/shuhei1101/knowledge
+test	ブランチを取得する	2026-12-22T17:21:23.2527626Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:23.2529552Z ##[group]Disabling automatic garbage collection
+test	ブランチを取得する	2026-12-22T17:21:23.2531949Z [command]/usr/bin/git config --local gc.auto 0
+test	ブランチを取得する	2026-12-22T17:21:23.2559967Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:23.2561639Z ##[group]Setting up auth
+test	ブランチを取得する	2026-12-22T17:21:23.2566061Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	ブランチを取得する	2026-12-22T17:21:23.2596784Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	ブランチを取得する	2026-12-22T17:21:23.2992021Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	ブランチを取得する	2026-12-22T17:21:23.3021426Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	ブランチを取得する	2026-12-22T17:21:23.3254230Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	ブランチを取得する	2026-12-22T17:21:23.3286199Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	ブランチを取得する	2026-12-22T17:21:23.3514929Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+test	ブランチを取得する	2026-12-22T17:21:23.3549943Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:23.3552048Z ##[group]Fetching the repository
+test	ブランチを取得する	2026-12-22T17:21:23.3559317Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +1c97dc5226f2cbffec7ca255421e559a634fb9f7:refs/remotes/origin/fix/テスト/gh-run-watchの途中停止後の待ち直し
+test	ブランチを取得する	2026-12-22T17:21:24.9339858Z From https://github.com/shuhei1101/knowledge
+test	ブランチを取得する	2026-12-22T17:21:24.9342740Z  * [new ref]         1c97dc5226f2cbffec7ca255421e559a634fb9f7 -> origin/fix/テスト/gh-run-watchの途中停止後の待ち直し
+test	ブランチを取得する	2026-12-22T17:21:24.9346086Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:24.9347142Z ##[group]Determining the checkout info
+test	ブランチを取得する	2026-12-22T17:21:24.9348222Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:24.9354235Z [command]/usr/bin/git sparse-checkout disable
+test	ブランチを取得する	2026-12-22T17:21:24.9402531Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+test	ブランチを取得する	2026-12-22T17:21:24.9428653Z ##[group]Checking out the ref
+test	ブランチを取得する	2026-12-22T17:21:24.9434122Z [command]/usr/bin/git checkout --progress --force -B fix/テスト/gh-run-watchの途中停止後の待ち直し refs/remotes/origin/fix/テスト/gh-run-watchの途中停止後の待ち直し
+test	ブランチを取得する	2026-12-22T17:21:25.0839708Z Switched to a new branch 'fix/テスト/gh-run-watchの途中停止後の待ち直し'
+test	ブランチを取得する	2026-12-22T17:21:25.0842669Z branch 'fix/テスト/gh-run-watchの途中停止後の待ち直し' set up to track 'origin/fix/テスト/gh-run-watchの途中停止後の待ち直し'.
+test	ブランチを取得する	2026-12-22T17:21:25.0852533Z ##[endgroup]
+test	ブランチを取得する	2026-12-22T17:21:25.0897232Z [command]/usr/bin/git log -1 --format=%H
+test	ブランチを取得する	2026-12-22T17:21:25.0920911Z 1c97dc5226f2cbffec7ca255421e559a634fb9f7
+test	uv を入れる	﻿2026-12-22T17:21:25.1169640Z ##[group]Run astral-sh/setup-uv@v6
+test	uv を入れる	2026-12-22T17:21:25.1170030Z with:
+test	uv を入れる	2026-12-22T17:21:25.1170290Z   enable-cache: true
+test	uv を入れる	2026-12-22T17:21:25.1170871Z   prune-cache: false
+test	uv を入れる	2026-12-22T17:21:25.1171193Z   cache-dependency-glob: .github/workflows/test.yml
+test	uv を入れる	2026-12-22T17:21:25.1171603Z   activate-environment: false
+test	uv を入れる	2026-12-22T17:21:25.1171976Z   working-directory: /home/runner/work/knowledge/knowledge
+test	uv を入れる	2026-12-22T17:21:25.1172388Z   server-url: https://github.com
+test	uv を入れる	2026-12-22T17:21:25.1174864Z   github-token: ***
+test	uv を入れる	2026-12-22T17:21:25.1175135Z   restore-cache: true
+test	uv を入れる	2026-12-22T17:21:25.1175413Z   save-cache: true
+test	uv を入れる	2026-12-22T17:21:25.1175693Z   ignore-nothing-to-cache: false
+test	uv を入れる	2026-12-22T17:21:25.1176007Z   ignore-empty-workdir: false
+test	uv を入れる	2026-12-22T17:21:25.1176316Z   add-problem-matchers: true
+test	uv を入れる	2026-12-22T17:21:25.1176631Z env:
+test	uv を入れる	2026-12-22T17:21:25.1176903Z   UV_PYTHON_PREFERENCE: only-managed
+test	uv を入れる	2026-12-22T17:21:25.1177245Z ##[endgroup]
+test	uv を入れる	2026-12-22T17:21:25.3001412Z (node:2324) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+test	uv を入れる	2026-12-22T17:21:25.3002740Z (Use `node --trace-deprecation ...` to show where the warning was created)
+test	uv を入れる	2026-12-22T17:21:25.3090914Z Trying to find version for uv in: /home/runner/work/knowledge/knowledge/uv.toml
+test	uv を入れる	2026-12-22T17:21:25.3091991Z Could not find file: /home/runner/work/knowledge/knowledge/uv.toml
+test	uv を入れる	2026-12-22T17:21:25.3092809Z Trying to find version for uv in: /home/runner/work/knowledge/knowledge/pyproject.toml
+test	uv を入れる	2026-12-22T17:21:25.3093697Z Could not find file: /home/runner/work/knowledge/knowledge/pyproject.toml
+test	uv を入れる	2026-12-22T17:21:25.3094627Z Could not determine uv version from uv.toml or pyproject.toml. Falling back to latest.
+test	uv を入れる	2026-12-22T17:21:25.3095861Z Getting latest version from GitHub API...
+test	uv を入れる	2026-12-22T17:21:25.7812447Z manifest-file not provided, reading from local file.
+test	uv を入れる	2026-12-22T17:21:25.7857981Z manifest-file does not contain version 0.14.0, arch x86_64, platform unknown-linux-gnu. Falling back to GitHub releases.
+test	uv を入れる	2026-12-22T17:21:25.7859227Z Downloading uv from "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+test	uv を入れる	2026-12-22T17:21:26.2148574Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/86744c42-963e-4d22-8157-637c89cbbbf1 -f /home/runner/work/_temp/9416b136-3f25-4a25-bb37-568eca164e63
+test	uv を入れる	2026-12-22T17:21:26.4306947Z Added /home/runner/.local/bin to the path
+test	uv を入れる	2026-12-22T17:21:26.4309406Z Added /opt/hostedtoolcache/uv/0.14.0/x86_64 to the path
+test	uv を入れる	2026-12-22T17:21:26.4332569Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+test	uv を入れる	2026-12-22T17:21:26.4333318Z Successfully installed uv version 0.14.0
+test	uv を入れる	2026-12-22T17:21:26.4334020Z Searching files using cache dependency glob: /home/runner/work/knowledge/knowledge/.github/workflows/test.yml
+test	uv を入れる	2026-12-22T17:21:26.4353000Z /home/runner/work/knowledge/knowledge/.github/workflows/test.yml
+test	uv を入れる	2026-12-22T17:21:26.4367106Z Found 1 files to hash.
+test	uv を入れる	2026-12-22T17:21:26.4536992Z Trying to restore uv cache from GitHub Actions cache with key: setup-uv-1-x86_64-unknown-linux-gnu-unknown-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5
+test	uv を入れる	2026-12-22T17:21:26.6584604Z Cache hit for: setup-uv-1-x86_64-unknown-linux-gnu-unknown-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5
+test	uv を入れる	2026-12-22T17:21:26.6732191Z (node:2324) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+test	uv を入れる	2026-12-22T17:21:27.8791988Z Received 46137344 of 140972209 (32.7%), 44.0 MBs/sec
+test	uv を入れる	2026-12-22T17:21:28.6376469Z Received 140972209 of 140972209 (100.0%), 76.4 MBs/sec
+test	uv を入れる	2026-12-22T17:21:28.6377734Z Cache Size: ~134 MB (140972209 B)
+test	uv を入れる	2026-12-22T17:21:28.6543710Z [command]/usr/bin/tar -xf /home/runner/work/_temp/6af40e81-d45c-458e-842c-b214fb65ef9f/cache.tzst -P -C /home/runner/work/knowledge/knowledge --use-compress-program unzstd
+test	uv を入れる	2026-12-22T17:21:29.0456150Z Cache restored successfully
+test	uv を入れる	2026-12-22T17:21:29.0506669Z uv cache restored from GitHub Actions cache with key: setup-uv-1-x86_64-unknown-linux-gnu-unknown-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5
+test	Python のキャッシュを復元する	﻿2026-12-22T17:21:29.1239249Z ##[group]Run actions/cache@v4
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1239538Z with:
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1239755Z   path: ~/.local/share/uv/python
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1240206Z   key: uv-python-Linux-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1241063Z   enableCrossOsArchive: false
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1241326Z   fail-on-cache-miss: false
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1241559Z   lookup-only: false
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1241782Z   save-always: false
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1241983Z env:
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1242496Z   UV_PYTHON_PREFERENCE: only-managed
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1242967Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.1243331Z ##[endgroup]
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.2364624Z (node:2364) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.2365903Z (Use `node --trace-deprecation ...` to show where the warning was created)
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.4552505Z Cache hit for: uv-python-Linux-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5
+test	Python のキャッシュを復元する	2026-12-22T17:21:29.4707360Z (node:2364) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+test	Python のキャッシュを復元する	2026-12-22T17:21:30.6786274Z Received 54525952 of 62343109 (87.5%), 51.9 MBs/sec
+test	Python のキャッシュを復元する	2026-12-22T17:21:30.7365532Z Received 62343109 of 62343109 (100.0%), 56.0 MBs/sec
+test	Python のキャッシュを復元する	2026-12-22T17:21:30.7367795Z Cache Size: ~59 MB (62343109 B)
+test	Python のキャッシュを復元する	2026-12-22T17:21:30.7409130Z [command]/usr/bin/tar -xf /home/runner/work/_temp/fa2e1afb-216b-47b0-82d0-e4f0b626807b/cache.tzst -P -C /home/runner/work/knowledge/knowledge --use-compress-program unzstd
+test	Python のキャッシュを復元する	2026-12-22T17:21:31.1240506Z Cache restored successfully
+test	Python のキャッシュを復元する	2026-12-22T17:21:31.1338931Z Cache restored from key: uv-python-Linux-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5
+test	層の全件を回す	﻿2026-12-22T17:21:31.1620917Z ##[group]Run set -o pipefail
+test	層の全件を回す	2026-12-22T17:21:31.1621375Z ^[[36;1mset -o pipefail^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1621654Z ^[[36;1mcase "$LAYER" in^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1621945Z ^[[36;1m  unit)^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1623581Z ^[[36;1m    (rc=0; uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" pytest tests/unit || rc=1; uv run --no-project --python 3.12 --with pytest==9.2.0 pytest tests/unit/slop-check || rc=1; exit $rc) 2>&1 | tee test.log^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1624984Z ^[[36;1m    ;;^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1625201Z ^[[36;1m  integration)^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1626223Z ^[[36;1m    uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" pytest tests/integration 2>&1 | tee test.log^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1627313Z ^[[36;1m    ;;^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1627519Z ^[[36;1mesac^[[0m
+test	層の全件を回す	2026-12-22T17:21:31.1654841Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+test	層の全件を回す	2026-12-22T17:21:31.1655209Z env:
+test	層の全件を回す	2026-12-22T17:21:31.1655441Z   UV_PYTHON_PREFERENCE: only-managed
+test	層の全件を回す	2026-12-22T17:21:31.1655765Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	層の全件を回す	2026-12-22T17:21:31.1656083Z   LAYER: unit
+test	層の全件を回す	2026-12-22T17:21:31.1656290Z ##[endgroup]
+test	層の全件を回す	2026-12-22T17:21:31.3561968Z Downloading pygments (1.2MiB)
+test	層の全件を回す	2026-12-22T17:21:31.4034666Z  Downloaded pygments
+test	層の全件を回す	2026-12-22T17:21:31.4185288Z Installed 46 packages in 14ms
+test	層の全件を回す	2026-12-22T17:21:33.6046262Z ============================= test session starts ==============================
+test	層の全件を回す	2026-12-22T17:21:33.6047413Z platform linux -- Python 3.14.11, pytest-9.2.0, pluggy-1.7.0
+test	層の全件を回す	2026-12-22T17:21:33.6048368Z rootdir: /home/runner/work/knowledge/knowledge
+test	層の全件を回す	2026-12-22T17:21:33.6049067Z configfile: pytest.ini
+test	層の全件を回す	2026-12-22T17:21:33.6049647Z plugins: anyio-4.16.0
+test	層の全件を回す	2026-12-22T17:21:33.6050187Z collected 478 items
+test	層の全件を回す	2026-12-22T17:21:33.6050727Z 
+test	層の全件を回す	2026-12-22T17:21:33.7191051Z tests/unit/scripts/test_build_markdown_templates.py ..............       [  2%]
+test	層の全件を回す	2026-12-22T17:21:33.8022448Z tests/unit/scripts/test_build_pages.py ....................              [  7%]
+test	層の全件を回す	2026-12-22T17:21:33.8168911Z tests/unit/scripts/test_build_style_rules.py ........                    [  8%]
+test	層の全件を回す	2026-12-22T17:21:33.9271426Z tests/unit/scripts/test_build_templates.py ........................      [ 13%]
+test	層の全件を回す	2026-12-22T17:21:33.9371478Z tests/unit/scripts/test_build_word_list.py ....                          [ 14%]
+test	層の全件を回す	2026-12-22T17:21:34.7651036Z tests/unit/scripts/test_check_all.py ................................... [ 21%]
+test	層の全件を回す	2026-12-22T17:21:35.2994753Z ........................                                                 [ 26%]
+test	層の全件を回す	2026-12-22T17:21:35.3311793Z tests/unit/scripts/test_common.py .................................      [ 33%]
+test	層の全件を回す	2026-12-22T17:21:35.3859354Z tests/unit/scripts/test_knowledge_checks.py ............................ [ 39%]
+test	層の全件を回す	2026-12-22T17:21:35.4507493Z .........................................                                [ 48%]
+test	層の全件を回す	2026-12-22T17:21:35.4899552Z tests/unit/scripts/test_knowledge_markdown.py .......................... [ 53%]
+test	層の全件を回す	2026-12-22T17:21:35.5135157Z ...............................                                          [ 60%]
+test	層の全件を回す	2026-12-22T17:21:35.8343957Z tests/unit/scripts/test_lint.py ............................             [ 66%]
+test	層の全件を回す	2026-12-22T17:21:36.0377278Z tests/unit/scripts/test_workflow.py .....................                [ 70%]
+test	層の全件を回す	2026-12-22T17:21:36.0476897Z tests/unit/slop-check/test_inject_style_rules.py .........               [ 72%]
+test	層の全件を回す	2026-12-22T17:21:36.0689646Z tests/unit/slop-check/test_slop_check.py ............................... [ 78%]
+test	層の全件を回す	2026-12-22T17:21:36.0846131Z .......................                                                  [ 83%]
+test	層の全件を回す	2026-12-22T17:21:36.1095475Z tests/unit/test_diagram_kinds.py ..                                      [ 84%]
+test	層の全件を回す	2026-12-22T17:21:36.1154936Z tests/unit/test_meta_schema.py ..                                        [ 84%]
+test	層の全件を回す	2026-12-22T17:21:36.1471174Z tests/unit/test_schema_x_key.py ........................................ [ 92%]
+test	層の全件を回す	2026-12-22T17:21:36.1495247Z ....                                                                     [ 93%]
+test	層の全件を回す	2026-12-22T17:21:36.4140199Z tests/unit/test_schema_x_test_file.py ..............................     [100%]
+test	層の全件を回す	2026-12-22T17:21:36.4141086Z 
+test	層の全件を回す	2026-12-22T17:21:36.4141437Z ============================= 478 passed in 4.05s ==============================
+test	層の全件を回す	2026-12-22T17:21:36.7741823Z Installed 5 packages in 6ms
+test	層の全件を回す	2026-12-22T17:21:37.7045217Z ============================= test session starts ==============================
+test	層の全件を回す	2026-12-22T17:21:37.7045931Z platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+test	層の全件を回す	2026-12-22T17:21:37.7046564Z rootdir: /home/runner/work/knowledge/knowledge
+test	層の全件を回す	2026-12-22T17:21:37.7047013Z configfile: pytest.ini
+test	層の全件を回す	2026-12-22T17:21:37.7047403Z collected 63 items
+test	層の全件を回す	2026-12-22T17:21:37.7047593Z 
+test	層の全件を回す	2026-12-22T17:21:37.7167570Z tests/unit/slop-check/test_inject_style_rules.py .........               [ 14%]
+test	層の全件を回す	2026-12-22T17:21:37.7390631Z tests/unit/slop-check/test_slop_check.py ............................... [ 63%]
+test	層の全件を回す	2026-12-22T17:21:37.7716319Z .......................                                                  [100%]
+test	層の全件を回す	2026-12-22T17:21:37.7716660Z 
+test	層の全件を回す	2026-12-22T17:21:37.7716837Z ============================== 63 passed in 0.10s ==============================
+test	ログを成果物に上げる	﻿2026-12-22T17:21:37.8118381Z ##[group]Run actions/upload-artifact@v4
+test	ログを成果物に上げる	2026-12-22T17:21:37.8118822Z with:
+test	ログを成果物に上げる	2026-12-22T17:21:37.8119035Z   name: test-log
+test	ログを成果物に上げる	2026-12-22T17:21:37.8119245Z   path: test.log
+test	ログを成果物に上げる	2026-12-22T17:21:37.8119457Z   if-no-files-found: ignore
+test	ログを成果物に上げる	2026-12-22T17:21:37.8119715Z   compression-level: 6
+test	ログを成果物に上げる	2026-12-22T17:21:37.8119944Z   overwrite: false
+test	ログを成果物に上げる	2026-12-22T17:21:37.8120165Z   include-hidden-files: false
+test	ログを成果物に上げる	2026-12-22T17:21:37.8120850Z env:
+test	ログを成果物に上げる	2026-12-22T17:21:37.8121075Z   UV_PYTHON_PREFERENCE: only-managed
+test	ログを成果物に上げる	2026-12-22T17:21:37.8121413Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+test	ログを成果物に上げる	2026-12-22T17:21:37.8121736Z ##[endgroup]
+test	ログを成果物に上げる	2026-12-22T17:21:37.9906627Z (node:2515) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+test	ログを成果物に上げる	2026-12-22T17:21:37.9907513Z (Use `node --trace-deprecation ...` to show where the warning was created)
+test	ログを成果物に上げる	2026-12-22T17:21:38.0001416Z With the provided path, there will be 1 file uploaded
+test	ログを成果物に上げる	2026-12-22T17:21:38.0012066Z Artifact name is valid!
+test	ログを成果物に上げる	2026-12-22T17:21:38.0012632Z Root directory input is valid!
+test	ログを成果物に上げる	2026-12-22T17:21:38.3635361Z Beginning upload of artifact content to blob storage
+test	ログを成果物に上げる	2026-12-22T17:21:38.3824365Z (node:2515) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+test	ログを成果物に上げる	2026-12-22T17:21:38.6070699Z Uploaded bytes 727
+test	ログを成果物に上げる	2026-12-22T17:21:38.6746082Z Finished uploading artifact content to blob storage!
+test	ログを成果物に上げる	2026-12-22T17:21:38.6747127Z SHA256 digest of uploaded artifact zip is 9630e771eb115acf9cb9304053ab14badeaa0c724970e1064899a4f4576e1a63
+test	ログを成果物に上げる	2026-12-22T17:21:38.6749152Z Finalizing artifact upload
+test	ログを成果物に上げる	2026-12-22T17:21:39.0527877Z Artifact test-log.zip successfully finalized. Artifact ID 17573931701
+test	ログを成果物に上げる	2026-12-22T17:21:39.0529203Z Artifact test-log has been successfully uploaded! Final size is 727 bytes. Artifact ID is 17573931701
+test	ログを成果物に上げる	2026-12-22T17:21:39.0535174Z Artifact download URL: https://github.com/shuhei1101/knowledge/actions/runs/51121621731/artifacts/17573931701
+test	Post Python のキャッシュを復元する	﻿2026-12-22T17:21:39.1225809Z Post job cleanup.
+test	Post Python のキャッシュを復元する	2026-12-22T17:21:39.2343953Z Cache hit occurred on the primary key uv-python-Linux-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5, not saving cache.
+test	Post Python のキャッシュを復元する	2026-12-22T17:21:39.2345353Z (node:2539) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+test	Post Python のキャッシュを復元する	2026-12-22T17:21:39.2346013Z (Use `node --trace-deprecation ...` to show where the warning was created)
+test	Post uv を入れる	﻿2026-12-22T17:21:39.2455904Z Post job cleanup.
+test	Post uv を入れる	2026-12-22T17:21:39.3767127Z Cache hit occurred on key setup-uv-1-x86_64-unknown-linux-gnu-unknown-b5411df3daeea9b9698f7aa2957497a37d640c80555b8e6d608b500f3f9e20a5, not saving cache.
+test	Post uv を入れる	2026-12-22T17:21:39.3768566Z (node:2547) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+test	Post uv を入れる	2026-12-22T17:21:39.3769339Z (Use `node --trace-deprecation ...` to show where the warning was created)
+test	Post ブランチを取得する	﻿2026-12-22T17:21:39.3879554Z Post job cleanup.
+test	Post ブランチを取得する	2026-12-22T17:21:39.4743429Z [command]/usr/bin/git version
+test	Post ブランチを取得する	2026-12-22T17:21:39.4780481Z git version 2.56.1
+test	Post ブランチを取得する	2026-12-22T17:21:39.4816158Z Temporarily overriding HOME='/home/runner/work/_temp/f3c3b4fa-da08-4674-be32-efceaabc425b' before making global git config changes
+test	Post ブランチを取得する	2026-12-22T17:21:39.4817668Z Adding repository directory to the temporary git global config as a safe directory
+test	Post ブランチを取得する	2026-12-22T17:21:39.4821892Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/knowledge/knowledge
+test	Post ブランチを取得する	2026-12-22T17:21:39.4860725Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+test	Post ブランチを取得する	2026-12-22T17:21:39.4893005Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+test	Post ブランチを取得する	2026-12-22T17:21:39.5144891Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+test	Post ブランチを取得する	2026-12-22T17:21:39.5167272Z http.https://github.com/.extraheader
+test	Post ブランチを取得する	2026-12-22T17:21:39.5178592Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+test	Post ブランチを取得する	2026-12-22T17:21:39.5208801Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+test	Post ブランチを取得する	2026-12-22T17:21:39.5438535Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+test	Post ブランチを取得する	2026-12-22T17:21:39.5468239Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+test	Complete job	﻿2026-12-22T17:21:39.5832148Z Cleaning up orphan processes
+test	Complete job	2026-12-22T17:21:39.6161760Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/upload-artifact@v4, astral-sh/setup-uv@v6. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+exit: 0
