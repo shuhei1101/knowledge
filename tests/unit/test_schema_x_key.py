@@ -14,8 +14,8 @@ type Schema = dict[str, object]
 # リポジトリ直下の schemas/
 _SCHEMAS = Path(__file__).resolve().parents[2] / "schemas"
 
-# 複数のスキーマを組み合わせるキー
-_COMPOSITION_KEYS = ("allOf", "anyOf", "oneOf")
+# 複数のスキーマを組み合わせるキー。どれか 1 つを満たせばよい anyOf・oneOf の必須は、要素の必須にしない
+_COMPOSITION_KEYS = {"properties": ("allOf", "anyOf", "oneOf"), "required": ("allOf",)}
 
 
 def _load(path: Path) -> Schema:
@@ -30,14 +30,6 @@ _DOCUMENTS = {path: _load(path) for path in sorted(_SCHEMAS.rglob("*.schema.yaml
 def _name(path: Path) -> str:
     """schemas/ からの相対パスを返却する。"""
     return path.relative_to(_SCHEMAS).as_posix()
-
-
-# `items` を必須にする種類のスキーマ
-_ITEMS_KINDS = [
-    path
-    for path, document in _DOCUMENTS.items()
-    if "items" in cast("list[str]", document.get("required", [])) and "allOf" in document
-]
 
 
 def _resolve(path: Path, reference: str) -> tuple[Path, Schema]:
@@ -58,7 +50,7 @@ def _names(
     # 別の定義を指すスキーマ: 指す先が持つ名前を加える
     if "$ref" in schema:
         names |= _names(*_resolve(path, cast("str", schema["$ref"])), keyword)
-    for key in _COMPOSITION_KEYS:
+    for key in _COMPOSITION_KEYS[keyword]:
         for part in cast("list[Schema]", schema.get(key, [])):
             names |= _names(path, part, keyword)
     return names
@@ -80,8 +72,7 @@ def _arrays(node: object, pointer: str = "") -> Iterator[tuple[str, Schema]]:
     if isinstance(node, dict):
         schema = cast("Schema", node)
         # 要素のスキーマを持つ配列: 位置とスキーマを返却する。
-        # `type: array` の無い `properties.items`（allOf で取り込む項目への追加の指定）は対象外で、
-        # `test_schema_x_key_when_items_kind` で確認する
+        # allOf で取り込む配列に指定を追加するのみの項目（`type: array` が無い）は、取り込む側の定義で確認する
         if schema.get("type") == "array" and isinstance(schema.get("items"), dict):
             yield pointer, schema
         for key, child in schema.items():
@@ -99,14 +90,3 @@ def test_schema_x_key(path: Path) -> None:
     missing = [pointer for pointer, array in _arrays(_DOCUMENTS[path]) if _lacks_x_key(path, array)]
     # 検証
     assert missing == [], "x-key を持たないか、要素に無いキーを指す配列"
-
-
-@pytest.mark.parametrize("path", _ITEMS_KINDS, ids=_name)
-def test_schema_x_key_when_items_kind(path: Path) -> None:
-    """allOf で取り込む items の x-key を、種類のスキーマの properties に持つ（正常系）。"""
-    # 準備
-    properties = cast("dict[str, Schema]", _DOCUMENTS[path]["properties"])
-    # 実行
-    x_key = properties.get("items", {}).get("x-key")
-    # 検証
-    assert x_key in {"id", "name"}, "properties.items の x-key"
