@@ -39,6 +39,7 @@
 ## テスト結果
 
 lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件で違反 0 件・警告 0 件だった（`テスト結果/20261223084321_ba018d3_lint.log`）。
+E2E テストの追加後も、lint は違反 0 件だった（`テスト結果/20261223084656_b5c43a6_lint.log`）。
 
 ### ランナーでの確認
 
@@ -73,6 +74,7 @@ lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件
 | `docs/pr/772/requirements.yaml` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/772/tasks.yaml` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/772/テスト結果/20261223084321_ba018d3_lint.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/テスト結果/20261223084656_b5c43a6_lint.log` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/772/要件.mark.md` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/files.yml` | R7（参照する結合テストが無い） | - | - |
 | `docs/scenario/SC-352-1.yaml` | R7（参照する結合テストが無い） | - | - |
@@ -80,6 +82,7 @@ lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件
 | `docs/test-procedure/TP-72-1.yaml` | R7（参照する結合テストが無い） | - | - |
 | `files.yaml` | R7（参照する結合テストが無い） | - | - |
 | `scripts/files.yaml` | R7（参照する結合テストが無い） | - | - |
+| `tests/e2e/workflow/test_test_yml.py` | R7（`tests/integration/` は参照しない。TL-6 で確認する） | - | - |
 | `tests/files.yaml` | R7（参照する結合テストが無い） | - | - |
 
 実行範囲は空のため、実行しない（関係する結合テストが無い）。
@@ -101,6 +104,7 @@ lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件
 | `docs/pr/772/requirements.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/772/tasks.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/772/テスト結果/20261223084321_ba018d3_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/テスト結果/20261223084656_b5c43a6_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/772/要件.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/scenario/SC-352-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
@@ -108,6 +112,7 @@ lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件
 | `docs/test-procedure/TP-72-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `scripts/files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
+| `tests/e2e/workflow/test_test_yml.py` | R2 | `tests/e2e/workflow/test_test_yml.py` | - |
 | `tests/files.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 
 ### 結合
