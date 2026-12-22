@@ -19,6 +19,6 @@
 | [開発者が文書の違反を検査する](./SC-72-6.yaml) | 全文書の検査をコマンドで実行し、全ての文書にスキーマ検査と検査スクリプトを適用する |
 | [利用者が端末に knowledge を導入して規約を参照する](./SC-72-1.yaml) | project-index への登録から、dev-docs の画面と MCP での検索・取得まで |
 | [開発者がランナーでテスト層の全件を実行する](./SC-352-1.yaml) | `run_runner` で GitHub Actions のランナーにテスト層の全件を回させ、手元でログと合否を受け取る |
-| [エージェントが knowledge へ直コミットを許可した種類の文書を書き込む](./SC-536-1.yaml) | `write_docs` の `commit` で、検査に合格した、直コミットを許可した種類の文書を配信元 `knowledge` の develop へ直コミットする |
+| [エージェントが knowledge へ直コミットを許可した種類の文書を書き込む](./SC-536-1.yaml) | `write_docs`・`delete_docs` の `commit` で、検査に合格した、直コミットを許可した種類の文書を配信元 `knowledge` の develop へ直コミットする |
 
 <!-- /table -->

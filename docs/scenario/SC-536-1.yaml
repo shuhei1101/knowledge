@@ -1,9 +1,9 @@
 id: SC-536-1
 visibility: internal
 title: エージェントが knowledge へ直コミットを許可した種類の文書を書き込む
-lead: エージェントが、knowledge ワークツリーの外部にある作業場所から、直コミットを許可した種類（ノウハウ・単語の対応表・用語集・規約などの文書・管理用の YAML）の文書を `write_docs` の `commit` で配信元 `knowledge` へ書き込み、project-index が検査してから develop へコミットしてプッシュする。
+lead: エージェントが、knowledge ワークツリーの外部にある作業場所から、直コミットを許可した種類（ノウハウ・単語の対応表・用語集・規約などの文書・管理用の YAML・ルール索引のエントリ）の文書を `write_docs`・`delete_docs` の `commit` で配信元 `knowledge` へ書き込み、project-index が検査してから develop へコミットしてプッシュする。
 primary_actor: エージェント
-trigger: エージェントが、利用者と確認したノウハウ・単語対応表の行・用語・規約などの文書メタデータ・管理用 YAML の行を登録する
+trigger: エージェントが、利用者と確認したノウハウ・単語対応表の行・用語・規約などの文書メタデータ・管理用 YAML の行を登録する、またはルール索引のエントリを書き換える・削除する
 preconditions:
   - 配信元 `knowledge` が端末設定の `sources[]` に登録され、配信中
   - エージェントの作業場所が knowledge ワークツリーの外部で、端末設定にある `knowledge` 行の `direct_commit.scope` に該当する
@@ -122,8 +122,8 @@ scenarios:
       - name: 作業場所
         description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
       - name: 書き込む内容
-        description: スキーマに合うテンプレート 1 件
-        notes: '`create` の `kind: template`'
+        description: PR ドキュメントのタスク一覧 `docs/pr/{PR 番号}/tasks.yaml` 1 件にある、工程 1 つの理由を、スキーマに合う文字列に書き換える
+        notes: '`update` の `text_edits`（`kind: pr_tasks`）'
     flow: |-
       <!-- map -->
 
@@ -131,14 +131,14 @@ scenarios:
       sequenceDiagram
         participant E as エージェント
         participant M as project-index の文書の MCP
-        E->>M: write_docs に source knowledge・テンプレート・commit
+        E->>M: write_docs に source knowledge・タスク一覧の書き換え・commit
         M-->>E: isError と直コミットを許可していない種類
       ```
 
       <!-- /map -->
     expected:
       - ワークツリーのファイルが変わらず、リモートの develop にコミットが増えない
-      - 応答が `isError` で、種類 `template` は直コミットを許可していないことが入る
+      - 応答が `isError` で、種類 `pr_tasks` は直コミットを許可していないことが入る
     test: test_error_when_kind_not_allowed
   - name: 異常シナリオ（作業場所が直コミット範囲の外部）
     setup:
@@ -318,6 +318,107 @@ scenarios:
       - ワークツリーのファイルが変わらず、リモートの develop にコミットが増えない
       - 応答が `isError` で、違反の `path` が項目 `body` のパス、`rule` に文書の行と markdownlint-cli2 のルール名が入る
     test: test_error_when_markdownlint_reports_violation
+  - name: 正常シナリオ（ルール索引のエントリを書き換える）
+    setup:
+      - name: Mock
+        description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
+      - name: 作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
+      - name: 検査コマンド
+        description: project-index の起動環境の PATH に、rule-inject の `rule-inject-validate-entry` がある
+      - name: 書き込む内容
+        description: ルール索引 `rules.yaml` にあるエントリ 1 件の `paths` を、索引のスキーマに合う glob の並びに置き換える
+        notes: '`update` の `set`（`kind: rule_index`）。`id` は `rules.yaml#{エントリの位置}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as rule-inject の検査コマンド
+        participant W as develop のワークツリー
+        participant R as リモート
+        E->>M: write_docs に source knowledge・エントリの書き換え・commit
+        M->>R: 最新を早送りで取り込む
+        M->>M: 直コミットを呼べる作業場所・種類とスキーマを確認する
+        M->>V: 書き換えた後のエントリ
+        V-->>M: 違反なし
+        M->>W: ルール索引を書き込んでコミットする
+        M->>R: プッシュする
+        M-->>E: 書き込んだエントリとコミット
+      ```
+
+      <!-- /map -->
+    expected:
+      - リモート develop の最新コミットが、`rules.yaml` のみを変えている
+      - '`rules.yaml` で、指定したエントリの `paths` のみが指定した内容になり、他のエントリが変わらない'
+      - '応答の `commit` に、コミットの `sha` と `branch: develop` が入る'
+    test: test_normal_when_rule_index_entry_updated
+  - name: 正常シナリオ（ルール索引のエントリを削除する）
+    setup:
+      - name: Mock
+        description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
+      - name: 作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
+      - name: 削除する内容
+        description: ルール索引 `rules.yaml` にあるエントリ 1 件
+        notes: '`delete_docs` の `targets`。`id` は `rules.yaml#{エントリの位置}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant W as develop のワークツリー
+        participant R as リモート
+        E->>M: delete_docs に source knowledge・エントリの ID・commit
+        M->>R: 最新を早送りで取り込む
+        M->>M: 直コミットを呼べる作業場所・種類を確認する
+        M->>W: エントリをルール索引から削除してコミットする
+        M->>R: プッシュする
+        M-->>E: 削除したエントリとコミット
+      ```
+
+      <!-- /map -->
+    expected:
+      - リモート develop の最新コミットが、`rules.yaml` のみを変えている
+      - '`rules.yaml` から指定したエントリのみが無くなり、残りのエントリの内容と順番が変わらない'
+      - 削除したエントリの `rule` が指すファイルが残っている
+    test: test_normal_when_rule_index_entry_deleted
+  - name: 異常シナリオ（ルール索引のエントリが検査に合格しない）
+    setup:
+      - name: Mock
+        description: 差し替えない。プッシュ先は一時フォルダに作った bare リポジトリの `origin`
+      - name: 作業場所
+        description: knowledge クローンの外部で、`direct_commit.scope` に該当する作業場所
+      - name: 検査コマンド
+        description: project-index の起動環境の PATH に、rule-inject の `rule-inject-validate-entry` がある
+      - name: 書き込む内容
+        description: ルール索引 `rules.yaml` にあるエントリ 1 件の `rule` を、knowledge に無いファイルのパスに置き換える
+        notes: '`update` の `set`（`kind: rule_index`）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as rule-inject の検査コマンド
+        participant R as リモート
+        E->>M: write_docs に source knowledge・エントリの書き換え・commit
+        M->>R: 最新を早送りで取り込む
+        M->>V: 書き換えた後のエントリ
+        V-->>M: 違反の一覧
+        M-->>E: isError と違反の一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - ワークツリーのファイルが変わらず、リモートの develop にコミットが増えない
+      - 応答が `isError` で、`rule` のファイルが無いことの違反が入る
+    test: test_error_when_rule_index_entry_invalid
 notes:
   E2E テストの動かし方: 一時フォルダに knowledge クローンと bare リポジトリの `origin` を作り、一時フォルダの端末設定で project-index を起動して、文書 MCP の `write_docs` を呼ぶ。クローンの develop ワークツリーで `npm ci --prefix scripts/lint` を実行して `scripts/lint/node_modules` を用意する。プッシュ先は bare リポジトリにし、GitHub へはプッシュしない
 test_file: tests/e2e/単一ユースケース/test_エージェントがknowledgeへ直コミットで書き込む.py
