@@ -1,0 +1,20 @@
+NFR-72-1「検査スクリプトの 1 起動あたり処理時間」の実測（2026-12-23・WSL2 の Ubuntu・他の作業と並行・検査スクリプトは f3edaaa）
+
+$ python3 perf.py
+load (7.00830078125, 7.22900390625, 9.97119140625)
+想定最大 13 [(1.78, 0), (1.81, 0), (2.07, 0)]
+大きい順 13 [(4.51, 0), (4.17, 0), (4.06, 0)]
+load (8.86279296875, 7.66259765625, 10.05712890625)
+
+値は（秒, 違反の件数）。load は計測の前後の os.getloadavg()
+
+## perf.py
+
+import subprocess,json,time,glob,os,sys
+def run(ps):
+    J=json.dumps([{"id":p,"kind":p.split("/")[1],"body":open(p).read()} for p in ps]); s=time.monotonic()
+    r=subprocess.run(["uv","run","--frozen","--script","scripts/knowledge_checks.py"],input=J,capture_output=True,text=True); assert r.returncode==0,r.stderr[-300:]
+    return round(time.monotonic()-s,2),len(json.loads(r.stdout))
+A=[p for p in subprocess.run(["git","show","--format=","--name-only","a3f8f42"],capture_output=True,text=True).stdout.split() if os.path.exists(p)]
+B=sorted((p for d in("knowhow","rule") for p in glob.glob(f"docs/{d}/*.yaml") if "index" not in p),key=os.path.getsize,reverse=True)[:13]
+print("load",os.getloadavg()); print("想定最大",len(A),[run(A) for _ in range(3)]); print("大きい順",len(B),[run(B) for _ in range(3)]); print("load",os.getloadavg())
