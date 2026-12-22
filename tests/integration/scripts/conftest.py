@@ -125,7 +125,7 @@ def _isolate_cache_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None
 
 @pytest.fixture
 def run_script() -> RunScript:
-    """入口のスクリプトを dev-docs・CI と同じ `uv run --frozen --script` で起動する関数を返す。"""
+    """入口のスクリプトを project-index・CI と同じ `uv run --frozen --script` で起動する関数を返す。"""
 
     def _start(
         name: str,
