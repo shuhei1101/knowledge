@@ -759,7 +759,10 @@ def test_normal_when_mdmark_missing(
     assert result.exit_code == 0
     assert [violation["path"] for violation in violations] == ["$"]
     assert "mdmark の CLI" in violations[0]["rule"]
-    assert "npm install -g github:shuhei1101/mdmark#develop" in violations[0]["fix"]
+    assert (
+        f"npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}"
+        in violations[0]["fix"]
+    )
 
 
 def test_normal_when_map_check_fails(
