@@ -1,8 +1,10 @@
 #!/bin/sh
 set -eu
 
+. "$(dirname "$0")/common.sh"
+
 # origin のタグを読めるか
-if git ls-remote --tags origin 'design-schemas/*' > /dev/null 2>&1; then
+if retry git_net ls-remote --tags origin 'design-schemas/*' > /dev/null 2>&1; then
   echo "origin のタグの一覧: ok"
 else
   echo "origin のタグの一覧: failed"
@@ -10,7 +12,7 @@ else
 fi
 
 # origin/develop を取得できるか
-if git fetch --quiet origin develop; then
+if retry git_net fetch --quiet origin develop; then
   echo "origin/develop の取得: ok"
 else
   echo "origin/develop の取得: failed"
