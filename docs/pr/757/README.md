@@ -1,0 +1,1 @@
+# workflow の E2E テストで GitHub Actions の完了を待つ間隔を 30 秒にし、gh run watch の間隔を追加したスキーマのタグを作成する
