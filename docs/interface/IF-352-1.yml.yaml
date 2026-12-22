@@ -58,7 +58,7 @@ constraints:
     notes: '`MDMARK_REF` は採用バージョンのタグ。キャッシュのキーには参照先が指す commit を使用し、参照を commit の SHA にした場合とタグが付け替わった場合も、指す中身に一致するキャッシュのみを復元する。`git ls-remote` のパターンは ref 名の末尾と照合するため、`release/develop` など末尾が一致する ref を完全な名前の一致で除外する'
   - item: mdmark のキャッシュ
     constraint: 'step「mdmark のキャッシュを復元する」（`id: mdmark-cache`）は `actions/cache` で `~/.npm/_npx` を、キー `mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}` でキャッシュし、`restore-keys` を指定しない。`test` と `cache` で同じパス・キーにする'
-    notes: npx は `~/.npm/_npx` に入れたパッケージがあると、git の参照先が進んでも取得し直さない（手元の実測）。前の commit で作ったキャッシュを復元するとその commit の mdmark で点検するため、参照先の commit が一致するキャッシュのみを復元する。`~/.npm/_cacache` のみを復元しても空からの取得と所要時間がほぼ変わらない（手元の実測で空から 51 秒、`_cacache` のみ 44 秒、`_npx` のみ 5 秒）。参照先が進んだ後、develop のキャッシュは次の定期起動で作り直す
+    notes: npx は `~/.npm/_npx` に入れたパッケージがあると、git の参照先が進んでも取得し直さない（手元の実測）。前の commit で作ったキャッシュを復元するとその commit の mdmark で点検するため、参照先の commit が一致するキャッシュのみを復元する。`~/.npm/_cacache` のみを復元しても空からの取得と所要時間がほぼ変わらない（手元の実測で空から 51 秒、`_cacache` のみ 44 秒、`_npx` のみ 5 秒）。`MDMARK_REF` を変えた後、develop のキャッシュは develop への push の起動で作り直す
   - item: mdmark の取得
     constraint: "`cache` ジョブの step「mdmark を取得する」は、全文書の検査と同じ指定 `npx -y github:shuhei1101/mdmark#{MDMARK_REF}`（`MDMARK_REF` は step「mdmark 参照先の commit を取得する」の出力 `ref`）で `--version` を実行し、点検をせずに mdmark を `~/.npm/_npx` に入れる。step「mdmark のキャッシュを復元する」が復元できた場合は動かさない（`steps.mdmark-cache.outputs.cache-hit != 'true'`）"
     notes: npx は指定の文字列ごとに `~/.npm/_npx` のフォルダを分けるため、`scripts/_lint.py` の `mdmark_npx_command` と同じ文字列にする
