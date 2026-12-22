@@ -1,0 +1,1 @@
+# files.yaml に記載するファイルの判定を project-index の除外条件に合わせ、用語集に「project-index」「dev-docs」を登録する
