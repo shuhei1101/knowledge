@@ -88,7 +88,7 @@ if TYPE_CHECKING:
 # 本文の [名前](id:文書の ID) と [名前](id:文書の ID#項目の ID)
 ID_LINK = re.compile(r"\]\(id:([^)#\s]+)(?:#([^)\s]+))?\)")
 
-# 索引キャッシュのファイル書式のバージョン。IndexEntry のキーか意味を変えたら 1 増やす
+# 索引キャッシュのファイル書式のバージョン。IndexEntry（継承元の IndexValues を含む）のキーか意味を変えたら 1 増やす
 INDEX_CACHE_VERSION = 1
 
 # キャッシュの起点（XDG_CACHE_HOME か ~/.cache）配下の、索引のキャッシュを置くフォルダ
@@ -107,12 +107,19 @@ _CACHE_NAME_CHARS = 16
 _WORD_LIST_KIND = "word-list"
 
 
-class IndexEntry(TypedDict):
-    """索引の元になるファイル 1 件から取り出した値と、取り出した時点でファイルが持つ更新時刻・サイズ。"""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InputDocument:
+    """標準入力の配列の要素 1 件から取り出した、検査する文書。"""
 
-    # 取り出した場合の更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
-    mtime_ns: int
-    size: int
+    # 文書の種類。project-index.yaml の documents[].id
+    kind: str
+    # 文書の YAML
+    body: str
+
+
+class IndexValues(TypedDict):
+    """文書 1 件から取り出した、ID の索引と名前の索引の元になる値。"""
+
     # 最上位の id。文字列でない・読めない文書は None
     id: str | None
     item_ids: list[str]
@@ -120,6 +127,14 @@ class IndexEntry(TypedDict):
     names_key: str | None
     # （相手の id、"name" か "aliases"、値）
     names: list[tuple[str, str, str]]
+
+
+class IndexEntry(IndexValues):
+    """索引の元になるファイル 1 件から取り出した索引の値と、取り出した時点でファイルが持つ更新時刻・サイズ。"""
+
+    # 取り出した場合の更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
+    mtime_ns: int
+    size: int
 
 
 class IndexedViolation(Violation):
@@ -168,8 +183,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     _use_utf8(sys.stdout)
 
     try:
-        texts = read_documents(sys.stdin.read())
-        violations = check_documents(texts, Path.cwd(), lint_dir)
+        documents = read_documents(sys.stdin.read())
+        violations = check_documents(documents, Path.cwd(), lint_dir)
     except Exception:  # noqa: BLE001 - 全ての例外は traceback を出して終了コードで返す
         traceback.print_exc()
         return _EXIT_UNEXPECTED
@@ -177,30 +192,34 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def read_documents(text: str) -> list[str]:
-    """project-index が渡した文書の JSON 配列から、文書の YAML を配列の順に取り出す。"""
+def read_documents(text: str) -> list[InputDocument]:
+    """project-index が渡した文書の JSON 配列から、文書の種類と YAML を配列の順に取り出す。"""
     rows = as_list(cast("object", json.loads(text)))
     if rows is None:
         message = "標準入力が文書の JSON 配列ではありません"
         raise ValueError(message)
-    bodies: list[str] = []
+    documents: list[InputDocument] = []
     for position, row in enumerate(rows):
-        document = as_mapping(row)
-        body = document.get("body") if document is not None else None
-        # オブジェクトでないか body が文字列でない要素: どの文書かを位置で示す
-        if not isinstance(body, str):
-            message = f"標準入力の配列の {position} 番目に文字列の body がありません"
+        element = as_mapping(row)
+        kind = element.get("kind") if element is not None else None
+        body = element.get("body") if element is not None else None
+        # オブジェクトでないか kind・body が文字列でない要素: どの文書かを位置で示す
+        if not isinstance(kind, str) or not isinstance(body, str):
+            message = f"標準入力の配列の {position} 番目に文字列の kind と body がありません"
             raise ValueError(message)
-        bodies.append(body)
-    return bodies
+        documents.append(InputDocument(kind=kind, body=body))
+    return documents
 
 
-def check_documents(texts: Sequence[str], root: Path, lint_dir: Path) -> list[IndexedViolation]:
+def check_documents(
+    documents: Sequence[InputDocument], root: Path, lint_dir: Path
+) -> list[IndexedViolation]:
     """まとめて受け取った文書に全ての検査を当て、違反を文書の位置の順に並べて返す。"""
     # 文書が無い: 索引を作らない
-    if not texts:
+    if not documents:
         return []
-    indexes = build_indexes(root)
+    indexes = build_indexes(root, documents)
+    texts = [document.body for document in documents]
     violations: list[IndexedViolation] = [
         {**violation, "index": position}
         for position, text in enumerate(texts)
@@ -214,8 +233,8 @@ def check_documents(texts: Sequence[str], root: Path, lint_dir: Path) -> list[In
     return sorted(violations, key=lambda violation: violation["index"])
 
 
-def build_indexes(root: Path) -> DocumentIndexes:
-    """配信元の文書から、索引のキャッシュを使って ID の索引と名前の索引を作る。"""
+def build_indexes(root: Path, documents: Sequence[InputDocument]) -> DocumentIndexes:
+    """配信元の文書を、まとめて受け取った文書の内容に置き換えて、ID の索引と名前の索引を作る。"""
     rows: list[DocumentRow] | None
     config_violations: tuple[Violation, ...] = ()
     try:
@@ -232,11 +251,41 @@ def build_indexes(root: Path) -> DocumentIndexes:
         )
     sources = list_index_sources(root, rows or [])
     entries = read_index_entries(root, sources, cache=index_cache_path(root))
-    return DocumentIndexes(
-        ids=build_id_index(entries),
-        names=build_name_index(entries, sources) if rows is not None else None,
-        config_violations=config_violations,
-    )
+    # 受け取った文書と同じ ID の値を除く（キャッシュは上で書き込み済みのため、受け取った内容は入らない）
+    inputs = extract_input_values(documents, rows or [])
+    kept = {path: entry for path, entry in entries.items() if entry["id"] not in inputs}
+    # 残した値の索引に、受け取った文書の値を加える
+    ids = build_id_index(kept)
+    ids.update({doc_id: frozenset(values["item_ids"]) for doc_id, values in inputs.items()})
+    names: dict[str, list[tuple[str, str]]] | None = None
+    # project-index.yaml を読めた場合のみ、名前の索引を作る
+    if rows is not None:
+        names = build_name_index(kept, sources)
+        for values in inputs.values():
+            for target_id, field, value in values["names"]:
+                names.setdefault(normalize_name(value), []).append((target_id, field))
+    return DocumentIndexes(ids=ids, names=names, config_violations=config_violations)
+
+
+def extract_input_values(
+    documents: Sequence[InputDocument], rows: Sequence[DocumentRow]
+) -> dict[str, IndexValues]:
+    """まとめて受け取った文書から、配信元の値と置き換える索引の値を文書 ID ごとに取り出す。"""
+    # 名前を照合の相手にする種類（alias_type を持つ行の ID）
+    named_kinds = {row.get("id") for row in rows if row.get("alias_type") is not None}
+    inputs: dict[str, IndexValues] = {}
+    for document in documents:
+        try:
+            data = load_index_data(document.body)
+        except YAMLError:
+            # 読めない文書は飛ばし、配信元に同じ ID の文書があればその値を残す
+            continue
+        names_key = WHOLE_DOCUMENT if document.kind in named_kinds else None
+        values = extract_index_values(data, names_key)
+        # id の無い文書は、どの文書とも置き換えない
+        if values["id"] is not None:
+            inputs[values["id"]] = values
+    return inputs
 
 
 def check_document(text: str, indexes: DocumentIndexes) -> list[Violation]:
@@ -426,7 +475,7 @@ def load_index_data(text: str) -> object:
         return load_safe(text)
 
 
-def extract_index_entry(data: object, names_key: str | None, stat: os.stat_result) -> IndexEntry:
+def extract_index_values(data: object, names_key: str | None) -> IndexValues:
     """安全な型で読んだ文書から、ID 索引と名前索引の元になる値を取り出す。"""
     doc = as_mapping(data)
     entry_id: str | None = None
@@ -441,13 +490,15 @@ def extract_index_entry(data: object, names_key: str | None, stat: os.stat_resul
         if names_key is not None:
             for target in _match_entries(doc, names_key):
                 names.extend(_entry_names(target))
+    return {"id": entry_id, "item_ids": item_ids, "names_key": names_key, "names": names}
+
+
+def extract_index_entry(data: object, names_key: str | None, stat: os.stat_result) -> IndexEntry:
+    """安全な型で読んだ文書から索引の値を取り出し、ファイルの更新時刻とサイズを加える。"""
     return {
+        **extract_index_values(data, names_key),
         "mtime_ns": stat.st_mtime_ns,
         "size": stat.st_size,
-        "id": entry_id,
-        "item_ids": item_ids,
-        "names_key": names_key,
-        "names": names,
     }
 
 

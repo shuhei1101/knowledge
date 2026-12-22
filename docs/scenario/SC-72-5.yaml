@@ -456,6 +456,67 @@ scenarios:
       - 応答が `isError` で、違反が 2 件目の操作の 1 件のみ
       - 違反の `path` が後に出た項目 `id` のパス、`rule` に文書の行と重複した項目の ID が入る
     test: test_error_when_one_of_multiple_documents_has_violation
+  - name: 正常シナリオ（新規の文書と、それを参照する文書を 1 回で書き込む）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 作業場所
+        description: knowledge の worktree
+      - name: 書き込む内容
+        description: 作業ツリーに無い規約 1 件と、本文の `id:` 参照と `related` の `to` でその規約を指す規約 1 件。どちらもほかの違反が無い
+        notes: 本文の参照は、新規の規約が持つ項目の ID まで指定する。1 回の `write_docs` の `operations` に `create` を 2 件並べ、参照する側を先に配置する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as knowledge の検査のスクリプト
+        participant W as knowledge の作業ツリー
+        E->>M: write_docs に source knowledge と文書 2 件
+        M->>V: 標準入力に文書 2 件の JSON 配列
+        V->>V: 参照先の文書と項目が、書き込む内容に実在することを確認する
+        V-->>M: 終了コード 0 と空の違反の配列
+        M->>W: 2 件の文書を書き込む
+        M-->>E: 書き込んだ 2 件の文書
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作業ツリーの 2 件の文書が指定した内容になる
+      - 応答が `isError` でない
+    test: test_normal_when_new_document_referenced_in_same_write
+  - name: 異常シナリオ（1 回で書き込む文書どうしの別名が衝突する）
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 作業場所
+        description: knowledge の worktree
+      - name: 書き込む内容
+        description: 作業ツリーのどの文書にも無い同じ別名を `aliases` に持つ規約 2 件。どちらもほかの違反が無い
+        notes: 1 回の `write_docs` の `operations` に `create` を 2 件並べる。`atomic` は指定しない（既定は `true`）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant E as エージェント
+        participant M as project-index の文書の MCP
+        participant V as knowledge の検査のスクリプト
+        E->>M: write_docs に source knowledge と文書 2 件
+        M->>V: 標準入力に文書 2 件の JSON 配列
+        V->>V: 書き込む内容どうしで別名を照合する
+        V-->>M: 終了コード 0 と、2 件の文書を 1 件ずつ指す違反の配列
+        M-->>E: isError と 2 件の操作の違反
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作業ツリーに 2 件の文書がどちらも作られない
+      - 応答が `isError` で、違反が 2 件の操作に 1 件ずつある
+      - 各違反の `path` が `aliases` の要素のパスで、`rule` に文書の行と、もう一方の文書の ID が入る
+    test: test_error_when_aliases_collide_in_same_write
 lead: エージェントが knowledge のクローンか worktree で `write_docs` を呼び、project-index がスキーマと knowledge の検査スクリプトで検査してから文書を書き込む。
 primary_actor: エージェント
 trigger: エージェントが規約を追加・修正する
@@ -477,3 +538,5 @@ tags:
   - name: topic:スキーマ
   - name: topic:スクリプト
   - name: topic:worktree
+  - name: topic:エイリアス
+  - name: topic:参照

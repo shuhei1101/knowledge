@@ -1,0 +1,45 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: changed
+    detail: エージェントが、新規の文書とそれを参照する文書を 1 回で書き込める流れと、同じ別名を持つ文書を 1 回で書き込むと断られる流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-536-1.yaml
+    impact: run_only
+    detail: 直コミットの書き込みも同じ検査を受ける。流れの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 全文書の検査も同じ照合を使用する。検査の結果と流れの記述は変わらない
+    depends_on: []
+docs:
+  - page: docs/interface/IF-72-1.py.yaml
+    new: false
+    change: 参照の実在と aliases の衝突を、書き込む内容に置き換えた索引で照合する制約とフローに変え、標準入力の kind の用途を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:13:37.590202+00:00'
+  - page: docs/module/MOD-72-4.py.yaml
+    new: false
+    change: 標準入力の読み込みで種類も取り出し、索引の元の値を書き込む内容で置き換える処理とテストケースを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:17:47.447914+00:00'
+scope_out:
+  - item: write_docs の rename で ID を変えた文書を、改名前の自分と照合しないようにする
+    reason: 検査の標準入力に改名前の ID が無く、project-index が改名前の ID を指定する変更が前提になる。起点 Issue の要望（まとめて検査する文書どうしの照合）に含まれない
+    plan: '#769'
+  - item: 書き込む文書の変更（項目の削除・name の変更など）によって、書き込みに含まれない文書に生じる参照切れと aliases の衝突の検出
+    reason: 検査が返却する違反は書き込む文書の違反のみで、起点 Issue の要望に含まれない。書き込みに含まれない文書の違反は、全文書の検査（scripts/check_all.py）が検出する
+    plan: none
+  - item: knowledge-checks を持たない種類（用語集 terms と、scenario・interface・module などの設計書）の文書を同じ write_docs に含めた場合の、書き込む内容での照合
+    reason: 'project-index は検査を持つ種類の文書のみを標準入力に入れるため、起点 Issue の「まとめて検査する文書どうし」に該当しない。今の結果（新規の設計書を指す規約の参照切れは違反になり、新規の用語との別名の衝突は検出しない）が残る。検査を持つ種類から設計書への id: の参照は 1 件のみで、設計書を先に書き込めば回避でき、用語との衝突は全文書の検査（scripts/check_all.py）が検出するため対応しない'
+    plan: none
+  - item: docs/layout/LAY-72-1.yaml への、docs/pr/{pr}/実測/ のエントリの追加
+    reason: design_docs validate が、どのエントリにも該当しないファイルの違反を返却する既存の逸脱で、起点 Issue の要望に含まれない
+    plan: '#770'
+  - item: 'docs/module/MOD-72-4.py.yaml の test_check_references_when_in_tilde_block と docs/test-procedure/TP-72-1.yaml の layers[lint].description に出る、id: のリンクの構造の違反の解消'
+    reason: 設計書の記述に誤りは無く、AI Monitor の design_docs validate の誤検出のため、このリポジトリでは対応しない。不具合は shuhei1101/ai-monitor#4102 に起票した
+    plan: none

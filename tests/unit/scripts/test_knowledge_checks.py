@@ -40,7 +40,8 @@ from knowledge_checks import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from knowledge_checks import IndexEntry
+    from _common import DocumentRow
+    from knowledge_checks import IndexEntry, InputDocument
 
 # 誤りの無い規約の文書
 _VALID_DOC = (
@@ -68,6 +69,11 @@ _ALIAS_CONFIG = (
     "  - id: word-list\n"
     "    paths: [docs/word-list/*.yaml]\n"
 )
+
+
+def _document(body: str, kind: str = "rule") -> InputDocument:
+    """まとめて受け取った文書 1 件を作る。"""
+    return knowledge_checks.InputDocument(kind=kind, body=body)
 
 
 def _violation(index: int, rule: str) -> dict[str, str | int]:
@@ -102,7 +108,7 @@ def test_main(
     # 検証
     assert code == 0
     assert json.loads(capsys.readouterr().out) == []
-    assert received == [(["id: a\n"], tmp_path, tmp_path / "lint")]
+    assert received == [([_document("id: a\n")], tmp_path, tmp_path / "lint")]
 
 
 def test_main_when_violations(
@@ -166,7 +172,7 @@ def test_main_when_unexpected_error(
 
 
 def test_read_documents() -> None:
-    """body を配列の順に取り出す（正常系）。"""
+    """kind と body を配列の順に取り出す（正常系）。"""
     # 準備
     text = (
         '[{"id": "b", "kind": "rule", "body": "id: b\\n"},'
@@ -175,7 +181,7 @@ def test_read_documents() -> None:
     # 実行
     result = knowledge_checks.read_documents(text)
     # 検証
-    assert result == ["id: b\n", "id: a\n"]
+    assert result == [_document("id: b\n"), _document("id: a\n", "guide")]
 
 
 def test_read_documents_when_not_array() -> None:
@@ -189,7 +195,16 @@ def test_read_documents_when_body_missing() -> None:
     """body の無い要素（異常系）。"""
     # 実行・検証
     with pytest.raises(ValueError, match="1 番目"):
-        knowledge_checks.read_documents('[{"id": "a", "body": "id: a"}, {"id": "b"}]')
+        knowledge_checks.read_documents(
+            '[{"id": "a", "kind": "rule", "body": "id: a"}, {"id": "b", "kind": "rule"}]'
+        )
+
+
+def test_read_documents_when_kind_missing() -> None:
+    """kind の無い要素（異常系）。"""
+    # 実行・検証
+    with pytest.raises(ValueError, match="0 番目"):
+        knowledge_checks.read_documents('[{"body": "id: a"}]')
 
 
 def test_check_documents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -215,7 +230,9 @@ def test_check_documents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(knowledge_checks, "check_yamllint", _yaml)
     monkeypatch.setattr(knowledge_checks, "check_map", _map)
     # 実行
-    result = knowledge_checks.check_documents([_VALID_DOC, duplicated], tmp_path, tmp_path / "lint")
+    result = knowledge_checks.check_documents(
+        [_document(_VALID_DOC), _document(duplicated)], tmp_path, tmp_path / "lint"
+    )
     # 検証
     assert [violation["index"] for violation in result] == [0, 0, 0, 1, 1, 1]
     assert [violation["rule"] for violation in result[:3]] == ["markdown", "yaml", "map"]
@@ -229,7 +246,7 @@ def test_check_documents_when_index_shared(tmp_path: Path, monkeypatch: pytest.M
     # 準備
     calls: list[Path] = []
 
-    def _build(root: Path) -> object:
+    def _build(root: Path, _documents: Sequence[InputDocument]) -> object:
         calls.append(root)
         return knowledge_checks.DocumentIndexes(ids={}, names={})
 
@@ -239,7 +256,9 @@ def test_check_documents_when_index_shared(tmp_path: Path, monkeypatch: pytest.M
     monkeypatch.setattr(knowledge_checks, "check_map", _no_violations)
     # 実行
     result = knowledge_checks.check_documents(
-        [_VALID_DOC, _VALID_DOC, _VALID_DOC], tmp_path, tmp_path / "lint"
+        [_document(_VALID_DOC), _document(_VALID_DOC), _document(_VALID_DOC)],
+        tmp_path,
+        tmp_path / "lint",
     )
     # 検証
     assert result == []
@@ -257,7 +276,9 @@ def test_check_documents_when_config_missing(
     monkeypatch.setattr(knowledge_checks, "check_map", _no_violations)
     # 実行
     result = knowledge_checks.check_documents(
-        [_VALID_DOC, "items: [\n", _VALID_DOC], tmp_path, tmp_path / "lint"
+        [_document(_VALID_DOC), _document("items: [\n"), _document(_VALID_DOC)],
+        tmp_path,
+        tmp_path / "lint",
     )
     # 検証
     assert [violation["index"] for violation in result] == [0, 1, 2]
@@ -287,7 +308,7 @@ def test_build_indexes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         "id: a\nname: Alpha\nitems:\n  - id: x\n", encoding="utf-8"
     )
     # 実行
-    result = knowledge_checks.build_indexes(tmp_path)
+    result = knowledge_checks.build_indexes(tmp_path, [])
     # 検証
     assert result.ids == {"a": frozenset({"x"})}
     assert result.names == {"alpha": [("a", "name")]}
@@ -301,14 +322,117 @@ def test_build_indexes_when_config_missing(tmp_path: Path, monkeypatch: pytest.M
     (tmp_path / "docs" / "rule").mkdir(parents=True)
     (tmp_path / "docs" / "rule" / "a.yaml").write_text("id: a\n", encoding="utf-8")
     # 実行
-    result = knowledge_checks.build_indexes(tmp_path)
+    result = knowledge_checks.build_indexes(tmp_path, [_document("id: b\naliases:\n  - ベータ\n")])
     # 検証
-    assert result.ids == {"a": frozenset()}
+    assert result.ids == {"a": frozenset(), "b": frozenset()}
     assert result.names is None
     assert len(result.config_violations) == 1
     assert result.config_violations[0]["path"] == "$"
     assert "project-index.yaml" in result.config_violations[0]["rule"]
     assert "aliases の衝突を検査できません" in result.config_violations[0]["rule"]
+
+
+def test_build_indexes_when_documents_replace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同じ ID の文書を受け取った内容に置き換える（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    (tmp_path / "project-index.yaml").write_text(_ALIAS_CONFIG, encoding="utf-8")
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text(
+        "id: a\naliases:\n  - アルファ\nitems:\n  - id: x\n", encoding="utf-8"
+    )
+    documents = [_document("id: a\naliases:\n  - ベータ\nitems:\n  - id: y\n")]
+    # 実行
+    result = knowledge_checks.build_indexes(tmp_path, documents)
+    # 検証
+    assert result.ids == {"a": frozenset({"y"})}
+    assert result.names == {"ベータ": [("a", "aliases")]}
+
+
+def test_build_indexes_when_documents_new(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """配信元に無い文書を索引に加える（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    (tmp_path / "project-index.yaml").write_text(_ALIAS_CONFIG, encoding="utf-8")
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text(
+        "id: a\naliases:\n  - アルファ\n", encoding="utf-8"
+    )
+    documents = [_document("id: b\naliases:\n  - ' ｱﾙﾌｧ '\nitems:\n  - id: x\n")]
+    # 実行
+    result = knowledge_checks.build_indexes(tmp_path, documents)
+    # 検証
+    assert result.ids == {"a": frozenset(), "b": frozenset({"x"})}
+    assert result.names == {"アルファ": [("a", "aliases"), ("b", "aliases")]}
+
+
+def test_build_indexes_when_documents_not_cached(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """受け取った内容をキャッシュに書き込まない（正常系）。"""
+    # 準備
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    (tmp_path / "project-index.yaml").write_text(_ALIAS_CONFIG, encoding="utf-8")
+    (tmp_path / "docs" / "rule").mkdir(parents=True)
+    (tmp_path / "docs" / "rule" / "a.yaml").write_text(
+        "id: a\naliases:\n  - アルファ\nitems:\n  - id: x\n", encoding="utf-8"
+    )
+    documents = [_document("id: a\naliases:\n  - ベータ\nitems:\n  - id: y\n")]
+    knowledge_checks.build_indexes(tmp_path, documents)
+    # 実行
+    result = knowledge_checks.build_indexes(tmp_path, [])
+    # 検証
+    assert result.ids == {"a": frozenset({"x"})}
+    assert result.names == {"アルファ": [("a", "aliases")]}
+
+
+def test_extract_input_values() -> None:
+    """alias_type を持つ種類の文書のみ名前を取り出す（正常系）。"""
+    # 準備
+    rows: list[DocumentRow] = [{"id": "rule", "alias_type": "doc"}, {"id": "word-list"}]
+    documents = [
+        _document("id: a\nname: Alpha\nitems:\n  - id: x\n"),
+        _document("id: w\nname: 単語表\n", "word-list"),
+    ]
+    # 実行
+    result = knowledge_checks.extract_input_values(documents, rows)
+    # 検証
+    assert result == {
+        "a": {
+            "id": "a",
+            "item_ids": ["x"],
+            "names_key": "$",
+            "names": [("a", "name", "Alpha")],
+        },
+        "w": {"id": "w", "item_ids": [], "names_key": None, "names": []},
+    }
+
+
+def test_extract_input_values_when_unreadable() -> None:
+    """索引に使用できない文書を飛ばす（正常系）。"""
+    # 準備
+    documents = [
+        _document("items: [\n"),
+        _document("- a\n"),
+        _document("name: 名前のみ\n"),
+        _document("id: b\n"),
+    ]
+    # 実行
+    result = knowledge_checks.extract_input_values(documents, [])
+    # 検証
+    assert list(result) == ["b"]
+
+
+def test_extract_input_values_when_no_rows() -> None:
+    """行が無い（正常系）。"""
+    # 準備
+    documents = [_document("id: a\nname: Alpha\n")]
+    # 実行
+    result = knowledge_checks.extract_input_values(documents, [])
+    # 検証
+    assert result == {"a": {"id": "a", "item_ids": [], "names_key": None, "names": []}}
 
 
 def test_check_document() -> None:
@@ -727,16 +851,11 @@ def test_read_index_entries_when_colon_in_flow(tmp_path: Path) -> None:
 
 
 def test_extract_index_entry(tmp_path: Path) -> None:
-    """文書そのものの名前（正常系）。"""
+    """索引の値に更新時刻とサイズを加える（正常系）。"""
     # 準備
     (tmp_path / "a.yaml").write_text("id: a\n", encoding="utf-8")
     stat = (tmp_path / "a.yaml").stat()
-    data = {
-        "id": "a",
-        "name": "Alpha",
-        "aliases": ["アルファ", 1],
-        "items": [{"id": "x"}, {"name": "no-id"}, {"id": "y"}],
-    }
+    data = {"id": "a", "name": "Alpha", "items": [{"id": "x"}]}
     # 実行
     result = extract_index_entry(data, "$", stat)
     # 検証
@@ -744,17 +863,35 @@ def test_extract_index_entry(tmp_path: Path) -> None:
         "mtime_ns": stat.st_mtime_ns,
         "size": stat.st_size,
         "id": "a",
+        "item_ids": ["x"],
+        "names_key": "$",
+        "names": [("a", "name", "Alpha")],
+    }
+
+
+def test_extract_index_values() -> None:
+    """文書そのものの名前（正常系）。"""
+    # 準備
+    data = {
+        "id": "a",
+        "name": "Alpha",
+        "aliases": ["アルファ", 1],
+        "items": [{"id": "x"}, {"name": "no-id"}, {"id": "y"}],
+    }
+    # 実行
+    result = knowledge_checks.extract_index_values(data, "$")
+    # 検証
+    assert result == {
+        "id": "a",
         "item_ids": ["x", "y"],
         "names_key": "$",
         "names": [("a", "name", "Alpha"), ("a", "aliases", "アルファ")],
     }
 
 
-def test_extract_index_entry_when_records(tmp_path: Path) -> None:
+def test_extract_index_values_when_records() -> None:
     """records 要素の名前（正常系）。"""
     # 準備
-    (tmp_path / "terms.yaml").write_text("id: terms\n", encoding="utf-8")
-    stat = (tmp_path / "terms.yaml").stat()
     data = {
         "id": "terms",
         "name": "用語集",
@@ -764,7 +901,7 @@ def test_extract_index_entry_when_records(tmp_path: Path) -> None:
         ],
     }
     # 実行
-    result = extract_index_entry(data, "terms", stat)
+    result = knowledge_checks.extract_index_values(data, "terms")
     # 検証
     assert result["names"] == [
         ("ai-slop", "name", "AI slop"),
@@ -772,27 +909,22 @@ def test_extract_index_entry_when_records(tmp_path: Path) -> None:
     ]
 
 
-def test_extract_index_entry_when_not_mapping(tmp_path: Path) -> None:
+def test_extract_index_values_when_not_mapping() -> None:
     """マッピングでない値（正常系）。"""
-    # 準備
-    (tmp_path / "c.yaml").write_text("items: [\n", encoding="utf-8")
-    stat = (tmp_path / "c.yaml").stat()
     # 実行
-    result = extract_index_entry(None, "$", stat)
+    result = knowledge_checks.extract_index_values(None, "$")
     # 検証
     assert result["id"] is None
     assert result["item_ids"] == []
     assert result["names"] == []
 
 
-def test_extract_index_entry_without_names_key(tmp_path: Path) -> None:
+def test_extract_index_values_without_names_key() -> None:
     """名前を取り出さない（正常系）。"""
     # 準備
-    (tmp_path / "a.yaml").write_text("id: a\n", encoding="utf-8")
-    stat = (tmp_path / "a.yaml").stat()
     data = {"id": "a", "name": "Alpha", "items": [{"id": "x"}]}
     # 実行
-    result = extract_index_entry(data, None, stat)
+    result = knowledge_checks.extract_index_values(data, None)
     # 検証
     assert result["names"] == []
     assert result["id"] == "a"
