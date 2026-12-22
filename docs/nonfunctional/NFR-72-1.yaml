@@ -35,11 +35,11 @@ requirements:
       - part: スクリプト全体
         value: 10 秒
     verification:
-      device: WSL2 の Ubuntu（手元の PC。他の作業と並行し、ロードアベレージは 26〜45）。複数の文書をまとめる処理の試作スクリプトで測定
+      device: WSL2 の Ubuntu（手元の PC。他の作業と並行し、ロードアベレージは 17〜20）
       version: Python 3.14・ruamel.yaml 0.19.1・ruamel.yaml.clib 0.2.15・textlint 15.8.0・markdownlint-cli2 0.24.0・mdmark v0.16.0・Node v24.14.0
       date: '2026-12-23'
       result: 合格
-      detail: 想定最大の 13 件の検査が 2.5〜2.9 秒（3 回）、ノウハウ・規約の大きい順の 13 件が 5.9〜8.8 秒（3 回）。同じ日に今の実装で想定最大の 13 件を 1 件ずつ起動した合計は 21.6 秒（1 回）。時間の大半は markdownlint-cli2 と textlint が占める。決定値の対象外の大きさでは、最も大きい文書 `template-module` を 5 件まとめた検査（合計 51 万文字）が 10.8・13.2 秒で、決定値を超える
+      detail: 想定最大の 13 件の検査が 2.3〜3.2 秒（3 回）、ノウハウ・規約の大きい順の 13 件が 7.0〜7.5 秒（3 回）。同じ日に文書ごとの起動で想定最大の 13 件を検査した合計は 21.6 秒（1 回）。想定最大の書き込み（`dry_run` の `write_docs` 全体）は 13.7・17.8 秒で、書き込み期限 32 秒に収まる。決定値の対象外の大きさでは、最も大きい文書 `template-module` を 5 件まとめた検査（合計 51 万文字）が 13.2 秒（1 回）で、決定値を超える
     measurement: WSL2 の Ubuntu で、時刻の変更の影響を受けないタイマー（`time.monotonic`）で測る。検査スクリプトは、`uv run --frozen --script scripts/knowledge_checks.py` に文書の JSON 配列を指定して起動から終了までを、3 回ずつ測る。ほかの処理は、検査スクリプトを空の配列を返却するものに差し替えた `write_docs` の `dry_run` 全体を測る。直コミットの取り込みは `git fetch origin develop` を測る
   - id: NFR-2
     name: CI 1 回の所要時間
