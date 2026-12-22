@@ -12,6 +12,8 @@ scenarios:
         description: 用語集に別名を持つ用語がある（用語 `A.I.VOICE 2`、別名 `A.I.VOICE2`）
       - name: 観点を持つチェックシート
         description: '`checksheet-review-common` が観点を 1 件 = 1 要素で持ち、各観点にタグ `target:共通` がある'
+      - name: タグを持つシナリオ
+        description: 'SC-685-1 が、`main: true` の `topic:文体` と、`main` の無いタグを持つ'
     flow: |-
       <!-- map -->
 
@@ -27,6 +29,10 @@ scenarios:
         M-->>E: 文書の本文
         E->>M: search_docs に種類 review_aspect とタグ target:共通
         M-->>E: 観点 1 件ずつの名前・説明・タグ
+        E->>M: search_docs に種類 scenario とタグ topic:文体
+        M-->>E: ヒットしたシナリオの名前・説明・タグ
+        E->>M: search_docs に種類 scenario と group_by tags
+        M-->>E: シナリオのタグ名ごとの件数
         E->>M: list_match_words に source knowledge
         M-->>E: 用語集の用語と文書の名前・別名
         E->>M: search_docs に term A.I.VOICE2
@@ -47,6 +53,8 @@ scenarios:
       - 観点の `tags` が `target:`・`process:` のタグ名の文字列配列で返る
       - どの観点も持たないタグ（`target:存在しない種類`）で絞ると、観点が 0 件で返る
       - 観点を持つページ `checksheet-review-common` を ID で取得すると、引き続きページの本文が返る
+      - '`search_docs` に種類 `scenario` とタグ `topic:文体` を指定すると SC-685-1 がヒットし、`tags` がタグ名の文字列配列で、`main_tags` が `topic:文体` のみで返る'
+      - "種類 `scenario` に絞った `group_by: tags` もタグ名ごとに数え、`{'name': ...}` の値を返却しない"
     test: test_normal
   - name: 異常シナリオ（作業場所が scope.read の外）
     setup:
@@ -80,3 +88,18 @@ preconditions:
 success_guarantee: ヒットした文書の名前・説明・タグと、取得した本文が返る。
 minimal_guarantee: '`scope.read` の範囲外の作業場所には knowledge の文書を返却しない。'
 test_file: tests/e2e/単一ユースケース/test_エージェントがknowledgeの文書を検索・取得する.py
+tags:
+  - name: topic:文書
+    main: true
+  - name: topic:エージェント
+  - name: topic:規約
+  - name: topic:コード
+  - name: topic:タグ
+  - name: topic:観点
+  - name: topic:チェックシート
+  - name: tool:project-index
+  - name: tool:mcp
+  - name: action:検索
+  - name: action:取得
+  - name: topic:シナリオ
+  - name: topic:markdown
