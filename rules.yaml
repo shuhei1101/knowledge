@@ -314,10 +314,28 @@ rules:
       - "mcp__*__update_dev_docs_section"
       - "mcp__*__write_pr_document_table"
       - "mcp__*__publish_screenshots"
-      - "mcp__*__write_docs"
       - "mcp__*__new_thread"
       - "mcp__*__reply"
       - "mcp__*__update_thread"
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-writing-style"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/convention-writing-style.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [create, replace]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-writing-style"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/convention-writing-style.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [update, replace_text]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    on: [write]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-writing-style"]}, "view": "full", "outside_scope": true}'
@@ -339,64 +357,82 @@ rules:
       - "**/SKILL.md"
       - "**/.claude/agents/**"
       - "**/.claude/commands/**"
-    tools: [mcp__*__write_design_doc*, mcp__*__write_docs]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-doc-presentation"]}, "view": "full", "outside_scope": true}'
   - rule: docs/rule/convention-doc-presentation.yaml
-    tools:
-      - "mcp__*_mindstella__add"
-      - "mcp__*_mindstella__update"
+    tools: [mcp__*__write_docs]
     args:
-      item.body_markdown:
+      operations.op: [create, replace]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-doc-presentation"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/convention-doc-presentation.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [update, replace_text]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    on: [write]
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-doc-presentation"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/convention-doc-presentation.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+      operations.data.body:
         - 're:\|\s*キー\s*\|'
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-doc-presentation"]}, "view": "full", "outside_scope": true}'
   - rule: docs/rule/convention-doc-presentation.yaml
-    tools:
-      - "mcp__*_mindstella__batch"
+    tools: [mcp__*__write_docs]
     args:
-      operations.item.body_markdown:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+      operations.set.body:
         - 're:\|\s*キー\s*\|'
+    on: [write]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-doc-presentation"]}, "view": "full", "outside_scope": true}'
   - rule: docs/template/template-scenario.yaml
-    tools:
-      - "mcp__*_mindstella__add"
-      - "mcp__*_mindstella__update"
+    tools: [mcp__*__write_docs]
     args:
-      item.title:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+      operations.data.title:
         - "re:シナリオ"
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["template-scenario"]}, "view": "full", "outside_scope": true}'
   - rule: docs/template/template-scenario.yaml
-    tools:
-      - "mcp__*_mindstella__batch"
+    tools: [mcp__*__write_docs]
     args:
-      operations.item.title:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+      operations.set.title:
         - "re:シナリオ"
+    on: [write]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["template-scenario"]}, "view": "full", "outside_scope": true}'
   - rule: docs/template/template-interface.yaml
-    tools:
-      - "mcp__*_mindstella__add"
-      - "mcp__*_mindstella__update"
+    tools: [mcp__*__write_docs]
     args:
-      item.title:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+      operations.data.title:
         - "re:インターフェース定義"
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["template-interface"]}, "view": "full", "outside_scope": true}'
   - rule: docs/template/template-interface.yaml
-    tools:
-      - "mcp__*_mindstella__batch"
+    tools: [mcp__*__write_docs]
     args:
-      operations.item.title:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+      operations.set.title:
         - "re:インターフェース定義"
+    on: [write]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["template-interface"]}, "view": "full", "outside_scope": true}'
@@ -427,7 +463,25 @@ rules:
       - "**/SKILL.md"
       - "**/.claude/agents/**"
       - "**/.claude/commands/**"
-    tools: [mcp__*__write_design_doc*, mcp__*__write_docs]
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-presentation-choice"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/flowchart/flowchart-presentation-choice.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [create, replace]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-presentation-choice"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/flowchart/flowchart-presentation-choice.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [update, replace_text]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    on: [write]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-presentation-choice"]}, "view": "full", "outside_scope": true}'
@@ -446,9 +500,25 @@ rules:
   - rule: docs/rule/convention-keep-existing-text.yaml
     paths:
       - "**/*.{md,yaml}"
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-keep-existing-text"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/convention-keep-existing-text.yaml
     tools: [mcp__*__write_docs]
     args:
-      operations.op: [update, replace, replace_text]
+      operations.op: [replace]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-keep-existing-text"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/convention-keep-existing-text.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [update, replace_text]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    on: [write]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["convention-keep-existing-text"]}, "view": "full", "outside_scope": true}'
@@ -530,6 +600,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.kind: [terms]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-tag-term-registration"]}, "view": "full", "outside_scope": true}'
@@ -543,6 +615,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.set.name: ["*"]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -550,6 +624,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.set.aliases: ["*"]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -557,6 +633,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.add_to.aliases: ["*"]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -564,6 +642,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.set.inject_when[text]: ["*"]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -571,6 +651,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.unset: [name, aliases, inject_when]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -578,6 +660,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.text_edits.field: ["re:^(name|aliases|inject_when)"]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -585,6 +669,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.data.aliases: ["*"]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -592,6 +678,8 @@ rules:
     tools: [mcp__*__write_docs]
     args:
       operations.data.inject_when[text]: ["*"]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["flowchart-alias-match-condition"]}, "view": "full", "outside_scope": true}'
@@ -599,12 +687,25 @@ rules:
     paths:
       - "**/terms.yaml"
       - "**/docs/**/*.yaml"
-    tools:
-      - "mcp__*__write_docs"
-      - "mcp__*__write_design_doc*"
-      - "mcp__*_mindstella__add"
-      - "mcp__*_mindstella__update"
-      - "mcp__*_mindstella__batch"
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-doc-tag-description"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/dev-doc-tag-description.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [create, replace]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-doc-tag-description"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/dev-doc-tag-description.yaml
+    tools: [mcp__*__write_docs]
+    args:
+      operations.op: [update, replace_text]
+    exclude_args:
+      source: ['re:^mindstella-(.+-)?[0-9a-f]{6}$']
+    on: [write]
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "knowledge", "filter": {"field": "id", "op": "eq", "values": ["dev-doc-tag-description"]}, "view": "full", "outside_scope": true}'
