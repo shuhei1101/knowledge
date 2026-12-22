@@ -44,10 +44,10 @@ def _resolve(path: Path, reference: str) -> tuple[Path, Schema]:
     """`$ref` が指すファイルとスキーマを返却する。"""
     file, _, pointer = reference.partition("#")
     target = (path.parent / file).resolve() if file else path
-    node: object = _DOCUMENTS[target]
+    node = _DOCUMENTS[target]
     for part in pointer.strip("/").split("/"):
-        node = cast("Schema", node)[part]
-    return target, cast("Schema", node)
+        node = cast("Schema", node[part])
+    return target, node
 
 
 def _property_names(path: Path, schema: Schema) -> frozenset[str]:
