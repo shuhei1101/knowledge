@@ -8,7 +8,7 @@
 # ///
 """標準入力の文書 1 件に、スキーマで見られない決まりを当て、違反の配列を JSON で標準出力へ出す。
 
-dev-docs の validators にある knowledge-checks。項目 ID の重複・id: の参照と related の to が実在するか・aliases の衝突・文書内の aliases の重複と、
+project-index の validators にある knowledge-checks。項目 ID の重複・id: の参照と related の to が実在するか・aliases の衝突・文書内の aliases の重複と、
 対応表の examples が照合と合うか、Markdown 項目の markdownlint-cli2・textlint の違反、文書 YAML の yamllint の違反、map 点検のずれを検査する。
 作業ディレクトリは配信元（knowledge のリポジトリ）直下にする。
 

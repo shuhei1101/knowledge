@@ -799,7 +799,7 @@ def test_expand_embeds_when_longer_fence() -> None:
 
 
 def test_expand_embeds_when_path_marker() -> None:
-    """dev-docs パスの書き方は残す（正常系）。"""
+    """project-index パスの書き方は残す（正常系）。"""
     # 準備
     body = "<!-- embed: docs/a.yaml#entries -->"
     # 実行

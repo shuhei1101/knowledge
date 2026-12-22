@@ -19,13 +19,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
     from pathlib import Path
 
-# スクリプトの起動から終わりまでの上限（秒）。dev-docs が 1 回に設ける制限時間に収める
+# スクリプトの起動から終わりまでの上限（秒）。project-index が 1 回に設ける制限時間に収める
 LIMIT_SEC = 20.0
 
 # read_texts が並列に読むスレッドの数。/mnt/c の 259 件を 1 件ずつ読むと 3.4 秒、16 で 0.2 秒
 READ_WORKERS = 16
 
-# リポジトリ直下にある dev-docs の配信設定
+# リポジトリ直下にある project-index の配信設定
 CONFIG = "project-index.yaml"
 
 # 「Pages 成果物の作成」と「全文書の検査」が npx で呼ぶ mdmark の参照
@@ -39,7 +39,7 @@ type PathPart = str | int
 
 
 class Violation(TypedDict):
-    """dev-docs の validators が定める約束への違反 1 件。"""
+    """project-index の validators が定める約束への違反 1 件。"""
 
     # 違反した項目のパス（items[3].body）。文書全体にかかるものは $
     path: str
@@ -190,7 +190,7 @@ def load_document(text: str) -> CommentedMap:
 
 
 def format_path(parts: Sequence[PathPart]) -> str:
-    """キーと添字の並びを dev-docs の項目パスの書き方にする。"""
+    """キーと添字の並びを project-index の項目パスの書き方にする。"""
     if not parts:
         return "$"
     text = ""
@@ -318,7 +318,7 @@ def list_row_files(root: Path, row: DocumentRow) -> list[PurePosixPath]:
     files: set[PurePosixPath] = set()
     for pattern in row.get("paths", []):
         for file in root.glob(pattern):
-            # ファイル名が exclude のどれかに当たるものを除く（dev-docs と同じ判定）
+            # ファイル名が exclude のどれかに当たるものを除く（project-index と同じ判定）
             if not file.is_file() or any(
                 PurePosixPath(file.name).full_match(name) for name in exclude
             ):

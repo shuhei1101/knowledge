@@ -6,7 +6,7 @@
 # ///
 """標準入力の文書 1 件を、項目が持つ group の階層を見出しにした mdmark 記法の Markdown にして標準出力へ出す。
 
-dev-docs の converters にある knowledge-markdown。作業ディレクトリは配信元（knowledge のリポジトリ）直下にし、
+project-index の converters にある knowledge-markdown。作業ディレクトリは配信元（knowledge のリポジトリ）直下にし、
 schemas/{kind}.schema.yaml の title を、種類固有のキーに付ける見出しに使う。
 
 Usage:
@@ -47,7 +47,7 @@ _WORD_LIST_ENTRIES = "entries"
 # 埋め込む対応表のファイルを引く project-index.yaml の documents[] にある行の id
 WORD_LIST_ROW = "word-list"
 
-# 埋め込みのマーカー。/・# を含む dev-docs パスの書き方には当たらない
+# 埋め込みのマーカー。/・# を含む project-index パスの書き方には当たらない
 EMBED_MARKER = re.compile(r"<!--\s*embed:\s*(?P<id>[^\s/#]+)\s*-->")
 
 # 全ての種類が $ref で持つ共通メタデータのスキーマを指す、配信元直下からのパス
