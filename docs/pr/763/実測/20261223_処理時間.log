@@ -1,0 +1,101 @@
+NFR-72-1「検査スクリプトの 1 起動あたり処理時間」の実測（2026-12-23・WSL2 の Ubuntu・他の作業と並行）
+
+## 1. 検査スクリプト（試作）・直コミットの取り込み・今の実装
+
+$ python3 mono.py
+load (40.97265625, 32.07763671875, 27.6376953125)
+fetch [2.16, 1.98, 2.01, 1.93]
+batch13 a3f8f42 [2.91, 2.81, 2.54]
+batch13 largest [5.88, 8.54, 8.75]
+T5 batch [13.17, 10.8]
+seq a3f8f42 now 21.6
+load (26.05224609375, 29.76220703125, 27.23291015625)
+
+## 2. 検査スクリプト以外の処理（knowledge-checks を空の配列を返却するものに差し替えた write_docs の dry_run）
+
+$ python3 rest.py   1 回目（total は time.monotonic。before stub は time.time のため参考）
+md docs 13 values 26 total 19.15 stub ['13'] before stub 16.69 ok
+md docs 20 values 26 total 15.15 stub ['20'] before stub 12.82 ok
+
+$ python3 rest.py   2 回目
+rest docs 13 values 0 total 0.52 / 0.51 / 0.65 / 0.42
+rest docs 20 values 0 total 2.37 / 2.49 / 1.3 / 1.5
+md docs 13 values 26 total 12.31 / 12.65 / 11.83
+
+## mono.py
+
+import subprocess,json,time,glob,os
+def t(cmd,inp=None):
+    s=time.monotonic(); r=subprocess.run(cmd,input=inp,capture_output=True,text=True); assert r.returncode==0,r.stderr[-300:]; return round(time.monotonic()-s,2)
+J=lambda ps:json.dumps([{"id":p,"kind":"x","body":open(p).read()} for p in ps])
+P=['uv','run','--frozen','--script','/tmp/674poc/full.py']; N=['uv','run','--frozen','--script','scripts/knowledge_checks.py']
+A=subprocess.run(['git','show','--format=','--name-only','a3f8f42'],capture_output=True,text=True).stdout.split()
+B=sorted((p for d in('knowhow','rule') for p in glob.glob(f'docs/{d}/*.yaml') if 'index' not in p),key=os.path.getsize,reverse=True)[:13]
+T='docs/template/template-module.yaml'
+print('load',os.getloadavg())
+print('fetch',[t(['git','fetch','-q','origin','develop']) for _ in range(4)],flush=True)
+print('batch13 a3f8f42',[t(P,J(A)) for _ in range(3)],flush=True)
+print('batch13 largest',[t(P,J(B)) for _ in range(3)],flush=True)
+print('T5 batch',[t(P,J([T]*5)) for _ in range(2)],flush=True)
+print('seq a3f8f42 now',sum(t(N,open(p).read()) for p in A),flush=True)
+print('load',os.getloadavg())
+
+## rest.py（mcp.py の call で稼働中の project-index の MCP を呼ぶ）
+
+import sys,subprocess,glob,os,re,time
+sys.path.insert(0,'/tmp/674poc'); from mcp import call,W
+os.chdir(W)
+docs=[l for l in subprocess.run(['git','show','--format=','--name-only','a3f8f42'],capture_output=True,text=True).stdout.split()]
+docs=[d for d in docs if os.path.exists(d)]
+more=[d for d in sorted(glob.glob('docs/rule/*.yaml'),key=os.path.getsize,reverse=True) if not d.endswith('index.yaml')]
+def vers(ids):
+    r,_=call('search_docs',{'source':'knowledge','worktree':W,'filter':{'field':'id','op':'eq','values':ids},'view':'ids','fields':['version'],'limit':50})
+    return dict(re.findall(r'^\| ([\w-]+) \| (\w{6}) \|',r['content'][0]['text'],re.M))
+def ident(p): return re.search(r'^id: "?([\w-]+)',open(p).read(),re.M).group(1)
+def run(label,ids,bodies):
+    v=vers(ids); ops=[]; left=bodies
+    n={i:open(p).read().count('\n    body:') for p,i in P.items()}
+    k=dict.fromkeys(ids,0)
+    while left>0:
+        moved=False
+        for i in ids:
+            if left>0 and k[i]<n[i]: k[i]+=1; left-=1; moved=True
+        if not moved: break
+    for i in ids:
+        s={f'items[{j}].body':f'計測用の本文 {j}。' for j in range(k[i])} if bodies else {'description':'計測用の説明を定め、計測の際に参照する。'}
+        ops.append({'op':'update','id':i,'expected_version':v[i],'set':s})
+    open('/tmp/674poc/stub.log','w').close(); t0=time.time()
+    r,d=call('write_docs',{'source':'knowledge','worktree':W,'dry_run':True,'operations':ops})
+    L=open('/tmp/674poc/stub.log').read().split()
+    print(label,'docs',len(ids),'values',sum(k.values()),'total',round(d,2),'stub',L[:1],'before stub',round(float(L[1])-t0,2) if L else None,'err' if r.get('isError') else 'ok',str(r['content'][0]['text'])[:160] if r.get('isError') else '',flush=True)
+P={p:ident(p) for p in docs+more[:30]}
+a=[P[p] for p in docs]; b=a+[P[p] for p in more[:20-len(a)]]
+for _ in range(4): run('rest',a,0)
+for _ in range(4): run('rest',b,0)
+run('md',a,26); run('md',a,26); run('md',a,26)
+
+## 試作の検査（full.py の本体）
+
+import sys,json,time,shutil
+from pathlib import Path,PurePosixPath
+sys.path.insert(0,'scripts')
+import knowledge_checks as k
+from _lint import *
+from _common import load_config,load_document
+t0=time.monotonic()
+items=json.load(sys.stdin); root=Path.cwd(); lint=DEFAULT_LINT_DIR
+rows=load_config(root); src=k.list_index_sources(root,rows)
+e=k.read_index_entries(root,src,cache=k.index_cache_path(root)); idx=k.build_id_index(e); nm=k.build_name_index(e,src)
+t1=time.monotonic(); v=[]
+S=[];M=[]
+for i,it in enumerate(items):
+    p=PurePosixPath(f'{i}.yaml')
+    v+=k.check_document(it['body'],root,index=idx,names=nm)
+    S+=collect_sources(p,it['body']); M+=collect_map_sources(p,it['body'])
+t2=time.monotonic()
+v+=[f for f in run_markdown_lints(S,lint,{a:b for a,b in find_lint_clis(lint).items()}) if not f.warning]
+t3=time.monotonic()
+c=load_yamllint_config(lint)
+for i,it in enumerate(items): v+=[f for f in run_yamllint(PurePosixPath(f'{i}.yaml'),it['body'],c) if not f.warning]
+t4=time.monotonic(); v+=run_map_check(M,[shutil.which('mdmark')]); t5=time.monotonic()
+print(json.dumps(dict(n=len(items),viol=len(v),index=round(t1-t0,2),doc=round(t2-t1,2),mdlint=round(t3-t2,2),yaml=round(t4-t3,2),map=round(t5-t4,2))))
