@@ -9,7 +9,7 @@ diagrams:
 
       ```mermaid
       flowchart LR
-        checks["文書の違反検査<br>main()<br>check_document()"]
+        checks["文書の違反検査<br>main()<br>check_documents()<br>check_document()"]
         markdown["文書の Markdown 変換<br>main()<br>convert()"]
         checkall["全文書の検査<br>main()<br>check_target()"]
         pages["Pages 成果物の作成<br>main()<br>rewrite_references()"]
@@ -19,6 +19,7 @@ diagrams:
         lintcall["lint の呼び出し<br>find_lint_clis()<br>run_markdown_lints()<br>run_yamllint()<br>run_map_check()"]
         workflow["workflow の突き合わせ<br>check_workflows()<br>parse_flowchart()"]
         checks -.-> common
+        checks -.-> lintcall
         markdown -.-> common
         checkall -.-> checks
         checkall -.-> common
@@ -46,7 +47,7 @@ notes:
     | `scripts/` を uv のプロジェクトにし、`/mnt/c` の `.venv` から起動 | 5.9〜11.9 秒 |
     | PEP 723 のスクリプトを `uv run --frozen --script` で起動 | 0.3〜0.6 秒 |
 
-    プロジェクトの方式は `/mnt/c` の `.venv` から import する処理のみで約 6 秒かかり、1 文書あたり 20 秒（NFR-72-1）の 3 割を使用するため採らない。
+    プロジェクトの方式は `/mnt/c` の `.venv` から import する処理のみで約 6 秒かかり、変換スクリプトの 1 文書あたり 20 秒（NFR-72-1）の 3 割を使用するため採らない。
   初回の起動: uv のキャッシュに仮想環境が無い初回は依存の取得で 20 秒を超えうる。開発コマンドの環境構築で、エントリーポイントのスクリプトごとに `uv sync --script scripts/{スクリプト}.py` を先に実行する。
   全ての文書の読み込み: '`docs/**/*.yaml`（2026-10-31 時点で 259 件）を `/mnt/c` から 1 件ずつ読み込むと 3.4 秒かかる。`read_texts` が 16 のスレッドで並列に読み込み（0.2 秒）、`YAML(typ="rt")` で全件を読み込む（0.8 秒）。'
   テストと静的検査: |-
