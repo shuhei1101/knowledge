@@ -117,9 +117,24 @@ def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
     )
 
 
+@pytest.fixture(scope="session")
+def uv_cache_dir() -> str:
+    """実行した人の uv キャッシュの場所を、XDG_CACHE_HOME を差し替える前に uv から取得する。"""
+    result = subprocess.run(
+        ["uv", "cache", "dir"],  # noqa: S607 - uv は PATH から起動する
+        capture_output=True,
+        encoding="utf-8",
+        timeout=_WAIT_SEC,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
 @pytest.fixture(autouse=True)
-def _isolate_cache_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def _isolate_cache_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, uv_cache_dir: str) -> None:
     """子プロセスの XDG_CACHE_HOME を一時フォルダにし、実行した人の索引キャッシュを作らない。"""
+    # uv も XDG_CACHE_HOME の下をキャッシュに使用するため、uv キャッシュの場所は元のまま固定する
+    monkeypatch.setenv("UV_CACHE_DIR", uv_cache_dir)
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
 
 
