@@ -230,6 +230,8 @@ documents:
       name: title
       description: lead
       visibility: visibility
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: module
     title: モジュール構成
     alias_type: doc
@@ -240,6 +242,8 @@ documents:
       name: title
       description: lead
       visibility: visibility
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: library
     title: 外部ライブラリ
     alias_type: doc
@@ -250,6 +254,8 @@ documents:
       name: title
       description: lead
       visibility: visibility
+      tags: tags[].name
+      main_tags: tags[main].name
   - id: test_procedure
     title: テスト実行方法
     alias_type: doc
@@ -408,14 +414,31 @@ nav:
           items:
             - auto:
                 document: interface
+                group_by: tags[main].name
         - group: モジュール構成
           items:
             - auto:
                 document: module
+                group_by: tags[main].name
         - group: 外部ライブラリ
           items:
-            - auto:
-                document: library
+            - group: 検査
+              items:
+                - auto:
+                    document: library
+                    filter: {field: tags, op: eq, values: [action:検査]}
+            - group: GitHub Actions
+              items:
+                - auto:
+                    document: library
+                    filter: {field: tags, op: eq, values: [tool:github-actions]}
+            # 上にあるグループの条件を追加・変更・削除する場合は、not の条件も合わせて修正する
+            - group: その他
+              items:
+                - auto:
+                    document: library
+                    filter:
+                      not: {or: [{field: tags, op: eq, values: [action:検査]}, {field: tags, op: eq, values: [tool:github-actions]}]}
         - group: テスト実行方法
           items:
             - auto:
@@ -486,26 +509,79 @@ nav:
                       not: {field: id, op: prefix, values: [convention-, doc-, markdown-, prompt-, dev-, testing-, obs-, ui-, react-, next-, html-, typescript-, python-, claude-]}
         - group: テンプレート
           items:
-            - auto:
-                document: template
-            - auto:
-                document: template-markdown
+            - group: 設計書
+              items:
+                - auto:
+                    document: template
+                    filter: {field: tags, op: eq, values: [topic:設計書]}
+            - group: 方針決め
+              items:
+                - auto:
+                    document: template
+                    filter: {field: id, op: prefix, values: [template-policy-]}
+            - group: ユースケース要件の観点
+              items:
+                - auto:
+                    document: template
+                    filter: {field: id, op: prefix, values: [template-viewpoint-]}
+            # 上にあるグループの条件を追加・変更・削除する場合は、not の条件も合わせて修正する
+            - group: その他
+              items:
+                - auto:
+                    document: template
+                    filter:
+                      not: {or: [{field: tags, op: eq, values: [topic:設計書]}, {field: id, op: prefix, values: [template-policy-]}, {field: id, op: prefix, values: [template-viewpoint-]}]}
+            - group: Markdown
+              items:
+                - auto:
+                    document: template-markdown
         - group: 判定フローチャート
           items:
-            - auto:
-                document: flowchart
+            - group: 文書と用語
+              items:
+                - auto:
+                    document: flowchart
+                    filter: {field: tags, op: eq, values: [scope:文書]}
+            - group: 画面
+              items:
+                - auto:
+                    document: flowchart
+                    filter: {field: tags, op: eq, values: [scope:ui]}
+            - group: テストと精度評価
+              items:
+                - auto:
+                    document: flowchart
+                    filter: {field: tags, op: eq, values: [scope:testing]}
+            # 上にあるグループの条件を追加・変更・削除する場合は、not の条件も合わせて修正する
+            - group: その他
+              items:
+                - auto:
+                    document: flowchart
+                    filter:
+                      not: {or: [{field: tags, op: eq, values: [scope:文書]}, {field: tags, op: eq, values: [scope:ui]}, {field: tags, op: eq, values: [scope:testing]}]}
         - group: 判定表
           items:
             - auto:
                 document: decision-table
         - group: チェックシート
           items:
-            - auto:
-                document: checksheet
+            - group: レビュー
+              items:
+                - auto:
+                    document: checksheet
+                    filter: {field: id, op: prefix, values: [checksheet-review-]}
+            # 上にあるグループの条件を追加・変更・削除する場合は、not の条件も合わせて修正する
+            - group: その他
+              items:
+                - auto:
+                    document: checksheet
+                    filter:
+                      not: {field: id, op: prefix, values: [checksheet-review-]}
         - group: レビューの観点
           items:
             - auto:
                 document: review_aspect
+                group_by: tags[main].name
         - group: 単語の対応表
           items:
             - auto:
@@ -514,3 +590,4 @@ nav:
           items:
             - auto:
                 document: knowhow
+                group_by: tags[main].name
