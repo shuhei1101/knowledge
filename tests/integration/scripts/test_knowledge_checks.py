@@ -1135,6 +1135,122 @@ def test_normal_when_unclosed_fence_precedes_map(
     assert violations[0]["rule"].startswith("5 行目: mdmark/map_invalid: ")
 
 
+def test_normal_when_documents_reference_each_other(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """配信元に無い文書とその項目への参照を、まとめて受け取った内容で確認し、違反にしない（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    before = _hashes(root)
+    # 参照する側を先に置く
+    referrer_doc = (
+        "id: b\n"
+        "kind: rule\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: '[C](id:c#x)'\n"
+        "related:\n"
+        "  - to: c\n"
+        "    type: references\n"
+        "    when: いつでも\n"
+    )
+    target_doc = "id: c\nkind: rule\nitems:\n  - id: x\n    body: 本文。\n"
+    # 実行
+    result = run_script("knowledge_checks", root, _to_stdin(referrer_doc, target_doc))
+    # 検証
+    assert result.exit_code == 0
+    assert json.loads(result.stdout) == []
+    assert _hashes(root) == before
+
+
+def test_normal_when_referenced_item_removed_in_same_input(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """配信元にはあるが、まとめて受け取った内容には無い項目への参照を、参照切れの違反にする（正常系）。"""
+    # 準備
+    root = repo_factory({"docs/rule/a.yaml": _DOC_A})
+    # 配信元の a にある項目 x を持たない内容
+    removed_doc = "id: a\nkind: rule\nitems:\n  - id: y\n    body: 本文。\n"
+    referrer_doc = "id: b\nkind: rule\nitems:\n  - id: p\n    body: '[A](id:a#x)'\n"
+    # 実行
+    result = run_script("knowledge_checks", root, _to_stdin(removed_doc, referrer_doc))
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [(violation["index"], violation["path"]) for violation in violations] == [
+        (1, "items[0].body")
+    ]
+    assert "a#x" in violations[0]["rule"]
+
+
+def test_normal_when_aliases_collide_between_documents(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """まとめて受け取った文書どうしで一致する aliases を、両方の文書の違反にする（正常系）。"""
+    # 準備
+    root = repo_factory({"project-index.yaml": _ALIAS_CONFIG})
+    stdin = json.dumps(
+        [
+            {
+                "id": "b",
+                "kind": "rule",
+                "body": "id: b\nkind: rule\naliases:\n  - ベータ\n  - 単語表\n",
+            },
+            {"id": "c", "kind": "rule", "body": "id: c\nkind: rule\naliases:\n  - ' ﾍﾞｰﾀ '\n"},
+            # alias_type を持たない種類の文書
+            {"id": "w", "kind": "word-list", "body": "id: w\nkind: word-list\nname: 単語表\n"},
+        ],
+        ensure_ascii=False,
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [(violation["index"], violation["path"]) for violation in violations] == [
+        (0, "aliases[0]"),
+        (1, "aliases[0]"),
+    ]
+    assert "`c` の aliases" in violations[0]["rule"]
+    assert "`b` の aliases" in violations[1]["rule"]
+
+
+def test_normal_when_alias_moved_between_documents(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """まとめて受け取った内容で文書から削除した別名は照合の相手にせず、別の文書に付けても違反にしない（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "project-index.yaml": _ALIAS_CONFIG,
+            "docs/rule/a.yaml": "id: a\nkind: rule\naliases:\n  - アルファ\n",
+        }
+    )
+    source_doc = "id: a\nkind: rule\n"
+    destination_doc = "id: b\nkind: rule\naliases:\n  - アルファ\n"
+    # 実行
+    result = run_script("knowledge_checks", root, _to_stdin(source_doc, destination_doc))
+    # 検証
+    assert result.exit_code == 0
+    assert json.loads(result.stdout) == []
+
+
+def test_normal_when_referenced_document_unreadable(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """読み込めない文書への参照は配信元の内容で確認し、読み込めない文書のみを違反にする（正常系）。"""
+    # 準備
+    root = repo_factory({"docs/rule/a.yaml": _DOC_A})
+    broken_doc = "id: a\nitems:\n  - id: x\n    name: [\n"
+    referrer_doc = "id: b\nkind: rule\nitems:\n  - id: p\n    body: '[A](id:a#x)'\n"
+    # 実行
+    result = run_script("knowledge_checks", root, _to_stdin(broken_doc, referrer_doc))
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [(violation["index"], violation["path"]) for violation in violations] == [(0, "$")]
+
+
 def test_error_when_stdin_not_array(run_script: RunScript, repo_factory: RepoFactory) -> None:
     """標準入力を文書の JSON 配列として読み込めなければ、違反を出さずに終了コード 1 で終わる（異常系）。"""
     # 準備
