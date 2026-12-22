@@ -32,6 +32,7 @@ from ruamel.yaml.error import YAMLError
 from _common import (
     CONFIG,
     LIMIT_SEC,
+    MDMARK_CONFIG,
     MDMARK_REF,
     ConfigError,
     DocumentError,
@@ -53,9 +54,6 @@ DEVELOP_BLOB_URL = "https://github.com/shuhei1101/knowledge/blob/develop/"
 
 # Pages のトップになる HTML
 OUTPUT_HTML = "index.html"
-
-# 一時フォルダに書く mdmark 設定のファイル名
-_BUNDLE_CONFIG = "mdmark.config.yaml"
 
 # overview の項目は見出しを持たない
 _OVERVIEW_ID = "overview"
@@ -336,7 +334,7 @@ def rewrite_references(
 def write_bundle_config(workdir: Path, names: Sequence[str]) -> Path:
     """一時フォルダに、公開の文書を並びのとおりまとめる mdmark の設定を書く。"""
     config = {"build": {"include": list(names), "entry": names[0], "out": OUTPUT_HTML}}
-    path = workdir / _BUNDLE_CONFIG
+    path = workdir / MDMARK_CONFIG
     # JSON は YAML として読める
     path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
     return path

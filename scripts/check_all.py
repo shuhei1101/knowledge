@@ -82,6 +82,7 @@ from _lint import (
 )
 from build_word_list import COPY, SOURCE, render_copy
 from knowledge_checks import (
+    DocumentIndexes,
     build_id_index,
     build_name_index,
     check_document,
@@ -215,14 +216,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         # ID の索引と名前の索引は全ての文書で 1 度のみ作る（全件を読むのでキャッシュは使わない）
         sources = list_index_sources(root, rows)
         entries = read_index_entries(root, sources, cache=None)
-        index = build_id_index(entries)
-        names = build_name_index(entries, sources)
+        indexes = DocumentIndexes(
+            ids=build_id_index(entries), names=build_name_index(entries, sources)
+        )
 
         count = 0
         for target in targets:
             text = texts[root / target.path]
             for line, path, message in check_target(
-                target, text, validators[target.schema], root, index, names
+                target, text, validators[target.schema], indexes
             ):
                 print(f"{target.path}:{line}: {path}: {message}")
                 count += 1
@@ -359,9 +361,7 @@ def check_target(
     target: Target,
     text: str | None,
     validator: Draft202012Validator | str,
-    root: Path,
-    index: Mapping[str, frozenset[str]],
-    names: Mapping[str, Sequence[tuple[str, str]]],
+    indexes: DocumentIndexes,
 ) -> list[tuple[int, str, str]]:
     """文書 1 件にスキーマの検査と文書の違反検査を当て、（行、項目のパス、内容）で返す。"""
     if text is None:
@@ -383,7 +383,7 @@ def check_target(
 
     # 文書の違反検査は、validators に knowledge-checks を持つ行の文書のみに当てる
     if target.checks:
-        for violation in check_document(text, root, index=index, names=names):
+        for violation in check_document(text, indexes):
             line, rule = _split_line(violation["rule"])
             results.append((line, violation["path"], rule))
     return results
