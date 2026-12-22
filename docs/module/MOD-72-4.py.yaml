@@ -13,7 +13,7 @@ constants:
     title: 索引キャッシュの書式バージョン
     container: scripts/knowledge_checks.py
     usecase: 文書の違反検査
-    summary: 索引キャッシュのファイルにある `version`。`IndexEntry` のキーか意味を変えたら 1 増やし、前のバージョンのキャッシュを再作成させる
+    summary: 索引キャッシュのファイルにある `version`。`IndexEntry`（継承元の `IndexValues` を含む）のキーか意味を変えたら 1 増やし、前のバージョンのキャッシュを再作成させる
     value: '1'
   - name: INDEX_CACHE_DIR
     title: 索引キャッシュのフォルダ
@@ -1634,6 +1634,11 @@ data_models:
       - name: names
         type: list[tuple[str, str, str]]
         description: （相手の `id`、`"name"` か `"aliases"`、値）を相手の並び順・`name` → `aliases` の順に
+    refs:
+      - to: IF-72-1
+        item: constraints[索引のキャッシュ]
+        type: requires
+        when: '`IndexValues` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせ、`INDEX_CACHE_VERSION` を 1 増やす。'
 tags:
   - name: topic:文書
     main: true
