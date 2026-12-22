@@ -72,7 +72,7 @@ data_models:
     container: scripts/_lint.py
     usecase: 全文書の検査
     role: 例外
-    summary: mdmark の `check --text` の終了コードが 0・1 でないか、標準出力の最終行が `ずれ {件数} 件` でない
+    summary: mdmark の `check --config` の終了コードが 0・1 でないか、標準出力の最終行が `ずれ {件数} 件` でない
     inherits: Exception
     properties:
       - name: message
@@ -151,6 +151,16 @@ constants:
     usecase: 全文書の検査
     summary: この文字列を含む文字列の項目を map の点検にかける
     value: '"<!-- map -->"'
+  - name: _MAP_CHECK_CONFIG
+    title: map 点検の mdmark 設定
+    container: scripts/_lint.py
+    usecase: 全文書の検査
+    summary: 一時フォルダの `.mark.md` を全て点検の対象にする mdmark の設定。`build.out` は必須のキーのため持つ（`check` は書き出さない）
+    value: "'build:\\n  include: [\"*.mark.md\"]\\n  out: out.html\\n'"
+    refs:
+      - to: LIB-137-1
+        type: references
+        when: '`_MAP_CHECK_CONFIG` のキーを修正する際に、LIB-137-1 の `check --config` のパラメータを確認する。'
 functions:
   - name: find_lint_clis
     title: lint CLI の在りか確認
@@ -483,7 +493,7 @@ functions:
     usecase: 全文書の検査
     role: 外部呼び出し
     scope: public
-    summary: map を含む全ての項目を 1 つの Markdown につないで mdmark の `check --text -` を 1 回呼び、`map_` で始まるずれを元の文書の行で返却する
+    summary: map を含む全ての項目を 1 項目 1 ファイルに書き出して mdmark の `check --config` を 1 回呼び、`map_` で始まるずれを元の文書の行で返却する
     args:
       - name: sources
         title: map を含む項目
@@ -494,42 +504,48 @@ functions:
         title: mdmark を起動するコマンド
         type: Sequence[str]
         required: true
-        description: '`check --text -` の前までのコマンド。全文書の検査は `mdmark_npx_command` が返却した npx コマンド、書き込みの検査は PATH にある `mdmark` の絶対パスのみ'
+        description: '`check` の前までのコマンド。全文書の検査は `mdmark_npx_command` が返却した npx コマンド、書き込みの検査は PATH にある `mdmark` の絶対パスのみ'
     returns:
       type: list[LintFinding]
       description: mdmark が出した順に並べた map の違反。`tool` は `mdmark`、`rule` はずれの種類、`warning` は `False`
     process: |-
       1. `sources` が空の場合、空を返却する（mdmark を呼ばない）
-      2. `sources` の `text` を、間に空行 2 行（`\n\n\n`）を挟んでつなぐ。項目ごとに、つないだ文字列内の開始行を控える
-      3. 一時フォルダを作業ディレクトリにして、`[*command, "check", "--text", "-"]` を、つないだ Markdown を標準入力にして呼ぶ
+      2. 一時フォルダに、`sources` を拡張子 `.mark.md` で書き出し（一時 .md の書き出し）、`MDMARK_CONFIG` の名前で `_MAP_CHECK_CONFIG` を書き出す
+      3. 一時フォルダを作業ディレクトリにして、`[*command, "check", "--config", MDMARK_CONFIG]` を呼ぶ
          - 終了コードが 0・1 でないか、標準出力で最後の空でない行が `ずれ {件数} 件` でない場合、`MdmarkCheckError`（終了コードと標準エラー）を送出する
-      4. 標準出力の `-:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まる行ごとに、行を含む項目の `LintSource` で `LintFinding` を作る。行は `start_line` + （mdmark の行 - つないだ文字列内でその項目が始まる行）。他の種類の行は捨てる
+      4. 標準出力の `{ファイル}:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まる行ごとに、ファイル名の添字が指す `LintSource` で `LintFinding` を作る。行は `start_line` + mdmark の行 - 1。他の種類の行は捨てる
       5. 一時フォルダを削除して返却する
     unit_tests:
       - name: test_run_map_check
         case: 正常
         summary: map のずれのみを元文書の行で返却する
         condition: '`start_line` が 10 と 40 の 2 件（どちらも 5 行）'
-        mock: 'mdmark の CLI を、つないだ文字列内で 2 件目の 3 行目に当たる `map_invalid` と 1 行目の `legacy_mark` と `ずれ 2 件` を標準出力へ出し終了コード 1 で終わるスクリプトに差し替える'
-        expected: '`line` が 42・`rule` が `map_invalid`・`tool` が `mdmark` の 1 件のみ'
+        mock: mdmark の CLI を、`00001.mark.md:3` の `map_invalid`・`00000.mark.md:1` の `legacy_mark`・`ずれ 2 件` を標準出力へ出し終了コード 1 で終わるスクリプトに差し替える
+        expected: '`path` が 2 件目の文書・`line` が 42・`rule` が `map_invalid`・`tool` が `mdmark` の 1 件のみ'
+      - name: test_run_map_check_when_files_written
+        case: 正常
+        summary: 1 項目 1 ファイルで書き出して 1 回呼ぶ
+        condition: 2 件。1 件目の `text` が、閉じていないコードブロックで終わる
+        mock: mdmark の CLI を、呼び出しごとに引数・作業ディレクトリのファイル名と中身を記録し、`ずれ 0 件` を出して終了コード 0 で終わるスクリプトに差し替える
+        expected: 呼び出しが 1 回で、引数が `check --config mdmark.config.yaml`。`00000.mark.md`・`00001.mark.md` の中身がそれぞれの `text`（末尾に改行）で、設定の `build.include` が `*.mark.md`
       - name: test_run_map_check_when_empty
         case: 正常
         summary: map を含む項目が無い
         condition: 空の `sources`
-        mock: 'mdmark の CLI を、呼ばれたらマーカーのファイルを作るスクリプトに差し替える'
+        mock: mdmark の CLI を、呼ばれたらマーカーのファイルを作るスクリプトに差し替える
         expected: 空で、マーカーのファイルが無い
       - name: test_run_map_check_when_not_checked
         case: 異常
         summary: 点検せずに終了コード 1 で終わった
         condition: 1 件
-        mock: 'mdmark の CLI を、標準出力に何も出さず標準エラーに 1 行出して終了コード 1 で終わるスクリプトに差し替える'
+        mock: mdmark の CLI を、標準出力に何も出さず標準エラーに 1 行出して終了コード 1 で終わるスクリプトに差し替える
         expected: '`MdmarkCheckError` で、メッセージに終了コード 1 と標準エラーの行を持つ'
         exception: 標準出力の最終行が `ずれ {件数} 件` でない
       - name: test_run_map_check_when_crashed
         case: 異常
         summary: 終了コードが 0・1 でない
         condition: 1 件
-        mock: 'mdmark の CLI を、終了コード 2 で終わるスクリプトに差し替える'
+        mock: mdmark の CLI を、終了コード 2 で終わるスクリプトに差し替える
         expected: '`MdmarkCheckError` で、メッセージに終了コード 2'
         exception: 終了コードが 0・1 でない
     refs:
@@ -548,6 +564,10 @@ functions:
         item: "constraints[map 違反の行]"
         type: requires
         when: "`run_map_check` を修正する際に、IF-72-3 の「map 違反の行」の決まりと突き合わせる。"
+    callees:
+      - '#functions[_write_sources]'
+      - MOD-72-2#constants[MDMARK_CONFIG]
+      - '#constants[_MAP_CHECK_CONFIG]'
   - name: extract_map_mermaid
     title: map 内 Mermaid の取り出し
     kind: 関数
@@ -599,7 +619,7 @@ functions:
     container: scripts/_lint.py
     usecase: 共通
     scope: internal
-    summary: Markdown を、`sources` の順に振った添字で `{添字:05d}.md` として一時フォルダに書き出し、絶対パスを並べて返却する
+    summary: Markdown を、`sources` の順に振った添字で `{添字:05d}{拡張子}` として一時フォルダに書き出し、絶対パスを並べて返却する
     args:
       - name: sources
         title: lint を適用する Markdown
@@ -611,10 +631,17 @@ functions:
         type: Path
         required: true
         description: 呼び出し元が作った一時フォルダ
+      - name: suffix
+        title: 拡張子
+        type: str
+        required: false
+        default: '".md"'
+        passing: keyword
+        description: 書き出すファイルの拡張子。map の点検は `.mark.md`
     returns:
       type: list[str]
-      description: 書き出した `.md` の絶対パス（`sources` の順）
-    process: 1. `sources` ごとに `{添字:05d}.md` を書き出す。末尾が改行でなければ改行を補う（文書項目の `|-` が末尾の改行を落とすため）
+      description: 書き出したファイルの絶対パス（`sources` の順）
+    process: 1. `sources` ごとに `{添字:05d}{suffix}` を書き出す。末尾が改行でなければ改行を補う（文書項目の `|-` が末尾の改行を落とすため）
   - name: _call_textlint
     title: textlint の呼び出しと読み込み
     kind: 関数
@@ -701,6 +728,10 @@ notes:
     | `_USER_DOC_KINDS` | kind・種類・guide | `knowledge_checks.py` の `_WORD_LIST_KIND`（対応表の種類の 1 値） | 別に新規作成する（対応表コピーの検査に使用する別の知識で、ユーザー向けの判定と意味が違う） |
     | `_TEXTLINT_CONFIGS` | textlintrc・設定のファイル名 | `_lint.py` の `_TEXTLINT_CONFIG`（`.textlintrc.json` の 1 値） | 既存を広げる（同じ知識を読み手ごとの対応に広げ、`_TEXTLINT_CONFIG` は削除する） |
     | `collect_sources` の読み手の判定 | kind・_field・get("kind") | `knowledge_checks.py` の `_field`（文書のキーの取り出し） | 別に新規作成する（`_lint.py` から `knowledge_checks.py` を import すると依存の向きが逆になる。`doc.get("kind")` の 1 行で足りる） |
+    | map の項目の一時ファイルへの書き出し | 一時・書き出し・write・sources | `_write_sources`（lint を適用する `.md` の書き出し） | 既存を広げる（同じ役割で、拡張子を引数にする） |
+    | ずれの行からの項目の取り出し | 添字・ファイル名・stem | `_source_index`（一時の `.md` のファイル名から添字を取り出す） | 既存を広げる（`.mark.md` のファイル名からも取り出せるように、最初の `.` より前を添字にする） |
+    | `_MAP_CHECK_CONFIG` | mdmark・設定・build・include | `build_pages.py` の `write_bundle_config`（公開文書をまとめる設定の作成） | 別に新規作成する（理由: まとめる文書の並びと最初に開く文書を持つ設定で、点検のための固定の設定と意味が違う） |
+    | 設定ファイル名 | mdmark.config.yaml | `build_pages.py` の `_BUNDLE_CONFIG` | 既存を広げる（同じ知識のため、MOD-72-2 の `MDMARK_CONFIG` へ移して共通で使用する） |
 tags:
   - name: topic:lint
     main: true

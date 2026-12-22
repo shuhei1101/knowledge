@@ -3,44 +3,44 @@ visibility: internal
 title: "非機能要件"
 requirements:
   - id: NFR-1
-    name: 検査・変換スクリプトの 1 文書あたり処理時間
-    english_name: script_duration
+    name: 検査スクリプトの 1 起動あたり処理時間
+    english_name: check_duration
     category: 性能
-    external_constraint: project-index は 1 回の `write_docs` で行う全文書の検査と置き換えの開始を書き込み期限 `write_deadline_sec`（既定 32 秒）までに収め、検査スクリプト 1 回を `script_timeout_sec`（既定 30 秒）で打ち切る
+    external_constraint: 'project-index は 1 回の `write_docs` で書き込む全文書を検査スクリプト 1 回の起動にまとめ（`validators[].input: documents`）、その起動を `script_timeout_sec`（既定 30 秒）と、書き込み期限 `write_deadline_sec`（既定 32 秒）までの残り時間の短い方で打ち切る。書き込み期限には、直コミットの取り込み・スキーマ検査と、変更した Markdown の値 1 つごとに順に実行する mdmark の点検の時間も含む'
     source_kind: 実行基盤の制限
     source: https://github.com/shuhei1101/project-index/blob/develop/src/project_index/features/settings/types.py
-    value: '4'
+    value: '10'
     unit: 秒
     rationale: |-
-      外側の待ちは、1 回の `write_docs` に掛かる書き込み期限 32 秒（project-index の非機能要件『書き込みの期限』）と、スクリプト 1 回の打ち切り 30 秒の 2 つで、短い方が有効になる。
-      書き込み期限は 1 回の書き込みで全文書を検査する時間の合計に掛かるため、1 回の書き込みの文書数 5 件で割った 6.4 秒を 1 文書あたりの外側の待ちにし、内側 50% の余裕を含めて 6.4 ÷ 1.5 ≒ 4.2 秒を切り捨てて 4 秒にする。打ち切りの 30 秒から導く 20 秒より短いため、4 秒を決定値にする。
-      索引のキャッシュは配信元直下の絶対パス（worktree）ごとに作るため、worktree ごとに最初の 1 件はキャッシュ無しで長くなる。合否は 1 件ずつでなく、キャッシュ無しの 1 件目を含む 5 件連続した検査の合計が 4 秒 × 5 件 = 20 秒以内かで決める。
+      外側の待ちは書き込み期限 32 秒で、検査スクリプトに残るのは、ほかの処理の実測を差し引いた時間になる。
+      1 回の書き込みの想定最大は、文書 13 件・変更した Markdown の値 26 個とする。直近 45 日の直コミットで最大だった、ノウハウ 13 件の新規作成（commit a3f8f42）の値。
+      この書き込みで、検査スクリプト以外の処理は最大 19.2 秒、直コミットの取り込みは最大 2.2 秒だった。32 − 19.2 − 2.2 = 10.6 秒を切り捨て、10 秒を決定値にする。余裕は、ほかの処理の実測の最大を差し引くことで含める。
+      検査スクリプト 1 回の打ち切り 30 秒から導く値は 30 ÷ 1.5 = 20 秒で、決定値より長いため有効にならない。
+      処理時間は文書の大きさでも変わるため、想定最大の 13 件（合計 1.9 万文字）と、ノウハウ・規約の大きい順の 13 件（合計 12.5 万文字）のどちらも決定値に収まるかで合否を決める。合計 12.5 万文字を超える書き込みは、決定値の対象に含めない。
       map の点検を npx で呼ぶと、npx のキャッシュが空の際に 56.6 秒かかるため、書き込みの検査は npx を呼ばない
-    overflow: 1 回の書き込みで行う検査の合計が 32 秒を超えた場合は、project-index がファイルを 1 つも書き換えずに `WriteDeadlineExceededError` を返却する。1 文書の検査が 30 秒を超えた場合は project-index が `timeout` として返却する（書き込みは行われない）
+    overflow: |-
+      30 秒を超えた場合は、project-index が起動を打ち切り、まとめた全ての文書の違反にして返却する。書き込み期限を超えた場合は `WriteDeadlineExceededError` を返却する。どちらもファイルを 1 つも書き換えない。呼び出し元は文書を複数の `write_docs` に分けて再実行する。
+      事前確認は不要。超過しても費用と書き込みが発生しない
     breakdown:
       - part: 外側の待ち（project-index の `write_deadline_sec`）
         value: 32 秒
-        notes: 1 回の `write_docs` で行う全文書の検査と置き換えの開始に掛かる
-      - part: 1 回の書き込みの文書の数
-        value: 5 件
-        notes: 期限を超えた書き込み（#672）の文書数
-      - part: 1 文書あたりの外側の待ち
-        value: 6.4 秒
-        notes: 32 ÷ 5
-      - part: 余裕（内側の 50%）
-        value: 2.4 秒
-        notes: 6.4 ÷ 1.5 ≒ 4.2 秒を切り捨てた残り
-      - part: スクリプトの打ち切り（`script_timeout_sec`）から導く値
-        value: 20 秒
-        notes: 30 ÷ 1.5。書き込み期限から導く値より長いため有効にならない
+      - part: スキーマ検査・mdmark の点検など、検査スクリプト以外の処理
+        value: 19.2 秒
+        notes: 文書 13 件・値 26 個の 4 回の実測（11.8・12.3・12.7・19.2 秒）の最大。値を変更しない書き込みでは 0.4〜0.7 秒（4 回）で、大半は mdmark の点検
+      - part: 直コミットの取り込み
+        value: 2.2 秒
+        notes: '`git fetch` 4 回の実測（1.9〜2.2 秒）の最大'
+      - part: 切り捨て
+        value: 0.6 秒
       - part: スクリプト全体
-        value: 4 秒
+        value: 10 秒
     verification:
-      device: WSL2 の Ubuntu（手元の PC）で `uv run --frozen --script scripts/knowledge_checks.py` を、索引のキャッシュを削除してから 5 件連続で 3 回
-      version: Python 3.14・ruamel.yaml 0.19.1・ruamel.yaml.clib 0.2.15・textlint 15.8.0・markdownlint-cli2 0.24.0・mdmark v0.15.0+develop.c9af6d2・Node v24.14.0
-      date: '2026-12-15'
+      device: WSL2 の Ubuntu（手元の PC。他の作業と並行し、ロードアベレージは 17〜20）
+      version: Python 3.14・ruamel.yaml 0.19.1・ruamel.yaml.clib 0.2.15・textlint 15.8.0・markdownlint-cli2 0.24.0・mdmark v0.16.0・Node v24.14.0
+      date: '2026-12-23'
       result: 合格
-      detail: 最も大きく map も含む文書（`docs/template/template-module.yaml`、約 175KB）を 5 件連続で検査した合計が実測 12.3〜12.6 秒（1 件目のキャッシュ無しが 3.0〜3.1 秒、2〜5 件目が 2.3〜2.5 秒）で、20 秒に収まる。大きい順に選んだ 5 件の文書では合計 6.4〜6.7 秒。同じ日に負荷の高い際に計った 1 件ずつの最大（キャッシュ無し 4.6 秒・キャッシュあり 3.6 秒）でも、合計は 4.6 + 3.6 × 4 = 19.0 秒で 20 秒に収まる。`template-module.yaml` 1 件の内訳は文書の違反検査 0.09 秒（修正前は索引の作成で約 7 秒）・markdownlint-cli2 と textlint 2.06 秒・yamllint 0.11 秒・map の点検 0.40 秒で、残りは uv と Python の起動
+      detail: 想定最大の 13 件の検査が 2.3〜3.2 秒（3 回）、ノウハウ・規約の大きい順の 13 件が 7.0〜7.5 秒（3 回）。同じ日に文書ごとの起動で想定最大の 13 件を検査した合計は 21.6 秒（1 回）。想定最大の書き込み（`dry_run` の `write_docs` 全体）は 13.7・17.8 秒で、書き込み期限 32 秒に収まる。決定値の対象外の大きさでは、最も大きい文書 `template-module` を 5 件まとめた検査（合計 51 万文字）が 13.2 秒（1 回）で、決定値を超える
+    measurement: WSL2 の Ubuntu で、時刻の変更の影響を受けないタイマー（`time.monotonic`）で測る。検査スクリプトは、`uv run --frozen --script scripts/knowledge_checks.py` に文書の JSON 配列を指定して起動から終了までを、3 回ずつ測る。ほかの処理は、検査スクリプトを空の配列を返却するものに差し替えた `write_docs` の `dry_run` 全体を測る。直コミットの取り込みは `git fetch origin develop` を測る
   - id: NFR-2
     name: CI 1 回の所要時間
     english_name: ci_duration
@@ -94,6 +94,27 @@ requirements:
         value: 60 秒
       - part: 打ち切り
         value: 180 秒
+  - id: NFR-5
+    name: 変換スクリプトの 1 文書あたり処理時間
+    english_name: conversion_duration
+    category: 性能
+    external_constraint: project-index は変換スクリプトを文書ごとに起動し、1 回の起動を `script_timeout_sec`（既定 30 秒）で打ち切る
+    source_kind: 実行基盤の制限
+    source: https://github.com/shuhei1101/project-index/blob/develop/src/project_index/features/settings/types.py
+    value: '20'
+    unit: 秒
+    rationale: 外側の待ちは変換スクリプト 1 回の打ち切り 30 秒。入れ子の待ちとして内側 50% の余裕を含め、30 ÷ 1.5 = 20 秒を決定値にする
+    overflow: |-
+      project-index の配信では、30 秒を超えた変換を project-index が打ち切る。Pages 成果物の作成では、20 秒を超えた変換を失敗として扱い、終了コード 1 で終える。
+      事前確認は不要。超過しても費用が発生しない
+    breakdown:
+      - part: 外側の待ち（project-index の `script_timeout_sec`）
+        value: 30 秒
+      - part: 余裕（内側の 50%）
+        value: 10 秒
+        notes: 30 − 30 ÷ 1.5
+      - part: スクリプト全体
+        value: 20 秒
 lead: 外部の制約から逆算した knowledge の決定値（検査と変換のスクリプトの処理時間・CI の所要時間など）を定め、これらの値を決める・変える際に参照する。
 inject_when:
   field: text
@@ -108,6 +129,7 @@ tags:
   - name: topic:performance
   - name: topic:環境
   - name: topic:スクリプト
+  - name: topic:タイムアウト
   - name: topic:ci
   - name: topic:文書
   - name: topic:テンプレート

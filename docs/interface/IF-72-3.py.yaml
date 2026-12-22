@@ -372,8 +372,8 @@ flows:
         participant S as 全文書の検査
         participant M as mdmark
         C->>S: リポジトリの直下で起動する
-        S->>S: map を含む文書の Markdown の項目を、空行を挟んでつなぐ
-        S->>M: つないだ Markdown を check --text - の標準入力で点検する
+        S->>S: map を含む文書の Markdown の項目を、1 項目ずつ一時の .mark.md に書き出す
+        S->>M: 一時のフォルダの設定で check --config を呼ぶ
         M-->>S: 終了コード 1 とずれの行
         S->>S: map_ で始まる種類のずれのみを、元の文書の YAML の行にする
         S-->>C: 終了コード 1 と map 違反の行
@@ -505,7 +505,7 @@ flows:
         participant M as mdmark
         C->>S: リポジトリの直下で起動する
         S->>S: スキーマの検査と文書の違反検査
-        S->>M: つないだ Markdown を check --text - の標準入力で点検する
+        S->>M: 一時のフォルダの設定で check --config を呼ぶ
         M-->>S: 終了コード 1 と空の標準出力
         S-->>C: 他の違反の行と標準エラーの理由と終了コード 2
       ```
@@ -727,17 +727,17 @@ constraints:
       終了コード 2 で終わった、起動できない、打ち切った場合は、他の検査を終えてから標準エラーに子プロセスの標準エラー（打ち切った場合は打ち切った旨）を出して終了コード 2 で終わる
     decided_by: NFR-72-1#requirements[Markdown テンプレート生成の所要時間]
   - item: 1 文書あたりの処理時間
-    constraint: 「文書の違反検査」と同じ 20 秒
-    decided_by: NFR-72-1#requirements[検査・変換スクリプトの 1 文書あたり処理時間]
+    constraint: 「文書の違反検査」1 起動と同じ 10 秒
+    decided_by: NFR-72-1#requirements[検査スクリプトの 1 起動あたり処理時間]
   - item: map 点検の範囲
     constraint: '`documents[]` にある YAML 文書の、値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）。該当する項目が 0 件なら mdmark を呼ばない'
   - item: map 点検の呼び出し
-    constraint: 該当する全ての項目を、項目の間に空行 2 行を挟んで 1 つの Markdown につなぎ、`npx -y github:shuhei1101/mdmark#{参照} check --text -` を一時のフォルダで 1 回呼び、標準入力へ書き込む。参照は「Pages 成果物の作成」と同じ値を使用する
+    constraint: 該当する全ての項目を、1 項目 1 ファイルで一時のフォルダの `{添字}.mark.md` にし、同じフォルダに `build.include` が `*.mark.md` の `mdmark.config.yaml` を配置して、`npx -y github:shuhei1101/mdmark#{参照} check --config {その設定}` を 1 回呼ぶ。参照は「Pages 成果物の作成」と同じ値を使用する
     decided_by: LIB-137-1#
   - item: map の違反にするずれ
-    constraint: 'mdmark が出した `-:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まるもののみを違反にし、内容は `mdmark/{種類}: {内容}` で出す。`legacy_mark` など他の種類と、最後の `ずれ {件数} 件` の行は捨てる。終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でなければ点検の失敗とし、終了コード 2 の理由にする（終了コード 1 は、点検せずに標準エラーへ原因を出した際にも返る）'
+    constraint: 'mdmark が出した `{ファイル}:{行}: {種類}: {内容}` の行のうち、種類が `map_` で始まるもののみを違反にし、内容は `mdmark/{種類}: {内容}` で出す。`legacy_mark` など他の種類と、最後の `ずれ {件数} 件` の行は捨てる。終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でなければ点検の失敗とし、終了コード 2 の理由にする（終了コード 1 は、点検せずに標準エラーへ原因を出した際にも返る）'
   - item: map 違反の行
-    constraint: つないだ Markdown の行から、その行を含む項目の、つないだ Markdown 内での開始行を減算して `iter_strings` が返却する項目の開始行を加算した、元の文書にある YAML の行で出す。項目のパスはその項目のパス
+    constraint: mdmark が出したファイル名の添字が指す項目について、ファイル内の行に `iter_strings` が返却する項目の開始行を加算して 1 を減算した、元の文書にある YAML の行で出す。項目のパスはその項目のパス
   - item: workflow 突き合わせの範囲
     constraint: '`entry.kind` が `trigger` で、`entry.value` の最初のコードスパンが `.github/workflows/` の `.yml`・`.yaml` を指すインターフェース定義。指すファイルが無いか YAML として読み込めなければ、`entry.value` の行で違反 1 件にする'
   - item: workflow の突き合わせ

@@ -6,17 +6,18 @@
 #     "yamllint==1.38.0",
 # ]
 # ///
-"""標準入力の文書 1 件に、スキーマで見られない決まりを当て、違反の配列を JSON で標準出力へ出す。
+"""標準入力でまとめて受け取った文書に、スキーマで見られない決まりを当て、違反の配列を JSON で標準出力へ出す。
 
 project-index の validators にある knowledge-checks。項目 ID の重複・id: の参照と related の to が実在するか・aliases の衝突・文書内の aliases の重複と、
 対応表の examples が照合と合うか、Markdown 項目の markdownlint-cli2・textlint の違反、文書 YAML の yamllint の違反、map 点検のずれを検査する。
+標準入力は {"id", "kind", "body"} の JSON 配列で、違反は配列の位置を index に持つ。
 作業ディレクトリは配信元（knowledge のリポジトリ）直下にする。
 
 Usage:
 # 文書 1 件を検査する
-uv run --frozen --script scripts/knowledge_checks.py < docs/rule/dev-yaml.yaml
+jq -Rs '[{id: "dev-yaml", kind: "rule", body: .}]' docs/rule/dev-yaml.yaml | uv run --frozen --script scripts/knowledge_checks.py
 # lint の設定と CLI を持つフォルダを指定して検査する
-uv run --frozen --script scripts/knowledge_checks.py [--lint-dir scripts/lint] < docs/rule/dev-yaml.yaml
+jq -Rs '[{id: "dev-yaml", kind: "rule", body: .}]' docs/rule/dev-yaml.yaml | uv run --frozen --script scripts/knowledge_checks.py [--lint-dir scripts/lint]
 """
 
 import argparse
@@ -31,6 +32,7 @@ import sys
 import tempfile
 import traceback
 import unicodedata
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, TypedDict, cast
 
@@ -63,6 +65,7 @@ from _lint import (
     MARKDOWNLINT,
     TEXTLINT,
     LintOutputError,
+    LintSource,
     MdmarkCheckError,
     collect_map_sources,
     collect_sources,
@@ -85,7 +88,7 @@ if TYPE_CHECKING:
 # 本文の [名前](id:文書の ID) と [名前](id:文書の ID#項目の ID)
 ID_LINK = re.compile(r"\]\(id:([^)#\s]+)(?:#([^)\s]+))?\)")
 
-# 索引キャッシュのファイル書式のバージョン。IndexEntry のキーか意味を変えたら 1 増やす
+# 索引キャッシュのファイル書式のバージョン。IndexEntry（継承元の IndexValues を含む）のキーか意味を変えたら 1 増やす
 INDEX_CACHE_VERSION = 1
 
 # キャッシュの起点（XDG_CACHE_HOME か ~/.cache）配下の、索引のキャッシュを置くフォルダ
@@ -104,12 +107,19 @@ _CACHE_NAME_CHARS = 16
 _WORD_LIST_KIND = "word-list"
 
 
-class IndexEntry(TypedDict):
-    """索引の元になるファイル 1 件から取り出した値と、取り出した時点でファイルが持つ更新時刻・サイズ。"""
+@dataclass(frozen=True, slots=True, kw_only=True)
+class InputDocument:
+    """標準入力の配列の要素 1 件から取り出した、検査する文書。"""
 
-    # 取り出した場合の更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
-    mtime_ns: int
-    size: int
+    # 文書の種類。project-index.yaml の documents[].id
+    kind: str
+    # 文書の YAML
+    body: str
+
+
+class IndexValues(TypedDict):
+    """文書 1 件から取り出した、ID の索引と名前の索引の元になる値。"""
+
     # 最上位の id。文字列でない・読めない文書は None
     id: str | None
     item_ids: list[str]
@@ -119,7 +129,34 @@ class IndexEntry(TypedDict):
     names: list[tuple[str, str, str]]
 
 
-# 終了コード。1 = 想定していない例外
+class IndexEntry(IndexValues):
+    """索引の元になるファイル 1 件から取り出した索引の値と、取り出した時点でファイルが持つ更新時刻・サイズ。"""
+
+    # 取り出した場合の更新時刻（ナノ秒）とサイズ。キャッシュの値を使えるかの判定に使う
+    mtime_ns: int
+    size: int
+
+
+class IndexedViolation(Violation):
+    """まとめて受け取った文書のうち、どの文書の違反かを持つ違反 1 件。"""
+
+    # 違反した文書の、標準入力の配列での位置（0 始まり）
+    index: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DocumentIndexes:
+    """参照と aliases を照合する 2 つの索引と、索引を作る際に見つかった違反。"""
+
+    # 文書 ID → 項目 ID
+    ids: Mapping[str, frozenset[str]]
+    # 正規化した名前 → （ID、name か aliases）。None = project-index.yaml を読めず、aliases の衝突を検査しない
+    names: Mapping[str, Sequence[tuple[str, str]]] | None
+    # project-index.yaml を読めない違反（0 件か 1 件）。読めた文書ごとの違反に加える
+    config_violations: tuple[Violation, ...] = ()
+
+
+# 終了コード。1 = 標準入力を文書の配列として読めないか、想定していない例外
 _EXIT_UNEXPECTED = 1
 
 
@@ -130,8 +167,10 @@ def _use_utf8(stream: object) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """標準入力の文書を検査し、違反の配列を JSON で標準出力へ出す。"""
-    parser = argparse.ArgumentParser(description="標準入力の文書 1 件の違反を JSON の配列で出す")
+    """標準入力の文書の配列を検査し、違反の配列を JSON で標準出力へ出す。"""
+    parser = argparse.ArgumentParser(
+        description="標準入力の文書の JSON 配列を検査し、違反を JSON の配列で出す"
+    )
     parser.add_argument(
         "--lint-dir",
         type=Path,
@@ -144,31 +183,117 @@ def main(argv: Sequence[str] | None = None) -> int:
     _use_utf8(sys.stdout)
 
     try:
-        text = sys.stdin.read()
-        violations = check_document(text, Path.cwd())
-        # lint と map の点検は文書の検査に続けてつなぐ（全文書の検査は check_document のみを文書ごとに呼ぶ）
-        violations.extend(check_markdown_lints(text, lint_dir))
-        violations.extend(check_yamllint(text, lint_dir))
-        violations.extend(check_map(text))
-    except Exception:  # noqa: BLE001 - 想定していない例外は traceback を出して終了コードで返す
+        documents = read_documents(sys.stdin.read())
+        violations = check_documents(documents, Path.cwd(), lint_dir)
+    except Exception:  # noqa: BLE001 - 全ての例外は traceback を出して終了コードで返す
         traceback.print_exc()
         return _EXIT_UNEXPECTED
     print(json.dumps(violations, ensure_ascii=False))
     return 0
 
 
-def check_document(
-    text: str,
-    root: Path,
-    *,
-    index: Mapping[str, frozenset[str]] | None = None,
-    names: Mapping[str, Sequence[tuple[str, str]]] | None = None,
-) -> list[Violation]:
-    """文書 1 件に全ての検査を当て、違反を並べて返す。"""
+def read_documents(text: str) -> list[InputDocument]:
+    """project-index が渡した文書の JSON 配列から、文書の種類と YAML を配列の順に取り出す。"""
+    rows = as_list(cast("object", json.loads(text)))
+    if rows is None:
+        message = "標準入力が文書の JSON 配列ではありません"
+        raise ValueError(message)
+    documents: list[InputDocument] = []
+    for position, row in enumerate(rows):
+        element = as_mapping(row)
+        kind = element.get("kind") if element is not None else None
+        body = element.get("body") if element is not None else None
+        # オブジェクトでないか kind・body が文字列でない要素: どの文書かを位置で示す
+        if not isinstance(kind, str) or not isinstance(body, str):
+            message = f"標準入力の配列の {position} 番目に文字列の kind と body がありません"
+            raise ValueError(message)
+        documents.append(InputDocument(kind=kind, body=body))
+    return documents
+
+
+def check_documents(
+    documents: Sequence[InputDocument], root: Path, lint_dir: Path
+) -> list[IndexedViolation]:
+    """まとめて受け取った文書に全ての検査を当て、違反を文書の位置の順に並べて返す。"""
+    # 文書が無い: 索引を作らない
+    if not documents:
+        return []
+    indexes = build_indexes(root, documents)
+    texts = [document.body for document in documents]
+    violations: list[IndexedViolation] = [
+        {**violation, "index": position}
+        for position, text in enumerate(texts)
+        for violation in check_document(text, indexes)
+    ]
+    # lint と map の点検は、CLI の起動を減らすため全ての文書をまとめて当てる
+    violations.extend(check_markdown_lints(texts, lint_dir))
+    violations.extend(check_yamllint(texts, lint_dir))
+    violations.extend(check_map(texts))
+    # 安定ソートのため、同じ文書の中では検査の順が残る
+    return sorted(violations, key=lambda violation: violation["index"])
+
+
+def build_indexes(root: Path, documents: Sequence[InputDocument]) -> DocumentIndexes:
+    """配信元の文書を、まとめて受け取った文書の内容に置き換えて、ID の索引と名前の索引を作る。"""
+    rows: list[DocumentRow] | None
+    config_violations: tuple[Violation, ...] = ()
+    try:
+        rows = load_config(root)
+    except ConfigError as error:
+        # 照合の相手を決められないので、名前の索引を作らずに違反を 1 件のみ記録する
+        rows = None
+        config_violations = (
+            {
+                "path": "$",
+                "rule": f"1 行目: {error.message}。aliases の衝突を検査できません",
+                "fix": "配信元の直下に読める project-index.yaml を置く",
+            },
+        )
+    sources = list_index_sources(root, rows or [])
+    entries = read_index_entries(root, sources, cache=index_cache_path(root))
+    # 受け取った文書と同じ ID の値を除く（キャッシュは上で書き込み済みのため、受け取った内容は入らない）
+    inputs = extract_input_values(documents, rows or [])
+    kept = {path: entry for path, entry in entries.items() if entry["id"] not in inputs}
+    # 残した値の索引に、受け取った文書の値を加える
+    ids = build_id_index(kept)
+    ids.update({doc_id: frozenset(values["item_ids"]) for doc_id, values in inputs.items()})
+    names: dict[str, list[tuple[str, str]]] | None = None
+    # project-index.yaml を読めた場合のみ、名前の索引を作る
+    if rows is not None:
+        names = build_name_index(kept, sources)
+        for values in inputs.values():
+            for target_id, field, value in values["names"]:
+                names.setdefault(normalize_name(value), []).append((target_id, field))
+    return DocumentIndexes(ids=ids, names=names, config_violations=config_violations)
+
+
+def extract_input_values(
+    documents: Sequence[InputDocument], rows: Sequence[DocumentRow]
+) -> dict[str, IndexValues]:
+    """まとめて受け取った文書から、配信元の値と置き換える索引の値を文書 ID ごとに取り出す。"""
+    # 名前を照合の相手にする種類（alias_type を持つ行の ID）
+    named_kinds = {row.get("id") for row in rows if row.get("alias_type") is not None}
+    inputs: dict[str, IndexValues] = {}
+    for document in documents:
+        try:
+            data = load_index_data(document.body)
+        except YAMLError:
+            # 読めない文書は飛ばし、配信元に同じ ID の文書があればその値を残す
+            continue
+        names_key = WHOLE_DOCUMENT if document.kind in named_kinds else None
+        values = extract_index_values(data, names_key)
+        # id の無い文書は、どの文書とも置き換えない
+        if values["id"] is not None:
+            inputs[values["id"]] = values
+    return inputs
+
+
+def check_document(text: str, indexes: DocumentIndexes) -> list[Violation]:
+    """文書 1 件に、参照や aliases など文書の中身の検査を当て、違反を並べて返す。"""
     try:
         doc = load_document(text)
     except DocumentError as error:
-        # 読めない文書は、索引を作らずに 1 件のみ返す
+        # 読めない文書は 1 件のみ返す
         return [
             {
                 "path": "$",
@@ -176,34 +301,13 @@ def check_document(
                 "fix": "YAML の文法の誤りを修正する",
             }
         ]
-    # 索引を指定されなかった場合は、索引の元になる値を集めて作る
-    config_violations: list[Violation] = []
-    if index is None or names is None:
-        rows: list[DocumentRow] = []
-        rows_loaded = False
-        # 名前の索引を作る場合のみ project-index.yaml の行を読む
-        if names is None:
-            try:
-                rows = load_config(root)
-                rows_loaded = True
-            except ConfigError as error:
-                # 照合の相手を決められないので、aliases の衝突は検査せずに 1 件のみ記録する
-                config_violations.append(
-                    {
-                        "path": "$",
-                        "rule": f"1 行目: {error.message}。aliases の衝突を検査できません",
-                        "fix": "配信元の直下に読める project-index.yaml を置く",
-                    }
-                )
-        sources = list_index_sources(root, rows)
-        entries = read_index_entries(root, sources, cache=index_cache_path(root))
-        if index is None:
-            index = build_id_index(entries)
-        if names is None and rows_loaded:
-            names = build_name_index(entries, sources)
-    violations = [*check_duplicate_ids(doc), *check_references(doc, index), *config_violations]
-    if names is not None:
-        violations.extend(check_aliases(doc, names))
+    violations = [
+        *check_duplicate_ids(doc),
+        *check_references(doc, indexes.ids),
+        *indexes.config_violations,
+    ]
+    if indexes.names is not None:
+        violations.extend(check_aliases(doc, indexes.names))
     # 文書内の重複は project-index.yaml を使用しないので、名前索引の有無によらず適用する
     violations.extend(check_alias_duplicates(doc))
     # 対応表は examples の検査を後ろにつなぐ
@@ -371,7 +475,7 @@ def load_index_data(text: str) -> object:
         return load_safe(text)
 
 
-def extract_index_entry(data: object, names_key: str | None, stat: os.stat_result) -> IndexEntry:
+def extract_index_values(data: object, names_key: str | None) -> IndexValues:
     """安全な型で読んだ文書から、ID 索引と名前索引の元になる値を取り出す。"""
     doc = as_mapping(data)
     entry_id: str | None = None
@@ -386,13 +490,15 @@ def extract_index_entry(data: object, names_key: str | None, stat: os.stat_resul
         if names_key is not None:
             for target in _match_entries(doc, names_key):
                 names.extend(_entry_names(target))
+    return {"id": entry_id, "item_ids": item_ids, "names_key": names_key, "names": names}
+
+
+def extract_index_entry(data: object, names_key: str | None, stat: os.stat_result) -> IndexEntry:
+    """安全な型で読んだ文書から索引の値を取り出し、ファイルの更新時刻とサイズを加える。"""
     return {
+        **extract_index_values(data, names_key),
         "mtime_ns": stat.st_mtime_ns,
         "size": stat.st_size,
-        "id": entry_id,
-        "item_ids": item_ids,
-        "names_key": names_key,
-        "names": names,
     }
 
 
@@ -739,9 +845,6 @@ def check_word_list(doc: CommentedMap) -> list[Violation]:
     return violations
 
 
-# 標準入力で受ける文書の拡張子。collect_sources に YAML として読ませる
-_STDIN_PATH = PurePosixPath("-.yaml")
-
 # lint の CLI を入れるコマンド
 _LINT_INSTALL = "npm ci --prefix scripts/lint"
 
@@ -749,38 +852,63 @@ _LINT_INSTALL = "npm ci --prefix scripts/lint"
 _MDMARK = "mdmark"
 
 
-def check_markdown_lints(text: str, lint_dir: Path) -> list[Violation]:
-    """文書の Markdown 項目に markdownlint-cli2・textlint を当て、error の違反を、元の文書の行を指す違反にして返す。"""
-    sources = collect_sources(_STDIN_PATH, text)
+def _source_path(position: int) -> PurePosixPath:
+    """lint の違反から文書の位置へ戻せるように、位置をファイル名にした YAML のパスを作る。"""
+    return PurePosixPath(f"{position}.yaml")
+
+
+def _source_position(path: PurePosixPath) -> int:
+    """_source_path が作ったパスから、文書の位置を取り出す。"""
+    return int(path.stem)
+
+
+def _shared_violations(
+    sources: Sequence[LintSource], violation: Violation
+) -> list[IndexedViolation]:
+    """CLI が無い・失敗した違反を、その CLI の対象の項目を持つ文書に 1 件ずつ付ける。"""
+    positions = sorted({_source_position(source.path) for source in sources})
+    return [{**violation, "index": position} for position in positions]
+
+
+def check_markdown_lints(texts: Sequence[str], lint_dir: Path) -> list[IndexedViolation]:
+    """全文書の Markdown 項目に markdownlint-cli2・textlint をまとめて当て、error の違反を、元の文書の位置と行で返す。"""
+    sources = [
+        source
+        for position, text in enumerate(texts)
+        for source in collect_sources(_source_path(position), text)
+    ]
     # Markdown の項目が無い（読めない文書を含む）: CLI を呼ばない
     if not sources:
         return []
     found = find_lint_clis(lint_dir)
     missing = [name for name in (MARKDOWNLINT, TEXTLINT) if found[name] is None]
-    # CLI が入っていない: 書き込みを止める 1 件を返す
+    # CLI が入っていない: 対象の文書ごとに、書き込みを止める 1 件を返す
     if missing:
-        return [
+        return _shared_violations(
+            sources,
             {
                 "path": "$",
                 "rule": f"1 行目: {'・'.join(missing)} が {lint_dir}/node_modules/.bin/ に見つかりません",
                 "fix": f"{_LINT_INSTALL} を実行して markdownlint-cli2・textlint を入れる",
-            }
-        ]
+            },
+        )
     clis = {name: path for name, path in found.items() if path is not None}
     try:
         findings = run_markdown_lints(sources, lint_dir, clis)
     except LintOutputError as error:
-        # CLI 自身が失敗した: 書き込みを止める 1 件を返す
-        return [
+        # CLI 自身が失敗した: 対象の文書ごとに、書き込みを止める 1 件を返す
+        return _shared_violations(
+            sources,
             {
                 "path": "$",
                 "rule": f"1 行目: markdownlint-cli2・textlint を実行できません: {error.message}",
                 "fix": f"{_LINT_INSTALL} を実行して markdownlint-cli2・textlint を再インストールする",
-            }
-        ]
+            },
+        )
     # warning ルールの違反は書き込みを止めない
     return [
         {
+            "index": _source_position(finding.path),
             "path": finding.item_path,
             "rule": f"{finding.line} 行目: {finding.tool}/{finding.rule}: {finding.message}",
             "fix": f"文を書き換えて {finding.tool} の {finding.rule} の違反を無くす",
@@ -790,35 +918,44 @@ def check_markdown_lints(text: str, lint_dir: Path) -> list[Violation]:
     ]
 
 
-def check_yamllint(text: str, lint_dir: Path) -> list[Violation]:
-    """文書の YAML 全体に yamllint を当て、error の違反をファイル全体の違反で返す。"""
-    try:
-        load_document(text)
-    except DocumentError:
-        # 読めない文書の違反は文書の検査が出す
-        return []
+def check_yamllint(texts: Sequence[str], lint_dir: Path) -> list[IndexedViolation]:
+    """文書ごとに YAML 全体へ yamllint を当て、error の違反をファイル全体の違反で返す。"""
     config = load_yamllint_config(lint_dir)
-    return [
-        {
-            "path": finding.item_path,
-            "rule": f"{finding.line} 行目: yamllint/{finding.rule}: {finding.message}",
-            "fix": f"YAML を書き換えて yamllint の {finding.rule} の違反を無くす",
-        }
-        for finding in run_yamllint(_STDIN_PATH, text, config)
-        if not finding.warning
+    violations: list[IndexedViolation] = []
+    for position, text in enumerate(texts):
+        try:
+            load_document(text)
+        except DocumentError:
+            # 読めない文書の違反は文書の検査が出す
+            continue
+        violations.extend(
+            {
+                "index": position,
+                "path": finding.item_path,
+                "rule": f"{finding.line} 行目: yamllint/{finding.rule}: {finding.message}",
+                "fix": f"YAML を書き換えて yamllint の {finding.rule} の違反を無くす",
+            }
+            for finding in run_yamllint(_source_path(position), text, config)
+            if not finding.warning
+        )
+    return violations
+
+
+def check_map(texts: Sequence[str]) -> list[IndexedViolation]:
+    """全文書の map を含む項目を mdmark でまとめて点検し、map のずれを、元の文書の位置と行で返す。"""
+    sources = [
+        source
+        for position, text in enumerate(texts)
+        for source in collect_map_sources(_source_path(position), text)
     ]
-
-
-def check_map(text: str) -> list[Violation]:
-    """文書の map を含む項目を mdmark で点検し、map のずれを、元の文書の行を指す違反にして返す。"""
-    sources = collect_map_sources(_STDIN_PATH, text)
     # map を含む項目が無い: mdmark の CLI を探さない
     if not sources:
         return []
     mdmark = shutil.which(_MDMARK)
-    # mdmark の CLI が無い: 書き込みを止める 1 件を返す
+    # mdmark の CLI が無い: 対象の文書ごとに、書き込みを止める 1 件を返す
     if mdmark is None:
-        return [
+        return _shared_violations(
+            sources,
             {
                 "path": "$",
                 "rule": "1 行目: mdmark の CLI が PATH に見つかりません",
@@ -827,21 +964,23 @@ def check_map(text: str) -> list[Violation]:
                     f" https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}"
                     " で mdmark の CLI を入れる"
                 ),
-            }
-        ]
+            },
+        )
     try:
         findings = run_map_check(sources, [mdmark])
     except MdmarkCheckError as error:
-        # mdmark の点検が失敗した: 書き込みを止める 1 件を返す
-        return [
+        # mdmark の点検が失敗した: 対象の文書ごとに、書き込みを止める 1 件を返す
+        return _shared_violations(
+            sources,
             {
                 "path": "$",
                 "rule": f"1 行目: mdmark の点検が失敗しました: {error.message}",
-                "fix": "PATH の mdmark の CLI が check --text を持つかを確認する",
-            }
-        ]
+                "fix": "PATH の mdmark の CLI が check --config を実行できるかを確認する",
+            },
+        )
     return [
         {
+            "index": _source_position(finding.path),
             "path": finding.item_path,
             "rule": f"{finding.line} 行目: mdmark/{finding.rule}: {finding.message}",
             "fix": f"map の範囲を書き換えて mdmark の {finding.rule} のずれを無くす",

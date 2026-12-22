@@ -16,6 +16,7 @@ from yamllint import linter  # pyright: ignore[reportMissingTypeStubs]
 from yamllint.config import YamlLintConfig  # pyright: ignore[reportMissingTypeStubs]
 
 from _common import (
+    MDMARK_CONFIG,
     MDMARK_REF,
     DocumentError,
     code_blocks,
@@ -71,13 +72,18 @@ MAP_START = "<!-- map -->"
 # map の範囲を閉じるマーカー
 _MAP_END = "<!-- /map -->"
 
-# map の点検でつないだ項目の間に挟む空行
-_MAP_SEPARATOR = "\n\n\n"
+# map の点検で、項目を 1 つずつ書き出す一時ファイルの拡張子
+_MAP_SUFFIX = ".mark.md"
 
-# mdmark の check --text が出すずれの行: -:{行}: {種類}: {内容}
-_MDMARK_LINE = re.compile(r"^-:(?P<line>\d+): (?P<kind>[a-z_]+): (?P<message>.*)$")
+# 一時フォルダの .mark.md を全て点検の対象にする mdmark の設定。out は必須のキーで、check は書き出さない
+_MAP_CHECK_CONFIG = 'build:\n  include: ["*.mark.md"]\n  out: out.html\n'
 
-# mdmark の check --text が点検した場合の最後の行: ずれ {件数} 件
+# mdmark の check --config が出すずれの行: {ファイル}:{行}: {種類}: {内容}
+_MDMARK_LINE = re.compile(
+    r"^(?P<file>\d+\.mark\.md):(?P<line>\d+): (?P<kind>[a-z_]+): (?P<message>.*)$"
+)
+
+# mdmark の check --config が点検した場合の最後の行: ずれ {件数} 件
 _MDMARK_SUMMARY = re.compile(r"^ずれ \d+ 件$")
 
 # 違反にする mdmark のずれについて、種類の接頭辞（map の誤り）
@@ -130,7 +136,7 @@ class LintFinding:
 
 
 class MdmarkCheckError(Exception):
-    """mdmark の check --text が返す終了コードが 0・1 でないか、標準出力の最終行が ずれ {件数} 件 でない。"""
+    """mdmark の check --config が返す終了コードが 0・1 でないか、標準出力の最終行が ずれ {件数} 件 でない。"""
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -211,27 +217,22 @@ def extract_map_mermaid(text: str) -> str | None:
 
 
 def mdmark_npx_command(npx: str) -> list[str]:
-    """MDMARK_REF の mdmark を npx で起動するコマンド（check --text - の前まで）を返す。"""
+    """MDMARK_REF の mdmark を npx で起動するコマンド（check の前まで）を返す。"""
     return [npx, "-y", f"github:shuhei1101/mdmark#{MDMARK_REF}"]
 
 
 def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list[LintFinding]:
-    """map を含む全ての項目をつないで mdmark の check --text - を 1 回呼び、map のずれを元文書の行で返却する。"""
+    """map を含む項目を 1 項目 1 ファイルに書き出して mdmark の check --config を 1 回呼び、map のずれを元文書の行で返却する。"""
     if not sources:
         return []
-    # 項目ごとに、つないだ Markdown 内の開始行（1 始まり）を控えてつなぐ
-    starts: list[int] = []
-    line = 1
-    for source in sources:
-        starts.append(line)
-        line += source.text.count("\n") + _MAP_SEPARATOR.count("\n")
-    joined = _MAP_SEPARATOR.join(source.text for source in sources) + "\n"
-    with tempfile.TemporaryDirectory() as workdir:
-        # 一時のフォルダで呼び、リポジトリの設定ファイルを読ませない
+    with tempfile.TemporaryDirectory() as temporary:
+        # 項目ごとのファイルに分け、閉じていない記法がほかの項目の点検に影響しないようにする
+        workdir = Path(temporary)
+        _write_sources(sources, workdir, suffix=_MAP_SUFFIX)
+        (workdir / MDMARK_CONFIG).write_text(_MAP_CHECK_CONFIG, encoding="utf-8")
         result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
-            [*command, "check", "--text", "-"],
+            [*command, "check", "--config", MDMARK_CONFIG],
             cwd=workdir,
-            input=joined,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -248,13 +249,10 @@ def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list
         # map の誤りを表す種類のみを違反にし、legacy_mark など他の種類は捨てる
         if match is None or not match["kind"].startswith(_MAP_KIND_PREFIX):
             continue
-        number = int(match["line"])
-        # 行を含む項目は、開始行が mdmark の行以下である最後の項目
-        index = max(i for i, start in enumerate(starts) if start <= number)
         findings.append(
             _finding(
-                sources[index],
-                number - starts[index] + 1,
+                sources[_source_index(match["file"])],
+                int(match["line"]),
                 "mdmark",
                 match["kind"],
                 match["message"],
@@ -284,8 +282,8 @@ def _run_cli(name: str, args: Sequence[str], cwd: Path) -> subprocess.CompletedP
 
 
 def _source_index(file_path: str) -> int:
-    """一時の .md ファイル名（{添字:05d}.md）から sources の添字を返す。"""
-    return int(Path(file_path).stem)
+    """一時ファイル名（{添字:05d}.md か {添字:05d}.mark.md）から sources の添字を返す。"""
+    return int(Path(file_path).name.split(".", 1)[0])
 
 
 def _finding(
@@ -353,11 +351,13 @@ def _parse_textlint(stdout: str, sources: Sequence[LintSource]) -> list[LintFind
     return findings
 
 
-def _write_sources(sources: Sequence[LintSource], folder: Path) -> list[str]:
-    """Markdown を、sources の順に振った添字で {添字:05d}.md として一時フォルダに書き出し、絶対パスを返す。"""
+def _write_sources(
+    sources: Sequence[LintSource], folder: Path, *, suffix: str = ".md"
+) -> list[str]:
+    """Markdown を、sources の順に振った添字で {添字:05d}{拡張子} として一時フォルダに書き出し、絶対パスを返す。"""
     files: list[str] = []
     for index, source in enumerate(sources):
-        path = folder / f"{index:05d}.md"
+        path = folder / f"{index:05d}{suffix}"
         # 文書の項目にある |- は末尾の改行を落とすため、ファイル末尾の改行を補う（MD047 を項目に当てない）
         path.write_text(
             source.text if source.text.endswith("\n") else f"{source.text}\n", encoding="utf-8"

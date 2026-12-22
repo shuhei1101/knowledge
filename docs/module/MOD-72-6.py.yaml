@@ -101,8 +101,8 @@ functions:
       4. 拡張したメタスキーマの検査器を作る（拡張したメタスキーマの読み込み）
          - 使用できない拡張したメタスキーマの場合、標準エラーへ理由を出し `2` を返却する
       5. 検査する文書を列挙し（検査する文書の列挙）、並列に読み込む（ファイルの並列読み込み）
-      6. スキーマの検査器を作り（スキーマ検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引元の値収集）、ID の索引と名前の索引を 1 度ずつ作る（ID 索引の作成・名前索引の作成）
-      7. 文書ごとに検査し（文書 1 件の検査）、違反を `{ファイルのパス}:{行}: {項目のパス}: {内容}` の 1 行ずつ、文書パスの順に標準出力へ出す
+      6. スキーマの検査器を作り（スキーマ検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引元の値収集）、ID の索引と名前の索引を 1 度ずつ作り（ID 索引の作成・名前索引の作成）、2 つの索引を持つ `DocumentIndexes` を 1 つ作る
+      7. 文書ごとに、6 で作った `DocumentIndexes` を指定して検査し（文書 1 件の検査）、違反を `{ファイルのパス}:{行}: {項目のパス}: {内容}` の 1 行ずつ、文書パスの順に標準出力へ出す
       8. 設計書のスキーマと `schemas/` 直下のスキーマを検査し（設計書スキーマの検査・文書種類スキーマの検査）、違反を同じ形式の行で出す
       9. 対応表のコピーを検査し（対応表コピーの検査）、違反を同じ形式の行で出す
          設計書のテンプレートを検査し（設計書テンプレートの検査）、違反を同じ形式の行で出す
@@ -201,6 +201,7 @@ functions:
       - MOD-176-1#functions[run_map_check]
       - MOD-72-6#functions[check_markdown_templates]
       - MOD-176-1#functions[mdmark_npx_command]
+      - '#functions[check_target]'
     refs:
       - to: IF-72-3
         type: requires
@@ -738,21 +739,11 @@ functions:
         type: Draft202012Validator | str
         required: true
         description: '`build_validators` の値'
-      - name: root
-        title: リポジトリの直下
-        type: Path
+      - name: indexes
+        title: 文書の索引
+        type: DocumentIndexes
         required: true
-        description: 文書の違反検査へ指定する
-      - name: index
-        title: ID の索引
-        type: Mapping[str, frozenset[str]]
-        required: true
-        description: '`build_id_index` が 1 度のみ作った索引'
-      - name: names
-        title: 名前の索引
-        type: Mapping[str, Sequence[tuple[str, str]]]
-        required: true
-        description: '`build_name_index` が 1 度のみ作った索引'
+        description: '`main` が 1 度のみ作った索引。文書の違反検査へ指定する'
     returns:
       type: list[tuple[int, str, str]]
       description: （文書の行、項目のパス、内容）。スキーマ違反の後に文書の違反
@@ -761,30 +752,30 @@ functions:
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、`({行}, "$", "YAML として読めません: {理由}")` のみを返却する
       3. `validator` が文字列の場合、`(1, "$", "スキーマ {schema} を使えません: {理由}")` を加える。検査器の場合、`iter_errors` の誤りごとに `(行, 項目のパス, "schema: {message}")` を加える（項目行の引き当て・項目パスの組み立て）
-      4. `target.checks` なら、文書の違反を検査し（文書の検査。`index` と `names` を指定する）、各違反で `rule` の先頭にある `{行} 行目: ` を行に、残りを内容にして加える
+      4. `target.checks` なら、文書の違反を検査し（文書の検査。`indexes` を指定する）、各違反で `rule` の先頭にある `{行} 行目: ` を行に、残りを内容にして加える
     unit_tests:
       - name: test_check_target
         case: 正常
         summary: スキーマと文書の違反を並べる
-        condition: '`description` が無く、項目の ID が重複した文書。`checks` が `True`'
+        condition: '`description` が無く、項目の ID が重複した文書。`checks` が `True`。索引の `ids`・`names` は `{}`'
         mock: なし
         expected: '`schema: ` で始まる内容の後に、`items[{添字}].id` の重複が行つきで並ぶ。内容に `行目: ` が残らない'
       - name: test_check_target_when_no_checks
         case: 正常
         summary: 文書の違反検査を適用しない行
-        condition: 項目の ID が重複し、スキーマには合う文書。`checks` が `False`
+        condition: 項目の ID が重複し、スキーマには合う文書。`checks` が `False`。索引の `ids`・`names` は `{}`
         mock: なし
         expected: 空
       - name: test_check_target_when_unreadable
         case: 正常
         summary: 読み込めないファイル
-        condition: '`text` が `None`'
+        condition: '`text` が `None`。索引の `ids`・`names` は `{}`'
         mock: なし
         expected: '`(1, "$", ...)` の 1 件'
       - name: test_check_target_when_broken
         case: 正常
         summary: 読み込めない YAML
-        condition: 括弧の閉じていない YAML
+        condition: 括弧の閉じていない YAML。索引の `ids`・`names` は `{}`
         mock: なし
         expected: '`$` の 1 件で、行が読み込めなかった行'
     callees:

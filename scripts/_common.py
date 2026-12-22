@@ -32,6 +32,9 @@ CONFIG = "project-index.yaml"
 # 採用バージョンのタグに固定する。リリース前の変更が要る場合のみ、develop の配布物を作り直した commit の SHA にする
 MDMARK_REF = "v0.16.0"
 
+# 「Pages 成果物の作成」と map の点検が、一時フォルダに置く mdmark 設定のファイル名
+MDMARK_CONFIG = "mdmark.config.yaml"
+
 # コードブロックを囲む行。字下げ 3 文字までのバッククォートかチルダの 3 文字以上（mark）と、その後ろ（info）
 FENCE = re.compile(r"^ {0,3}(?P<mark>`{3,}|~{3,})(?P<info>.*)$")
 

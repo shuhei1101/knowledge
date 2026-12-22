@@ -1,0 +1,128 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: changed
+    detail: エージェントが複数の文書を 1 回で書き込むと、全文書がまとめて 1 回で検査され、違反は該当する文書の違反として返却される流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-536-1.yaml
+    impact: following
+    detail: 検査へ指定する入力の記述を、エージェントが knowledge の文書を書き込む流れに合わせる
+    depends_on:
+      - docs/scenario/SC-72-5.yaml
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: following
+    detail: 全文書の検査が使用する検査への入力の記述を、文書 1 件の YAML に合わせる。検査の結果は変えない
+    depends_on:
+      - docs/scenario/SC-72-5.yaml
+docs:
+  - page: docs/interface/IF-72-1.py.yaml
+    new: false
+    change: 標準入力を文書の JSON 配列、違反を配列の位置 index 付きにし、まとめた検査の制約とフローを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:45:11.779155+00:00'
+  - page: docs/module/MOD-72-4.py.yaml
+    new: false
+    change: main の手順を文書の配列の検査に変え、lint と map 点検を複数文書へまとめて適用する関数とテストケースを更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:14:12.250639+00:00'
+  - page: docs/nonfunctional/NFR-72-1.yaml
+    new: false
+    change: 処理時間の決定値を、検査スクリプトの 1 起動あたり 10 秒と変換スクリプトの 1 文書あたり 20 秒に分ける。確認の記録は試作の実測で、実装の工程で実装後の実測へ更新する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:28:14.246438+00:00'
+  - page: docs/architecture/ARCH-72-1.yaml
+    new: false
+    change: 外部システム project-index の protocol にある検査スクリプトの標準入力を、文書の JSON 配列に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:45:11.779155+00:00'
+  - page: docs/interface/index.yaml
+    new: false
+    change: IF-72-1 の概要を、複数文書をまとめて検査する記述に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:45:11.779155+00:00'
+  - page: scripts/files.yaml
+    new: false
+    change: knowledge_checks.py の概要文を、複数文書をまとめて検査する記述に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:28:14.246438+00:00'
+  - page: docs/interface/IF-72-2.py.yaml
+    new: false
+    change: 処理時間の決定値の参照先を、変換スクリプトの要件に変える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:45:11.051236+00:00'
+  - page: docs/interface/IF-137-1.py.yaml
+    new: false
+    change: 1 文書あたりの処理時間の決定値の参照先を、変換スクリプトの要件に変える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:45:11.051236+00:00'
+  - page: docs/interface/IF-72-3.py.yaml
+    new: false
+    change: 1 文書あたりの処理時間の記述と決定値の参照先を、検査スクリプトの要件に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:45:11.051236+00:00'
+  - page: docs/module/MOD-72-2.py.yaml
+    new: false
+    change: LIMIT_SEC の決定値の参照先を変換スクリプトの要件に変え、mdmark 設定のファイル名を共通の定数 MDMARK_CONFIG にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:45:11.051236+00:00'
+  - page: docs/library/LIB-137-1.yaml
+    new: false
+    change: map の点検で使用する check --config の呼び方と動作確認の記録を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:54:42.976990+00:00'
+  - page: docs/dev-command/CMD-72-1.yaml
+    new: false
+    change: 全文書の検査が呼ぶ mdmark のコマンドの記述を check --config に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:54:42.976990+00:00'
+  - page: docs/module/MOD-176-1.py.yaml
+    new: false
+    change: run_map_check の手順とテストケースを、1 項目 1 ファイルで check --config を呼ぶ方式に変える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:14:12.250639+00:00'
+  - page: docs/module/MOD-72-6.py.yaml
+    new: false
+    change: main が DocumentIndexes を 1 度のみ作り、check_target の引数 root・index・names を indexes に変える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:14:15.272883+00:00'
+  - page: docs/module/MOD-137-1.py.yaml
+    new: false
+    change: まとめる設定のファイル名を共通の定数 MDMARK_CONFIG に変える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:14:15.272883+00:00'
+  - page: docs/module/MOD-72-1.yaml
+    new: false
+    change: 構成図へ複数文書の検査と lint の呼び出しへの依存を追加し、処理時間の決定値の記述を変換スクリプトに合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:14:15.272883+00:00'
+scope_out:
+  - item: 同じ書き込みでまとめて検査する文書どうしの参照の実在と aliases の衝突を、書き込む内容で照合する
+    reason: 起点 Issue の要望は起動回数の削減で、参照と aliases の照合先（作業ツリーの文書）の変更を含まない。まとめての入力を前提にする後続の変更のため、この作業 PR では照合の結果を変えない
+    plan: '#766'
+  - item: 変換スクリプト knowledge-markdown と検査 rule_index_entry の、まとめての入力への対応
+    reason: '起点 Issue の対象は knowledge-checks の行のみ。input: documents は validators のキーで converters には無く、rule_index_entry は rule-inject が提供するコマンドのため対応しない'
+    plan: none
+  - item: project-index.yaml の scenario など設計書の行への、タグの対応付け（tags・main_tags）の追加
+    reason: 規約『タグと用語の登録』に沿って付けたタグを検索できない不具合で、起点 Issue の要望（検査の起動回数の削減）に含まれない
+    plan: '#764'
+  - item: テスト実行方法 TL-3 の run_runner と .github/workflows/test.yml で、実行する結合テストのパスを指定できるようにする
+    reason: 判定フローチャート『結合テストの実行範囲』は、location が runner の層で run_runner に結合テストのパスを並べると定めているが、今は層の全件のみを実行できる。起点 Issue の要望（検査の起動回数の削減）に含まれない
+    plan: '#767'
