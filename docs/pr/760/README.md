@@ -1,0 +1,1 @@
+# `run_runner` の記載例と workflow の規約で、`gh run watch` が途中で停止しても、実行の終了まで待ち直してから結果を取得する
