@@ -52,16 +52,27 @@ def main(argv: list[str]) -> int:
         failed = failed or not ok
     # 固定するタグ以外を指す参照（過去の動作確認の記録を除く）
     records = record_lines(root)
+    try:
+        found = remaining(root, VERSION)
+    except RuntimeError as error:
+        print("mdmark の参照: failed")
+        print(error)
+        return 1
     rest = [
         line
-        for line in remaining(root, VERSION)
+        for line in found
         if not (line.startswith(f"{RECORD_FILE}:") and int(line.split(":")[1]) in records)
     ]
     for line in rest:
         print(line)
     print(f"mdmark の参照: failed（{len(rest)} 行）" if rest else "mdmark の参照: ok")
     # 書き換えの対象外の参照。残すかを手作業で判断するため、失敗にはしない
-    kept = pinned(root, VERSION)
+    try:
+        kept = pinned(root, VERSION)
+    except RuntimeError as error:
+        print("手作業で判断する参照（commit の ID・integrity）: failed")
+        print(error)
+        return 1
     for line in kept:
         print(line)
     print(f"手作業で判断する参照（commit の ID・integrity）: ok（{len(kept)} 件）")

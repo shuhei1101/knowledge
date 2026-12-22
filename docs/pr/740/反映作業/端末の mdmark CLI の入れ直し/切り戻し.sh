@@ -1,9 +1,10 @@
 #!/bin/sh
 set -eu
 
+NODE_ROOT=/home/shuhei2441/.nvm/versions/node/v24.14.0
 PACKAGE_DIR=/home/shuhei2441/.nvm/versions/node/v24.14.0/lib/node_modules/mdmark
 BACKUP_DIR=/home/shuhei2441/.local/state/knowledge/reflection-740/mdmark
-PATH="/home/shuhei2441/.nvm/versions/node/v24.14.0/bin:$PATH"
+PATH="$NODE_ROOT/bin:$PATH"
 export PATH
 
 if [ ! -f "$BACKUP_DIR/dist/cli.js" ]; then
@@ -13,4 +14,12 @@ fi
 echo "退避した CLI: ok"
 rm -rf "$PACKAGE_DIR"
 cp -a "$BACKUP_DIR" "$PACKAGE_DIR"
-echo "CLI の書き戻し: changed（$(mdmark --version)）"
+# 導入の途中で止まった場合に消えたコマンドのリンクを作り直す
+if [ ! -e "$NODE_ROOT/bin/mdmark" ]; then
+  ln -sfn ../lib/node_modules/mdmark/dist/cli.js "$NODE_ROOT/bin/mdmark"
+fi
+if ! VERSION=$("$NODE_ROOT/bin/mdmark" --version); then
+  echo "CLI の書き戻し: failed（$NODE_ROOT/bin/mdmark --version が失敗しました）"
+  exit 1
+fi
+echo "CLI の書き戻し: changed（$VERSION）"

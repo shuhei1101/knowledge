@@ -39,16 +39,20 @@ if [ "$CURRENT" = "$VERSION" ]; then
   exit 0
 fi
 echo "$PACKAGE_DIR: $CURRENT → $VERSION"
+# 退避済みなら、最初に退避したものを残す
+if [ -d "$BACKUP_DIR" ]; then
+  BACKUP_RESULT="skipped（退避済み）"
+else
+  BACKUP_RESULT=changed
+fi
 if [ "${1:-}" = "--dry-run" ]; then
-  echo "今の CLI の退避: changed"
+  echo "今の CLI の退避: $BACKUP_RESULT"
   echo "CLI の入れ直し: changed"
   exit 0
 fi
 
-# 適用: 今の CLI を退避する（退避済みなら、最初に退避したものを残す）
-if [ -d "$BACKUP_DIR" ]; then
-  echo "今の CLI の退避: skipped（退避済み）"
-else
+# 適用: 今の CLI を退避する
+if [ "$BACKUP_RESULT" = changed ]; then
   mkdir -p "$BACKUP_ROOT"
   rm -rf "$BACKUP_ROOT/mdmark.tmp"
   cp -a "$PACKAGE_DIR" "$BACKUP_ROOT/mdmark.tmp"
@@ -57,8 +61,8 @@ else
     exit 1
   fi
   mv "$BACKUP_ROOT/mdmark.tmp" "$BACKUP_DIR"
-  echo "今の CLI の退避: changed"
 fi
+echo "今の CLI の退避: $BACKUP_RESULT"
 
 # 適用: 入れ直す（同じ指定の導入の繰り返しは結果が変わらないため、一時的な通信エラーに備えて合計 3 回まで実行する）
 N=1
