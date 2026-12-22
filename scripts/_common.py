@@ -29,8 +29,8 @@ READ_WORKERS = 16
 CONFIG = "project-index.yaml"
 
 # 「Pages 成果物の作成」と「全文書の検査」が npx で呼ぶ mdmark の参照
-# 既定は develop の最新。固定する場合はタグか、develop の配布物を作り直した commit の SHA にする
-MDMARK_REF = "develop"
+# 採用バージョンのタグに固定する。リリース前の変更が要る場合のみ、develop の配布物を作り直した commit の SHA にする
+MDMARK_REF = "v0.16.0"
 
 # コードブロックを囲む行。字下げ 3 文字までのバッククォートかチルダの 3 文字以上（mark）と、その後ろ（info）
 FENCE = re.compile(r"^ {0,3}(?P<mark>`{3,}|~{3,})(?P<info>.*)$")
