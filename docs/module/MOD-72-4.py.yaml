@@ -1,7 +1,7 @@
 id: "MOD-72-4"
 visibility: internal
 title: "knowledge_checks.py"
-lead: project-index の validators の `knowledge-checks`。標準入力の文書 1 件に、項目 ID の重複・`id:` 参照と `related` の `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目の markdownlint-cli2・textlint 違反・文書 YAML の yamllint 違反・map 点検のずれを適用し、違反の配列を返却する（IF-72-1）。
+lead: project-index の validators の `knowledge-checks`。標準入力でまとめて受け取った文書に、項目 ID の重複・`id:` 参照と `related` の `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目の markdownlint-cli2・textlint 違反・文書 YAML の yamllint 違反・map 点検のずれを適用し、文書の位置を付けた違反の配列を返却する（IF-72-1）。
 constants:
   - name: ID_LINK
     title: 'id: の参照'
@@ -35,7 +35,7 @@ functions:
     usecase: 文書の違反検査
     role: エントリーポイント
     scope: public
-    summary: 標準入力の文書を検査し、違反の配列を JSON で標準出力へ出す
+    summary: 標準入力の文書の配列を検査し、違反の配列を JSON で標準出力へ出す
     args:
       - name: argv
         title: 引数
@@ -45,38 +45,42 @@ functions:
         description: コマンドの引数。`None` は `sys.argv[1:]`。`--lint-dir`（lint の設定と `node_modules/.bin/` の markdownlint-cli2・textlint を持つフォルダ。既定は `_lint.py` の `DEFAULT_LINT_DIR`）のみを取る
     returns:
       type: int
-      description: 終了コード。`0` = 検査を終えた（違反の有無に依らない）、`1` = 想定していない例外
+      description: 終了コード。`0` = 検査を終えた（違反の有無に依らない）、`1` = 標準入力を文書の配列として読み込めないか、想定していない例外
     process: |-
       1. argparse で `--lint-dir` を読み込む
       2. 標準入出力を UTF-8 にする（`sys.stdin.reconfigure(encoding="utf-8")`・`sys.stdout` も同じ）
-      3. 標準入力を読み込み、作業ディレクトリを配信元の直下にして検査する（文書の検査）
-      4. 同じ文書に、`--lint-dir` で markdownlint-cli2・textlint（Markdown lint の検査）と yamllint（yamllint の検査）を、続けて map の点検（map の点検）を適用し、違反をこの順に、文書の検査で出た違反の後ろにつなぐ
+      3. 標準入力を読み込み、文書の YAML の並びにする（標準入力の文書の読み込み）
+      4. 作業ディレクトリを配信元の直下にして、`--lint-dir` を指定して検査する（複数文書の検査）
       5. 違反の配列を `json.dumps(..., ensure_ascii=False)` で標準出力へ出し、`0` を返却する
-         - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
+         - 手順 3〜4 で例外が発生した場合、`traceback.print_exc()` で標準エラーへ出し、標準出力へは何も出さずに `1` を返却する
     unit_tests:
       - name: test_main
         case: 正常
         summary: 違反の無い文書
-        condition: '標準入力に違反の無い文書。作業ディレクトリは空の `docs/` と、`documents: []` の `project-index.yaml` を持つ一時フォルダ'
-        mock: Markdown lint の検査・yamllint の検査・map の点検を、空を返却する関数に差し替える
-        expected: '`0` を返却し、標準出力が `[]`'
+        condition: 標準入力に違反の無い文書 1 件の配列。引数は `--lint-dir {一時フォルダ}`
+        mock: 複数文書の検査を、受け取った引数を記録して空を返却する関数に差し替える
+        expected: '`0` を返却し、標準出力が `[]`。複数文書の検査に、文書の `body`・作業ディレクトリ・`--lint-dir` の値が渡る'
+      - name: test_main_when_violations
+        case: 正常
+        summary: 違反を JSON で出す
+        condition: 標準入力に文書 1 件の配列
+        mock: 複数文書の検査を、日本語の `rule` を持つ違反 1 件を返却する関数に差し替える
+        expected: '`0` を返却し、標準出力の JSON が違反 1 件で、日本語がエスケープされていない'
+      - name: test_main_when_stdin_invalid
+        case: 正常
+        summary: 標準入力が配列でない
+        condition: 標準入力に文書 1 件の YAML
+        mock: なし
+        expected: '`1` を返却し、標準出力が空で、標準エラーに `Traceback` が出る'
       - name: test_main_when_unexpected_error
         case: 正常
         summary: 想定していない例外
-        condition: 文書の検査が `RuntimeError` を送出する
-        mock: 文書の検査を `RuntimeError` を送出する関数に差し替える
+        condition: 複数文書の検査が `RuntimeError` を送出する
+        mock: 複数文書の検査を `RuntimeError` を送出する関数に差し替える
         expected: '`1` を返却し、標準エラーに `Traceback` が出る'
-      - name: test_main_when_lint_violations
-        case: 正常
-        summary: lint の違反をつなぐ
-        condition: 標準入力に違反の無い文書。引数は `--lint-dir {一時フォルダ}`
-        mock: Markdown lint の検査・yamllint の検査を、受け取った lint のフォルダを記録して違反 1 件ずつを返却する関数に、map の点検を違反 1 件を返却する関数に差し替える
-        expected: '`0` を返却し、標準出力が Markdown lint・yamllint・map 点検の順に並ぶ 3 件で、記録した lint のフォルダが 2 つとも `--lint-dir` の値'
     callees:
-      - '#functions[check_document]'
-      - '#functions[check_markdown_lints]'
-      - '#functions[check_yamllint]'
-      - '#functions[check_map]'
+      - '#functions[read_documents]'
+      - '#functions[check_documents]'
     refs:
       - to: IF-72-1
         type: requires
@@ -95,85 +99,57 @@ functions:
         type: str
         required: true
         description: 検査する文書 1 件
-      - name: root
-        title: 配信元の直下
-        type: Path
+      - name: indexes
+        title: 文書の索引
+        type: DocumentIndexes
         required: true
-        description: '`docs/**/*.yaml` を読み込むリポジトリの直下'
-      - name: index
-        title: ID の索引
-        type: Mapping[str, frozenset[str]] | None
-        required: false
-        default: None
-        passing: keyword
-        description: 作った ID の索引。`None` ならこの関数で作る。全文書の検査が 1 度のみ作って指定する
-      - name: names
-        title: 名前の索引
-        type: Mapping[str, Sequence[tuple[str, str]]] | None
-        required: false
-        default: None
-        passing: keyword
-        description: 作った名前の索引。`None` ならこの関数で `project-index.yaml` を読み込んで作る。全文書の検査が 1 度のみ作って指定する
+        description: 参照と `aliases` を照合する索引。文書の違反検査は 1 回の起動で、全文書の検査は 1 回の実行で、それぞれ 1 度のみ作って指定する
     returns:
       type: list[Violation]
-      description: 項目 ID の重複 → `id:` 参照 → `related` の `to` → `aliases` の衝突 → 文書内 `aliases` の重複、の順に並べた違反
+      description: 項目 ID の重複 → `id:` 参照 → `related` の `to` → `project-index.yaml` を読み込めない違反 → `aliases` の衝突 → 文書内 `aliases` の重複 → 対応表 examples、の順に並べた違反
     process: |-
       1. 文書を読み込む（文書の読み込み）
          - 読み込めない文書の場合、`path: $`・`{行} 行目: YAML として読めません: {理由}`・`YAML の文法の誤りを修正する` の 1 件を返却する
-      2. `index` か `names` が `None` なら、索引の元になる値を集める
-         - `names` が `None` なら `project-index.yaml` を読み込む（project-index.yaml の読み込み）。`names` を指定された場合は読み込まず、`documents[]` の行を空にする
-         - `ConfigError` の場合、行を空にし、名前の索引を作らずに `path: $`・`1 行目: {理由}。aliases の衝突を検査できません`・`配信元の直下に読める project-index.yaml を置く` の違反を 1 件記録する
-         - 行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引キャッシュのパスで（索引キャッシュのパス作成）索引の元になる値を集める（索引元の値収集）
-      3. `index` が `None` なら ID の索引を作り（ID 索引の作成）、`names` が `None` で行を読み込めたなら名前の索引を作る（名前索引の作成）
-      4. 項目 ID の重複・参照の違反を並べ、手順 2 で記録した違反を続け、`aliases` の衝突（`names` がある場合のみ）・文書内 `aliases` の重複の違反をつないで返却する（項目 ID の重複検査・参照の検査・aliases 衝突の検査・文書内 aliases の重複検査）
-      5. 最上位の `kind` が `word-list` なら、対応表 examples の検査で出た違反を後ろにつなぐ
+      2. 項目 ID の重複・参照の違反を並べ、`indexes.config_violations` を続け、`aliases` の衝突（`indexes.names` が `None` でない場合のみ）・文書内 `aliases` の重複の違反をつなぐ（項目 ID の重複検査・参照の検査・aliases 衝突の検査・文書内 aliases の重複検査）
+      3. 最上位の `kind` が `word-list` なら、対応表 examples の検査で出た違反を後ろにつなぐ
     unit_tests:
       - name: test_check_document
         case: 正常
         summary: 違反を検査の順に並べる
-        condition: '項目の ID が重なり、`[B](id:missing)` と `related` の `to: missing` を持つ文書。`index` に `a` のみ、`names` に `{}`'
-        mock: 'なし'
+        condition: '項目の ID が重なり、`[B](id:missing)` と `related` の `to: missing` を持つ文書。索引の `ids` に `a` のみ、`names` に `{}`'
+        mock: なし
         expected: 3 件で、`path` が `items[1].id`・`items[2].body`・`related[0].to` の順
       - name: test_check_document_when_word_list
         case: 正常
         summary: 対応表 examples の違反をつなぐ
-        condition: '`kind: word-list` で、`examples.hit` の文が `ng` にヒットしない 1 行を持つ文書。`index`・`names` に `{}`'
-        mock: 'なし'
+        condition: '`kind: word-list` で、`examples.hit` の文が `ng` にヒットしない 1 行を持つ文書。索引の `ids`・`names` に `{}`'
+        mock: なし
         expected: '`path` が `entries[0].examples.hit[0]` の 1 件'
       - name: test_check_document_when_broken
         case: 正常
         summary: 読み込めない YAML
-        condition: '`items:\n  - id: a\n    name: [`'
+        condition: '`items:\n  - id: a\n    name: [`。索引の `config_violations` に 1 件'
         mock: なし
-        expected: '`path` が `$` の 1 件で、`rule` が `行目: YAML として読めません` を含む。索引を作らない'
+        expected: '`path` が `$` の 1 件のみで、`rule` が `行目: YAML として読めません` を含む'
       - name: test_check_document_when_aliases_collide
         case: 正常
         summary: aliases 衝突の違反を参照の後に並べる
-        condition: '`id: b` で、`items[0].body` に `[B](id:missing)`、`aliases: [アルファ]` を持つ文書。`index` に `a` のみ、`names` に `{"アルファ": [("a", "aliases")]}`'
-        mock: 'なし'
+        condition: '`id: b` で、`items[0].body` に `[B](id:missing)`、`aliases: [アルファ]` を持つ文書。索引の `ids` に `a` のみ、`names` に `{"アルファ": [("a", "aliases")]}`'
+        mock: なし
         expected: 2 件で、`path` が `items[0].body`・`aliases[0]` の順
       - name: test_check_document_when_config_missing
         case: 正常
-        summary: project-index.yaml が無い
-        condition: '`aliases: [アルファ]` を持つ文書。`index` に `{}`、`names` は指定しない。一時フォルダに `project-index.yaml` が無い。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
-        mock: 'なし'
-        expected: '`path` が `$` の 1 件で、`rule` が `project-index.yaml` と `aliases の衝突を検査できません` を含む'
-      - name: test_check_document_when_aliases_duplicate
-        case: 正常
-        summary: project-index.yaml が無くても文書内 aliases の重複を検査する
-        condition: '`aliases: [アルファ, ｱﾙﾌｧ]` を持つ文書。`index` に `{}`、`names` は指定しない。一時フォルダに `project-index.yaml` が無い。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
-        mock: 'なし'
-        expected: 2 件で、`path` が `$`・`aliases[1]` の順
+        summary: project-index.yaml を読み込めない
+        condition: '`items[0].body` に `[B](id:missing)`、`aliases: [アルファ, ｱﾙﾌｧ]` を持つ文書。索引の `names` が `None`、`config_violations` に `path` が `$` の 1 件'
+        mock: なし
+        expected: 3 件で、`path` が `items[0].body`・`$`・`aliases[1]` の順
     callees:
       - MOD-72-2#functions[load_document]
-      - MOD-72-2#functions[load_config]
-      - '#functions[list_index_sources]'
-      - '#functions[index_cache_path]'
-      - '#functions[read_index_entries]'
-      - '#functions[build_id_index]'
-      - '#functions[build_name_index]'
+      - '#functions[check_duplicate_ids]'
+      - '#functions[check_references]'
       - '#functions[check_aliases]'
       - '#functions[check_alias_duplicates]'
+      - '#functions[check_word_list]'
   - name: check_word_list
     title: 対応表 examples の検査
     kind: 関数
@@ -544,58 +520,61 @@ functions:
     usecase: 文書の違反検査
     role: 外部呼び出し
     scope: public
-    summary: 文書の Markdown 項目に markdownlint-cli2・textlint を適用し、error の違反を、元の文書の行で表した違反として返却する
+    summary: 全文書の Markdown 項目に markdownlint-cli2・textlint をまとめて適用し、error の違反を、元の文書の位置と行で表した違反として返却する
     args:
-      - name: text
-        title: 文書
-        type: str
+      - name: texts
+        title: 文書の並び
+        type: Sequence[str]
         required: true
-        description: 標準入力の文書 1 件の YAML
+        description: 標準入力の配列の順に並べた文書の YAML
       - name: lint_dir
         title: lint のフォルダ
         type: Path
         required: true
         description: '`--lint-dir` の値'
     returns:
-      type: list[Violation]
-      description: 'markdownlint-cli2 の違反の後に textlint の違反。CLI が無い・失敗した場合は `path: $` の 1 件'
+      type: list[IndexedViolation]
+      description: 'markdownlint-cli2 の違反の後に textlint の違反。CLI が無い・失敗した場合は、Markdown の項目を持つ文書ごとに `path: $` の 1 件'
     process: |-
-      1. `collect_sources(PurePosixPath("-.yaml"), text)` で Markdown の項目を取り出す
-         - 空の場合（Markdown の項目が無いか、YAML として読み込めない）、空を返却する
+      1. 文書ごとに `collect_sources(_source_path(位置), 文書)` で Markdown の項目を取り出し、文書の順につなぐ
+         - 空の場合（どの文書も Markdown の項目が無いか、YAML として読み込めない）、空を返却する
       2. `find_lint_clis(lint_dir)` で markdownlint-cli2・textlint を探す
-         - どちらかが見つからない場合、`path` が `$`、`rule` が `1 行目: {見つからない CLI を「・」でつないだもの} が {lint_dir}/node_modules/.bin/ に見つかりません`、`fix` が `npm ci --prefix scripts/lint を実行して markdownlint-cli2・textlint を入れる` の 1 件を返却する
-      3. `run_markdown_lints(sources, lint_dir, clis)` を呼ぶ
-         - `LintOutputError` の場合、`path` が `$`、`rule` が `1 行目: markdownlint-cli2・textlint を実行できません: {例外のメッセージ}`、`fix` が `npm ci --prefix scripts/lint を実行して markdownlint-cli2・textlint を再インストールする` の 1 件を返却する
-      4. `warning` が `False` の `LintFinding` ごとに、`path` が `item_path`、`rule` が `{line} 行目: {tool}/{rule}: {message}`、`fix` が `文を書き換えて {tool} の {rule} の違反を無くす` の違反を作って返却する
+         - どちらかが見つからない場合、`path` が `$`、`rule` が `1 行目: {見つからない CLI を「・」でつないだもの} が {lint_dir}/node_modules/.bin/ に見つかりません`、`fix` が `npm ci --prefix scripts/lint を実行して markdownlint-cli2・textlint を入れる` の違反を、共通の違反の割り当てで返却する
+      3. つないだ項目で `run_markdown_lints(sources, lint_dir, clis)` を 1 回呼ぶ
+         - `LintOutputError` の場合、`path` が `$`、`rule` が `1 行目: markdownlint-cli2・textlint を実行できません: {例外のメッセージ}`、`fix` が `npm ci --prefix scripts/lint を実行して markdownlint-cli2・textlint を再インストールする` の違反を、共通の違反の割り当てで返却する
+      4. `warning` が `False` の `LintFinding` ごとに、`index` が `_source_position(path)`、`path` が `item_path`、`rule` が `{line} 行目: {tool}/{rule}: {message}`、`fix` が `文を書き換えて {tool} の {rule} の違反を無くす` の違反を作って返却する
     unit_tests:
       - name: test_check_markdown_lints
         case: 正常
-        summary: error の違反を元の文書の行で返却する
-        condition: '`items[0].body` を持つ文書。`node_modules/.bin/` に `markdownlint-cli2`・`textlint` を持つ一時フォルダ'
-        mock: '`run_markdown_lints` を、`tool` `markdownlint`・`line` 3・`rule` `MD019`・`warning` `False` の 1 件、`tool` `textlint`・`line` 5・`rule` `ja-technical-writing/no-doubled-joshi`・`warning` `False` の 1 件、`warning` `True` の 1 件を返却する関数に差し替える'
-        expected: '2 件で、`rule` が `3 行目: markdownlint/MD019: `・`5 行目: textlint/ja-technical-writing/no-doubled-joshi: ` で始まる順。`path` はどちらも `items[0].body`'
+        summary: error の違反を元の文書の位置と行で返却する
+        condition: '`items[0].body` を持つ文書 2 件。`node_modules/.bin/` に `markdownlint-cli2`・`textlint` を持つ一時フォルダ'
+        mock: '`run_markdown_lints` を、受け取った `sources` を記録し、1 件目の文書に `tool` `markdownlint`・`line` 3・`rule` `MD019`・`warning` `False`、2 件目の文書に `tool` `textlint`・`line` 5・`rule` `ja-technical-writing/no-doubled-joshi`・`warning` `False` と `warning` `True` の 1 件ずつを返却する関数に差し替える'
+        expected: '`run_markdown_lints` の呼び出しが 1 回で `sources` が 2 件。違反は 2 件で、`index` が 0・1、`rule` が `3 行目: markdownlint/MD019: `・`5 行目: textlint/ja-technical-writing/no-doubled-joshi: ` で始まる順。`path` はどちらも `items[0].body`'
       - name: test_check_markdown_lints_when_no_markdown
         case: 正常
         summary: Markdown の項目が無い
-        condition: '`body` の項目を持たない文書。存在しない lint のフォルダ'
+        condition: '`body` の項目を持たない文書 1 件。存在しない lint のフォルダ'
         mock: '`run_markdown_lints` を、呼ばれたら失敗させる関数に差し替える'
         expected: 空
       - name: test_check_markdown_lints_when_missing
         case: 正常
         summary: markdownlint-cli2 が無い
-        condition: '`items[0].body` を持つ文書。`node_modules/.bin/` に `textlint` のみを持つ一時フォルダ'
+        condition: '`items[0].body` を持つ文書・`body` の項目を持たない文書・`items[0].body` を持つ文書の 3 件。`node_modules/.bin/` に `textlint` のみを持つ一時フォルダ'
         mock: '`run_markdown_lints` を、呼ばれたら失敗させる関数に差し替える'
-        expected: 1 件で、`path` が `$`、`rule` に `markdownlint-cli2` と lint のフォルダがあり `textlint` が無い、`fix` に `npm ci --prefix scripts/lint`
+        expected: 2 件で、`index` が 0・2、`path` が `$`、`rule` に `markdownlint-cli2` と lint のフォルダがあり `textlint` が無い、`fix` に `npm ci --prefix scripts/lint`
       - name: test_check_markdown_lints_when_failed
         case: 正常
         summary: CLI が失敗した
-        condition: '`items[0].body` を持つ文書。`node_modules/.bin/` に `markdownlint-cli2`・`textlint` を持つ一時フォルダ'
+        condition: '`items[0].body` を持つ文書 2 件。`node_modules/.bin/` に `markdownlint-cli2`・`textlint` を持つ一時フォルダ'
         mock: '`run_markdown_lints` を、`LintOutputError("markdownlint-cli2 が終了コード 2 で終わりました: boom")` を送出する関数に差し替える'
-        expected: 1 件で、`path` が `$`、`rule` に `終了コード 2` と `boom`
+        expected: 2 件で、`index` が 0・1、`path` が `$`、`rule` に `終了コード 2` と `boom`
     callees:
       - MOD-176-1#functions[collect_sources]
       - MOD-176-1#functions[find_lint_clis]
       - MOD-176-1#functions[run_markdown_lints]
+      - '#functions[_source_path]'
+      - '#functions[_source_position]'
+      - '#functions[_shared_violations]'
     refs:
       - to: IF-72-1
         item: constraints[markdownlint-cli2・textlint が無い・失敗した場合]
@@ -608,50 +587,51 @@ functions:
     usecase: 文書の違反検査
     role: ドメインロジック
     scope: public
-    summary: 文書 YAML 全体に yamllint を適用し、error の違反をファイル全体の違反で返却する
+    summary: 文書ごとに YAML 全体へ yamllint を適用し、error の違反をファイル全体の違反で返却する
     args:
-      - name: text
-        title: 文書
-        type: str
+      - name: texts
+        title: 文書の並び
+        type: Sequence[str]
         required: true
-        description: 標準入力の文書 1 件の YAML
+        description: 標準入力の配列の順に並べた文書の YAML
       - name: lint_dir
         title: lint のフォルダ
         type: Path
         required: true
         description: '`--lint-dir` の値。`.yamllint.yaml` を読み込む'
     returns:
-      type: list[Violation]
-      description: yamllint が出した error の違反。`path` は `-`
+      type: list[IndexedViolation]
+      description: 文書の順に並べた、yamllint が出した error の違反。`path` は `-`
     process: |-
-      1. 文書を読み込む（文書の読み込み）
-         - `DocumentError` の場合、空を返却する（読み込めない違反は文書の検査が出す）
-      2. `load_yamllint_config(lint_dir)` で `.yamllint.yaml` を読み込む
-      3. `run_yamllint(PurePosixPath("-.yaml"), text, config)` を呼ぶ
-      4. `warning` が `False` の `LintFinding` ごとに、`path` が `item_path`（`-`）、`rule` が `{line} 行目: yamllint/{rule}: {message}`、`fix` が `YAML を書き換えて yamllint の {rule} の違反を無くす` の違反を作って返却する
+      1. `load_yamllint_config(lint_dir)` で `.yamllint.yaml` を 1 回読み込む
+      2. 文書ごとに読み込む（文書の読み込み）
+         - `DocumentError` の場合、その文書を飛ばす（読み込めない違反は文書の検査が出す）
+      3. `run_yamllint(_source_path(位置), 文書, config)` を呼ぶ
+      4. `warning` が `False` の `LintFinding` ごとに、`index` が文書の位置、`path` が `item_path`（`-`）、`rule` が `{line} 行目: yamllint/{rule}: {message}`、`fix` が `YAML を書き換えて yamllint の {rule} の違反を無くす` の違反を作って返却する
     unit_tests:
       - name: test_check_yamllint
         case: 正常
         summary: error の違反をファイル全体の違反で返却する
-        condition: 1 行目が `#` の直後に空白の無いコメントの文書。既定の lint フォルダ
+        condition: 違反の無い文書と、1 行目が `#` の直後に空白の無いコメントの文書の 2 件。既定の lint フォルダ
         mock: なし
-        expected: '1 件で、`path` が `-`、`rule` が `1 行目: yamllint/comments: ` で始まる'
+        expected: '1 件で、`index` が 1、`path` が `-`、`rule` が `1 行目: yamllint/comments: ` で始まる'
       - name: test_check_yamllint_when_warning
         case: 正常
         summary: warning の違反を返却しない
-        condition: '1 行目が `#` の直後に空白の無いコメントの文書。`comments` を `level: warning` にした `.yamllint.yaml` を持つ一時フォルダ'
+        condition: '1 行目が `#` の直後に空白の無いコメントの文書 1 件。`comments` を `level: warning` にした `.yamllint.yaml` を持つ一時フォルダ'
         mock: なし
         expected: 空
       - name: test_check_yamllint_when_broken
         case: 正常
         summary: 読み込めない YAML
-        condition: 括弧の閉じていない YAML。既定の lint フォルダ
+        condition: 括弧の閉じていない YAML 1 件。既定の lint フォルダ
         mock: '`run_yamllint` を、呼ばれたら失敗させる関数に差し替える'
         expected: 空
     callees:
       - MOD-72-2#functions[load_document]
       - MOD-176-1#functions[load_yamllint_config]
       - MOD-176-1#functions[run_yamllint]
+      - '#functions[_source_path]'
     refs:
       - to: IF-72-1
         item: constraints[yamllint]
@@ -664,53 +644,56 @@ functions:
     usecase: 文書の違反検査
     role: 外部呼び出し
     scope: public
-    summary: 文書の map を含む項目を mdmark で点検し、map のずれを、元の文書の行で表した違反として返却する
+    summary: 全文書の map を含む項目を mdmark でまとめて点検し、map のずれを、元の文書の位置と行で表した違反として返却する
     args:
-      - name: text
-        title: 文書
-        type: str
+      - name: texts
+        title: 文書の並び
+        type: Sequence[str]
         required: true
-        description: 標準入力の文書 1 件の YAML
+        description: 標準入力の配列の順に並べた文書の YAML
     returns:
-      type: list[Violation]
-      description: 'map のずれ。mdmark の CLI が無い・点検が失敗した場合は `path: $` の 1 件'
+      type: list[IndexedViolation]
+      description: 'map のずれ。mdmark の CLI が無い・点検が失敗した場合は、map を含む項目を持つ文書ごとに `path: $` の 1 件'
     process: |-
-      1. `collect_map_sources(PurePosixPath("-.yaml"), text)` で map を含む項目を取り出す
+      1. 文書ごとに `collect_map_sources(_source_path(位置), 文書)` で map を含む項目を取り出し、文書の順につなぐ
          - 空の場合、空を返却する
       2. `shutil.which("mdmark")` で mdmark の CLI を探す
-         - 見つからない場合、`path` が `$`、`rule` が `1 行目: mdmark の CLI が PATH に見つかりません`、`fix` が `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF} で mdmark の CLI を入れる` の 1 件を返却する
-      3. `run_map_check(sources, [mdmark])` を呼ぶ
-         - `MdmarkCheckError` の場合、`path` が `$`、`rule` が `1 行目: mdmark の点検が失敗しました: {例外のメッセージ}`、`fix` が `PATH の mdmark の CLI が check --text を持つかを確認する` の 1 件を返却する
-      4. `LintFinding` ごとに、`path` が `item_path`、`rule` が `{line} 行目: mdmark/{rule}: {message}`、`fix` が `map の範囲を書き換えて mdmark の {rule} のずれを無くす` の違反を作って返却する
+         - 見つからない場合、`path` が `$`、`rule` が `1 行目: mdmark の CLI が PATH に見つかりません`、`fix` が `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF} で mdmark の CLI を入れる` の違反を、共通の違反の割り当てで返却する
+      3. つないだ項目で `run_map_check(sources, [mdmark])` を 1 回呼ぶ
+         - `MdmarkCheckError` の場合、`path` が `$`、`rule` が `1 行目: mdmark の点検が失敗しました: {例外のメッセージ}`、`fix` が `PATH の mdmark の CLI が check --config を実行できるかを確認する` の違反を、共通の違反の割り当てで返却する
+      4. `LintFinding` ごとに、`index` が `_source_position(path)`、`path` が `item_path`、`rule` が `{line} 行目: mdmark/{rule}: {message}`、`fix` が `map の範囲を書き換えて mdmark の {rule} のずれを無くす` の違反を作って返却する
     unit_tests:
       - name: test_check_map
         case: 正常
-        summary: map のずれを元の文書の行で返却する
-        condition: '`items[0].body` に `<!-- map -->` を持つ文書'
-        mock: '`shutil.which` を mdmark のパスを返却する関数に、`run_map_check` を `line` 4・`rule` `map_invalid` の 1 件を返却する関数に差し替える'
-        expected: '`run_map_check` に mdmark のパスのみから成るコマンドが渡り、1 件で、`path` が `items[0].body`、`rule` が `4 行目: mdmark/map_invalid: ` で始まる'
+        summary: map のずれを元の文書の位置と行で返却する
+        condition: '`<!-- map -->` を持たない文書と、`items[0].body` に `<!-- map -->` を持つ文書の 2 件'
+        mock: '`shutil.which` を mdmark のパスを返却する関数に、`run_map_check` を、受け取った項目の `path` で `line` 4・`rule` `map_invalid` の 1 件を返却する関数に差し替える'
+        expected: '`run_map_check` に mdmark のパスのみから成るコマンドが渡り、1 件で、`index` が 1、`path` が `items[0].body`、`rule` が `4 行目: mdmark/map_invalid: ` で始まる'
       - name: test_check_map_when_no_map
         case: 正常
         summary: map を含む項目が無い
-        condition: '`<!-- map -->` を持たない文書'
+        condition: '`<!-- map -->` を持たない文書 1 件'
         mock: '`shutil.which`・`run_map_check` を、呼ばれたら失敗させる関数に差し替える'
         expected: 空
       - name: test_check_map_when_mdmark_missing
         case: 正常
         summary: mdmark の CLI が無い
-        condition: '`items[0].body` に `<!-- map -->` を持つ文書'
+        condition: '`items[0].body` に `<!-- map -->` を持つ文書・持たない文書・持つ文書の 3 件'
         mock: '`shutil.which` を `None` を返却する関数に、`run_map_check` を呼ばれたら失敗させる関数に差し替える'
-        expected: 1 件で、`path` が `$`、`rule` に `mdmark の CLI`、`fix` に `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}`
+        expected: 2 件で、`index` が 0・2、`path` が `$`、`rule` に `mdmark の CLI`、`fix` に `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}`
       - name: test_check_map_when_failed
         case: 正常
         summary: mdmark の点検が失敗した
-        condition: '`items[0].body` に `<!-- map -->` を持つ文書'
+        condition: '`items[0].body` に `<!-- map -->` を持つ文書 1 件'
         mock: '`shutil.which` を mdmark のパスを返却する関数に、`run_map_check` を `MdmarkCheckError("mdmark が終了コード 2 で終わりました: boom")` を送出する関数に差し替える'
-        expected: 1 件で、`path` が `$`、`rule` に `終了コード 2` と `boom`
+        expected: 1 件で、`index` が 0、`path` が `$`、`rule` に `終了コード 2` と `boom`、`fix` に `check --config`
     callees:
       - MOD-176-1#functions[collect_map_sources]
       - MOD-176-1#functions[run_map_check]
       - MOD-72-2#constants[MDMARK_REF]
+      - '#functions[_source_path]'
+      - '#functions[_source_position]'
+      - '#functions[_shared_violations]'
     refs:
       - to: IF-72-1
         item: constraints[mdmark CLI が無い・map 点検が失敗した場合]
@@ -1171,11 +1154,232 @@ functions:
         item: constraints[索引のキャッシュ]
         type: requires
         when: '`load_index_data` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせ、round-trip と読み込める文書の範囲が同じかを確認する。'
+  - name: read_documents
+    title: 標準入力の文書の読み込み
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: 読み込み
+    scope: public
+    summary: project-index が指定した文書の JSON 配列から、文書の YAML を配列の順に取り出す
+    args:
+      - name: text
+        title: 標準入力
+        type: str
+        required: true
+        description: 標準入力の全体
+    returns:
+      type: list[str]
+      description: 要素の `body` を配列の順に並べたもの
+    exceptions:
+      - name: ValueError
+        condition: JSON として読み込めない（`json.JSONDecodeError`）・配列でない・要素が文字列の `body` を持つオブジェクトでない
+    process: |-
+      1. `json.loads` で読み込む
+      2. 配列でない場合、`標準入力が文書の JSON 配列ではありません` の `ValueError` を送出する
+      3. 要素ごとに `body` を取り出して並べる
+         - オブジェクトでないか `body` が文字列でない場合、`標準入力の配列の {位置} 番目に文字列の body がありません` の `ValueError` を送出する
+    unit_tests:
+      - name: test_read_documents
+        case: 正常
+        summary: body を配列の順に取り出す
+        condition: '`id`・`kind`・`body` を持つ要素 2 件の配列'
+        mock: なし
+        expected: 2 件の `body` が配列の順に並ぶ
+      - name: test_read_documents_when_not_array
+        case: 異常
+        summary: 配列でない JSON
+        condition: '`{"body": "id: a"}`'
+        mock: なし
+        expected: '`ValueError` で、メッセージに `JSON 配列`'
+        exception: 配列でない
+      - name: test_read_documents_when_body_missing
+        case: 異常
+        summary: body の無い要素
+        condition: 1 件目が `body` を持ち、2 件目が `id` のみを持つ配列
+        mock: なし
+        expected: '`ValueError` で、メッセージに位置 `1`'
+        exception: 要素が文字列の `body` を持たない
+    callees:
+      - MOD-72-2#functions[as_list]
+      - MOD-72-2#functions[as_mapping]
+    refs:
+      - to: IF-72-1
+        item: request[stdin]
+        type: requires
+        when: '`read_documents` を修正する際に、IF-72-1 にある「stdin」の決まりと突き合わせる。'
+  - name: check_documents
+    title: 複数文書の検査
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: サービス
+    scope: public
+    summary: まとめて受け取った文書に全ての検査を適用し、違反を文書の位置の順に並べて返却する
+    args:
+      - name: texts
+        title: 文書の並び
+        type: Sequence[str]
+        required: true
+        description: 標準入力の配列の順に並べた文書の YAML
+      - name: root
+        title: 配信元の直下
+        type: Path
+        required: true
+        description: 索引の元にする文書と `project-index.yaml` を持つリポジトリの直下
+      - name: lint_dir
+        title: lint のフォルダ
+        type: Path
+        required: true
+        description: '`--lint-dir` の値'
+    returns:
+      type: list[IndexedViolation]
+      description: '`index` の順。同じ文書の中では、文書の検査・markdownlint-cli2・textlint・yamllint・map の点検の順'
+    process: |-
+      1. `texts` が空の場合、空を返却する
+      2. 索引を 1 回のみ作る（文書索引の作成）
+      3. 文書ごとに検査し（文書の検査）、違反に文書の位置を `index` で付ける
+      4. 全ての文書をまとめて、Markdown lint の検査・yamllint の検査・map の点検を 1 回ずつ適用し、違反をこの順に後ろへつなぐ
+      5. `index` で安定ソートして返却する
+    unit_tests:
+      - name: test_check_documents
+        case: 正常
+        summary: 違反を文書の位置と検査の順に並べる
+        condition: 違反の無い文書と、項目の ID が重複した文書の 2 件。一時の lint のフォルダ。環境変数 `XDG_CACHE_HOME` を一時フォルダにする
+        mock: Markdown lint の検査・yamllint の検査を、受け取った lint のフォルダを記録して位置 1・0 の違反を 1 件ずつ返却する関数に、map の点検を位置 0 の違反 1 件を返却する関数に差し替える
+        expected: '`index` が 0 の違反が Markdown lint・yamllint・map 点検の順、続いて `index` が 1 の違反が文書の検査・Markdown lint・yamllint の順に並び、記録した lint のフォルダが 2 つとも指定した値'
+      - name: test_check_documents_when_index_shared
+        case: 正常
+        summary: 索引を 1 回のみ作る
+        condition: 文書 3 件
+        mock: 文書索引の作成を、呼び出しを数える関数に差し替える。Markdown lint の検査・yamllint の検査・map の点検を、空を返却する関数に差し替える
+        expected: 文書索引の作成の呼び出しが 1 回
+      - name: test_check_documents_when_config_missing
+        case: 正常
+        summary: project-index.yaml が無い
+        condition: 読み込める文書・読み込めない YAML・読み込める文書の 3 件。一時フォルダに `project-index.yaml` が無い。環境変数 `XDG_CACHE_HOME` を一時フォルダにする
+        mock: Markdown lint の検査・yamllint の検査・map の点検を、空を返却する関数に差し替える
+        expected: 3 件で、`index` が 0・1・2、`path` が全て `$`。`index` が 0・2 の `rule` に `project-index.yaml`、1 の `rule` に `YAML として読めません`
+      - name: test_check_documents_when_empty
+        case: 正常
+        summary: 文書が無い
+        condition: 空の並び
+        mock: 文書索引の作成を、呼ばれたら失敗させる関数に差し替える
+        expected: 空
+    callees:
+      - '#functions[build_indexes]'
+      - '#functions[check_document]'
+      - '#functions[check_markdown_lints]'
+      - '#functions[check_yamllint]'
+      - '#functions[check_map]'
+    refs:
+      - to: IF-72-1
+        item: constraints[まとめた検査]
+        type: requires
+        when: '`check_documents` を修正する際に、IF-72-1 にある「まとめた検査」の決まりと突き合わせる。'
+  - name: build_indexes
+    title: 文書索引の作成
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: サービス
+    scope: public
+    summary: 配信元の文書から ID の索引と名前の索引を、索引のキャッシュを使用して作る
+    args:
+      - name: root
+        title: 配信元の直下
+        type: Path
+        required: true
+        description: '`docs/**/*.yaml` と `project-index.yaml` を読み込むリポジトリの直下'
+    returns:
+      type: DocumentIndexes
+      description: 2 つの索引と、`project-index.yaml` を読み込めない場合の違反
+    process: |-
+      1. `project-index.yaml` を読み込む（project-index.yaml の読み込み）
+         - `ConfigError` の場合、行を空にし、名前の索引を作らずに `path: $`・`1 行目: {理由}。aliases の衝突を検査できません`・`配信元の直下に読める project-index.yaml を置く` の違反を 1 件記録する
+      2. 行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引キャッシュのパスで（索引キャッシュのパス作成）索引の元になる値を集める（索引元の値収集）
+      3. ID の索引を作り（ID 索引の作成）、行を読み込めた場合のみ名前の索引を作る（名前索引の作成）
+    unit_tests:
+      - name: test_build_indexes
+        case: 正常
+        summary: 2 つの索引を作る
+        condition: '`docs/rule/*.yaml` の行が `alias_type: doc` を持つ `project-index.yaml` と、項目 `x`・`name: Alpha` を持つ `docs/rule/a.yaml` を持つ一時フォルダ。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
+        mock: なし
+        expected: '`ids` が `{"a": {"x"}}`、`names` に `alpha` があり、`config_violations` が空'
+      - name: test_build_indexes_when_config_missing
+        case: 正常
+        summary: project-index.yaml が無い
+        condition: '`docs/rule/a.yaml` のみを持つ一時フォルダ。環境変数 `XDG_CACHE_HOME` を一時フォルダにする'
+        mock: なし
+        expected: '`ids` に `a` があり、`names` が `None`、`config_violations` が `path` `$` の 1 件で、`rule` が `project-index.yaml` と `aliases の衝突を検査できません` を含む'
+    callees:
+      - MOD-72-2#functions[load_config]
+      - '#functions[list_index_sources]'
+      - '#functions[index_cache_path]'
+      - '#functions[read_index_entries]'
+      - '#functions[build_id_index]'
+      - '#functions[build_name_index]'
+  - name: _source_path
+    title: 文書の位置を表すパスの作成
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    scope: internal
+    summary: lint の違反から文書の位置へ戻せるように、位置をファイル名にした YAML のパスを作る
+    args:
+      - name: position
+        title: 文書の位置
+        type: int
+        required: true
+        description: 標準入力の配列での位置（0 始まり）
+    returns:
+      type: PurePosixPath
+      description: '`{位置}.yaml`'
+    process: 1. `PurePosixPath(f"{position}.yaml")` を返却する（拡張子は、項目の取り出しに YAML として読み込ませる）
+  - name: _source_position
+    title: パスからの文書の位置の取り出し
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    scope: internal
+    summary: '`_source_path` が作ったパスから文書の位置を取り出す'
+    args:
+      - name: path
+        title: パス
+        type: PurePosixPath
+        required: true
+        description: '`LintSource`・`LintFinding` の `path`'
+    returns:
+      type: int
+      description: 標準入力の配列での位置（0 始まり）
+    process: 1. `int(path.stem)` を返却する
+  - name: _shared_violations
+    title: 共通の違反の割り当て
+    kind: 関数
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    scope: internal
+    summary: CLI が無い・失敗した違反を、その CLI の対象の項目を持つ文書に 1 件ずつ付ける
+    args:
+      - name: sources
+        title: 対象の項目
+        type: Sequence[LintSource]
+        required: true
+        description: CLI の対象にする全文書の項目
+      - name: violation
+        title: 違反
+        type: Violation
+        required: true
+        description: '`path` が `$` の違反'
+    returns:
+      type: list[IndexedViolation]
+      description: 項目を持つ文書の位置の順に並べた違反
+    process: 1. `sources` の `path` から文書の位置を重複なく取り出し、小さい順に、`violation` に `index` を付けて返却する
 notes:
   依存: |-
     PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と、安全な型の読み込みを C の実装にする `ruamel.yaml.clib==0.2.15`（LIB-673-1）と、`_lint.py` が import する `yamllint==1.38.0`（LIB-176-3。`check_all.py` と同じバージョン）を記載し、`uv lock --script scripts/knowledge_checks.py` でロック（`knowledge_checks.py.lock`）を更新して、`_common.py`・`_lint.py` を同じフォルダから import する。
     `slop_check.py`（MOD-148-2）は、`Path(__file__).resolve().parents[1] / "plugins/slop-check/hooks/post-tool-use"` を `sys.path` の先頭に入れてから import する（MOD-148-1 の照合の共有）。
-    Markdown lint の検査・yamllint の検査・map の点検は `main` のみが呼び、文書の検査（`check_document`）には含めない。全文書の検査は `check_document` を文書ごとに呼び、lint と map の点検は全ての文書をまとめて呼ぶため
+    Markdown lint の検査・yamllint の検査・map の点検は複数文書の検査（`check_documents`）のみが呼び、文書の検査（`check_document`）には含めない。全文書の検査は `check_document` を文書ごとに呼び、lint と map の点検は全ての文書をまとめて呼ぶため
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
@@ -1194,6 +1398,11 @@ notes:
     | `_entry_names`（実装で追加した非公開の関数） | name・aliases・照合の相手 | `_add_names`・`_aliases`・`strings`（MOD-72-2） | 既存を広げる（`_add_names`・`_aliases` を安全な型の文書に合わせて置き換え、文字列の要素の取り出しは `strings` を使用する） |
     | `_cache_entry`（実装で追加した非公開の関数） | キャッシュ・型・検査・JSON | `_document_row`（MOD-72-2。設定行の型の確認） | 別に新規作成する（理由: 確認するキーと型が `IndexEntry` で違い、`names` をタプルへ変える。`load_index_cache` から呼ぶ） |
     | `load_index_data` | load・safe・YAML | `load_safe`（MOD-72-2） | 別に新規作成する（理由: `load_safe` は Python の実装に固定し、C の実装で読み込み、読み込めない文書のみを `load_safe` で再読み込みする役割が違う。中で `load_safe` を使用する） |
+    | `IndexedViolation` | 違反・位置・index・Violation | `Violation`（MOD-72-2。文書 1 件の違反） | 既存を広げる（`Violation` を継承して `index` を追加する。文書 1 件の検査と全文書の検査は `index` を使用しないため、`Violation` へは追加しない） |
+    | `DocumentIndexes`・`build_indexes` | 索引・まとめ・index・names | `check_document` の中の索引の作成手順 | 既存を広げる（1 回の起動で 1 回のみ作るため、`check_document` から手順を移して関数にし、作った索引を 1 つの値で指定する） |
+    | `read_documents` | 標準入力・JSON・配列・stdin | `load_index_cache` の JSON の読み込み、`slop_check.py` の PostToolUse の入力の読み込み | 別に新規作成する（理由: 読み込む構造と、読み込めない場合の扱いが違う） |
+    | `check_documents` | 複数・まとめ・documents | `check_document`（文書 1 件の検査）、`check_all.py` の `main`（全文書の検査） | 別に新規作成する（理由: 複数の文書の違反に位置を付けて並べる役割で、出力が違う。中で `check_document` を使用する） |
+    | `_source_path`・`_source_position`・`_shared_violations`（非公開の関数） | 位置・パス・添字・stem | `_lint.py` の `_source_index`（一時の `.md` のファイル名から添字を取り出す） | 別に新規作成する（理由: `LintSource.path` と文書の位置を対応させる役割で、対象のファイルが違う。1 か所にまとめ、3 つの検査が共通で呼ぶ） |
 
     <!-- /table -->
 test_files:
@@ -1230,9 +1439,48 @@ data_models:
         item: constraints[索引のキャッシュ]
         type: requires
         when: '`IndexEntry` を修正する際に、IF-72-1 にある「索引のキャッシュ」の決まりと突き合わせ、`INDEX_CACHE_VERSION` を 1 増やす。'
+  - name: IndexedViolation
+    title: 文書の位置を持つ違反
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: DTO
+    summary: まとめて受け取った文書のうち、どの文書の違反かを持つ違反 1 件
+    description: '`TypedDict`。標準出力の配列の要素にする。'
+    inherits: MOD-72-2 の `Violation`
+    properties:
+      - name: index
+        type: int
+        description: 違反した文書の、標準入力の配列での位置（0 始まり）
+    refs:
+      - to: IF-72-1
+        item: response[stdout[].index]
+        type: requires
+        when: '`IndexedViolation` を修正する際に、IF-72-1 にある「stdout[].index」の決まりと突き合わせる。'
+  - name: DocumentIndexes
+    title: 文書の索引
+    container: scripts/knowledge_checks.py
+    usecase: 文書の違反検査
+    role: DTO
+    summary: 参照と aliases を照合する 2 つの索引と、索引を作る際に見つかった違反
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: ids
+        type: Mapping[str, frozenset[str]]
+        description: ID の索引（文書 ID → 項目 ID）
+      - name: names
+        type: Mapping[str, Sequence[tuple[str, str]]] | None
+        description: 名前の索引（正規化した名前 → （ID、`name` か `aliases`））。`None` = `project-index.yaml` を読み込めず、`aliases` の衝突を検査しない
+      - name: config_violations
+        type: tuple[Violation, ...]
+        default: ()
+        description: '`project-index.yaml` を読み込めない違反（0 件か 1 件）。読み込めた文書ごとの違反に加える'
 tags:
   - name: topic:文書
     main: true
   - name: topic:スクリプト
   - name: topic:lint
   - name: action:検査
+  - name: tool:markdownlint-cli2
+  - name: tool:textlint
+  - name: tool:yamllint
+  - name: tool:mdmark

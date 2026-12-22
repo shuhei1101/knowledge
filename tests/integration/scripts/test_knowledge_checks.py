@@ -5,7 +5,7 @@ import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 from _common import MDMARK_REF
 
@@ -17,8 +17,29 @@ if TYPE_CHECKING:
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
 
+
+class _Violation(TypedDict):
+    """標準出力の配列に並ぶ違反 1 件。"""
+
+    index: int
+    path: str
+    rule: str
+    fix: str
+
+
 # 項目 x を持つ配信元の文書
 _DOC_A = "id: a\nkind: rule\nname: A\ndescription: A の文書\nitems:\n  - id: x\n    name: X\n    body: 本文\n"
+
+
+def _to_stdin(*documents: str) -> str:
+    """文書の YAML を、project-index が標準入力に渡す文書の JSON 配列にする。"""
+    return json.dumps(
+        [
+            {"id": f"doc-{position}", "kind": "rule", "body": document}
+            for position, document in enumerate(documents)
+        ],
+        ensure_ascii=False,
+    )
 
 
 def _hashes(root: Path) -> dict[str, str]:
@@ -47,7 +68,7 @@ def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
         "    when: いつでも\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -73,15 +94,17 @@ def test_normal_when_violations(run_script: RunScript, repo_factory: RepoFactory
         "    when: いつでも\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
-    violations = json.loads(result.stdout)
+    violations = cast("list[_Violation]", json.loads(result.stdout))
     assert result.exit_code == 0
     assert [v["path"] for v in violations] == [
         "items[1].id",
         "items[2].body",
         "related[0].to",
     ]
+    # rule 先頭の行番号が、文書内の該当する行を指す
+    assert [v["rule"].split(": ")[0] for v in violations] == ["5 行目", "8 行目", "10 行目"]
 
 
 def test_normal_when_word_list_examples_fail(
@@ -119,7 +142,7 @@ def test_normal_when_word_list_examples_fail(
     )
     lines = stdin.splitlines()
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -164,7 +187,7 @@ def test_normal_when_aliases_collide(run_script: RunScript, repo_factory: RepoFa
     )
     lines = stdin.splitlines()
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -213,7 +236,7 @@ def test_normal_when_aliases_collide_with_terms(
     )
     stdin = "id: b\nname: B\naliases:\n  - AI らしい単語\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -228,7 +251,7 @@ def test_normal_when_aliases_duplicate(run_script: RunScript, repo_factory: Repo
     stdin = "id: b\nname: Beta 規約\naliases:\n  - ベータ\n  - ' ｂｅｔａ 規約 '\n  - べーた\n  - ' ベータ '\n"
     lines = stdin.splitlines()
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -249,7 +272,7 @@ def test_normal_when_config_missing(run_script: RunScript, repo_factory: RepoFac
     (root / "project-index.yaml").unlink()
     stdin = "id: self\naliases:\n  - アルファ\nitems:\n  - id: p\n    body: '[B](id:missing)'\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -264,7 +287,7 @@ def test_normal_when_invalid_yaml(run_script: RunScript, repo_factory: RepoFacto
     root = repo_factory({})
     stdin = "items:\n  - id: a\n    name: [\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -310,7 +333,7 @@ def test_normal_when_aspect_ids_duplicate(run_script: RunScript, repo_factory: R
         "    name: C\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -344,7 +367,7 @@ def test_normal_when_textlint_violations(run_script: RunScript, repo_factory: Re
         "      これはテストのためにここにある文で、助詞が重なるかを確かめるための文である。\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -373,7 +396,7 @@ def test_normal_when_body_chains_no(run_script: RunScript, repo_factory: RepoFac
         "      | 1 | MCP のツールの完全名 |\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = cast("list[dict[str, str]]", json.loads(result.stdout))
     assert result.exit_code == 0
@@ -402,7 +425,7 @@ def test_normal_when_bad_example_in_inline_code(
         "      | `文書の検索の条件` | 文書検索の条件 |\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -442,7 +465,7 @@ def test_normal_when_guide_lead_textlint(run_script: RunScript, repo_factory: Re
         "      設定を開く。\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = cast("list[dict[str, str]]", json.loads(result.stdout))
     assert result.exit_code == 0
@@ -494,7 +517,7 @@ def test_normal_when_user_doc_mixes_styles(
         "      設定が必要である。\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = cast("list[dict[str, str]]", json.loads(result.stdout))
     assert result.exit_code == 0
@@ -520,7 +543,7 @@ def test_normal_when_developer_doc_mixes_styles(
         "      設定が必要である。\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = cast("list[dict[str, str]]", json.loads(result.stdout))
     assert result.exit_code == 0
@@ -548,7 +571,9 @@ def test_normal_when_textlint_warning_only(
     (lint_dir / "node_modules").symlink_to(_LINT_MODULES)
     stdin = "id: self\nitems:\n  - id: p\n    body: A です。B です。\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin, args=["--lint-dir", str(lint_dir)])
+    result = run_script(
+        "knowledge_checks", root, _to_stdin(stdin), args=["--lint-dir", str(lint_dir)]
+    )
     # 検証
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
@@ -566,7 +591,9 @@ def test_normal_when_textlint_missing(
     _copy_lint_configs(lint_dir, [".yamllint.yaml"])
     stdin = "id: self\nitems:\n  - id: p\n    body: '[B](id:missing)'\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin, args=["--lint-dir", str(lint_dir)])
+    result = run_script(
+        "knowledge_checks", root, _to_stdin(stdin), args=["--lint-dir", str(lint_dir)]
+    )
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -596,7 +623,9 @@ def test_normal_when_textlint_fails(
     _copy_lint_configs(lint_dir, [".markdownlint-cli2.jsonc", ".yamllint.yaml"])
     stdin = "id: self\nitems:\n  - id: p\n    body: 本文です。\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin, args=["--lint-dir", str(lint_dir)])
+    result = run_script(
+        "knowledge_checks", root, _to_stdin(stdin), args=["--lint-dir", str(lint_dir)]
+    )
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -623,7 +652,7 @@ def test_normal_when_markdownlint_violations(
         "      本文。\n"
     )
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -649,7 +678,9 @@ def test_normal_when_markdownlint_fails(
     _copy_lint_configs(lint_dir, [".textlintrc.json", ".markdownlint-cli2.jsonc", ".yamllint.yaml"])
     stdin = "id: self\nitems:\n  - id: p\n    body: 本文です。\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin, args=["--lint-dir", str(lint_dir)])
+    result = run_script(
+        "knowledge_checks", root, _to_stdin(stdin), args=["--lint-dir", str(lint_dir)]
+    )
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -665,7 +696,7 @@ def test_normal_when_yamllint_violations(run_script: RunScript, repo_factory: Re
     root = repo_factory({})
     stdin = "#コメント\nid: self\nitems:\n  - id: p\n    body: 本文。\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -730,7 +761,7 @@ def test_normal_when_map_violations(
     root = repo_factory({})
     folder = _mdmark_shim(tmp_path / "bin")
     # 実行
-    result = run_script("knowledge_checks", root, _MAP_INVALID_DOC, path_prefix=folder)
+    result = run_script("knowledge_checks", root, _to_stdin(_MAP_INVALID_DOC), path_prefix=folder)
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -753,7 +784,7 @@ def test_normal_when_mdmark_missing(
         assert found is not None
         (folder / name).symlink_to(found)
     # 実行
-    result = run_script("knowledge_checks", root, _MAP_DOC, path=str(folder))
+    result = run_script("knowledge_checks", root, _to_stdin(_MAP_DOC), path=str(folder))
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -777,7 +808,7 @@ def test_normal_when_map_check_fails(
     mdmark.write_text("#!/bin/sh\necho 点検できません >&2\nexit 2\n", encoding="utf-8")
     mdmark.chmod(0o700)
     # 実行
-    result = run_script("knowledge_checks", root, _MAP_DOC, path_prefix=folder)
+    result = run_script("knowledge_checks", root, _to_stdin(_MAP_DOC), path_prefix=folder)
     # 検証
     violations = json.loads(result.stdout)
     assert result.exit_code == 0
@@ -809,7 +840,7 @@ def test_normal_when_index_source_changed(
     cache_dir = _cache_home(monkeypatch, tmp_path)
     root = repo_factory({"project-index.yaml": _ALIAS_CONFIG, "docs/rule/a.yaml": _DOC_A})
     stdin = "id: b\nname: B\naliases:\n  - アルファ\nitems:\n  - id: p\n    body: '[A](id:a#x)'\n"
-    first = run_script("knowledge_checks", root, stdin)
+    first = run_script("knowledge_checks", root, _to_stdin(stdin))
     before = _hashes(root)
     (root / "docs" / "rule" / "a.yaml").write_text(
         "id: a\nkind: rule\nname: A\ndescription: A の文書\naliases:\n  - アルファ\n"
@@ -817,7 +848,7 @@ def test_normal_when_index_source_changed(
         encoding="utf-8",
     )
     # 実行
-    second = run_script("knowledge_checks", root, stdin)
+    second = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert first.exit_code == 0
     assert json.loads(first.stdout) == []
@@ -842,11 +873,11 @@ def test_normal_when_index_cache_broken(
     cache_dir = _cache_home(monkeypatch, tmp_path)
     root = repo_factory({"docs/rule/a.yaml": _DOC_A})
     stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a#x) [B](id:missing)'\n"
-    run_script("knowledge_checks", root, stdin)
+    run_script("knowledge_checks", root, _to_stdin(stdin))
     (cache,) = cache_dir.glob("*.json")
     cache.write_text("{読み込めない", encoding="utf-8")
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -866,10 +897,10 @@ def test_normal_when_index_source_deleted(
     _cache_home(monkeypatch, tmp_path)
     root = repo_factory({"docs/rule/a.yaml": _DOC_A})
     stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a)'\n"
-    first = run_script("knowledge_checks", root, stdin)
+    first = run_script("knowledge_checks", root, _to_stdin(stdin))
     (root / "docs" / "rule" / "a.yaml").unlink()
     # 実行
-    second = run_script("knowledge_checks", root, stdin)
+    second = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert first.exit_code == 0
     assert json.loads(first.stdout) == []
@@ -893,7 +924,7 @@ def test_normal_when_index_cache_unwritable(
     root = repo_factory({"docs/rule/a.yaml": _DOC_A})
     stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a#x) [B](id:missing)'\n"
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     violations = json.loads(result.stdout)
@@ -914,13 +945,205 @@ def test_normal_when_stale_index_cache_exists(
     other = tmp_path / "other"
     shutil.copytree(root, other)
     stdin = "id: self\nitems:\n  - id: p\n    body: '[A](id:a#x)'\n"
-    run_script("knowledge_checks", other, stdin)
+    run_script("knowledge_checks", other, _to_stdin(stdin))
     assert len(list(cache_dir.glob("*.json"))) == 1
     shutil.rmtree(other)
     # 実行
-    result = run_script("knowledge_checks", root, stdin)
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
     # 検証
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []
     caches = [json.loads(path.read_text(encoding="utf-8")) for path in cache_dir.glob("*.json")]
     assert [cache["root"] for cache in caches] == [root.resolve().as_posix()]
+
+
+def _recording_cli(folder: Path, name: str, calls: Path, command: str) -> None:
+    """呼び出しのたびに calls へ 1 行を記録してから command を実行するシェルスクリプトを置く。"""
+    folder.mkdir(parents=True, exist_ok=True)
+    cli = folder / name
+    cli.write_text(f"#!/bin/sh\necho called >> '{calls}'\n{command}\n", encoding="utf-8")
+    cli.chmod(0o700)
+
+
+def test_normal_when_multiple_documents(
+    run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
+) -> None:
+    """複数の文書を CLI の 1 回ずつの呼び出しで検査し、違反に文書の位置を付けて返す（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    lint_dir = tmp_path / "lint"
+    lint_bin = lint_dir / "node_modules" / ".bin"
+    markdownlint_calls = tmp_path / "markdownlint-calls"
+    textlint_calls = tmp_path / "textlint-calls"
+    mdmark_calls = tmp_path / "mdmark-calls"
+    # 本物の CLI は、ルールの node_modules を持つ scripts/lint/ で起動する
+    _recording_cli(
+        lint_bin,
+        "markdownlint-cli2",
+        markdownlint_calls,
+        f"cd '{_LINT_DIR}' && exec '{_LINT_MODULES}/.bin/markdownlint-cli2' \"$@\"",
+    )
+    _recording_cli(
+        lint_bin,
+        "textlint",
+        textlint_calls,
+        f"cd '{_LINT_DIR}' && exec '{_LINT_MODULES}/.bin/textlint' \"$@\"",
+    )
+    _copy_lint_configs(
+        lint_dir,
+        [".textlintrc.json", ".markdownlint-cli2.jsonc", "no-inline-strong.mjs", ".yamllint.yaml"],
+    )
+    folder = tmp_path / "bin"
+    _recording_cli(folder, "mdmark", mdmark_calls, "echo 'ずれ 0 件'")
+    # 助詞が重なる文は 1 件目の文書の 6 行目
+    joshi_doc = (
+        "id: doc-0\n"
+        "kind: rule\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      これはテストのためにここにある文で、助詞が重なるかを確かめるための文である。\n"
+    )
+    map_doc = (
+        "id: doc-1\n"
+        "kind: rule\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      <!-- map -->\n"
+        "\n"
+        "      ```mermaid\n"
+        "      flowchart LR\n"
+        "        a --> b\n"
+        "      ```\n"
+        "\n"
+        "      <!-- /map -->\n"
+    )
+    # 重複した項目の ID は 3 件目の文書の 14 行目
+    duplicate_doc = (
+        "id: doc-2\n"
+        "kind: rule\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      <!-- map -->\n"
+        "\n"
+        "      ```mermaid\n"
+        "      flowchart LR\n"
+        "        a --> b\n"
+        "      ```\n"
+        "\n"
+        "      <!-- /map -->\n"
+        "  - id: p\n"
+        "    body: 本文。\n"
+    )
+    # 実行
+    result = run_script(
+        "knowledge_checks",
+        root,
+        _to_stdin(joshi_doc, map_doc, duplicate_doc),
+        args=["--lint-dir", str(lint_dir)],
+        path_prefix=folder,
+    )
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [(violation["index"], violation["path"]) for violation in violations] == [
+        (0, "items[0].body"),
+        (2, "items[1].id"),
+    ]
+    assert violations[0]["rule"].startswith("6 行目: textlint/")
+    assert violations[1]["rule"].startswith("14 行目: ")
+    assert markdownlint_calls.read_text(encoding="utf-8").splitlines() == ["called"]
+    assert textlint_calls.read_text(encoding="utf-8").splitlines() == ["called"]
+    assert mdmark_calls.read_text(encoding="utf-8").splitlines() == ["called"]
+
+
+def test_normal_when_one_document_unreadable(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """YAML として読み込めない文書はその文書のみの違反にし、残りの文書の検査を続ける（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    valid_doc = "id: doc-0\nitems:\n  - id: p\n    body: 本文。\n"
+    broken_doc = "items:\n  - id: a\n    name: [\n"
+    missing_doc = "id: doc-2\nitems:\n  - id: p\n    body: '[B](id:missing)'\n"
+    # 実行
+    result = run_script("knowledge_checks", root, _to_stdin(valid_doc, broken_doc, missing_doc))
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [(violation["index"], violation["path"]) for violation in violations] == [
+        (1, "$"),
+        (2, "items[0].body"),
+    ]
+    assert " 行目: " in violations[0]["rule"]
+    assert "missing" in violations[1]["rule"]
+
+
+def test_normal_when_textlint_missing_for_multiple_documents(
+    run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
+) -> None:
+    """markdownlint-cli2・textlint が見つからない違反を、Markdown の項目を持つ文書のみに 1 件ずつ付ける（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    lint_dir = tmp_path / "lint"
+    lint_dir.mkdir()
+    _copy_lint_configs(lint_dir, [".textlintrc.json", ".yamllint.yaml"])
+    first_doc = "id: doc-0\nitems:\n  - id: p\n    body: 本文。\n"
+    no_markdown_doc = "id: doc-1\nitems:\n  - id: p\n    name: 名前\n"
+    third_doc = "id: doc-2\nitems:\n  - id: p\n    body: 本文。\n"
+    # 実行
+    result = run_script(
+        "knowledge_checks",
+        root,
+        _to_stdin(first_doc, no_markdown_doc, third_doc),
+        args=["--lint-dir", str(lint_dir)],
+    )
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [(violation["index"], violation["path"]) for violation in violations] == [
+        (0, "$"),
+        (2, "$"),
+    ]
+
+
+def test_normal_when_unclosed_fence_precedes_map(
+    run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
+) -> None:
+    """前の文書に閉じていないコードブロックがあっても、後の文書の map のずれを返す（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    folder = _mdmark_shim(tmp_path / "bin")
+    # 正しい map の範囲の後ろに、閉じていない text のコードブロックを持つ文書
+    unclosed_doc = f"{_MAP_DOC}\n      ```text\n      閉じていないコードブロック\n"
+    # 実行
+    result = run_script(
+        "knowledge_checks",
+        root,
+        _to_stdin(unclosed_doc, _MAP_INVALID_DOC),
+        path_prefix=folder,
+    )
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [(violation["index"], violation["path"]) for violation in violations] == [
+        (1, "items[0].body")
+    ]
+    # 行は 2 件目の文書の items[0].body の 1 行目（<!-- map --> の行）
+    assert violations[0]["rule"].startswith("5 行目: mdmark/map_invalid: ")
+
+
+def test_error_when_stdin_not_array(run_script: RunScript, repo_factory: RepoFactory) -> None:
+    """標準入力を文書の JSON 配列として読み込めなければ、違反を出さずに終了コード 1 で終わる（異常系）。"""
+    # 準備
+    root = repo_factory({})
+    # 文書 1 件の YAML を、配列にせずに渡す
+    stdin = "id: self\nitems:\n  - id: p\n    body: 本文。\n"
+    # 実行
+    result = run_script("knowledge_checks", root, stdin)
+    # 検証
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "Traceback" in result.stderr

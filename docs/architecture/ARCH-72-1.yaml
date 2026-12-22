@@ -128,7 +128,7 @@ external_systems:
   - name: project-index
     purpose: knowledge の文書を文書の MCP と読み取り API で配信し、書き込みの際に検査のスクリプト、配信の際に変換のスクリプトを呼ぶ。規約の配信元で直コミットを許可した種類への直コミットでは、書き込みの後に develop へコミットしてプッシュする（単語の対応表は、生成で再作成した対応表のコピーも同じコミットに入れる）
     direction: 双方向
-    protocol: 子プロセス（標準入力に文書の YAML、標準出力に JSON / Markdown）
+    protocol: 子プロセス（検査は標準入力に文書の JSON 配列、標準出力に違反の JSON。変換は標準入力に文書の YAML、標準出力に Markdown）
     notes:
       事前確認: 不要。project-index が knowledge のスクリプトを呼ぶ側で、knowledge から project-index を呼ばない
   - name: dev-docs
@@ -145,12 +145,12 @@ external_systems:
     notes:
       事前確認: 要。ワークフローの最初のステップで、成果物の作成・テストの実行に要るランタイム（Node 24・uv）を入れ、入らなければ配信・テストの実行をせずに失敗させる
   - name: mdmark
-    purpose: 公開文書の Markdown を 1 枚の HTML にまとめる（`build`）。全文書の検査で、文書の map を点検する（`check --text`）
+    purpose: 公開文書の Markdown を 1 枚の HTML にまとめる（`build`）。全文書の検査で、文書の map を点検する（`check --config`）
     direction: 双方向
     protocol: CLI（子プロセス、`npx` でタグを指定して起動）
     detail: LIB-137-1#
     notes:
-      事前確認: 不要。`build` が 0 以外で終われば、Pages 成果物の作成がその標準エラーを出して失敗する。全文書の検査は、検査を始める前に `npx` が `PATH` にあるかを確認し、`check --text` が失敗すれば他の検査を終えてから終了コード 2 で終わる
+      事前確認: 不要。`build` が 0 以外で終われば、Pages 成果物の作成がその標準エラーを出して失敗する。全文書の検査は、検査を始める前に `npx` が `PATH` にあるかを確認し、`check --config` が失敗すれば他の検査を終えてから終了コード 2 で終わる
   - name: GitHub Pages
     purpose: 公開文書の HTML を利用者へ配信する
     direction: 送信のみ
@@ -175,3 +175,23 @@ inject_when:
   values:
     - knowledge のアーキテクチャ図
     - 検査と変換のスクリプト
+tags:
+  - name: topic:構成
+    main: true
+  - name: topic:文書
+  - name: topic:規約
+  - name: topic:テンプレート
+  - name: topic:スキーマ
+  - name: topic:スクリプト
+  - name: topic:プラグイン
+  - name: topic:配信元
+  - name: topic:画面
+  - name: topic:ci
+  - name: tool:yaml
+  - name: tool:mcp
+  - name: tool:project-index
+  - name: tool:dev-docs
+  - name: action:検査
+  - name: action:変換
+  - name: action:書き込み
+  - name: action:検索
