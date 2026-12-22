@@ -1,0 +1,1 @@
+# rules.yaml の write_docs のエントリから MindStella のワークスペースを除外し、小さい修正では書き込みを止めない
