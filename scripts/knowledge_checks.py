@@ -39,6 +39,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
 
 from _common import (
+    MDMARK_REF,
     ConfigError,
     DocumentError,
     DocumentRow,
@@ -822,8 +823,9 @@ def check_map(text: str) -> list[Violation]:
                 "path": "$",
                 "rule": "1 行目: mdmark の CLI が PATH に見つかりません",
                 "fix": (
-                    "npm install -g github:shuhei1101/mdmark#develop か"
-                    " project-index の管理の MCP の update で mdmark の CLI を入れる"
+                    "npm install -g"
+                    f" https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}"
+                    " で mdmark の CLI を入れる"
                 ),
             }
         ]
