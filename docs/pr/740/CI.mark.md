@@ -29,6 +29,6 @@ workflow の変更はコメントのみ。作業ブランチの workflow をラ�
 | 入力 | 結果 | 実行 |
 | --- | --- | --- |
 | `layer=unit` | ✓ | [51035109589](https://github.com/shuhei1101/knowledge/actions/runs/51035109589) |
-| `layer=integration` | 未実施（結合テスト作成の工程で起動する） | - |
+| `layer=integration` | ✓ | [51037383828](https://github.com/shuhei1101/knowledge/actions/runs/51037383828) |
 
 `scripts/mdmark_ref.sh` を手元で実行し、`ref=v0.16.0` と、タグが指す commit `8b2101739d7106c5531804e08a91410eeb53c274` の取得を確認した。
