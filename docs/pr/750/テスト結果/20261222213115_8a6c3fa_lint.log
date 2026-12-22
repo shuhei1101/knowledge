@@ -1,0 +1,12 @@
+$ (rc=0; uvx ruff@0.17.3 check scripts tests plugins || rc=1; uvx ruff@0.17.3 format --check scripts tests plugins || rc=1; t=$(mktemp); cp .basedpyright/baseline.json "$t"; uv run --no-project --python 3.14 --with basedpyright==1.40.2 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" basedpyright --writebaseline --baselinefile "$t" || rc=1; cmp -s "$t" .basedpyright/baseline.json || { echo "ベースラインが今の違反と一致しません: 違反を修正したら --writebaseline でベースラインを書き出して commit します"; rc=1; }; rm -f "$t"; uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint || rc=1; for u in $(grep -hoE '^[[:space:]-]*uses:[[:space:]]*[^./][^[:space:]#]*@[^[:space:]#]+' .github/workflows/*.y*ml | sed -E 's/.*uses:[[:space:]]*//' | grep -v '^docker://' | sort -u); do gh api "repos/$(echo "${u%@*}" | cut -d/ -f1-2)/commits/${u##*@}" --silent || { echo "uses のバージョンがありません: $u"; rc=1; }; done; exit $rc)
+warning: Selection `PLC2701` has no effect because preview is not enabled.
+warning: Selection `PLW1514` has no effect because preview is not enabled.
+All checks passed!
+warning: Selection `PLC2701` has no effect because preview is not enabled.
+warning: Selection `PLW1514` has no effect because preview is not enabled.
+45 files already formatted
+updated undefined with 108 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+
+$ uv run --frozen --script scripts/check_all.py
+464 件の文書を検査し、違反は 0 件、警告は 0 件でした
