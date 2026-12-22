@@ -160,9 +160,15 @@ entries:
         naming: ['checksheet-{name}.yaml']
       - type: folder
         name: guide
-        contents: 使い方
-        content_types: [knowledge_doc]
-        naming: ['guide-{name}.yaml']
+        contents: 使い方。分類ごとのフォルダに分ける
+        children:
+          - type: folder
+            name: '{category}'
+            contents: 1 つの分類に属する使い方
+            content_types:
+              - knowledge_doc
+            naming:
+              - guide-{name}.yaml
       - type: folder
         name: skill
         contents: スキルの設計書
@@ -228,7 +234,7 @@ entries:
             name: '{pr}'
             contents: 1 つの作業 PR の計画書と記録
             content_types: [pr_doc]
-            naming: [README.mark.md, 要件.mark.md, 要件.yaml, タスク一覧.yaml, 確認ログ.yaml, '{subsystem}.mark.md', README.md, 要件.md, '{subsystem}.md']
+            naming: [README.mark.md, 要件.mark.md, 要件.yaml, タスク一覧.yaml, 確認ログ.yaml, '{subsystem}.mark.md', README.md, 要件.md, '{subsystem}.md', requirements.yaml, tasks.yaml, confirmations.yaml]
             children:
               - type: folder
                 name: テスト結果
@@ -245,9 +251,21 @@ entries:
                     contents: 反映作業の一覧
                   - type: folder
                     name: '{work}'
-                    contents: 1 つの反映作業のスクリプトと dry-run のログ
+                    contents: 1 つの反映作業のスクリプト・補助ファイル（共通処理と入力データ）と dry-run のログ
                     content_types: [pr_doc]
-                    naming: ['疎通確認.{ext}', '実行.{ext}', '確認.{ext}', '切り戻し.{ext}', dry-run.log]
+                    naming: ['疎通確認.{ext}', '実行.{ext}', '確認.{ext}', '切り戻し.{ext}', dry-run.log, '{module}.py', '{module}.sh', '{input}.json']
+              - type: folder
+                name: スクリーンショット
+                contents: 撮影した画面の画像
+                content_types:
+                  - pr_doc
+                naming:
+                  - '{scene}_{viewport}.png'
+          - type: file
+            name: files.yml
+            contents: '`docs/pr/` にある Markdown の一覧（project-index の files 行）'
+            content_types:
+              - file_list
   - type: folder
     name: schemas
     contents: 文書を検査する JSON Schema。直下は knowledge 文書の種類別スキーマ
@@ -560,15 +578,8 @@ entries:
               - test_style_rules.py
       - type: folder
         name: e2e
-        contents: E2E テストと workflow の結合テスト
+        contents: workflow の結合テスト
         children:
-          - type: folder
-            name: 単一ユースケース
-            contents: 単一ユースケースシナリオの E2E テスト。1 シナリオ = 1 テストファイル
-            content_types:
-              - test
-            naming:
-              - test_{シナリオのタイトル}.py
           - type: folder
             name: workflow
             contents: エントリーポイントが trigger の GitHub Actions workflow の結合テスト。1 インターフェース定義 = 1 テストファイル
@@ -645,6 +656,20 @@ entries:
   - type: file
     name: mdmark-version.ini
     contents: 準拠している mdmark 配布物のバージョン
+  - type: folder
+    name: config
+    contents: AI Monitor が参照する設定
+    content_types:
+      - tool_config
+    children:
+      - type: file
+        name: distribution.yaml
+        contents: knowledge の配布物リスト（変わったファイルの分類と、分類ごとに配布先が行う作業）
+        content_types:
+          - tool_config
+  - type: file
+    name: LICENSE
+    contents: knowledge のライセンス（MIT License）
 gitignore:
   - pattern: docs/generated/
     reason: AI Monitor が YAML の設計書から生成する Markdown（生成物）
