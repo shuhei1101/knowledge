@@ -499,8 +499,8 @@ flows:
         participant S as 文書の違反検査
         participant C as mdmark の CLI
         D->>S: 標準入力に文書 1 件の JSON 配列
-        S->>S: map を含む項目をつないだ Markdown を作る
-        S->>C: check --text -（一時のフォルダで）
+        S->>S: map を含む項目を一時の .mark.md に書き出す
+        S->>C: 一時のフォルダの設定で check --config
         C-->>S: map_invalid の行・ずれ 1 件・終了コード 1
         S->>S: 元の文書の行と項目のパスに対応させる
         S-->>D: 終了コード 0 と違反の配列
@@ -557,7 +557,7 @@ flows:
         participant S as 文書の違反検査
         participant C as mdmark の CLI
         D->>S: 標準入力に文書 1 件の JSON 配列
-        S->>C: check --text -
+        S->>C: 一時のフォルダの設定で check --config
         C-->>S: 終了コード 2 と標準エラー
         S-->>D: 終了コード 0 と path $ の違反
       ```
@@ -932,7 +932,7 @@ flows:
         S->>S: 文書ごとに項目の ID・参照・aliases を確認する
         S->>L: 3 件の文書の一時の .md（1 回ずつ）
         L-->>S: 1 件目の文書の違反
-        S->>C: 2 件目と 3 件目の map をつないで check --text -（1 回）
+        S->>C: 2 件目と 3 件目の map の一時の .mark.md（check --config を 1 回）
         C-->>S: ずれ 0 件
         S->>S: 違反を元の文書の位置と行に対応させる
         S-->>D: 終了コード 0 と、index を付けた違反の配列
@@ -1031,6 +1031,40 @@ flows:
       - 標準出力が空
       - 標準エラーに `Traceback` が出る
     test: test_error_when_stdin_not_array
+  - name: 正常系（閉じていない記法を持つ文書とまとめて map を点検する）
+    summary: 前の文書に閉じていないコードブロックがあっても、後の文書の map のずれを返却する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
+      - name: 標準入力
+        description: 文書 2 件。1 件目は `items[0].body` に正しい map の範囲と、その後ろに閉じていない `text` のコードブロックを持つ。2 件目は `items[0].body` で、map の範囲 1 つに mermaid コードブロックを 2 つ持つ
+        notes: 違反は 2 件目の 1 件のみ（mdmark の `map_invalid`）
+      - name: mdmark の CLI
+        description: PATH の先頭に、`npx -y github:shuhei1101/mdmark#{MDMARK_REF}` を起動する `mdmark` を配置する。起動するのは本物の mdmark
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反検査
+        participant C as mdmark の CLI
+        D->>S: 標準入力に文書 2 件の JSON 配列
+        S->>S: map を含む項目を 1 項目ずつ一時の .mark.md に書き出す
+        S->>C: 一時のフォルダの設定で check --config
+        C-->>S: 2 件目のファイルの map_invalid の行・ずれの件数・終了コード 1
+        S->>S: ファイル名から元の文書と項目に対応させる
+        S-->>D: 終了コード 0 と、index を付けた違反の配列
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の配列が 1 件で、`index` が 1、`path` が `items[0].body`
+      - '`rule` が `{行} 行目: mdmark/map_invalid: ` で始まり、行が 2 件目の文書の `items[0].body` 内の行と一致する'
+    test: test_normal_when_unclosed_fence_precedes_map
 lead: 標準入力でまとめて受け取った文書に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、文書の位置を付けて、project-index の validators が定めた約束で標準出力へ返却する。
 identifier: knowledge-checks
 idempotent: true
@@ -1169,10 +1203,10 @@ constraints:
     constraint: '標準入力で受け取った文書ごとに、YAML 全体へ、`--lint-dir` にある `.yamllint.yaml` の設定で yamllint を Python のライブラリとして同じプロセスで適用する。`error` の違反を、`path` を `-`、`rule` を `{行} 行目: yamllint/{ルール}: {内容}` にした違反 1 件にする。`warning` の違反は返却しない。YAML として読み込めない文書には適用しない（読み込めない違反 1 件のみを返却する）'
     decided_by: IF-72-3#constraints[lint の設定]
   - item: map の点検
-    constraint: 'まとめて受け取った全ての文書から、値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）を集め、項目の間に空行 2 行を挟んで 1 つの Markdown につなぎ、`PATH` にある `mdmark` の `check --text -` を一時のフォルダで 1 回呼ぶ（project-index が書き込みで点検するのと同じ CLI。npx で取得しない）。種類が `map_` で始まるずれのみを、項目のパスを `path`、元の文書の行と `mdmark/{種類}: {内容}` を `rule` にした違反 1 件にする。該当する項目が 0 件なら mdmark を呼ばず、mdmark の CLI があるかも確認しない'
+    constraint: 'まとめて受け取った全ての文書から、値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）を集め、1 項目 1 ファイルで一時のフォルダの `.mark.md` にし、`PATH` にある `mdmark` の `check --config {一時のフォルダの設定}` を 1 回呼ぶ（project-index が書き込みで点検するのと同じ CLI。npx で取得しない）。項目をファイルに分けるため、閉じていないコードブロック・HTML・マーカーは、ほかの項目の点検に影響しない。種類が `map_` で始まるずれのみを、項目のパスを `path`、元の文書の行と `mdmark/{種類}: {内容}` を `rule` にした違反 1 件にする。該当する項目が 0 件なら mdmark を呼ばず、mdmark の CLI があるかも確認しない'
     decided_by: IF-72-3#constraints[map の違反にするずれ]
   - item: mdmark CLI が無い・map 点検が失敗した場合
-    constraint: 'map を含む項目があり `PATH` に `mdmark` が無い場合は、`fix` を、全文書の検査と同じ参照の mdmark の CLI を `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}` で入れることにした `path: $` の違反 1 件を返却する。mdmark の終了コードが 0・1 でないか標準出力の最終行が `ずれ {件数} 件` でない場合は、map のずれの代わりに、mdmark の終了コードと標準エラーを `rule` に入れ、`fix` を PATH にある mdmark の CLI が `check --text` を持つかを確認することにした `path: $` の違反 1 件を返却する。どちらの違反も、map を含む項目を持つ文書に 1 件ずつ付ける。どちらもほかの検査の違反も並べて返却し、終了コードは 0 にする'
+    constraint: 'map を含む項目があり `PATH` に `mdmark` が無い場合は、`fix` を、全文書の検査と同じ参照の mdmark の CLI を `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}` で入れることにした `path: $` の違反 1 件を返却する。mdmark の終了コードが 0・1 でないか標準出力の最終行が `ずれ {件数} 件` でない場合は、map のずれの代わりに、mdmark の終了コードと標準エラーを `rule` に入れ、`fix` を PATH にある mdmark の CLI が `check --config` を実行できるかを確認することにした `path: $` の違反 1 件を返却する。どちらの違反も、map を含む項目を持つ文書に 1 件ずつ付ける。どちらもほかの検査の違反も並べて返却し、終了コードは 0 にする'
   - item: 索引のキャッシュ
     constraint: |-
       ID 索引（文書の `id` と `items[].id`）と名前索引（`alias_type` を持つ行が指す文書の `id`・`name`・`aliases`）を作る元の値を、配信元直下の絶対パスごとに 1 つのファイルで `${XDG_CACHE_HOME:-~/.cache}/knowledge-checks/` に持つ。
@@ -1183,7 +1217,7 @@ constraints:
       キャッシュファイルは指す配信元直下の絶対パスを持ち、検査のたびに `knowledge-checks/` にあるほかのキャッシュファイルのうち、指す配信元のフォルダが無くなったものを削除する（worktree を削除した後にファイルを残さない）。削除できないファイルは残して検査を続ける
     decided_by: NFR-72-1#requirements[検査スクリプトの 1 起動あたり処理時間]
   - item: まとめた検査
-    constraint: '文書ごとの違反の内容（`path`・`rule`・`fix`）と並びは、その文書のみを要素に持つ配列で起動した場合と同じにする。違反は `index` の順に並べ、同じ文書の中では、文書の検査・markdownlint-cli2・textlint・yamllint・map の点検の順に並べる。YAML として読み込めない文書は、その文書の `path: $` の違反 1 件のみにし、残りの文書の検査を続ける。`project-index.yaml` を読み込めない場合の違反は、YAML として読み込めた文書に 1 件ずつ付ける'
+    constraint: '文書ごとの違反の内容（`path`・`rule`・`fix`）と並びは、その文書のみを要素に持つ配列で起動した場合と同じにする。markdownlint-cli2・textlint・mdmark が失敗した場合は除き、1 件の文書が原因でも、その CLI の対象の項目を持つ全ての文書の違反にする。違反は `index` の順に並べ、同じ文書の中では、文書の検査・markdownlint-cli2・textlint・yamllint・map の点検の順に並べる。YAML として読み込めない文書は、その文書の `path: $` の違反 1 件のみにし、残りの文書の検査を続ける。`project-index.yaml` を読み込めない場合の違反は、YAML として読み込めた文書に 1 件ずつ付ける'
 test_file: tests/integration/scripts/test_knowledge_checks.py
 tags:
   - name: topic:文書

@@ -65,6 +65,35 @@ catalogs:
           - name: stderr
             type: str
             description: 点検せずに終わった場合の原因（一緒に指定できない引数・読み込めない設定ファイル）と、npx の取得失敗で出る npm のエラー
+      - name: check --config
+        kind: コマンド
+        purpose: 設定の `build.include` に該当する複数の文書を、文書ごとに分けて 1 回の呼び出しで点検する
+        params:
+          - name: --config
+            type: Path
+            required: false
+            default: 今のフォルダから上へ順に探した `mdmark.config.yaml` と端末の設定を重ねたもの
+            description: 設定ファイル
+          - name: build.include
+            type: list[str]
+            required: true
+            description: 点検する文書の glob（設定ファイルのあるフォルダからの相対）
+            notes: 設定ファイルのキー
+          - name: build.out
+            type: str
+            required: true
+            description: '`build` が書き出す HTML のパス。`check` は書き出さない'
+            notes: 設定ファイルのキー。無いと `schema` のずれになる
+        returns:
+          - name: exit_code
+            type: Literal[0, 1]
+            description: 0 = ずれが 0 件。1 = ずれが 1 件以上か、設定ファイルが無い・読み込めない（点検せずに標準エラーへ原因を出す）。点検した場合のみ標準出力の最終行が `ずれ {件数} 件` になる
+          - name: stdout
+            type: str
+            description: 'ずれ 1 件を `{設定ファイルのフォルダからのパス}:{行}: {種類}: {内容}` の 1 行で並べ、最後に `ずれ {件数} 件` を出す。map の誤りの種類は `check --text` と同じ。拡張子が `.md` で `.mark.md` でない文書が記法を含むと `plain_md_with_marks` も出す'
+          - name: stderr
+            type: str
+            description: 点検せずに終わった場合の原因
 lead: マーカーを持つ Markdown を描くライブラリと CLI。CLI の `build` は、設定の `build` が指す複数の Markdown を、文書の一覧と文書間のリンクで行き来できる CDN を読み込まない 1 枚の HTML にまとめる。
 supplier: shuhei1101
 dependency_scope: 必須
@@ -76,12 +105,15 @@ used_in:
 upstream: shuhei1101/mdmark
 verification:
   state: 済
-  date: '2026-12-22'
+  date: '2026-12-23'
   detail: 'WSL2 の Ubuntu（Node 24.14.0）で `npx -y github:shuhei1101/mdmark#v0.8.0` を呼び、依存ごと入って約 8 秒で起動した。develop にある `visibility: public` の 5 文書を変換スクリプトで Markdown にし、`(id:{ID})` を `./{ID}.md` に書き換えて `build`（`include` に 5 文書、`out: out/index.html`）を呼ぶと、`書き出した: out/index.html（文書 5 件）` と終了コード 0 で、警告なしに約 500 KB の 1 枚になった。checkout した `dist/cli.js` を node で直に呼ぶと `ERR_MODULE_NOT_FOUND`（`yaml`）で動かなかった。
 
     2026-11-14 に `v0.13.0` で、同じ手順の `build` が `書き出した: index.html（文書 5 件）` と終了コード 0 で約 900 KB の 1 枚になった。`check --text -` の標準入力に、`<!-- table: data -->` の表と、閉じの無い `loop` と `:` の無いメッセージを持つ map を指定すると、`-:1: legacy_mark`・`-:9: map_invalid`・`-:13: map_invalid` の 3 行と `ずれ 3 件` を出して終了コード 1、誤りの無い map のみなら `ずれ 0 件` と終了コード 0 で終わった（`v0.12.0` も同じ出力）。knowledge の `docs/` にある map を含む 107 項目をつないで 1 回呼ぶと、ずれは `legacy_mark` の 3 件のみで、1 回の呼び出しは約 4 秒だった。
 
     2026-11-17 に `develop`（`--version` が `v0.13.0+develop.4737928`）で、全文書の検査（389 件）が違反 0 件で終わり、Pages 成果物の作成が `version` を持たない設定の `build` で `書き出した: index.html（文書 5 件）` と終了コード 0 の約 900 KB の 1 枚を作った。`check --text -` に mermaid コードブロックの無い map を指定すると `-:1: map_invalid: ...` と `ずれ 1 件` を出して終了コード 1 で終わり、`v0.13.0` と同じ出力形式だった
+
+    2026-12-23 に `v0.16.0` で、`build.include` が `*.mark.md` の設定を指定した `check --config` に、knowledge の map を含む 212 項目を 1 項目 1 ファイルで指定すると、ずれ 0 件・終了コード 0 で約 1.2 秒だった（つないで `check --text -` を呼ぶと約 1.0 秒）。誤りのある map 6 種類は、種類・行・内容が 1 件ずつの `check --text -` と一致した。つないだ `check --text -` では、前の項目の閉じていないコードブロックと `<pre>` の影響で後の項目の `map_invalid` が出なくなり、閉じていない `<!-- map -->` が後の項目のずれを前の項目の行に付けた
+
 
     2026-12-11 に `develop`（`--version` が `v0.15.0+develop.7e04f4e`）で、空の npm キャッシュ（`npm_config_cache` を新規のフォルダにした）からの起動は 51 秒、2 回目は 5 秒だった。npx は取得したものを `~/.npm/_npx/{指定の文字列のハッシュ}/`（179 MB）と `~/.npm/_cacache`（244 MB）に入れ、`_npx` のみを残すと 5 秒、`_cacache` のみを残すと 44 秒だった。`_npx` にある `package-lock.json` で mdmark の `resolved` を develop の 2 つ前の commit に書き換えて起動すると、npx は取得し直さずに 5 秒で起動し、`resolved` も書き換えたままだった（入れたものがあれば、git の参照先が進んでもそのまま使用する）。`--help` は `Unknown option ''--help''` と終了コード 1 で終わり、`--version` は終了コード 0 で終わった
 
