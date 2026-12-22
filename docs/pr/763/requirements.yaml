@@ -1,0 +1,49 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: changed
+    detail: エージェントが複数の文書を 1 回で書き込むと、全文書がまとめて 1 回で検査され、違反は該当する文書の違反として返却される流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-536-1.yaml
+    impact: following
+    detail: 検査へ指定する入力の記述を、エージェントが knowledge の文書を書き込む流れに合わせる
+    depends_on:
+      - docs/scenario/SC-72-5.yaml
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 開発者の全文書の検査は同じ検査の処理を使用するため、同じ違反を返却するかを確認する
+    depends_on: []
+docs:
+  - page: docs/interface/IF-72-1.py.yaml
+    new: false
+    change: 標準入力を文書の JSON 配列、違反を配列の位置 index 付きにし、まとめた検査の制約とフローを追加する
+    status: todo
+  - page: docs/module/MOD-72-4.py.yaml
+    new: false
+    change: main の手順を文書の配列の検査に変え、lint と map 点検を複数文書へまとめて適用する関数とテストケースを更新する
+    status: todo
+  - page: docs/nonfunctional/NFR-72-1.yaml
+    new: false
+    change: 検査スクリプトの処理時間を、1 回の起動で複数文書を検査する前提と script_timeout_sec の適用単位に合わせて導き直し、確認の記録を実測へ更新する
+    status: todo
+  - page: docs/architecture/ARCH-72-1.yaml
+    new: false
+    change: 外部システム project-index の protocol にある検査スクリプトの標準入力を、文書の JSON 配列に合わせる
+    status: todo
+  - page: docs/interface/index.yaml
+    new: false
+    change: IF-72-1 の概要を、複数文書をまとめて検査する記述に合わせる
+    status: todo
+  - page: scripts/files.yaml
+    new: false
+    change: knowledge_checks.py の概要文を、複数文書をまとめて検査する記述に合わせる
+    status: todo
+scope_out:
+  - item: 同じ書き込みでまとめて検査する文書どうしの参照の実在と aliases の衝突を、書き込む内容で照合する
+    reason: 起点 Issue の要望は起動回数の削減で、参照と aliases の照合先（作業ツリーの文書）の変更を含まない。まとめての入力を前提にする後続の変更のため、この作業 PR では照合の結果を変えない
+    plan: to_file
+  - item: 変換スクリプト knowledge-markdown と検査 rule_index_entry の、まとめての入力への対応
+    reason: '起点 Issue の対象は knowledge-checks の行のみ。input: documents は validators のキーで converters には無く、rule_index_entry は rule-inject が提供するコマンドのため対応しない'
+    plan: none
