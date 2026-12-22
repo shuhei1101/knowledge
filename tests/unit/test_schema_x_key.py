@@ -1,13 +1,13 @@
-"""schemas/ のスキーマで、要素が name を持つ配列が x-key を持つか確認する単体テスト。"""
+"""schemas/ のスキーマで、要素を名前か ID で指せる配列が x-key を持つか確認する単体テスト。"""
 
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import pytest
 from ruamel.yaml import YAML
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
 type Schema = dict[str, object]
 
@@ -50,25 +50,43 @@ def _resolve(path: Path, reference: str) -> tuple[Path, Schema]:
     return target, node
 
 
-def _property_names(path: Path, schema: Schema) -> frozenset[str]:
-    """`$ref` と組み合わせのキーをたどり、オブジェクトが持つキーの名前を集める。"""
-    names = frozenset(cast("Schema", schema.get("properties", {})))
+def _names(
+    path: Path, schema: Schema, keyword: Literal["properties", "required"]
+) -> frozenset[str]:
+    """`$ref` と組み合わせのキーをたどり、オブジェクトが持つキー（`required` は必須のキー）の名前を集める。"""
+    names = frozenset(cast("Iterable[str]", schema.get(keyword, ())))
+    # 別の定義を指すスキーマ: 指す先が持つ名前を加える
     if "$ref" in schema:
-        names |= _property_names(*_resolve(path, cast("str", schema["$ref"])))
+        names |= _names(*_resolve(path, cast("str", schema["$ref"])), keyword)
     for key in _COMPOSITION_KEYS:
         for part in cast("list[Schema]", schema.get(key, [])):
-            names |= _property_names(path, part)
+            names |= _names(path, part, keyword)
     return names
+
+
+def _lacks_x_key(path: Path, array: Schema) -> bool:
+    """要素を名前か ID で指せる配列に、要素が持つキーを指す x-key が無いかを返却する。"""
+    element = cast("Schema", array["items"])
+    names = _names(path, element, "properties")
+    # 要素が name も必須の id も持たない: 要素を名前で指せないため、x-key を求めない
+    if "name" not in names and "id" not in _names(path, element, "required"):
+        return False
+    return array.get("x-key") not in names
 
 
 def _arrays(node: object, pointer: str = "") -> Iterator[tuple[str, Schema]]:
     """スキーマの中にある、要素のスキーマを持つ配列の位置とスキーマを並べる。"""
+    # 辞書: スキーマとして確認し、キーごとの値をたどる
     if isinstance(node, dict):
         schema = cast("Schema", node)
+        # 要素のスキーマを持つ配列: 位置とスキーマを返却する。
+        # `type: array` の無い `properties.items`（allOf で取り込む項目への追加の指定）は対象外で、
+        # `test_schema_x_key_when_items_kind` で確認する
         if schema.get("type") == "array" and isinstance(schema.get("items"), dict):
             yield pointer, schema
         for key, child in schema.items():
             yield from _arrays(child, f"{pointer}/{key}")
+    # リスト（`allOf` など）: 要素ごとにたどる
     elif isinstance(node, list):
         for index, child in enumerate(cast("list[object]", node)):
             yield from _arrays(child, f"{pointer}/{index}")
@@ -76,14 +94,9 @@ def _arrays(node: object, pointer: str = "") -> Iterator[tuple[str, Schema]]:
 
 @pytest.mark.parametrize("path", _DOCUMENTS, ids=_name)
 def test_schema_x_key(path: Path) -> None:
-    """要素が name を持つ配列は、要素が持つキーを x-key で指す（正常系）。"""
+    """要素が name か必須の id を持つ配列は、要素が持つキーを x-key で指す（正常系）。"""
     # 実行
-    missing = [
-        pointer
-        for pointer, array in _arrays(_DOCUMENTS[path])
-        if "name" in (names := _property_names(path, cast("Schema", array["items"])))
-        and array.get("x-key") not in names
-    ]
+    missing = [pointer for pointer, array in _arrays(_DOCUMENTS[path]) if _lacks_x_key(path, array)]
     # 検証
     assert missing == [], "x-key を持たないか、要素に無いキーを指す配列"
 
