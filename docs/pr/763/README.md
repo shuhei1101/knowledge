@@ -1,0 +1,1 @@
+# 書き込みの検査 knowledge-checks を、1 回の書き込みの複数文書をまとめて 1 回だけ起動する validators[].input: documents に対応させる
