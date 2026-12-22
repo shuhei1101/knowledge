@@ -15,6 +15,9 @@ WS create シナリオ: 止める=['template-scenario'] 案内のみ=[] 読み�
 WS create インターフェース定義: 止める=['template-interface'] 案内のみ=[] 読み飛ばし=0 読めない索引=0
 WS create キーの表: 止める=['convention-doc-presentation'] 案内のみ=[] 読み飛ばし=0 読めない索引=0
 WS update set シナリオ・キーの表: 止める=[] 案内のみ=['convention-doc-presentation', 'template-scenario'] 読み飛ばし=0 読めない索引=0
+WS replace キーの表: 止める=['convention-doc-presentation'] 案内のみ=[] 読み飛ばし=0 読めない索引=0
+WS update text_edits キーの表: 止める=[] 案内のみ=['convention-doc-presentation'] 読み飛ばし=0 読めない索引=0
+WS update text_edits @body: 止める=[] 案内のみ=[] 読み飛ばし=0 読めない索引=0
 mindstella create: 止める=['convention-writing-style', 'convention-doc-presentation', 'flowchart-presentation-choice', 'dev-doc-tag-description'] 案内のみ=[] 読み飛ばし=0 読めない索引=0
 mindstella-agent-flows create: 止める=['convention-writing-style', 'convention-doc-presentation', 'flowchart-presentation-choice', 'dev-doc-tag-description'] 案内のみ=[] 読み飛ばし=0 読めない索引=0
 knowledge create: 止める=['convention-writing-style', 'convention-doc-presentation', 'flowchart-presentation-choice', 'dev-doc-tag-description'] 案内のみ=[] 読み飛ばし=0 読めない索引=0
@@ -34,17 +37,20 @@ ws='mindstella-nandemo-kaiwa-b31827'
 def C(kind,**d): return {"op":"create","kind":kind,"data":d}
 upd={"op":"update","id":"dev-yaml","text_edits":[{"field":"items","old":"a","new":"b"}]}
 cases=[
-('WS create docs',ws,[C('docs',title='資料',body='本文')]),
+('WS create docs',ws,[C('docs',**{'title':'資料','body':'../docs/A-1.mark.md','@body':'本文'})]),
 ('WS create terms',ws,[C('terms',title='用語',aliases=['a'])]),
 ('WS update name/aliases',ws,[{"op":"update","id":"A-1","set":{"name":"x","aliases":["y"]}}]),
 ('WS update text_edits',ws,[{"op":"update","id":"A-1","text_edits":[{"field":"name","old":"a","new":"b"}]}]),
 ('WS replace',ws,[{"op":"replace","id":"A-1","data":{"title":"x"}}]),
 ('WS replace_text',ws,[{"op":"replace_text","old":"a","new":"b"}]),
 ('WS(hash only) create','mindstella-aabb01',[C('docs',title='資料')]),
-('WS create シナリオ',ws,[C('docs',title='購入シナリオ',body='本文')]),
+('WS create シナリオ',ws,[C('docs',**{'title':'購入シナリオ','body':'../docs/A-1.mark.md','@body':'本文'})]),
 ('WS create インターフェース定義',ws,[C('docs',title='インターフェース定義: 検索')]),
-('WS create キーの表',ws,[C('docs',title='設定',body='| キー | 型 |\n| --- | --- |')]),
-('WS update set シナリオ・キーの表',ws,[{"op":"update","id":"A-1","set":{"title":"シナリオ","body":"| キー | 型 |"}}]),
+('WS create キーの表',ws,[C('docs',**{'title':'設定','body':'../docs/A-1.mark.md','@body':'| キー | 型 |\n| --- | --- |'})]),
+('WS update set シナリオ・キーの表',ws,[{"op":"update","id":"A-1","set":{"title":"シナリオ","@body":"| キー | 型 |"}}]),
+('WS replace キーの表',ws,[{"op":"replace","id":"A-1","data":{"title":"x","body":"../docs/A-1.mark.md","@body":"| キー | 型 |"}}]),
+('WS update text_edits キーの表',ws,[{"op":"update","id":"A-1","text_edits":[{"field":"@body","old":"a","new":"| キー | 型 |"}]}]),
+('WS update text_edits @body',ws,[{"op":"update","id":"A-1","text_edits":[{"field":"@body","old":"a","new":"b"}]}]),
 ]+[(f'{s} create',s,[C('docs',title='シナリオ',body='| キー |')]) for s in('mindstella','mindstella-agent-flows','knowledge')]+[
 ('knowledge replace','knowledge',[{"op":"replace","id":"dev-yaml","data":{}}]),
 ('knowledge update','knowledge',[upd]),
