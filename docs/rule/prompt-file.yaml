@@ -32,8 +32,8 @@ tags:
   - name: action:配置
 status: current
 visibility: internal
-rev: 10
-last_reviewed: '2026-11-09'
+rev: 11
+last_reviewed: '2026-12-23'
 items:
   - id: overview
     name: 概要
@@ -91,7 +91,7 @@ items:
       | `output` | - | 出力の形式。`kind: llm` の場合のみ |
       | `parts` | `kind: mcp` 以外で ✓ | 部品の配列。並びが追加順になる。`kind: mcp` では記載しない |
       | `instructions` | `kind: mcp` の場合 ✓ | MCP サーバーが持つ instructions の本文（`texts[]`）。`kind: mcp` 以外では記載しない |
-      | `tools` | `kind: mcp` の場合 ✓ | ツールの名前 → ツールの description（`texts[]`）と、引数の名前 → 引数の description（`args.{引数名}.texts[]`）。`kind: mcp` 以外では記載しない |
+      | `tools` | `kind: mcp` の場合 ✓ | ツールの名前 → ツールの description（`texts[]`）と、引数の名前 → 引数の description（`args.{引数名}.texts[]`）。入力スキーマがオブジェクト・オブジェクト配列の項目を定義する引数は、項目の名前 → 項目の description（`args.{引数名}.properties.{項目名}.texts[]`）を、`properties` の下に何段でも持つ。`kind: mcp` 以外では記載しない |
       | `x-{名前}` | - | プロジェクト固有の拡張。どの階層にも配置できる。それ以外の知らないキーは検査で落とす |
 
       <!-- /table -->
@@ -272,12 +272,12 @@ items:
     group: 検査
     name: lang 本文の有無
     body: |-
-      - トップレベル `lang` の本文が、どの部品にも、`kind: mcp` の `instructions`・各ツール・各引数にもある
+      - トップレベル `lang` の本文が、どの部品にも、`kind: mcp` の `instructions`・各ツール・各引数・各入れ子項目にもある
   - id: inspection-04
     group: 検査
     name: 言語重複の禁止
     body: |-
-      - 同じ部品、`kind: mcp` の `instructions`・同じツール・同じ引数で、`texts[].lang` が重ならない
+      - 同じ部品、`kind: mcp` の `instructions`・同じツール・同じ引数・同じ入れ子項目で、`texts[].lang` が重ならない
   - id: inspection-05
     group: 検査
     name: example と type の整合
@@ -294,6 +294,9 @@ items:
     name: MCP のツール・引数とコードの一致
     body: |-
       - `kind: mcp` の 1 枚にある `tools` のキーはサーバーが登録するツールと、`args` のキーはツールの引数と、足りない・余るものなく一致する
+      - `properties` のキーは、入力スキーマで同じ階層にあるオブジェクトの項目と、足りない・余るものなく一致する。
+        複数の型を取る引数・入れ子項目は、いずれかの型が持つ項目を全て集めて比べる
+      - 自分自身を含む再帰の型は、同じ型が再び現れた階層に `properties` を記載せず、比べる対象からも除く
       - コードと YAML にまたがるため、MCP のサーバーを持つプロジェクトのテストで確認する
   - id: inspection-06
     group: 検査

@@ -14,7 +14,7 @@ tags:
   - name: tool:yaml
 status: current
 visibility: internal
-rev: 1
+rev: 2
 items:
   - id: overview
     name: 概要
@@ -30,7 +30,7 @@ items:
       | --- | --- | --- |
       | `メタデータ` | - | 必須 |
       | `instructions` | - | 必須 |
-      | `tools` | `{ツールの名前}` / `{ツールの名前}.args` | 必須（`args` は引数を持つツールの場合のみ） |
+      | `tools` | `{ツールの名前}` / `{ツールの名前}.args` / `{ツールの名前}.args.{引数の名前}.properties` | 必須（`args` は引数を持つツールの場合のみ、`properties` は入力スキーマが項目を定義するオブジェクト・オブジェクト配列を受け取る場合のみ） |
   - id: metadata-01
     name: "`メタデータ`"
     body: |-
@@ -101,6 +101,24 @@ items:
               texts:
                 - lang: ja
                   text: タスクのタイトル
+            reminders:
+              texts:
+                - lang: ja
+                  text: タスクに付ける通知の並び。省くと通知しない
+              properties:
+                at:
+                  texts:
+                    - lang: ja
+                      text: 通知する日時
+                repeat:
+                  texts:
+                    - lang: ja
+                      text: 繰り返しの設定。省くと 1 回のみ通知する
+                  properties:
+                    interval_days:
+                      texts:
+                        - lang: ja
+                          text: 通知を繰り返す間隔（日）
       ```
 
       ### 補足
@@ -109,5 +127,9 @@ items:
       - ツールの `texts` に記載する内容は規約 [注入文の書き分けと書き方](id:claude-context-placement) にある、ツール description の行に従う
       - `args` のキーは引数の名前にし、ツールが受け取る全ての引数を記載する
       - 引数を持たないツールは `args` を記載しない
-      - 引数の本文は 1 文にし、省いた場合の動きがあれば添える
-      - コードはこの YAML を参照してツールと引数の description を登録し、docstring・`Field(description=...)` に本文を記載しない
+      - オブジェクトの引数は全ての項目を、オブジェクト配列の引数は要素が持つ全ての項目を、`properties` に記載する。
+        項目がオブジェクト・オブジェクト配列の場合は、その項目も `properties` を持つ
+      - キーが自由なオブジェクトなど、入力スキーマが項目を定義しない引数・項目は、`properties` を記載しない
+      - 自分自身を含む再帰の型は、同じ型が再び現れた階層に `properties` を記載しない
+      - 引数と項目の本文は 1 文にし、省いた場合の動きがあれば添える
+      - コードはこの YAML を参照してツール・引数・項目の description を登録し、docstring・`Field(description=...)` に本文を記載しない
