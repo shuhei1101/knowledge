@@ -145,6 +145,17 @@ constants:
     usecase: 共通
     summary: 「Pages 成果物の作成」と map の点検が、一時フォルダに配置する mdmark の設定ファイルの名前
     value: '"mdmark.config.yaml"'
+  - name: SOURCE_REPOSITORIES
+    title: 別の配信元の一覧
+    container: scripts/_common.py
+    usecase: 共通
+    summary: 本文の `id:` で参照できる別の配信元の ID → `shuhei1101` のリポジトリ名
+    value: IF-137-1 の「別の配信元の一覧」にある ID をキー、リポジトリ名を値に持つ `Mapping[str, str]`
+    refs:
+      - to: IF-137-1
+        item: constraints[別の配信元の一覧]
+        type: requires
+        when: '`SOURCE_REPOSITORIES` に配信元を追加・削除する際に、IF-137-1 にある「別の配信元の一覧」と突き合わせる。'
 functions:
   - name: load_document
     title: 文書の読み込み
@@ -734,6 +745,39 @@ functions:
         expected: '`{1, 2}`'
     callees:
       - MOD-72-2#functions[code_blocks]
+  - name: split_reference
+    title: 別の配信元への参照の分解
+    kind: 関数
+    container: scripts/_common.py
+    usecase: 共通
+    role: 変換
+    scope: public
+    summary: '`id:` の参照先を、別の配信元の ID と文書の ID に分ける'
+    args:
+      - name: target
+        title: 参照先
+        type: str
+        required: true
+        description: '`id:` の後ろから `#` の前までの文字列'
+    returns:
+      type: tuple[str, str] | None
+      description: 最初の `/` の前（配信元の ID）と後ろ（文書の ID）。`/` を含まなければ、同じ配信元への参照として `None`
+    process: |-
+      1. `target` に `/` が無ければ `None` を返却する
+      2. 最初の `/` で 2 つに分けて返却する（空の値もそのまま返却し、扱いは呼び出し元が決める）
+    unit_tests:
+      - name: test_split_reference
+        case: 正常
+        summary: 配信元と文書に分ける
+        condition: '`dev-docs/guide-setup-install`・`dev-docs/`・`/a`・`dev-docs/a/b`'
+        mock: なし
+        expected: '`("dev-docs", "guide-setup-install")`・`("dev-docs", "")`・`("", "a")`・`("dev-docs", "a/b")`'
+      - name: test_split_reference_when_same_source
+        case: 正常
+        summary: 同じ配信元への参照
+        condition: '`dev-yaml`'
+        mock: なし
+        expected: '`None`'
 test_files:
   - tests/unit/scripts/test_common.py
 notes:
@@ -745,6 +789,8 @@ notes:
     | `CodeBlock`・`code_blocks`・`fenced_positions`・`FENCE` | コードブロック・囲み・fence・fenced | `knowledge_checks.py` の `FENCE`・`_fenced_lines`、`knowledge_markdown.py` の `FENCE`・`_outside_fences`、`build_pages.py` の `_FENCE`、`_lint.py` の `extract_map_mermaid`、`build_templates.py` の `_fence_length` | 既存を広げる（共通の配置先へ移す）。囲みの規則は同じ知識で、4 か所が別々に持ち食い違っている。`_fence_length` は記述例を囲むマーカーの長さを求める別の役割のため移さない |
     | `DocumentRow` | TypedDict・documents の行・row | `_common.py` の `Violation`（違反の型。別の役割） | 新規作成する。`documents[]` の行を表す型は無い |
     | `load_config` にある行の型の確認（`_document_row`・`_is_strings`・`_ROW_CHECKS`） | 文字列の配列・型の確認・strings | `_common.py` の `strings`（文字列以外の要素を除いて返却する） | 新規作成する。`strings` は要素を除くため、要素が全て文字列かの判定に使用できない |
+    | `SOURCE_REPOSITORIES` | 配信元・リポジトリ・source・repository・shuhei1101 | `build_pages.py` の `DEVELOP_BLOB_URL`（knowledge のみの URL） | 別に新規作成する。配信元の ID とリポジトリ名の対応を持つ既存は無い。`build_pages.py` と `knowledge_checks.py` が使用する知識のため、共通の配置先に 1 か所で持つ |
+    | `split_reference` | 参照・分解・split・partition・id: | `build_pages.py` の `_REFERENCE`、`knowledge_checks.py` の `ID_LINK`（どちらも本文から参照を取り出す正規表現） | 別に新規作成する。取り出した参照先を分ける役割で、出力が違う |
 
     <!-- /table -->
 tags:
