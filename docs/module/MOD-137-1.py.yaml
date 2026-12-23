@@ -38,18 +38,29 @@ data_models:
         type: str
         description: 標準エラーへ出す理由。失敗した子プロセスの標準エラーを続ける
 constants:
-  - name: DEVELOP_BLOB_URL
-    title: develop ファイルの URL
-    container: scripts/build_pages.py
-    usecase: Pages 成果物の作成
-    summary: 公開しない文書を参照するリンクの頭
-    value: '"https://github.com/shuhei1101/knowledge/blob/develop/"'
   - name: OUTPUT_HTML
     title: 出力 HTML の名前
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
     summary: Pages のトップになる HTML
     value: '"index.html"'
+  - name: GITHUB_OWNER_URL
+    title: リポジトリ所有者の URL
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    summary: 別の配信元のリポジトリと、その文書を指す URL の頭
+    value: '"https://github.com/shuhei1101/"'
+  - name: FETCH_LIMIT_SEC
+    title: ファイル一覧の取得時間の上限
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    summary: 別の配信元 1 件のクローンを打ち切る秒数
+    value: '13.0'
+    refs:
+      - to: IF-137-1
+        item: constraints[別の配信元 1 件あたりの取得時間]
+        type: requires
+        when: '`FETCH_LIMIT_SEC` の値を変える際に、IF-137-1 にある「別の配信元 1 件あたりの取得時間」と突き合わせる。'
 functions:
   - name: main
     title: Pages 成果物作成のエントリーポイント
@@ -77,8 +88,9 @@ functions:
          - `public` が無い場合、標準エラーへ `visibility: public の文書がありません` を出し `2` を返却する
       4. 出力のフォルダを空にして再作成する
       5. 一時フォルダで、公開の文書を全て変換し（文書 1 件の変換）、文書ごとに項目見出しの ID を取得する（項目見出し ID の対応）
-      6. 参照を書き換えて（参照の書き換え）、`{一時フォルダ}/{id}.md` に配置する
-      7. mdmark の設定を書き出し（mdmark 設定の書き出し）、`build` を呼ぶ（mdmark build の呼び出し）。返った標準出力を出し、記載された HTML を `{--out}/index.html` にコピーして `0` を返却する
+      6. 公開の文書が参照する別の配信元の文書の URL を取得する（別の配信元への参照の解決）
+      7. 参照を書き換えて（参照の書き換え）、`{一時フォルダ}/{id}.md` に配置する
+      8. mdmark の設定を書き出し（mdmark 設定の書き出し）、`build` を呼ぶ（mdmark build の呼び出し）。返った標準出力を出し、記載された HTML を `{--out}/index.html` にコピーして `0` を返却する
          - 作れない成果物の場合、標準エラーへ理由を出し `1` を返却する（出力のフォルダは空のまま）
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
     unit_tests:
@@ -339,7 +351,7 @@ functions:
     usecase: Pages 成果物の作成
     role: 変換
     scope: public
-    summary: Markdown の `(id:{ID})`・`(id:{ID}#{項目})` を、公開の文書なら 1 枚の HTML 内のリンク、それ以外なら develop にある YAML の URL に書き換える
+    summary: Markdown の `(id:{ID})`・`(id:{ID}#{項目})` を、公開の文書なら 1 枚の HTML 内のリンク、別の配信元の文書ならその文書の URL、それ以外なら develop にある YAML の URL に書き換える
     args:
       - name: markdown
         title: 変換した Markdown
@@ -361,14 +373,20 @@ functions:
         type: Mapping[str, Mapping[str, str]]
         required: true
         description: 公開文書の `id` → `item_anchors` の値
+      - name: foreign
+        title: 別の配信元の文書の URL
+        type: Mapping[str, str]
+        required: true
+        description: '`resolve_foreign_references` が返却した値'
     returns:
       type: str
       description: 参照を書き換えた Markdown
     process: |-
       1. `\]\(id:([^)#\s]+)(?:#([^)\s]+))?\)` に該当する箇所を順に置き換える
-      2. `{ID}` が `sources` に無い場合、`{パス}: 参照先の文書がありません: {ID}` の作れない成果物を送出する
-      3. 参照先が公開の文書なら `](./{ID}.md)` にする。項目があり `anchors` に見出しの ID があれば `](./{ID}.md#{見出しの ID})` にする（`overview` は見出しを持たないので文書へのリンク）
-      4. 参照先が公開しない文書なら `]({DEVELOP_BLOB_URL}{参照先のパス})` にする（項目は落とす）
+      2. `{ID}` が `foreign` にあれば、`]({foreign の URL})` にする（項目は落とす）
+      3. `{ID}` が `sources` に無い場合、`{パス}: 参照先の文書がありません: {ID}` の作れない成果物を送出する
+      4. 参照先が公開の文書なら `](./{ID}.md)` にする。項目があり `anchors` に見出しの ID があれば `](./{ID}.md#{見出しの ID})` にする（`overview` は見出しを持たないので文書へのリンク）
+      5. 参照先が公開しない文書なら `]({参照先のパスの URL})` にする（develop にあるファイルの URL の作成。項目は落とす）
     exceptions:
       - name: BuildError
         condition: 参照先の ID が `sources` に無い
@@ -387,6 +405,12 @@ functions:
         mock: なし
         expected: '`BuildError` で、メッセージに参照元のパスと `missing`'
         exception: 参照先の ID が `sources` に無い
+      - name: test_rewrite_references_when_foreign
+        case: 正常
+        summary: 別の配信元の文書への参照
+        condition: '`(id:dev-docs/a)`・`(id:dev-docs/a#step)` を持つ Markdown。`foreign` に `dev-docs/a` の URL'
+        mock: なし
+        expected: どちらも `foreign` の URL
   - name: write_bundle_config
     title: mdmark 設定の書き出し
     kind: 関数
@@ -468,9 +492,220 @@ functions:
         item: "catalogs[コマンド].entries[build]"
         type: references
         when: "`run_mdmark` で外部ライブラリの呼び出し方を修正する際に、LIB-137-1 の「build」で使用する部分を確認する。"
+  - name: fetch_source_files
+    title: 別の配信元のファイル一覧の取得
+    kind: 関数
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    role: 外部呼び出し
+    scope: public
+    summary: 別の配信元の develop を部分的にクローンし、`docs/` の下にあるファイルのパスを返却する
+    args:
+      - name: source_id
+        title: 配信元の ID
+        type: str
+        required: true
+        description: '`SOURCE_REPOSITORIES` のキー'
+      - name: workdir
+        title: 一時フォルダ
+        type: Path
+        required: true
+        description: '`{workdir}/{source_id}` にクローンする'
+    returns:
+      type: list[PurePosixPath]
+      description: リポジトリ直下からのパス
+    process: |-
+      1. `git -c credential.helper= clone --quiet --depth 1 --filter=blob:none --no-checkout --branch develop -- {GITHUB_OWNER_URL}{リポジトリ名} {workdir}/{source_id}` を、環境変数 `GIT_TERMINAL_PROMPT=0` を加えて起動し、`FETCH_LIMIT_SEC` 秒で打ち切る
+         - `git` が無い場合、`git が PATH にありません` の作れない成果物を送出する
+         - `TimeoutExpired` の場合、`{配信元の ID}: ファイル一覧の取得が {FETCH_LIMIT_SEC} 秒で終わりませんでした` の作れない成果物を送出する
+         - 終了コードが 0 でない場合、`{配信元の ID}: ファイル一覧を取得できません（git の終了コード {コード}）` の後に標準エラーを続けた作れない成果物を送出する
+      2. `git -C {workdir}/{source_id} ls-tree -r -z --name-only HEAD docs/` を起動し、NUL で区切ったパスを返却する
+         - 終了コードが 0 でない場合、手順 1 と同じ作れない成果物を送出する
+    exceptions:
+      - name: BuildError
+        condition: '`git` が PATH に無い'
+        message: git が PATH にありません
+      - name: BuildError
+        condition: '`FETCH_LIMIT_SEC` 秒で終わらない'
+        message: '{配信元の ID}: ファイル一覧の取得が {FETCH_LIMIT_SEC} 秒で終わりませんでした'
+      - name: BuildError
+        condition: 終了コードが 0 でない
+        message: '{配信元の ID}: ファイル一覧を取得できません（git の終了コード {コード}）（続けて標準エラー）'
+    unit_tests:
+      - name: test_fetch_source_files
+        case: 正常
+        summary: 日本語のパスを含むファイル一覧を取得する
+        condition: '`develop` に `docs/guide/導入/a.yaml`・`README.md` を持つ一時フォルダのリポジトリ `voice-paste`。`source_id` は `voice-input`'
+        mock: git の設定 `insteadOf` を指定する環境変数で、`GITHUB_OWNER_URL` を一時フォルダに差し替える
+        expected: '`docs/guide/導入/a.yaml` の 1 件'
+      - name: test_fetch_source_files_when_failed
+        case: 異常
+        summary: リポジトリが無い
+        condition: '`source_id` は `dev-docs`'
+        mock: 正常と同じ環境変数で、リポジトリを持たない一時フォルダに差し替える
+        expected: '`BuildError` で、メッセージに `dev-docs` と git の標準エラー'
+        exception: 終了コードが 0 でない
+      - name: test_fetch_source_files_when_timeout
+        case: 異常
+        summary: 時間内に終わらない
+        condition: '`source_id` は `dev-docs`'
+        mock: PATH の先頭に、`FETCH_LIMIT_SEC` より長く待つ `git` を配置し、`FETCH_LIMIT_SEC` を 0.1 にする
+        expected: '`BuildError` で、メッセージに `dev-docs` と `0.1 秒`'
+        exception: '`FETCH_LIMIT_SEC` 秒で終わらない'
+      - name: test_fetch_source_files_when_git_missing
+        case: 異常
+        summary: git が無い
+        condition: '`source_id` は `dev-docs`'
+        mock: PATH を空のフォルダのみにする
+        expected: '`BuildError` で、メッセージに `git が PATH にありません`'
+        exception: '`git` が PATH に無い'
+    refs:
+      - to: LIB-782-1
+        type: references
+        when: '`fetch_source_files` で外部ライブラリの呼び出し方を修正する際に、LIB-782-1 で使用する部分を確認する。'
+  - name: list_document_paths
+    title: 文書 ID に該当するパスの列挙
+    kind: 関数
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    role: 変換
+    scope: public
+    summary: ファイル一覧から、ファイル名が文書の ID に該当する YAML のパスを返却する
+    args:
+      - name: files
+        title: ファイル一覧
+        type: Sequence[PurePosixPath]
+        required: true
+        description: '`fetch_source_files` が返却したパス'
+      - name: doc_id
+        title: 文書の ID
+        type: str
+        required: true
+        description: 参照先の文書の ID
+    returns:
+      type: list[PurePosixPath]
+      description: ファイル名が `{doc_id}.yaml` か `{doc_id}.{lang}.yaml`（`{lang}` は `.` を含まない）のパス。並びは `files` のとおり
+    process: 1. ファイル名の全体を `{doc_id}.yaml`・`{doc_id}.{lang}.yaml` と比べ、該当したパスを返却する（`doc_id` は正規表現の記号も文字として扱う）
+    unit_tests:
+      - name: test_list_document_paths
+        case: 正常
+        summary: ID と拡張子で照合する
+        condition: '`docs/guide/導入/a.yaml`・`docs/interface/IF-1.py.yaml`・`docs/interface/IF-10.yaml`・`docs/IF-1.md` の一覧に、`a`・`IF-1`・`none`・空文字'
+        mock: なし
+        expected: '`docs/guide/導入/a.yaml` の 1 件、`docs/interface/IF-1.py.yaml` の 1 件、空、空'
+  - name: resolve_foreign_references
+    title: 別の配信元への参照の解決
+    kind: 関数
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    role: サービス
+    scope: public
+    summary: 公開の文書が参照する別の配信元の文書を、develop にある YAML の URL に対応させる
+    args:
+      - name: public
+        title: 公開の文書
+        type: Sequence[Source]
+        required: true
+        description: 理由のメッセージにパスを出す
+      - name: markdowns
+        title: 変換した Markdown
+        type: Mapping[str, str]
+        required: true
+        description: 公開文書の `id` → `convert_source` が返却した文字列
+    returns:
+      type: dict[str, str]
+      description: '`{配信元の ID}/{文書の ID}` → 文書の URL。別の配信元への参照が無ければ空'
+    process: |-
+      1. 公開の文書ごとに、`rewrite_references` と同じ正規表現で参照を取り出し、別の配信元への参照（MOD-72-2 の `split_reference` が値を返却する）のみを順に処理する。解決済みの参照は飛ばす
+         - 配信元の ID が `SOURCE_REPOSITORIES` に無い場合、`{パス}: 参照先の配信元が一覧にありません: {参照先}` の作れない成果物を送出する
+      2. その配信元のファイル一覧をまだ取得していなければ、終了時に削除する一時フォルダへ取得する（別の配信元のファイル一覧の取得）
+      3. 文書の ID に該当するパスを取り出す（文書 ID に該当するパスの列挙）
+         - 1 件でない場合、`{パス}: 参照先の文書を 1 件に特定できません: {参照先}（{件数} 件）` の作れない成果物を送出する
+      4. パスの URL を対応に加える（develop にあるファイルの URL の作成）
+    exceptions:
+      - name: BuildError
+        condition: 配信元の ID が `SOURCE_REPOSITORIES` に無い
+        message: '{パス}: 参照先の配信元が一覧にありません: {参照先}'
+      - name: BuildError
+        condition: 文書の ID に該当するパスが 1 件でない
+        message: '{パス}: 参照先の文書を 1 件に特定できません: {参照先}（{件数} 件）'
+    unit_tests:
+      - name: test_resolve_foreign_references
+        case: 正常
+        summary: 配信元ごとに 1 回取得して URL にする
+        condition: 公開の文書 2 件の Markdown に、`(id:dev-docs/a)`・`(id:dev-docs/b#step)`・`(id:voice-input/IF-1)`・`(id:pub)`
+        mock: 別の配信元のファイル一覧の取得を、呼び出しを記録し、`docs/導入/a.yaml`・`docs/b.yaml`・`docs/IF-1.py.yaml` を返却する関数に差し替える
+        expected: 3 件で、`dev-docs/a` が `https://github.com/shuhei1101/dev-docs/blob/develop/docs/%E5%B0%8E%E5%85%A5/a.yaml`、`voice-input/IF-1` が `https://github.com/shuhei1101/voice-paste/blob/develop/docs/IF-1.py.yaml`。取得は `dev-docs`・`voice-input` の 1 回ずつ
+      - name: test_resolve_foreign_references_when_unknown_source
+        case: 異常
+        summary: 一覧に無い配信元
+        condition: '`(id:dev-doc/a)` を持つ Markdown'
+        mock: 別の配信元のファイル一覧の取得を、呼ばれたら失敗させる関数に差し替える
+        expected: '`BuildError` で、メッセージに参照元のパスと `dev-doc/a`'
+        exception: 配信元の ID が `SOURCE_REPOSITORIES` に無い
+      - name: test_resolve_foreign_references_when_not_single
+        case: 異常
+        summary: 文書を 1 件に特定できない
+        condition: '`(id:dev-docs/none)` を持つ Markdown と、`(id:dev-docs/dup)` を持つ Markdown を、1 件ずつ指定する'
+        mock: 別の配信元のファイル一覧の取得を、`docs/x/dup.yaml`・`docs/y/dup.yaml` を返却する関数に差し替える
+        expected: どちらも `BuildError` で、メッセージに参照元のパス・参照先と、`0 件`・`2 件`
+        exception: 文書の ID に該当するパスが 1 件でない
+    callees:
+      - '#functions[fetch_source_files]'
+      - '#functions[list_document_paths]'
+      - MOD-72-2#functions[split_reference]
+      - '#functions[develop_url]'
+    refs:
+      - to: IF-137-1
+        item: constraints[別の配信元の文書の特定]
+        type: requires
+        when: '`resolve_foreign_references` を修正する際に、IF-137-1 にある「別の配信元の文書の特定」の決まりと突き合わせる。'
+  - name: develop_url
+    title: develop にあるファイルの URL の作成
+    kind: 関数
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    role: 変換
+    scope: public
+    summary: リポジトリ名とパスから、GitHub で develop のファイルを開く URL を作る
+    args:
+      - name: repository
+        title: リポジトリ名
+        type: str
+        required: true
+        description: '`shuhei1101` のリポジトリ名'
+      - name: path
+        title: パス
+        type: PurePosixPath
+        required: true
+        description: リポジトリ直下からのパス
+    returns:
+      type: str
+      description: '`{GITHUB_OWNER_URL}{リポジトリ名}/blob/develop/{パス}`。パスは `/` を残して URL エンコードする'
+    process: 1. パスを URL エンコードし、リポジトリ名とつないで返却する
+    unit_tests:
+      - name: test_develop_url
+        case: 正常
+        summary: 日本語のパスをエンコードする
+        condition: '`knowledge` と `docs/guide/導入/a.yaml`'
+        mock: なし
+        expected: '`https://github.com/shuhei1101/knowledge/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/a.yaml`'
 notes:
-  依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。mdmark（LIB-137-1）は `npx` で子プロセスとして呼ぶので Python の依存には入れない
+  依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。mdmark（LIB-137-1）は `npx` で子プロセスとして呼ぶので Python の依存には入れない。git（LIB-782-1）も同じく子プロセスで呼ぶ
   変換を子プロセスで呼ぶ: 変換は `knowledge_markdown.py` を import せず、`project-index.yaml` の `converters[].run` を起動する。dev-docs の画面と同じ Markdown になる
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `GITHUB_OWNER_URL`・`develop_url` | URL・GitHub・owner・shuhei1101・blob | knowledge のファイルの URL の頭を持つ定数 `DEVELOP_BLOB_URL` | 既存を広げる。URL の書式は同じ知識のため、リポジトリ名を引数にした関数へまとめ、定数を置き換える |
+    | `FETCH_LIMIT_SEC` | 上限・打ち切り・timeout・limit | `LIMIT_SEC`（MOD-72-2。変換スクリプトの 1 起動の上限） | 別に新規作成する。待つ相手と導出元が違う |
+    | `fetch_source_files` | git・clone・ls-tree・取得・一覧 | `list_row_files`（MOD-72-2。手元の glob の列挙） | 別に新規作成する。`scripts/` に git を呼ぶ既存は無い |
+    | `list_document_paths` | パス・列挙・ID・ファイル名 | `list_sources`（YAML を読み込んで `id` とパスを対応づける） | 別に新規作成する。別の配信元はファイルの中身を取得しないため、ファイル名のみで照合する |
+    | `resolve_foreign_references` | 参照・解決・resolve・URL | `rewrite_references`（参照の書き換え） | 別に新規作成する。通信を伴う解決を、文字列の書き換えから分ける |
+    | `_run_git`（実装で追加した非公開の関数） | git・子プロセス・run・subprocess | `run_mdmark`・`convert_source`、`_lint.py` の `_run_cli` | 別に新規作成する。環境変数・打ち切り・失敗の理由が違う。`fetch_source_files` の 2 回の呼び出しで共用する |
+
+    <!-- /table -->
 test_files:
   - tests/unit/scripts/test_build_pages.py
 tags:
@@ -483,3 +718,4 @@ tags:
   - name: tool:mdmark
   - name: action:生成
   - name: tool:github-pages
+  - name: tool:git

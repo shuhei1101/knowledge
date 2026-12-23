@@ -1304,6 +1304,36 @@ def test_check_references_when_in_tilde_block() -> None:
     assert result == []
 
 
+def test_check_references_when_other_source() -> None:
+    """別の配信元への参照（正常系）。"""
+    # 準備
+    doc = load_document(
+        "id: self\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: |-\n"
+        "      [A](id:dev-docs/guide-setup-install)\n"
+        "      [B](id:project-index/CFG-1#keys)\n"
+        "      [C](id:rule/dev-yaml)\n"
+        "      [D](id:dev-docs/)\n"
+    )
+    # 実行
+    result = check_references(doc, {})
+    # 検証
+    assert result == [
+        {
+            "path": "items[0].body",
+            "rule": "7 行目: 参照先の配信元 `rule` が一覧にありません",
+            "fix": "参照できる配信元の ID を指す",
+        },
+        {
+            "path": "items[0].body",
+            "rule": "8 行目: 参照先の文書 `dev-docs/` がありません",
+            "fix": "実在する文書の ID を指す",
+        },
+    ]
+
+
 def test_check_word_list() -> None:
     """hit・pass・正規表現の違反（正常系）。"""
     # 準備

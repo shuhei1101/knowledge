@@ -1251,6 +1251,37 @@ def test_normal_when_referenced_document_unreadable(
     assert [(violation["index"], violation["path"]) for violation in violations] == [(0, "$")]
 
 
+def test_normal_when_other_source_referenced(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """一覧にある配信元の文書とその項目への参照は、文書の実在を確認せずに違反にしない。一覧に無い配信元への参照は違反にする（正常系）。"""
+    # 準備
+    root = repo_factory({})
+    stdin = (
+        "id: self\n"
+        "items:\n"
+        "  - id: p\n"
+        "    body: '[手順書](id:dev-docs/guide-setup-install) と [項目](id:project-index/CFG-1#keys)'\n"
+        "  - id: q\n"
+        "    body: '[空](id:dev-docs/)'\n"
+        "  - id: r\n"
+        "    body: '[無い](id:missing)'\n"
+        "  - id: s\n"
+        "    body: '[誤り](id:rule/dev-yaml)'\n"
+    )
+    # 実行
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == [
+        "items[1].body",
+        "items[2].body",
+        "items[3].body",
+    ]
+    assert "配信元 `rule` が一覧にありません" in violations[2]["rule"]
+
+
 def test_error_when_stdin_not_array(run_script: RunScript, repo_factory: RepoFactory) -> None:
     """標準入力を文書の JSON 配列として読み込めなければ、違反を出さずに終了コード 1 で終わる（異常系）。"""
     # 準備

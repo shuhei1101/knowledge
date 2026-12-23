@@ -21,6 +21,7 @@ from _common import (
     load_document,
     load_safe,
     read_texts,
+    split_reference,
     strings,
 )
 
@@ -391,3 +392,28 @@ def test_fenced_positions_when_unclosed() -> None:
     result = fenced_positions(lines)
     # 検証
     assert result == frozenset({1, 2})
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        pytest.param("dev-docs/guide-setup-install", ("dev-docs", "guide-setup-install"), id="doc"),
+        pytest.param("dev-docs/", ("dev-docs", ""), id="empty-doc"),
+        pytest.param("/a", ("", "a"), id="empty-source"),
+        pytest.param("dev-docs/a/b", ("dev-docs", "a/b"), id="nested"),
+    ],
+)
+def test_split_reference(target: str, expected: tuple[str, str]) -> None:
+    """配信元と文書に分ける（正常系）。"""
+    # 実行
+    result = split_reference(target)
+    # 検証
+    assert result == expected
+
+
+def test_split_reference_when_same_source() -> None:
+    """同じ配信元への参照（正常系）。"""
+    # 実行
+    result = split_reference("dev-yaml")
+    # 検証
+    assert result is None

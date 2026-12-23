@@ -463,7 +463,7 @@ functions:
     container: scripts/knowledge_checks.py
     usecase: 文書の違反検査
     scope: public
-    summary: 本文の `id:` 参照と `related[].to` が実在する文書・項目を指すかを確認する
+    summary: 本文の `id:` 参照と `related[].to` が、実在する文書・項目か、一覧にある別の配信元を指すかを確認する
     args:
       - name: doc
         title: 文書
@@ -481,6 +481,7 @@ functions:
     process: |-
       1. 文書自身の `id` と `items[].id` で索引を上書きした索引を作る（自分を指す参照は標準入力の内容で確認する）
       2. 文字列の項目ごとに `ID_LINK` の一致を確認する（文字列項目の列挙）。コードブロックの行位置（MOD-72-2 の `fenced_positions`）にある行は確認しない（記述例内の架空の参照を検査しない）
+         - 別の配信元への参照（MOD-72-2 の `split_reference` が値を返却する）は、配信元の ID が `SOURCE_REPOSITORIES` に無い場合、`{行} 行目: 参照先の配信元 `{配信元の ID}` が一覧にありません`・`参照できる配信元の ID を指す` にする。文書の ID が空の場合は、文書が索引に無い場合と同じ違反にする。どちらでもなければ違反にせず、次の一致へ進む
          - 文書が索引に無い場合、`{行} 行目: 参照先の文書 `{文書の ID}` がありません`・`実在する文書の ID を指す` にする
          - 項目を指し、その項目が無い場合、`{行} 行目: 参照先の項目 `{文書の ID}#{項目の ID}` がありません`・`実在する項目の ID を指す` にする
          - 行は、本文 1 行目の行に、一致より前にある改行の数を加算した行
@@ -510,9 +511,16 @@ functions:
         condition: 本文にある `~~~` の囲み内に `[B](id:missing)`、`` ```` `` の囲み内で `` ``` `` の行より後に `[D](id:none)`。索引は空
         mock: なし
         expected: 空
+      - name: test_check_references_when_other_source
+        case: 正常
+        summary: 別の配信元への参照
+        condition: 本文の 1 行ずつに `[A](id:dev-docs/guide-setup-install)`・`[B](id:project-index/CFG-1#keys)`・`[C](id:rule/dev-yaml)`・`[D](id:dev-docs/)`。索引は空
+        mock: なし
+        expected: 2 件で、本文 3 行目の行と配信元 `rule` を含む `rule`、本文 4 行目の行と `dev-docs/` を含む `rule` の順。`fix` は `参照できる配信元の ID を指す`・`実在する文書の ID を指す`
     callees:
       - MOD-72-2#functions[iter_strings]
       - MOD-72-2#functions[fenced_positions]
+      - MOD-72-2#functions[split_reference]
   - name: check_markdown_lints
     title: Markdown lint の検査
     kind: 関数
@@ -1535,6 +1543,7 @@ notes:
     | `InputDocument` | 文書・標準入力・種類・document・input・kind | `DocumentRow`（MOD-72-2。`documents[]` の 1 行） | 別に新規作成する（理由: `DocumentRow` は設定の行で、標準入力の文書と意味が違う） |
     | `IndexValues`・`extract_index_values` | 索引・値・取り出し・index・extract | `IndexEntry`・`extract_index_entry` | 既存を広げる（ファイルを持たない文書にも同じ取り出し方を使用するため、更新時刻とサイズを除いた部分を分け、`IndexEntry`・`extract_index_entry` が使用する） |
     | `extract_input_values` | 置き換え・書き込む内容・標準入力・replace・overlay | `read_index_entries`（作業ツリーのファイルからの値の収集） | 別に新規作成する（理由: 入力が文書の中身で、ファイルの状態とキャッシュを扱わない。中で `load_index_data`・`extract_index_values` を使用する） |
+    | `_reference_fault`（実装で追加した非公開の関数） | 参照・違反・誤り・reference・fault | `check_references` の中の判定 | 既存を広げる（`check_references` から参照 1 件の判定を移し、別の配信元の判定を加える） |
 
     <!-- /table -->
 test_files:

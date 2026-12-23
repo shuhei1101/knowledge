@@ -42,6 +42,7 @@ from ruamel.yaml.error import YAMLError
 
 from _common import (
     MDMARK_REF,
+    SOURCE_REPOSITORIES,
     ConfigError,
     DocumentError,
     DocumentRow,
@@ -57,6 +58,7 @@ from _common import (
     load_document,
     load_safe,
     read_texts,
+    split_reference,
     strings,
     value_line,
 )
@@ -737,8 +739,31 @@ def check_duplicate_ids(doc: CommentedMap) -> list[Violation]:
     return violations
 
 
+def _reference_fault(
+    target_doc: str, target_item: str | None, known: Mapping[str, frozenset[str]]
+) -> tuple[str, str] | None:
+    """id: の参照 1 件の誤りを、違反の内容と修正方法で返す。誤りが無ければ None を返す。"""
+    other = split_reference(target_doc)
+    # 参照できない別の配信元
+    if other is not None and other[0] not in SOURCE_REPOSITORIES:
+        return f"参照先の配信元 `{other[0]}` が一覧にありません", "参照できる配信元の ID を指す"
+    # 別の配信元の文書。文書と項目の実在は確認しない
+    if other is not None and other[1]:
+        return None
+    # 文書が無い（別の配信元で、文書の ID が空の参照を含む）
+    if target_doc not in known:
+        return f"参照先の文書 `{target_doc}` がありません", "実在する文書の ID を指す"
+    # 文書はあるが、指した項目が無い
+    if target_item is not None and target_item not in known[target_doc]:
+        return (
+            f"参照先の項目 `{target_doc}#{target_item}` がありません",
+            "実在する項目の ID を指す",
+        )
+    return None
+
+
 def check_references(doc: CommentedMap, index: Mapping[str, frozenset[str]]) -> list[Violation]:
-    """本文の id: の参照と related[].to が実在する文書・項目を指すかを確かめる。"""
+    """本文の id: の参照と related[].to が、実在する文書・項目か、参照できる別の配信元を指すかを確かめる。"""
     # 自分を指す参照は、索引ではなく標準入力の内容で確かめる
     known = dict(index)
     doc_id = _field(doc, "id")
@@ -756,23 +781,11 @@ def check_references(doc: CommentedMap, index: Mapping[str, frozenset[str]]) -> 
                 continue
             # 本文 1 行目の行に、一致の前にある改行数を足した行
             line = first_line + offset
-            # 文書が無い
-            if target_doc not in known:
+            fault = _reference_fault(target_doc, target_item, known)
+            if fault is not None:
+                rule, fix = fault
                 violations.append(
-                    {
-                        "path": format_path(parts),
-                        "rule": f"{line} 行目: 参照先の文書 `{target_doc}` がありません",
-                        "fix": "実在する文書の ID を指す",
-                    }
-                )
-            # 文書はあるが、指した項目が無い
-            elif target_item is not None and target_item not in known[target_doc]:
-                violations.append(
-                    {
-                        "path": format_path(parts),
-                        "rule": f"{line} 行目: 参照先の項目 `{target_doc}#{target_item}` がありません",
-                        "fix": "実在する項目の ID を指す",
-                    }
+                    {"path": format_path(parts), "rule": f"{line} 行目: {rule}", "fix": fix}
                 )
 
     for position, row in _rows(doc, "related"):

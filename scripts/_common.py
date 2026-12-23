@@ -35,6 +35,25 @@ MDMARK_REF = "v0.16.0"
 # 「Pages 成果物の作成」と map の点検が、一時フォルダに置く mdmark 設定のファイル名
 MDMARK_CONFIG = "mdmark.config.yaml"
 
+# 本文の id: で参照できる別の配信元の ID → shuhei1101 のリポジトリ名
+# project-index.yaml をリポジトリの直下に持つ配信元のみを入れる
+SOURCE_REPOSITORIES: Mapping[str, str] = {
+    "ai-monitor": "ai-monitor",
+    "aituber": "aituber",
+    "alias-inject": "alias-inject",
+    "claude-balancer": "claude-balancer",
+    "dev-docs": "dev-docs",
+    "gui-support": "gui-support",
+    "mdmark": "mdmark",
+    "media-transcript": "media-transcript",
+    "mindstella": "mindstella",
+    "observability": "observability",
+    "project-index": "project-index",
+    "rule-inject": "rule-inject",
+    "shuhdev-gateway": "shuhdev-gateway",
+    "voice-input": "voice-paste",
+}
+
 # コードブロックを囲む行。字下げ 3 文字までのバッククォートかチルダの 3 文字以上（mark）と、その後ろ（info）
 FENCE = re.compile(r"^ {0,3}(?P<mark>`{3,}|~{3,})(?P<info>.*)$")
 
@@ -364,3 +383,9 @@ def fenced_positions(lines: Sequence[str]) -> frozenset[int]:
         last = len(lines) - 1 if block.end is None else block.end
         positions.update(range(block.start, last + 1))
     return frozenset(positions)
+
+
+def split_reference(target: str) -> tuple[str, str] | None:
+    """id: の参照先を、別の配信元の ID と文書の ID に分ける。同じ配信元への参照なら None を返す。"""
+    source_id, separator, doc_id = target.partition("/")
+    return (source_id, doc_id) if separator else None

@@ -94,6 +94,7 @@ class Completed:
 
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[Mapping[str, str]], Path]
+type ReplaceGithub = Callable[[Mapping[str, Sequence[str]]], None]
 
 
 def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
@@ -186,3 +187,37 @@ def repo_factory(tmp_path: Path) -> RepoFactory:
         return root
 
     return _create
+
+
+def _commit_files(repository: Path, paths: Sequence[str]) -> None:
+    """渡したパスの空のファイルを develop に持つ git のリポジトリを作る。"""
+    for path in paths:
+        file = repository / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.touch()
+    author = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    for args in (
+        ["init", "--quiet", "--initial-branch", "develop"],
+        ["add", "."],
+        [*author, "commit", "--quiet", "--message", "test"],
+    ):
+        subprocess.run(["git", "-C", str(repository), *args], timeout=_WAIT_SEC, check=True)  # noqa: S603, S607 - テストで決めた引数のみを渡す
+
+
+@pytest.fixture
+def replace_github(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ReplaceGithub:
+    """GitHub への git の接続先を、渡したリポジトリのみを持つ一時フォルダへ差し替える関数を返す。"""
+
+    def _replace(repositories: Mapping[str, Sequence[str]]) -> None:
+        remotes = tmp_path / "remotes"
+        for name, paths in repositories.items():
+            _commit_files(remotes / name, paths)
+        monkeypatch.setenv("GIT_CONFIG_COUNT", "2")
+        monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.file://{remotes}/.insteadOf")
+        monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/shuhei1101/")
+        # npx が取得する mdmark は元の接続先のままにする（git は長く一致する指定を優先する）
+        mdmark = "https://github.com/shuhei1101/mdmark"
+        monkeypatch.setenv("GIT_CONFIG_KEY_1", f"url.{mdmark}.insteadOf")
+        monkeypatch.setenv("GIT_CONFIG_VALUE_1", mdmark)
+
+    return _replace
