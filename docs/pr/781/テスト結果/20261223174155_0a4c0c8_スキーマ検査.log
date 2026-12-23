@@ -1,0 +1,56 @@
+$ uv run v781.py（下のスクリプトを worktree の直下で実行）
+ok: テンプレートの記述例（2 段の入れ子）（期待: 違反 0 件 / 結果: 0 件）
+ok: 既存の YAML voice-paste（期待: 違反 0 件 / 結果: 0 件）
+ok: 既存の YAML media-transcript（期待: 違反 0 件 / 結果: 0 件）
+ok: 5 段の入れ子（期待: 違反 0 件 / 結果: 0 件）
+ok: texts の無い項目（期待: 違反あり / 結果: 1 件）
+  $.tools.create_task.args.reminders.properties.at: 'texts' is a required property
+ok: 2 段目に texts の無い項目（期待: 違反あり / 結果: 1 件）
+  $.tools.create_task.args.reminders.properties.repeat.properties.interval_days: 'texts' is a required property
+ok: 知らないキーを持つ項目（期待: 違反あり / 結果: 1 件）
+  $.tools.create_task.args.reminders.properties.at: 'foo' does not match any of the regexes: '^x-'
+ok: 空の properties（期待: 違反あり / 結果: 1 件）
+  $.tools.create_task.args.reminders.properties: {} should be non-empty
+ok: instructions に properties（期待: 違反あり / 結果: 1 件）
+  $.instructions: 'properties' does not match any of the regexes: '^x-'
+
+--- v781.py
+# /// script
+# dependencies = ["jsonschema", "pyyaml", "referencing"]
+# ///
+"""kind: mcp の YAML を、変更後のスキーマで検査する"""
+import copy, pathlib, re, yaml
+from jsonschema import Draft202012Validator as V
+from referencing import Registry, Resource
+S = pathlib.Path("schemas")
+load = lambda p: yaml.safe_load(pathlib.Path(p).read_text())
+reg = Registry().with_resources([(p.name, Resource.from_contents(load(p))) for p in S.glob("*.schema.yaml")])
+sc = load(S / "prompt.schema.yaml"); V.check_schema(sc); v = V(sc, registry=reg)
+bad = 0
+def show(name, doc, ok):
+    global bad
+    e = [x.json_path + ": " + x.message[:90] for x in v.iter_errors(doc)]
+    good = (not e) == ok; bad += not good
+    print(f"{'ok' if good else 'failed'}: {name}（期待: {'違反 0 件' if ok else '違反あり'} / 結果: {len(e)} 件）", *e[:2], sep="\n  " if e else "")
+items = {i["id"]: i["body"] for i in load("docs/template/template-mcp-prompt.yaml")["items"]}
+ex = {}
+for k in ("metadata-01", "instructions-01", "tools-01"):
+    ex |= yaml.safe_load(re.search(r"```yaml\n(.*?)```", items[k], re.S)[1])
+show("テンプレートの記述例（2 段の入れ子）", ex, True)
+R = "/home/shuhei2441/repo/%s/.claude/worktrees/develop/content/prompts/mcp/%s.yaml"
+for n in ("voice-paste", "media-transcript"):
+    show(f"既存の YAML {n}", load(R % (n, n)), True)
+rem = lambda d: d["tools"]["create_task"]["args"]["reminders"]
+def case(name, f, ok=False):
+    d = copy.deepcopy(ex); f(d); show(name, d, ok)
+def deep(d):
+    n = rem(d)["properties"]["repeat"]["properties"]["interval_days"]
+    for _ in range(3):
+        n["properties"] = {"child": {"texts": [{"lang": "ja", "text": "子"}]}}; n = n["properties"]["child"]
+case("5 段の入れ子", deep, True)
+case("texts の無い項目", lambda d: rem(d)["properties"]["at"].pop("texts"))
+case("2 段目に texts の無い項目", lambda d: rem(d)["properties"]["repeat"]["properties"]["interval_days"].pop("texts"))
+case("知らないキーを持つ項目", lambda d: rem(d)["properties"]["at"].update(foo=1))
+case("空の properties", lambda d: rem(d).update(properties={}))
+case("instructions に properties", lambda d: d["instructions"].update(properties=rem(d)["properties"]))
+raise SystemExit(bad)
