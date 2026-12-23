@@ -40,6 +40,7 @@
 
 lint は違反 0 件、全文書の検査（`scripts/check_all.py`）は 463 件で違反 0 件・警告 0 件だった（`テスト結果/20261223084321_ba018d3_lint.log`）。
 E2E テストの追加後も、lint は違反 0 件だった（`テスト結果/20261223084656_b5c43a6_lint.log`）。
+所要時間の更新後も、lint と全文書の検査は違反 0 件だった（`テスト結果/20261223090454_1dc3875_lint.log`）。
 
 ### ランナーでの確認
 
@@ -48,12 +49,12 @@ E2E テストの追加後も、lint は違反 0 件だった（`テスト結果/
 | 起動 | 実行 | 結論 | 確認したこと |
 | --- | --- | --- | --- |
 | `layer: integration` と `paths`（2 ファイル）。TL-3 の `run_runner` で起動 | [51200206157](https://github.com/shuhei1101/knowledge/actions/runs/51200206157) | success | 結果の行は指定した 2 ファイルのみで、7 件 pass。`run_runner` の終了コードは 0 |
-| `layer: integration`（全件） | 未実施 | - | 結合テスト作成の工程で実行する |
-| `layer: unit`（全件） | 未実施 | - | 結合テスト作成の工程で実行する |
+| `layer: integration`（全件）。TL-3 の `run_runner` で `{結合テストのパス}` を空にして起動 | [51201649070](https://github.com/shuhei1101/knowledge/actions/runs/51201649070) | success | 116 件 pass・skip 0 件。`run_runner` の終了コードは 0（`テスト結果/20261223090454_701eadf_結合テスト.log`） |
+| `layer: unit`（全件）。TL-2 の `run_runner` で起動 | [51201648884](https://github.com/shuhei1101/knowledge/actions/runs/51201648884) | success | 496 件と、Python 3.12 の 63 件が pass・skip 0 件（`テスト結果/20261223090454_701eadf_単体テスト.log`） |
 
 ### 単体
 
-なし（変更は workflow・E2E テスト・文書のみで、規約『V字モデル』の対応表で関係する単体テストが無い）
+新規・変更は無し（変更は workflow・E2E テスト・文書のみで、規約『V字モデル』の対応表で関係する単体テストが無い）
 
 ### 結合テストの実行範囲
 
@@ -75,6 +76,9 @@ E2E テストの追加後も、lint は違反 0 件だった（`テスト結果/
 | `docs/pr/772/tasks.yaml` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/772/テスト結果/20261223084321_ba018d3_lint.log` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/772/テスト結果/20261223084656_b5c43a6_lint.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/テスト結果/20261223090454_1dc3875_lint.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/テスト結果/20261223090454_701eadf_単体テスト.log` | R7（参照する結合テストが無い） | - | - |
+| `docs/pr/772/テスト結果/20261223090454_701eadf_結合テスト.log` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/772/要件.mark.md` | R7（参照する結合テストが無い） | - | - |
 | `docs/pr/files.yml` | R7（参照する結合テストが無い） | - | - |
 | `docs/scenario/SC-352-1.yaml` | R7（参照する結合テストが無い） | - | - |
@@ -105,6 +109,9 @@ E2E テストの追加後も、lint は違反 0 件だった（`テスト結果/
 | `docs/pr/772/tasks.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/772/テスト結果/20261223084321_ba018d3_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/772/テスト結果/20261223084656_b5c43a6_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/テスト結果/20261223090454_1dc3875_lint.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/テスト結果/20261223090454_701eadf_単体テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
+| `docs/pr/772/テスト結果/20261223090454_701eadf_結合テスト.log` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/772/要件.mark.md` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/pr/files.yml` | R7（workflow の E2E テストは参照しない） | - | - |
 | `docs/scenario/SC-352-1.yaml` | R7（workflow の E2E テストは参照しない） | - | - |
@@ -117,4 +124,11 @@ E2E テストの追加後も、lint は違反 0 件だった（`テスト結果/
 
 ### 結合
 
-未実施（結合テスト作成の工程で、TL-6 の `tests/e2e/workflow/test_test_yml.py` を実行する）
+E2E テスト（TL-6）を全件実行し、8 件 pass（13 分 17 秒）。検証用のブランチは全て削除された。
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | `test_normal_when_paths_specified` | 新規 | ✓ | `テスト結果/20261223090454_701eadf_結合テスト.log` |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | `test_error_when_path_outside_layer` | 新規 | ✓ | 同じログ |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | `test_error_when_paths_with_unit` | 新規 | ✓ | 同じログ |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | 既存の 5 件 | 変更 | ✓ | step 名の変更のみ。同じログ |
