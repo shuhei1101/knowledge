@@ -1,0 +1,57 @@
+mdmark の読み込み先の固定:
+  説明: "mdmark の参照を v0.17.0 のタグへ上げ、mdmark-version.ini を合わせる（配布元の作業: https://github.com/shuhei1101/mdmark/tree/v0.17.0/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/mdmark%20%E3%81%AE%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%81%BF%E5%85%88%E3%81%AE%E5%9B%BA%E5%AE%9A ）。配布元の実行スクリプトは、LIB-137-1 の過去の動作確認の記録も書き換え、MDMARK_REF と codeload の URL は書き換えない（dry-run.log の差分）ため、疎通確認と実行のスクリプトは配置せず、実装の工程で手作業で書き換える。確認スクリプトは、確認方法の値を観測する内容に修正した。切り戻しは git restore"
+  タグ: [配布先, 読み込み先]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: mdmark の読み込み先の固定/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: "作業ブランチの scripts/_common.py の MDMARK_REF と mdmark.config.yaml の version が v0.17.0 で、mdmark-version.ini の 1 行目が v0.17.0 である。過去の動作確認の記録の外に、v0.17.0 以外を指す mdmark の参照が残っていない"
+  状態: todo
+公開関数の呼び出しの書き換え:
+  説明: "mdmark の公開関数を位置引数で呼ぶ箇所を一覧にし、オブジェクト 1 つの引数の呼び出しへ書き換える（配布元の作業: https://github.com/shuhei1101/mdmark/tree/v0.17.0/docs/pr/959/%E5%8F%8D%E6%98%A0%E4%BD%9C%E6%A5%AD/%E5%85%AC%E9%96%8B%E9%96%A2%E6%95%B0%E3%81%AE%E5%91%BC%E3%81%B3%E5%87%BA%E3%81%97%E3%81%AE%E6%9B%B8%E3%81%8D%E6%8F%9B%E3%81%88 ）。dry-run で該当する呼び出しが無いことを確認済み"
+  タグ: [配布先, 公開関数]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: 公開関数の呼び出しの書き換え/疎通確認.py
+  実行: 公開関数の呼び出しの書き換え/実行.py
+  確認: 公開関数の呼び出しの書き換え/確認.py
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: "作業ブランチの直下で確認スクリプトが、位置引数の呼び出しを 0 件と出力する"
+  状態: todo
+端末の mdmark CLI の入れ直し:
+  説明: "端末の PATH にある mdmark の CLI（v0.16.0）を、npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/v0.17.0 で入れ直す。書き込みの検査（knowledge-checks）が PATH の CLI で map を点検するため、全文書の検査とバージョンを合わせる。今の CLI を退避してから入れ直し、切り戻しは退避した CLI を書き戻す。project-index の管理用 MCP の update は mdmark_ref の既定のタグで CLI を入れ直すため、shuhei1101/project-index#444 の反映の前に update を呼ぶと v0.16.0 に戻る"
+  タグ: [端末の設定, mdmark]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: "mdmark --version が v0.17.0 を出力し、mdmark check --text - が終了コード 0 で終わる"
+  状態: skipped
+mdmark の常駐サーバーの更新:
+  説明: "端末の設定（~/.config/mdmark/settings.yaml）の version を mdmark upgrade --settings で v0.17.0 へ上げ、MCP の常駐サーバー（systemd --user の unit mdmark-mcp）を v0.17.0 以降の配布物で再起動する。unit は npx で github:shuhei1101/mdmark#develop を起動し、npx は取得済みのパッケージ（v0.16.0+develop.5a27d9c）を使用し続けるため、取得済みのパッケージを退避してから再起動する。切り戻しは、退避したパッケージと設定を書き戻して再起動する"
+  タグ: [端末の設定, 再起動, mdmark]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: mdmark-mcp
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: "unit mdmark-mcp が active で 8782 番ポートの MCP がツールの一覧を返却し、unit が起動した mdmark の --version が v0.17.0 以降である。端末の設定の version が v0.17.0 である"
+  状態: skipped
