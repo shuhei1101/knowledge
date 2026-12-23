@@ -1,6 +1,7 @@
 """scripts/build_pages.py の単体テスト。"""
 
 import json
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
@@ -13,10 +14,14 @@ from build_pages import (
     BuildError,
     Source,
     convert_source,
+    develop_url,
+    fetch_source_files,
     github_slug,
     item_anchors,
+    list_document_paths,
     list_sources,
     load_converters,
+    resolve_foreign_references,
     rewrite_references,
     run_mdmark,
     write_bundle_config,
@@ -42,6 +47,39 @@ _CONFIG_YAML = (
     "    schema: schemas/files.schema.yaml\n"
     "    records: files\n"
 )
+
+
+def _public_source(doc_id: str) -> Source:
+    """項目を持たない公開の文書を返す。"""
+    return Source(
+        id=doc_id,
+        path=PurePosixPath(f"docs/guide/{doc_id}.yaml"),
+        public=True,
+        items=(),
+        run=(),
+    )
+
+
+def _commit_files(repository: Path, paths: list[str]) -> None:
+    """渡したパスの空のファイルを develop に持つ git のリポジトリを作る。"""
+    for path in paths:
+        file = repository / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.touch()
+    author = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    for args in (
+        ["init", "--quiet", "--initial-branch", "develop"],
+        ["add", "."],
+        [*author, "commit", "--quiet", "--message", "test"],
+    ):
+        subprocess.run(["git", "-C", str(repository), *args], check=True)  # noqa: S603, S607 - テストで決めた引数のみを渡す
+
+
+def _replace_github(monkeypatch: pytest.MonkeyPatch, remotes: Path) -> None:
+    """GitHub への git の接続先を、remotes にあるリポジトリへ差し替える。"""
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.file://{remotes}/.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/shuhei1101/")
 
 
 def _document(doc_id: str, visibility: str) -> str:
@@ -414,7 +452,7 @@ def test_rewrite_references() -> None:
     markdown = "[a](id:pub) [b](id:pub#step) [c](id:pub#overview) [d](id:int#step)"
     # 実行
     result = rewrite_references(
-        markdown, public, {"pub": public, "int": internal}, {"pub": {"step": "手順"}}
+        markdown, public, {"pub": public, "int": internal}, {"pub": {"step": "手順"}}, {}
     )
     # 検証
     assert result == (
@@ -435,7 +473,169 @@ def test_rewrite_references_when_unknown() -> None:
     )
     # 実行・検証
     with pytest.raises(BuildError, match=r"docs/guide/pub\.yaml.*missing"):
-        rewrite_references("[x](id:missing)", public, {"pub": public}, {"pub": {}})
+        rewrite_references("[x](id:missing)", public, {"pub": public}, {"pub": {}}, {})
+
+
+def test_rewrite_references_when_foreign() -> None:
+    """別の配信元の文書への参照（正常系）。"""
+    # 準備
+    public = _public_source("pub")
+    foreign = {"dev-docs/a": "https://example.com/a.yaml"}
+    # 実行
+    result = rewrite_references(
+        "[a](id:dev-docs/a) [b](id:dev-docs/a#step)", public, {"pub": public}, {"pub": {}}, foreign
+    )
+    # 検証
+    assert result == "[a](https://example.com/a.yaml) [b](https://example.com/a.yaml)"
+
+
+def test_develop_url() -> None:
+    """日本語のパスをエンコードする（正常系）。"""
+    # 準備
+    path = PurePosixPath("docs/guide/導入/a.yaml")
+    # 実行
+    result = develop_url("knowledge", path)
+    # 検証
+    assert result == (
+        "https://github.com/shuhei1101/knowledge/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/a.yaml"
+    )
+
+
+def test_fetch_source_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """日本語のパスを含むファイル一覧を取得する（正常系）。"""
+    # 準備
+    remotes = tmp_path / "remotes"
+    _commit_files(remotes / "voice-paste", ["docs/guide/導入/a.yaml", "README.md"])
+    _replace_github(monkeypatch, remotes)
+    # 実行
+    result = fetch_source_files("voice-input", tmp_path)
+    # 検証
+    assert result == [PurePosixPath("docs/guide/導入/a.yaml")]
+
+
+def test_fetch_source_files_when_failed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """リポジトリが無い（異常系）。"""
+    # 準備
+    _replace_github(monkeypatch, tmp_path / "remotes")
+    # 実行・検証
+    with pytest.raises(BuildError, match=r"(?s)dev-docs: .*終了コード 128.*fatal:"):
+        fetch_source_files("dev-docs", tmp_path)
+
+
+def test_fetch_source_files_when_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """時間内に終わらない（異常系）。"""
+    # 準備
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    git = bin_dir / "git"
+    git.write_text("#!/bin/sh\nexec sleep 5\n", encoding="utf-8")
+    git.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir), prepend=":")
+    monkeypatch.setattr(build_pages, "FETCH_LIMIT_SEC", 0.1)
+    # 実行・検証
+    with pytest.raises(BuildError, match=r"dev-docs: .*0\.1 秒"):
+        fetch_source_files("dev-docs", tmp_path)
+
+
+def test_fetch_source_files_when_git_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """git が無い（異常系）。"""
+    # 準備
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    monkeypatch.setenv("PATH", str(bin_dir))
+    # 実行・検証
+    with pytest.raises(BuildError, match="git が PATH にありません"):
+        fetch_source_files("dev-docs", tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("doc_id", "expected"),
+    [
+        pytest.param("a", [PurePosixPath("docs/guide/導入/a.yaml")], id="yaml"),
+        pytest.param("IF-1", [PurePosixPath("docs/interface/IF-1.py.yaml")], id="lang"),
+        pytest.param("none", [], id="missing"),
+        pytest.param("", [], id="empty"),
+    ],
+)
+def test_list_document_paths(doc_id: str, expected: list[PurePosixPath]) -> None:
+    """ID と拡張子で照合する（正常系）。"""
+    # 準備
+    files = [
+        PurePosixPath("docs/guide/導入/a.yaml"),
+        PurePosixPath("docs/interface/IF-1.py.yaml"),
+        PurePosixPath("docs/interface/IF-10.yaml"),
+        PurePosixPath("docs/IF-1.md"),
+    ]
+    # 実行
+    result = list_document_paths(files, doc_id)
+    # 検証
+    assert result == expected
+
+
+def test_resolve_foreign_references(monkeypatch: pytest.MonkeyPatch) -> None:
+    """配信元ごとに 1 回取得して URL にする（正常系）。"""
+    # 準備
+    calls: list[str] = []
+
+    def _fetch(source_id: str, workdir: Path) -> list[PurePosixPath]:
+        calls.append(source_id)
+        return [
+            PurePosixPath("docs/導入/a.yaml"),
+            PurePosixPath("docs/b.yaml"),
+            PurePosixPath("docs/IF-1.py.yaml"),
+        ]
+
+    monkeypatch.setattr(build_pages, "fetch_source_files", _fetch)
+    markdowns = {
+        "x": "[a](id:dev-docs/a) [b](id:dev-docs/b#step) [pub](id:pub)",
+        "y": "[a](id:dev-docs/a) [i](id:voice-input/IF-1)",
+    }
+    # 実行
+    result = resolve_foreign_references([_public_source("x"), _public_source("y")], markdowns)
+    # 検証
+    assert result == {
+        "dev-docs/a": "https://github.com/shuhei1101/dev-docs/blob/develop/docs/%E5%B0%8E%E5%85%A5/a.yaml",
+        "dev-docs/b": "https://github.com/shuhei1101/dev-docs/blob/develop/docs/b.yaml",
+        "voice-input/IF-1": "https://github.com/shuhei1101/voice-paste/blob/develop/docs/IF-1.py.yaml",
+    }
+    assert calls == ["dev-docs", "voice-input"]
+
+
+def test_resolve_foreign_references_when_unknown_source(monkeypatch: pytest.MonkeyPatch) -> None:
+    """一覧に無い配信元（異常系）。"""
+
+    # 準備
+    def _fetch(source_id: str, workdir: Path) -> list[PurePosixPath]:
+        pytest.fail("ファイル一覧を取得しました")
+
+    monkeypatch.setattr(build_pages, "fetch_source_files", _fetch)
+    # 実行・検証
+    with pytest.raises(BuildError, match=r"docs/guide/x\.yaml: .*一覧にありません.*dev-doc/a"):
+        resolve_foreign_references([_public_source("x")], {"x": "[a](id:dev-doc/a)"})
+
+
+@pytest.mark.parametrize(
+    ("markdown", "message"),
+    [
+        pytest.param("[a](id:dev-docs/none)", r"dev-docs/none（0 件）", id="missing"),
+        pytest.param("[a](id:dev-docs/dup)", r"dev-docs/dup（2 件）", id="duplicated"),
+    ],
+)
+def test_resolve_foreign_references_when_not_single(
+    monkeypatch: pytest.MonkeyPatch, markdown: str, message: str
+) -> None:
+    """文書を 1 件に特定できない（異常系）。"""
+
+    # 準備
+    def _fetch(source_id: str, workdir: Path) -> list[PurePosixPath]:
+        return [PurePosixPath("docs/x/dup.yaml"), PurePosixPath("docs/y/dup.yaml")]
+
+    monkeypatch.setattr(build_pages, "fetch_source_files", _fetch)
+    # 実行・検証
+    with pytest.raises(BuildError, match=rf"docs/guide/x\.yaml: .*{message}"):
+        resolve_foreign_references([_public_source("x")], {"x": markdown})
 
 
 def test_write_bundle_config(tmp_path: Path) -> None:
