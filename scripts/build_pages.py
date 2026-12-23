@@ -17,6 +17,7 @@ uv run --frozen --script scripts/build_pages.py --out _site
 import argparse
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -26,6 +27,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, cast
+from urllib.parse import quote
 
 from ruamel.yaml.error import YAMLError
 
@@ -34,6 +36,7 @@ from _common import (
     LIMIT_SEC,
     MDMARK_CONFIG,
     MDMARK_REF,
+    SOURCE_REPOSITORIES,
     ConfigError,
     DocumentError,
     DocumentRow,
@@ -44,13 +47,20 @@ from _common import (
     load_config,
     load_document,
     load_safe,
+    split_reference,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-# 公開しない文書を参照するリンクの頭
-DEVELOP_BLOB_URL = "https://github.com/shuhei1101/knowledge/blob/develop/"
+# リポジトリと、その中のファイルを指す URL の頭
+GITHUB_OWNER_URL = "https://github.com/shuhei1101/"
+
+# 別の配信元 1 件のクローンを打ち切る秒数。実測の最大 1.25 秒の 10 倍を切り上げた値
+FETCH_LIMIT_SEC = 13.0
+
+# この配信元のリポジトリ名
+_REPOSITORY = "knowledge"
 
 # Pages のトップになる HTML
 OUTPUT_HTML = "index.html"
@@ -145,9 +155,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 source.id: item_anchors(markdowns[source.id], source.items) for source in public
             }
             index = {source.id: source for source in sources}
+            foreign = resolve_foreign_references(public, markdowns)
             names: list[str] = []
             for source in public:
-                text = rewrite_references(markdowns[source.id], source, index, anchors)
+                text = rewrite_references(markdowns[source.id], source, index, anchors, foreign)
                 name = f"{source.id}.md"
                 (workdir / name).write_text(text, encoding="utf-8")
                 names.append(name)
@@ -305,23 +316,114 @@ def item_anchors(markdown: str, items: Sequence[tuple[str, str, int]]) -> dict[s
     return anchors
 
 
+def develop_url(repository: str, path: PurePosixPath) -> str:
+    """リポジトリ名とパスから、GitHub で develop のファイルを開く URL を作る。"""
+    return f"{GITHUB_OWNER_URL}{repository}/blob/develop/{quote(str(path))}"
+
+
+def _run_git(source_id: str, args: Sequence[str], timeout: float | None = None) -> str:
+    """端末の認証情報を使わずに git を起動し、標準出力を返す。"""
+    try:
+        result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
+            ["git", "-c", "credential.helper=", *args],  # noqa: S607 - git は PATH から引く
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            capture_output=True,
+            encoding="utf-8",
+            timeout=timeout,
+            check=False,
+        )
+    except FileNotFoundError as error:
+        message = "git が PATH にありません"
+        raise BuildError(message) from error
+    except subprocess.TimeoutExpired as error:
+        message = f"{source_id}: ファイル一覧の取得が {timeout} 秒で終わりませんでした"
+        raise BuildError(message) from error
+    if result.returncode != 0:
+        message = (
+            f"{source_id}: ファイル一覧を取得できません（git の終了コード {result.returncode}）\n"
+            f"{result.stderr}"
+        )
+        raise BuildError(message)
+    return result.stdout
+
+
+def fetch_source_files(source_id: str, workdir: Path) -> list[PurePosixPath]:
+    """別の配信元の develop を部分的にクローンし、docs/ の下にあるファイルのパスを返す。"""
+    url = f"{GITHUB_OWNER_URL}{SOURCE_REPOSITORIES[source_id]}"
+    clone = workdir / source_id
+    # 履歴とファイルの中身を省き、ファイル一覧のみを取得する
+    options = ["--quiet", "--depth", "1", "--filter=blob:none", "--no-checkout"]
+    _run_git(
+        source_id,
+        ["clone", *options, "--branch", "develop", "--", url, str(clone)],
+        timeout=FETCH_LIMIT_SEC,
+    )
+    # 日本語のパスを引用符で囲ませないため、NUL 区切りで受け取る
+    listing = _run_git(
+        source_id, ["-C", str(clone), "ls-tree", "-r", "-z", "--name-only", "HEAD", "docs/"]
+    )
+    return [PurePosixPath(path) for path in listing.split("\0") if path]
+
+
+def list_document_paths(files: Sequence[PurePosixPath], doc_id: str) -> list[PurePosixPath]:
+    """ファイル一覧から、ファイル名が文書の ID に該当する YAML のパスを返す。"""
+    name = re.compile(rf"{re.escape(doc_id)}(?:\.[^.]+)?\.yaml")
+    return [path for path in files if name.fullmatch(path.name)]
+
+
+def resolve_foreign_references(
+    public: Sequence[Source], markdowns: Mapping[str, str]
+) -> dict[str, str]:
+    """公開の文書が参照する別の配信元の文書を、develop にある YAML の URL に対応させる。"""
+    urls: dict[str, str] = {}
+    # 配信元ごとのファイル一覧。同じ配信元は 1 回だけ取得する
+    files: dict[str, list[PurePosixPath]] = {}
+    with tempfile.TemporaryDirectory() as temp:
+        for source in public:
+            for matched in _REFERENCE.finditer(markdowns[source.id]):
+                target = matched.group(1)
+                other = split_reference(target)
+                # 同じ配信元への参照と、解決済みの参照は飛ばす
+                if other is None or target in urls:
+                    continue
+                source_id, doc_id = other
+                if source_id not in SOURCE_REPOSITORIES:
+                    message = f"{source.path}: 参照先の配信元が一覧にありません: {target}"
+                    raise BuildError(message)
+                if source_id not in files:
+                    files[source_id] = fetch_source_files(source_id, Path(temp))
+                paths = list_document_paths(files[source_id], doc_id)
+                if len(paths) != 1:
+                    message = (
+                        f"{source.path}: 参照先の文書を 1 件に特定できません: "
+                        f"{target}（{len(paths)} 件）"
+                    )
+                    raise BuildError(message)
+                urls[target] = develop_url(SOURCE_REPOSITORIES[source_id], paths[0])
+    return urls
+
+
 def rewrite_references(
     markdown: str,
     source: Source,
     sources: Mapping[str, Source],
     anchors: Mapping[str, Mapping[str, str]],
+    foreign: Mapping[str, str],
 ) -> str:
     """Markdown にある文書 ID への参照を、1 枚内のリンクか develop にある YAML の URL に書き換える。"""
 
     def _replace(matched: re.Match[str]) -> str:
         target_id, item = matched.group(1), matched.group(2)
+        # 別の配信元の文書: 解決済みの URL へのリンク（項目は落とす）
+        if target_id in foreign:
+            return f"]({foreign[target_id]})"
         target = sources.get(target_id)
         if target is None:
             message = f"{source.path}: 参照先の文書がありません: {target_id}"
             raise BuildError(message)
         # 公開しない文書: develop にある YAML へのリンク（項目は落とす）
         if not target.public:
-            return f"]({DEVELOP_BLOB_URL}{target.path})"
+            return f"]({develop_url(_REPOSITORY, target.path)})"
         # 公開の文書: 項目の見出しがあればその見出しへ、無ければ文書へ（overview は見出しを持たない）
         anchor = anchors.get(target_id, {}).get(item) if item is not None else None
         if anchor is not None:
