@@ -59,9 +59,6 @@ GITHUB_OWNER_URL = "https://github.com/shuhei1101/"
 # 別の配信元 1 件のクローンを打ち切る秒数。実測の最大 1.25 秒の 10 倍を切り上げた値
 FETCH_LIMIT_SEC = 13.0
 
-# この配信元のリポジトリ名
-_REPOSITORY = "knowledge"
-
 # Pages のトップになる HTML
 OUTPUT_HTML = "index.html"
 
@@ -423,7 +420,7 @@ def rewrite_references(
             raise BuildError(message)
         # 公開しない文書: develop にある YAML へのリンク（項目は落とす）
         if not target.public:
-            return f"]({develop_url(_REPOSITORY, target.path)})"
+            return f"]({develop_url(repository='knowledge', path=target.path)})"
         # 公開の文書: 項目の見出しがあればその見出しへ、無ければ文書へ（overview は見出しを持たない）
         anchor = anchors.get(target_id, {}).get(item) if item is not None else None
         if anchor is not None:
