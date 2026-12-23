@@ -40,7 +40,7 @@ constraints:
   - item: ジョブの構成
     constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` の場合のみ step「Node を入れる」「lint 道具のキャッシュを復元する」「lint 道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層のテストを回すコマンド
-    constraint: '`paths` が無い場合はテスト実行方法で層に定めた `run_all` と同じコマンド、`paths` がある場合は `run_one` のテストファイルパスを `--` と検証した全てのパスに置き換えたコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする'
+    constraint: '`paths` が無い場合はテスト実行方法で層に定めた `run_all` と同じコマンド、`paths` がある場合は `run_one` の `{結合テストのパス}` を `--` と検証した全てのパスに置き換えたコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする'
   - item: ログの成果物
     constraint: 'step「ログを成果物に上げる」は `if: always()` で、前の step が成功したか否かによらず `test.log` を成果物 `test-log` に上げる。`test.log` が無い場合も失敗にしない（`if-no-files-found: ignore`）'
   - item: 使用する Action
