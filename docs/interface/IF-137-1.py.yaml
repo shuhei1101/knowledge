@@ -12,7 +12,7 @@ flows:
         description: 差し替えない
       - name: リポジトリ
         description: '`project-index.yaml`・スキーマ・変換のスクリプトと、`visibility: public` の文書 2 件・`visibility: internal` の文書 1 件を持つ一時フォルダ'
-        notes: 公開文書の 1 件が、もう 1 件の公開文書の項目と internal の文書を 1 つずつ参照する
+        notes: 公開文書の 1 件が、もう 1 件の公開文書の項目、internal の文書、別の配信元の文書 2 件（`id:dev-docs/guide-setup-install`・`id:voice-input/IF-1#request`）を 1 つずつ参照する
     flow: |-
       <!-- map -->
 
@@ -40,6 +40,7 @@ flows:
       - 出力のフォルダにあるファイルは `index.html` のみ
       - '`index.html` に公開文書 2 件の本文が入り、internal 文書の本文は入らない'
       - 公開文書の項目への参照は `index.html` 内のリンクになり、internal 文書への参照は GitHub の develop にある YAML の URL になる
+      - 別の配信元の文書への参照は、`https://github.com/shuhei1101/dev-docs` と `https://github.com/shuhei1101/voice-paste` へのリンクになる
     test: test_normal
   - name: 異常系（変換が失敗する・終了コード 1）
     summary: 変換のスクリプトが失敗した文書で止め、出力を残さずに終わる
@@ -209,7 +210,7 @@ exceptions:
   - name: なし（正常終了）
     condition: 全ての公開文書を変換し、`index.html` を書き込んだ（終了コード 0）
   - name: 終了コード 1
-    condition: 変換のスクリプトが 0 以外で終わった文書がある、参照先の ID が `documents[]` の文書に無い、または mdmark の `build` が 0 以外で終わった。最初の失敗で止め、出力のフォルダに `index.html` を残さない
+    condition: 変換のスクリプトが 0 以外で終わった文書がある、参照先の ID が `documents[]` の文書に無い（別の配信元を指す参照を除く）、または mdmark の `build` が 0 以外で終わった。最初の失敗で止め、出力のフォルダに `index.html` を残さない
   - name: 終了コード 2
     condition: '`project-index.yaml` が無い・YAML として読み込めない、または `visibility: public` の文書が 0 件'
 constraints:
@@ -218,8 +219,8 @@ constraints:
   - item: 変換の呼び方
     constraint: '`documents[].converter` が指す `converters[]` の `run` を、リポジトリの直下を作業ディレクトリにして子プロセスで起動し、標準入力に文書の YAML を指定する'
   - item: 参照の書き換え
-    constraint: '`(id:{ID})`・`(id:{ID}#{項目})` を、参照先が公開の文書なら `./{ID}.md`（項目があれば `#{見出しの ID}`）、それ以外なら `https://github.com/shuhei1101/knowledge/blob/develop/{参照先の YAML のパス}` に書き換える'
-    notes: 見出しの ID は、変換のスクリプトがその項目に出す見出しの文字から、mdmark と同じ GitHub の規則で作る
+    constraint: '`(id:{ID})`・`(id:{ID}#{項目})` を、参照先が公開の文書なら `./{ID}.md`（項目があれば `#{見出しの ID}`）、それ以外なら `https://github.com/shuhei1101/knowledge/blob/develop/{参照先の YAML のパス}` に書き換える。別の配信元の文書を指す `(id:{配信元の ID}/{文書の ID})` は、項目の有無によらず、その配信元のリポジトリ `https://github.com/shuhei1101/{リポジトリ名}` に書き換える。リポジトリ名は配信元の ID と同じ値で、`voice-input` のみ `voice-paste` にする。`/` の前か後が空の参照は、参照先が無い参照として扱う'
+    notes: 見出しの ID は、変換のスクリプトがその項目に出す見出しの文字から、mdmark と同じ GitHub の規則で作る。別の配信元は文書のパスを取得できないため、文書のページではなくリポジトリを指す
   - item: mdmark の呼び方
     constraint: '`npx -y github:shuhei1101/mdmark#{参照} build --config {一時フォルダの設定}`。参照は外部ライブラリ『mdmark』の採用バージョンのタグ（`v{MAJOR}.{MINOR}.{PATCH}`）。リリース前の変更が要る場合のみ commit の SHA にする。commit の SHA は、mdmark の develop で配布物を再作成した commit（件名が `develop の配布物を再作成する（{元の短縮 SHA}）`）に限る。一時フォルダの設定に `version` は記載しない（mdmark の `upgrade` のみが読み込む）'
   - item: 1 文書あたりの処理時間
