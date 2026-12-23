@@ -3,8 +3,8 @@ set -eu
 
 . "$(dirname "$0")/common.sh"
 
-if STATE=$(retry gh_net api "repos/$REPO/issues/$ISSUE" --jq .state); then
-  echo "$REPO#$ISSUE の参照: ok（$STATE）"
+if retry gh_net api "repos/$REPO/issues/$ISSUE" --jq .state; then
+  echo "$REPO#$ISSUE の参照: ok（$(cat "$GH_OUT")）"
 else
   echo "$REPO#$ISSUE の参照: failed（gh api repos/$REPO/issues/$ISSUE が失敗しました）"
   exit 1

@@ -3,12 +3,12 @@ set -eu
 
 . "$(dirname "$0")/common.sh"
 
-if ! TAG=$(find_tag) || [ -z "$TAG" ]; then
-  echo "連絡するタグ: failed（手順書のスキーマの contentMediaType を含む design-schemas のタグがありません）"
+if ! find_tag || [ -z "$TAG" ]; then
+  echo "連絡するタグ: failed（手順書のスキーマの contentMediaType を含む design-schemas のタグが origin にありません）"
   exit 1
 fi
-if ! IDS=$(own_comment_ids "$TAG"); then
-  echo "$REPO#$ISSUE のコメント: failed（gh api repos/$REPO/issues/$ISSUE/comments が失敗しました）"
+if ! load_me || ! retry list_own_ids; then
+  echo "$REPO#$ISSUE のコメント: failed（gh api が失敗しました）"
   exit 1
 fi
 if [ -n "$IDS" ]; then
