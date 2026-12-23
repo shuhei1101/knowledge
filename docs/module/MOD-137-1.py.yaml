@@ -38,12 +38,6 @@ data_models:
         type: str
         description: 標準エラーへ出す理由。失敗した子プロセスの標準エラーを続ける
 constants:
-  - name: DEVELOP_BLOB_URL
-    title: develop ファイルの URL
-    container: scripts/build_pages.py
-    usecase: Pages 成果物の作成
-    summary: 公開しない文書を参照するリンクの頭
-    value: '"https://github.com/shuhei1101/knowledge/blob/develop/"'
   - name: OUTPUT_HTML
     title: 出力 HTML の名前
     container: scripts/build_pages.py
@@ -392,7 +386,7 @@ functions:
       2. `{ID}` が `foreign` にあれば、`]({foreign の URL})` にする（項目は落とす）
       3. `{ID}` が `sources` に無い場合、`{パス}: 参照先の文書がありません: {ID}` の作れない成果物を送出する
       4. 参照先が公開の文書なら `](./{ID}.md)` にする。項目があり `anchors` に見出しの ID があれば `](./{ID}.md#{見出しの ID})` にする（`overview` は見出しを持たないので文書へのリンク）
-      5. 参照先が公開しない文書なら `]({DEVELOP_BLOB_URL}{参照先のパス})` にする（項目は落とす）
+      5. 参照先が公開しない文書なら `]({参照先のパスの URL})` にする（develop にあるファイルの URL の作成。項目は落とす）
     exceptions:
       - name: BuildError
         condition: 参照先の ID が `sources` に無い
@@ -627,7 +621,7 @@ functions:
       2. その配信元のファイル一覧をまだ取得していなければ、終了時に削除する一時フォルダへ取得する（別の配信元のファイル一覧の取得）
       3. 文書の ID に該当するパスを取り出す（文書 ID に該当するパスの列挙）
          - 1 件でない場合、`{パス}: 参照先の文書を 1 件に特定できません: {参照先}（{件数} 件）` の作れない成果物を送出する
-      4. `{GITHUB_OWNER_URL}{リポジトリ名}/blob/develop/{パス}` を対応に加える。パスは `/` を残して URL エンコードする
+      4. パスの URL を対応に加える（develop にあるファイルの URL の作成）
     exceptions:
       - name: BuildError
         condition: 配信元の ID が `SOURCE_REPOSITORIES` に無い
@@ -660,11 +654,42 @@ functions:
       - '#functions[fetch_source_files]'
       - '#functions[list_document_paths]'
       - MOD-72-2#functions[split_reference]
+      - '#functions[develop_url]'
     refs:
       - to: IF-137-1
         item: constraints[別の配信元の文書の特定]
         type: requires
         when: '`resolve_foreign_references` を修正する際に、IF-137-1 にある「別の配信元の文書の特定」の決まりと突き合わせる。'
+  - name: develop_url
+    title: develop にあるファイルの URL の作成
+    kind: 関数
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    role: 変換
+    scope: public
+    summary: リポジトリ名とパスから、GitHub で develop のファイルを開く URL を作る
+    args:
+      - name: repository
+        title: リポジトリ名
+        type: str
+        required: true
+        description: '`shuhei1101` のリポジトリ名'
+      - name: path
+        title: パス
+        type: PurePosixPath
+        required: true
+        description: リポジトリ直下からのパス
+    returns:
+      type: str
+      description: '`{GITHUB_OWNER_URL}{リポジトリ名}/blob/develop/{パス}`。パスは `/` を残して URL エンコードする'
+    process: 1. パスを URL エンコードし、リポジトリ名とつないで返却する
+    unit_tests:
+      - name: test_develop_url
+        case: 正常
+        summary: 日本語のパスをエンコードする
+        condition: '`knowledge` と `docs/guide/導入/a.yaml`'
+        mock: なし
+        expected: '`https://github.com/shuhei1101/knowledge/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/a.yaml`'
 notes:
   依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。mdmark（LIB-137-1）は `npx` で子プロセスとして呼ぶので Python の依存には入れない。git（LIB-782-1）も同じく子プロセスで呼ぶ
   変換を子プロセスで呼ぶ: 変換は `knowledge_markdown.py` を import せず、`project-index.yaml` の `converters[].run` を起動する。dev-docs の画面と同じ Markdown になる
@@ -673,7 +698,7 @@ notes:
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `GITHUB_OWNER_URL` | URL・GitHub・owner・shuhei1101 | `DEVELOP_BLOB_URL`（knowledge のファイルの URL） | 別に新規作成する。別の配信元はリポジトリごとに URL が変わるため、所有者までを頭にする |
+    | `GITHUB_OWNER_URL`・`develop_url` | URL・GitHub・owner・shuhei1101・blob | knowledge のファイルの URL の頭を持つ定数 `DEVELOP_BLOB_URL` | 既存を広げる。URL の書式は同じ知識のため、リポジトリ名を引数にした関数へまとめ、定数を置き換える |
     | `FETCH_LIMIT_SEC` | 上限・打ち切り・timeout・limit | `LIMIT_SEC`（MOD-72-2。変換スクリプトの 1 起動の上限） | 別に新規作成する。待つ相手と導出元が違う |
     | `fetch_source_files` | git・clone・ls-tree・取得・一覧 | `list_row_files`（MOD-72-2。手元の glob の列挙） | 別に新規作成する。`scripts/` に git を呼ぶ既存は無い |
     | `list_document_paths` | パス・列挙・ID・ファイル名 | `list_sources`（YAML を読み込んで `id` とパスを対応づける） | 別に新規作成する。別の配信元はファイルの中身を取得しないため、ファイル名のみで照合する |
