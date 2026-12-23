@@ -8,7 +8,7 @@ scenarios:
         description: 差し替えない
       - name: knowledge のクローン
         description: '`visibility: public` の文書と `visibility: internal` の文書がある'
-        notes: 公開の文書から公開の文書への参照と、internal の文書への参照を 1 つずつ持つ公開の文書をクローンに配置する
+        notes: 公開の文書から公開の文書への参照と、internal の文書への参照と、別の配信元の文書への参照を 1 つずつ持つ公開の文書をクローンに配置する
     flow: |-
       <!-- map -->
 
@@ -19,6 +19,7 @@ scenarios:
         participant W as 配信のワークフロー
         participant B as Pages の成果物を作るスクリプト
         participant V as knowledge の変換のスクリプト
+        participant H as GitHub
         participant M as mdmark
         participant P as GitHub Pages
         actor U as 利用者
@@ -29,6 +30,8 @@ scenarios:
           B->>V: 標準入力に文書の YAML
           V-->>B: mdmark の記法の Markdown
         end
+        B->>H: 参照する別の配信元のファイル一覧を取得する
+        H-->>B: develop のファイル一覧
         B->>B: 文書の ID への参照を HTML の中のリンクか GitHub の URL に書き換える
         B->>M: build
         M-->>B: HTML
@@ -45,6 +48,7 @@ scenarios:
       - '成果物に `visibility: public` の文書は全て本文が入り、`visibility: internal` の文書は本文が入らない'
       - 成果物に `.yaml` のファイルが無い
       - 公開の文書どうしの参照は成果物内のリンクになり、internal の文書への参照は GitHub 上の develop にある YAML の URL になる
+      - 別の配信元の文書への参照は、その配信元のリポジトリの develop にある YAML の URL になる
     test: test_normal
   - name: 異常シナリオ（変換のスクリプトが失敗する）
     setup:

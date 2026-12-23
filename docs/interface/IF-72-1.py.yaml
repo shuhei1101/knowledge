@@ -1218,15 +1218,15 @@ flows:
       - 標準出力の配列が 1 件で、`index` が 0、`path` が `$`
     test: test_normal_when_referenced_document_unreadable
   - name: 正常系（別の配信元の文書を参照する）
-    summary: 別の配信元の文書とその項目への参照は、実在を確認せずに違反にしない
+    summary: 一覧にある配信元の文書とその項目への参照は、文書の実在を確認せずに違反にしない。一覧に無い配信元への参照は違反にする
     setup:
       - name: Mock
         description: 差し替えない
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持ち、文書を持たない一時フォルダ'
       - name: 標準入力
-        description: 文書 1 件。`items[0].body` に `[手順書](id:dev-docs/guide-setup-install)` と `[項目](id:project-index/CFG-1#keys)`、`items[1].body` に `[空](id:dev-docs/)`、`items[2].body` に `[無い](id:missing)` を持つ
-        notes: 違反は `items[1].body` と `items[2].body` に 1 件ずつ
+        description: 文書 1 件。`items[0].body` に `[手順書](id:dev-docs/guide-setup-install)` と `[項目](id:project-index/CFG-1#keys)`、`items[1].body` に `[空](id:dev-docs/)`、`items[2].body` に `[無い](id:missing)`、`items[3].body` に `[誤り](id:rule/dev-yaml)` を持つ
+        notes: 違反は `items[1].body`・`items[2].body`・`items[3].body` に 1 件ずつ
     flow: |-
       <!-- map -->
 
@@ -1237,7 +1237,7 @@ flows:
         participant F as 配信元の docs
         D->>S: 標準入力に文書 1 件の JSON 配列
         F-->>S: 文書と項目の ID
-        S->>S: 別の配信元を指す参照を、照合の対象から除く
+        S->>S: 別の配信元を指す参照を、配信元の一覧と照合する
         S->>S: 残りの参照の実在を確認する
         S-->>D: 終了コード 0 と違反の配列
       ```
@@ -1245,8 +1245,8 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 標準出力の配列が 2 件で、`path` が `items[1].body`・`items[2].body`
-      - '`rule` に `dev-docs/guide-setup-install` か `project-index/CFG-1` を含む違反が無い'
+      - 標準出力の配列が 3 件で、`path` が `items[1].body`・`items[2].body`・`items[3].body`
+      - '`path` が `items[3].body` の違反は、`rule` に `rule` の配信元が一覧に無いことがある'
     test: test_normal_when_other_source_referenced
 lead: 標準入力でまとめて受け取った文書に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、文書の位置を付けて、project-index の validators が定めた約束で標準出力へ返却する。
 identifier: knowledge-checks
@@ -1374,7 +1374,7 @@ constraints:
       `rule` には一致した相手（`name` か `aliases[{m}]`）を 1 つ記載する。`name` と前の要素の両方に一致したら `name` を記載する。`fix` は「片方のみ登録する」。
       `project-index.yaml` を読み込まず、`project-index.yaml` が無い・読み込めない場合も照合する
   - item: '`id:` の参照'
-    constraint: '`[{名前}](id:{文書の ID})` は文書が、`[{名前}](id:{文書の ID}#{項目の ID})` はその文書の項目が実在する。自分を指す参照は標準入力の内容で確認する。ほかの文書を指す参照は、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) の索引で確認する。`[{名前}](id:{配信元の ID}/{文書の ID})` と、その後に `#{項目の ID}` を付けた参照は、別の配信元の文書を指すため実在を確認せず、違反にしない。`/` の前か後が空の参照は、参照先の文書が無い違反にする。コードブロック内の参照は検査しない'
+    constraint: '`[{名前}](id:{文書の ID})` は文書が、`[{名前}](id:{文書の ID}#{項目の ID})` はその文書の項目が実在する。自分を指す参照は標準入力の内容で確認する。ほかの文書を指す参照は、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) の索引で確認する。`[{名前}](id:{配信元の ID}/{文書の ID})` と、その後に `#{項目の ID}` を付けた参照は、別の配信元の文書への参照として扱う。配信元の ID が [別の配信元の一覧](id:IF-137-1#constraints[別の配信元の一覧]) に無いか、文書の ID が空なら違反にし、文書と項目の実在は確認しない。コードブロック内の参照は検査しない'
   - item: 観点 ID の重複
     constraint: '`aspects[n].id` を前の要素 `aspects[m].id`（m < n）と比べ、一致したら `aspects[{n}].id` の違反 1 件にする。`rule` には一致した `aspects[{m}]` を記載し、`fix` は「観点の ID を文書の中で一意にする」。`items[].id` とは比べない'
   - item: textlint

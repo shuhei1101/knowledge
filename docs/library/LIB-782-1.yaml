@@ -1,0 +1,99 @@
+id: LIB-782-1
+visibility: internal
+title: git
+kind: CLI
+lead: ファイルの変更履歴を管理する分散型バージョン管理の CLI。リモートのリポジトリから、履歴とファイルの中身を省いた部分的なクローンを取得できる。
+supplier: Git プロジェクト
+dependency_scope: 必須
+adoption: 採用
+used_in:
+  - scripts/build_pages.py
+upstream: git/git
+version:
+  current: 2.43.0
+  checked_on: '2026-12-23'
+  source: 端末と GitHub ホストランナーに入っている `git`
+  pinning: 固定しない。`clone --filter` を持つバージョンを使用する
+verification:
+  state: 済
+  date: '2026-12-23'
+  detail: WSL2 の Ubuntu で、認証情報を使用せずに公開リポジトリ 3 件（dev-docs・project-index・rule-inject）を 3 回ずつ部分的にクローンし、9 回とも終了コード 0 で 0.72〜1.25 秒、1 件 268〜372 KB だった。`ls-tree` で、文書 6 件のパスをそれぞれ 1 件に特定できた。無いリポジトリと非公開のリポジトリは、どちらも `could not read Username` を標準エラーへ出して終了コード 128 で終わった
+license: GPL-2.0（子プロセスとして起動するのみで配布しない）
+official_url: https://git-scm.com/
+docs_url: https://git-scm.com/docs
+selection:
+  candidates: |-
+    | 候補 | 認証なしの上限 | 取得するもの |
+    | --- | --- | --- |
+    | `git clone --filter=blob:none --no-checkout` と `git ls-tree` | REST API の上限の対象外 | コミット 1 件とファイル一覧 |
+    | GitHub REST API の `git/trees` | IP アドレスごとの上限がある | ファイル一覧 |
+  decision: REST API の上限とトークンの管理が無く、手元と CI で同じ呼び方にできる
+  consequences: ファイル一覧を取得するたびに、参照先のリポジトリを一時フォルダへクローンする
+install: 入れる手順は無い。端末と GitHub ホストランナーに入っているものを使用する
+catalogs:
+  - name: コマンド
+    version: 2.43.0
+    entries:
+      - name: clone
+        kind: コマンド
+        purpose: リモートのブランチ 1 本を、ファイルの中身を取得せずにクローンする
+        params:
+          - name: --depth
+            type: int
+            required: false
+            default: 全ての履歴
+            description: 取得する履歴の件数
+          - name: --filter
+            type: str
+            required: false
+            default: 省かない
+            description: 取得を省くオブジェクト。`blob:none` でファイルの中身を省く
+          - name: --no-checkout
+            type: bool
+            required: false
+            default: 'false'
+            description: 作業ツリーへファイルを書き出さない
+          - name: --branch
+            type: str
+            required: false
+            default: リモートの既定ブランチ
+            description: 取得するブランチ
+      - name: ls-tree
+        kind: コマンド
+        purpose: コミットにあるファイルのパスを一覧で出す
+        params:
+          - name: -r
+            type: bool
+            required: false
+            default: 'false'
+            description: サブフォルダの中もたどる
+          - name: -z
+            type: bool
+            required: false
+            default: 'false'
+            description: パスを引用符で囲まずに NUL 区切りで出す。日本語のパスをそのまま取得できる
+          - name: --name-only
+            type: bool
+            required: false
+            default: 'false'
+            description: パスのみを出す
+  - name: 設定
+    version: 2.43.0
+    entries:
+      - name: credential.helper
+        kind: 設定
+        purpose: 認証情報を取得するプログラム。空の値を `-c` で指定すると、端末の認証情報を使用しない
+      - name: GIT_TERMINAL_PROMPT
+        kind: 環境変数
+        purpose: '`0` で、ユーザー名とパスワードを端末で質問せずに失敗する'
+      - name: insteadOf
+        kind: 設定
+        purpose: '`url.{置き換え先}.insteadOf` に指定した文字列で始まる URL を、置き換え先の URL に変えて接続する'
+        description: '`GIT_CONFIG_COUNT`・`GIT_CONFIG_KEY_{番号}`・`GIT_CONFIG_VALUE_{番号}` の環境変数でも指定できる。'
+tags:
+  - name: tool:git
+    main: true
+  - name: tool:github
+  - name: topic:cli
+  - name: action:取得
+  - name: action:クローン
