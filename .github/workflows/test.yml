@@ -1,4 +1,4 @@
-# 入力 layer で選んだテスト実行方法の層の全件をランナーで回し、ログを成果物 test-log に上げる
+# 入力 layer で選んだテスト実行方法の層の全件か、入力 paths で指定した結合テストのみをランナーで回し、ログを成果物 test-log に上げる
 # develop で依存を固定したファイル・mdmark の参照先が変わったときと定期の起動では、テストを回さずに依存を入れてキャッシュを保存する
 name: test
 
@@ -6,12 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       layer:
-        description: 全件を回す層（unit はテスト実行方法の TL-2、integration は TL-3）
+        description: テストを回す層（unit はテスト実行方法の TL-2、integration は TL-3）
         type: choice
         required: true
         options:
           - unit
           - integration
+      paths:
+        description: 回す結合テストのファイルかフォルダを空白で区切って並べたもの（layer が integration の場合のみ指定できる。空の場合は層の全件）
+        type: string
+        required: false
   push:
     branches:
       - develop
@@ -42,7 +46,7 @@ jobs:
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v4
-      # Python の依存のバージョンは「層の全件を回す」の --with が固定する（uv.lock を持たない）
+      # Python の依存のバージョンは「層のテストを回す」の --with が固定する（uv.lock を持たない）
       - name: uv を入れる
         uses: astral-sh/setup-uv@v6
         with:
@@ -84,19 +88,45 @@ jobs:
         with:
           path: ~/.npm/_npx
           key: mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}
-      # コマンドはテスト実行方法の層の run_all と同じにする
-      - name: 層の全件を回す
+      # コマンドは、paths が無い場合はテスト実行方法の層の run_all、paths がある場合は run_one と同じにする
+      - name: 層のテストを回す
         shell: bash
         env:
           LAYER: ${{ inputs.layer }}
+          PATHS: ${{ inputs.paths }}
         run: |
           set -o pipefail
+          # 空白と改行で区切る。read は終端の文字が無いと 1 を返すため、終了コードを使用しない
+          read -r -d '' -a targets <<< "$PATHS" || true
+          errors=()
+          if [ "${#targets[@]}" -gt 0 ]; then
+            if [ "$LAYER" = integration ]; then
+              # .. を含むパス・別の層のパス・- で始まるオプションを除外する
+              valid='^tests/integration(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*/?$'
+              for target in "${targets[@]}"; do
+                [[ "$target" =~ $valid ]] || errors+=("paths に指定できないパスです: $target")
+              done
+            else
+              errors+=("paths は layer が integration の場合のみ指定できます: ${targets[*]}")
+            fi
+          fi
+          # 受け付けない値がある場合は、テストを回さずに終わる
+          if [ "${#errors[@]}" -gt 0 ]; then
+            printf '%s\n' "${errors[@]}" | tee test.log
+            exit 1
+          fi
           case "$LAYER" in
             unit)
               (rc=0; uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" pytest tests/unit || rc=1; uv run --no-project --python 3.12 --with pytest==9.2.0 pytest tests/unit/slop-check || rc=1; exit $rc) 2>&1 | tee test.log
               ;;
             integration)
-              uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" pytest tests/integration 2>&1 | tee test.log
+              # paths が無い場合は層の全件を回す
+              if [ "${#targets[@]}" -eq 0 ]; then
+                args=(tests/integration)
+              else
+                args=(-- "${targets[@]}")
+              fi
+              uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" pytest "${args[@]}" 2>&1 | tee test.log
               ;;
           esac
       - name: ログを成果物に上げる
@@ -160,7 +190,7 @@ jobs:
         env:
           MDMARK_REF: ${{ steps.mdmark-ref.outputs.ref }}
         run: npx -y "github:shuhei1101/mdmark#$MDMARK_REF" --version
-      # --python と --with の並びは test のジョブの「層の全件を回す」と同じにする
+      # --python と --with の並びは test のジョブの「層のテストを回す」と同じにする
       - name: Python の依存を入れる
         run: |
           uv run --no-project --python 3.14 --with pytest==9.2.0 --with ruamel.yaml==0.19.1 --with ruamel.yaml.clib==0.2.15 --with jsonschema==4.26.0 --with yamllint==1.38.0 --with "dev-docs @ git+https://github.com/shuhei1101/dev-docs@d3e851ae4a23d97723e3c1026a9634c117a7a9e7" python -c ''

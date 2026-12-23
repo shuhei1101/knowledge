@@ -1,4 +1,4 @@
-"""テスト全件実行のワークフロー（.github/workflows/test.yml）を対象にした結合テスト。本物の GitHub Actions で起動して確認する。"""
+"""テスト実行のワークフロー（.github/workflows/test.yml）を対象にした結合テスト。本物の GitHub Actions で起動して確認する。"""
 
 import re
 from collections.abc import Callable, Mapping
@@ -21,7 +21,7 @@ STEPS = (
     "lint 道具を入れる",
     "mdmark 参照先の commit を取得する",
     "mdmark のキャッシュを復元する",
-    "層の全件を回す",
+    "層のテストを回す",
     "ログを成果物に上げる",
 )
 
@@ -37,6 +37,9 @@ _PYTHON_RESTORED = "Cache restored from key: uv-python-"
 
 # pytest が最終行に出す集計
 _SUMMARY = re.compile(r"^=+ .*\d+ (passed|failed).* in [\d.]+s .*=+$", re.MULTILINE)
+
+# pytest がファイルごとに出す結果の行（パスと、テストごとの結果の文字）
+_FILE_RESULT = re.compile(r"^(tests/\S+\.py) [.FEsxX]+", re.MULTILINE)
 
 # 検証用のブランチを push する前に、worktree へ適用する変更
 type Mutation = Callable[[Path], None]
@@ -81,9 +84,9 @@ def _mdmark_sha(log: str) -> str:
     raise AssertionError(msg)
 
 
-def _add_failing_test(worktree: Path) -> None:
-    """tests/unit/ に必ず失敗するテストを 1 件追加する。"""
-    (worktree / "tests/unit/test_always_fail.py").write_text(
+def _write_failing_test(path: Path) -> None:
+    """必ず失敗するテストを 1 件持つファイルを作る。"""
+    path.write_text(
         '"""検証用に必ず失敗するテスト。"""\n\n\n'
         "def test_always_fail() -> None:\n"
         '    """必ず失敗する。"""\n'
@@ -92,10 +95,21 @@ def _add_failing_test(worktree: Path) -> None:
     )
 
 
+def _add_failing_test(worktree: Path) -> None:
+    """tests/unit/ に必ず失敗するテストを 1 件追加する。"""
+    _write_failing_test(worktree / "tests/unit/test_always_fail.py")
+
+
 def _change_lint_lock_hash(worktree: Path) -> None:
     """scripts/lint/package-lock.json の末尾に改行を追加し、依存の解決を変えずにキャッシュのキーのみを変える。"""
     lock = worktree / "scripts/lint/package-lock.json"
     lock.write_text(lock.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+
+
+def _add_failing_integration_test(worktree: Path) -> None:
+    """tests/integration/scripts/ に必ず失敗するテストを 1 件追加し、lint 道具のキャッシュのキーを変える。"""
+    _write_failing_test(worktree / "tests/integration/scripts/test_always_fail.py")
+    _change_lint_lock_hash(worktree)
 
 
 def _remove_lint_lock(worktree: Path) -> None:
@@ -121,7 +135,7 @@ def test_normal(
             "ブランチを取得する": "success",
             "uv を入れる": "success",
             "Python のキャッシュを復元する": "success",
-            "層の全件を回す": "success",
+            "層のテストを回す": "success",
             "ログを成果物に上げる": "success",
         },
     )
@@ -152,7 +166,7 @@ def test_normal_when_integration(
             "lint 道具を入れる": "success",
             "mdmark 参照先の commit を取得する": "success",
             "mdmark のキャッシュを復元する": "success",
-            "層の全件を回す": "success",
+            "層のテストを回す": "success",
             "ログを成果物に上げる": "success",
         },
     )
@@ -187,7 +201,7 @@ def test_normal_when_cache_restored(
             "lint 道具のキャッシュを復元する": "success",
             "mdmark 参照先の commit を取得する": "success",
             "mdmark のキャッシュを復元する": "success",
-            "層の全件を回す": "success",
+            "層のテストを回す": "success",
             "ログを成果物に上げる": "success",
         },
     )
@@ -204,6 +218,48 @@ def test_normal_when_cache_restored(
         line.startswith(_PYTHON_RESTORED) for line in _step_lines(run_log, _PYTHON_CACHE_STEP)
     )
     log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
+    assert _SUMMARY.search(log) is not None
+
+
+def test_normal_when_paths_specified(
+    branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+) -> None:
+    """指定した 2 つの結合テストのファイルのみを回し、ログを成果物に上げて成功で終わる（正常系）。"""
+    # 準備
+    branch = branch_factory(_add_failing_integration_test)
+
+    # 実行
+    run_id, conclusion, steps = workflow_runner(
+        WORKFLOW,
+        branch,
+        {
+            "layer": "integration",
+            "paths": "tests/integration/scripts/test_build_style_rules.py tests/integration/scripts/test_build_word_list.py",
+        },
+    )
+
+    # 検証
+    assert conclusion == "success"
+    _assert_steps(
+        steps,
+        {
+            "ブランチを取得する": "success",
+            "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
+            "Node を入れる": "success",
+            "lint 道具のキャッシュを復元する": "success",
+            "lint 道具を入れる": "success",
+            "mdmark 参照先の commit を取得する": "success",
+            "mdmark のキャッシュを復元する": "success",
+            "層のテストを回す": "success",
+            "ログを成果物に上げる": "success",
+        },
+    )
+    log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
+    assert _FILE_RESULT.findall(log) == [
+        "tests/integration/scripts/test_build_style_rules.py",
+        "tests/integration/scripts/test_build_word_list.py",
+    ]
     assert _SUMMARY.search(log) is not None
 
 
@@ -225,7 +281,7 @@ def test_error_when_tests_fail(
             "ブランチを取得する": "success",
             "uv を入れる": "success",
             "Python のキャッシュを復元する": "success",
-            "層の全件を回す": "failure",
+            "層のテストを回す": "failure",
             "ログを成果物に上げる": "success",
         },
     )
@@ -239,7 +295,7 @@ def test_error_when_tests_fail(
 def test_error_when_setup_fails(
     branch_factory: BranchFactory, workflow_runner: WorkflowRunner
 ) -> None:
-    """lint 道具のキャッシュを復元できず、lint 道具も入れられず、層の全件を回さずに失敗で終わる（異常系）。"""
+    """lint 道具のキャッシュを復元できず、lint 道具も入れられず、層のテストを回さずに失敗で終わる（異常系）。"""
     # 準備
     branch = branch_factory(_remove_lint_lock)
 
@@ -260,3 +316,76 @@ def test_error_when_setup_fails(
             "ログを成果物に上げる": "success",
         },
     )
+
+
+def test_error_when_path_outside_layer(
+    branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+) -> None:
+    """結合テスト層以外のパスを指定し、テストを回さずに、理由をログに出して失敗で終わる（異常系）。"""
+    # 準備
+    branch = branch_factory(_change_lint_lock_hash)
+
+    # 実行
+    run_id, conclusion, steps = workflow_runner(
+        WORKFLOW,
+        branch,
+        {
+            "layer": "integration",
+            "paths": "tests/integration/scripts/test_build_style_rules.py tests/unit/slop-check tests/integration/../unit/slop-check",
+        },
+    )
+
+    # 検証
+    assert conclusion == "failure"
+    _assert_steps(
+        steps,
+        {
+            "ブランチを取得する": "success",
+            "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
+            "Node を入れる": "success",
+            "lint 道具のキャッシュを復元する": "success",
+            "lint 道具を入れる": "success",
+            "mdmark 参照先の commit を取得する": "success",
+            "mdmark のキャッシュを復元する": "success",
+            "層のテストを回す": "failure",
+            "ログを成果物に上げる": "success",
+        },
+    )
+    log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
+    assert log.splitlines() == [
+        "paths に指定できないパスです: tests/unit/slop-check",
+        "paths に指定できないパスです: tests/integration/../unit/slop-check",
+    ]
+
+
+def test_error_when_paths_with_unit(
+    branch_factory: BranchFactory, workflow_runner: WorkflowRunner, artifact_reader: ArtifactReader
+) -> None:
+    """単体テストの層でパスを指定し、テストを回さずに、理由をログに出して失敗で終わる（異常系）。"""
+    # 準備
+    branch = branch_factory(None)
+
+    # 実行
+    run_id, conclusion, steps = workflow_runner(
+        WORKFLOW,
+        branch,
+        {"layer": "unit", "paths": "tests/integration/scripts/test_build_style_rules.py"},
+    )
+
+    # 検証
+    assert conclusion == "failure"
+    _assert_steps(
+        steps,
+        {
+            "ブランチを取得する": "success",
+            "uv を入れる": "success",
+            "Python のキャッシュを復元する": "success",
+            "層のテストを回す": "failure",
+            "ログを成果物に上げる": "success",
+        },
+    )
+    log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
+    assert log.splitlines() == [
+        "paths は layer が integration の場合のみ指定できます: tests/integration/scripts/test_build_style_rules.py"
+    ]

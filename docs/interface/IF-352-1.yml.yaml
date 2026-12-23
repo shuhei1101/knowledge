@@ -1,10 +1,10 @@
 id: IF-352-1
 visibility: internal
-title: テスト全件実行のワークフロー
+title: テスト実行のワークフロー
 entry:
   kind: trigger
   value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` に該当するものと、定期の起動（`schedule` の `cron: ''0 18 * * 0,3''`。日曜と水曜の 18:00 UTC）'
-lead: 入力 `layer` で選んだテスト実行方法の層を GitHub Actions のランナーで全件回し、ログを成果物に上げて、全件の合否で実行の結論を返却する。
+lead: 入力 `layer` で選んだテスト実行方法の層の全件か、入力 `paths` で指定した結合テストのみを GitHub Actions のランナーで回し、ログを成果物に上げて、テストの合否で実行の結論を返却する。
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
 idempotent: true
@@ -12,13 +12,24 @@ side_effects: 実行の成果物 `test-log` にログを上げる。依存（uv 
 callers:
   - SC-352-1#scenarios[正常シナリオ]
   - SC-352-1#scenarios[異常シナリオ（テストが失敗する）]
-exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push`・`schedule` の実行は `inputs.layer` が空で、develop のキャッシュ作成どうしで取り消す'
+  - SC-352-1#scenarios[正常シナリオ（結合テストのパスを指定する）]
+  - SC-352-1#scenarios[異常シナリオ（結合テスト層以外のパスを指定する）]
+exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push`・`schedule` の実行は `inputs.layer` が空で、develop のキャッシュ作成どうしで取り消す。`paths` は group に含めず、パスが異なる実行も取り消す'
 request:
   - name: layer
     type: choice
     required: true
     location: argument
-    description: 全件を回す層。選択肢は `unit`（テスト実行方法の TL-2）と `integration`（TL-3）
+    description: テストを回す層。選択肢は `unit`（テスト実行方法の TL-2）と `integration`（TL-3）
+  - name: paths
+    type: string
+    required: false
+    default: なし（省くか空白のみの場合は、`layer` で選んだ層の全件を回す）
+    location: argument
+    description: 回す結合テストのファイルかフォルダのパスを、空白で区切って並べたもの
+    constraints: '`tests/integration` とその配下のパスのみ'
+    example: tests/integration/scripts/test_build_pages.py tests/integration/slop-check
+    notes: '`layer` が `integration` の場合のみ指定できる'
 constraints:
   - item: ランナー
     constraint: '`ubuntu-latest`'
@@ -28,8 +39,8 @@ constraints:
     notes: 判定フローチャート『タイムアウトの決め方』の結果「実測の 10 倍か外側の作業の上限」で、層 TL-3 を手元で実測した時間（約 4 分）の 10 倍
   - item: ジョブの構成
     constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` の場合のみ step「Node を入れる」「lint 道具のキャッシュを復元する」「lint 道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
-  - item: 層の全件を回すコマンド
-    constraint: テスト実行方法で層に定めた `run_all` と同じコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする
+  - item: 層のテストを回すコマンド
+    constraint: '`paths` が無い場合はテスト実行方法で層に定めた `run_all` と同じコマンド、`paths` がある場合は `run_one` のテストファイルパスを `--` と検証した全てのパスに置き換えたコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする'
   - item: ログの成果物
     constraint: 'step「ログを成果物に上げる」は `if: always()` で、前の step が成功したか否かによらず `test.log` を成果物 `test-log` に上げる。`test.log` が無い場合も失敗にしない（`if-no-files-found: ignore`）'
   - item: 使用する Action
@@ -48,7 +59,7 @@ constraints:
   - item: lint 道具のキャッシュ
     constraint: step「lint 道具のキャッシュを復元する」は `actions/cache` で `scripts/lint/node_modules` を、キー `lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}` でキャッシュする
   - item: キャッシュの作成
-    constraint: "`cache` ジョブの step「Python の依存を入れる」は、step「層の全件を回す」の `uv run` と同じ `--python` と `--with` の並びで `python -c ''` を実行し、テストを回さずに依存と Python を入れる。`--with` の並びを変える場合は両方の step を同じに変える"
+    constraint: "`cache` ジョブの step「Python の依存を入れる」は、step「層のテストを回す」の `uv run` と同じ `--python` と `--with` の並びで `python -c ''` を実行し、テストを回さずに依存と Python を入れる。`--with` の並びを変える場合は両方の step を同じに変える"
     notes: 作業ブランチの実行は、既定ブランチ（develop）のキャッシュを復元できる。キャッシュが残っていれば復元のみで終わり、復元がアクセスになって削除までの日数が戻る
   - item: キャッシュ再作成の周期
     constraint: "`schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜。起動の間隔は最大 4 日）"
@@ -62,6 +73,9 @@ constraints:
   - item: mdmark の取得
     constraint: "`cache` ジョブの step「mdmark を取得する」は、全文書の検査と同じ指定 `npx -y github:shuhei1101/mdmark#{MDMARK_REF}`（`MDMARK_REF` は step「mdmark 参照先の commit を取得する」の出力 `ref`）で `--version` を実行し、点検をせずに mdmark を `~/.npm/_npx` に入れる。step「mdmark のキャッシュを復元する」が復元できた場合は動かさない（`steps.mdmark-cache.outputs.cache-hit != 'true'`）"
     notes: npx は指定の文字列ごとに `~/.npm/_npx` のフォルダを分けるため、`scripts/_lint.py` の `mdmark_npx_command` と同じ文字列にする
+  - item: パスの検証
+    constraint: 'step「層のテストを回す」で、テストを回す前に検証する。`paths` は step の `env` で受け取り、`run` に式を展開しない。空白と改行で区切ってパスにし、1 つ以上ある場合に次を確認する。`layer` が `integration` でなければ、`paths は layer が integration の場合のみ指定できます: {paths の値}` を出す。`layer` が `integration` なら、正規表現 `^tests/integration(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*/?$` に一致しない全てのパスについて、1 行ずつ `paths に指定できないパスです: {パス}` を出す。どちらかを出した場合は、テストを回さずに step を失敗にする。出力先は標準出力と `test.log`'
+    notes: 正規表現は、`..` を含むパス・別の層のパス・`-` で始まるオプションを除外する。実在しないパスは検証せず、pytest のエラー（終了コード 4）で step を失敗にする
 overall_flow: |-
   <!-- map -->
 
@@ -78,7 +92,7 @@ overall_flow: |-
       d -->|"成功（if: inputs.layer == 'integration'）"| mr[mdmark 参照先の commit を取得する]
       lc -->|"復元できた（if: inputs.layer == 'integration'）"| mr
       mr -->|"成功（if: inputs.layer == 'integration'）"| mc[mdmark のキャッシュを復元する]
-      mc -- 成功 --> e[層の全件を回す]
+      mc -- 成功 --> e[層のテストを回す]
       py -->|"成功（layer: unit）"| e
       a & b & py & c & lc & d & mr & mc -->|"失敗（if: always()）"| f[ログを成果物に上げる]
       e -->|"成功・失敗（if: always()）"| f
@@ -120,7 +134,7 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: unit で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
-        py -->|"成功（layer: unit）"| e[層の全件を回す]
+        py -->|"成功（layer: unit）"| e[層のテストを回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
@@ -145,7 +159,7 @@ flows:
       flowchart TD
         s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
         py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint 道具のキャッシュを復元する]
-        lc -- 復元できない --> d[lint 道具を入れる] --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層の全件を回す]
+        lc -- 復元できない --> d[lint 道具を入れる] --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層のテストを回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
@@ -170,7 +184,7 @@ flows:
       flowchart TD
         s([layer: integration で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
         py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint 道具のキャッシュを復元する]
-        lc -- 復元できた --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層の全件を回す]
+        lc -- 復元できた --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層のテストを回す]
         e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
       ```
 
@@ -217,18 +231,18 @@ flows:
       ```mermaid
       flowchart TD
         s([layer: unit で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
-        py -->|"成功（layer: unit）"| e[層の全件を回す]
+        py -->|"成功（layer: unit）"| e[層のテストを回す]
         e -->|"失敗（if: always()）"| f[ログを成果物に上げる] --> ng([失敗])
       ```
 
       <!-- /map -->
     expected:
       - 実行の結論が `failure`
-      - step「層の全件を回す」の結論が `failure`、step「ログを成果物に上げる」の結論が `success`
+      - step「層のテストを回す」の結論が `failure`、step「ログを成果物に上げる」の結論が `success`
       - 成果物 `test-log` の `test.log` に、失敗したテストの名前と pytest 最終行の集計がある
     test: test_error_when_tests_fail
   - name: 異常系（道具導入の失敗・failure）
-    summary: lint 道具をキャッシュから復元できず、lint 道具も入れられず、層の全件を回さずに失敗で終わる
+    summary: lint 道具をキャッシュから復元できず、lint 道具も入れられず、層のテストを回さずに失敗で終わる
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
@@ -249,9 +263,83 @@ flows:
       <!-- /map -->
     expected:
       - 実行の結論が `failure`
-      - step「層の全件を回す」の結論が `skipped`
+      - step「層のテストを回す」の結論が `skipped`
       - step「ログを成果物に上げる」の結論が `success`
     test: test_error_when_setup_fails
+  - name: 正常系（結合テストのパス指定）
+    summary: 指定した 2 つの結合テストのファイルのみを回し、ログを成果物に上げて成功で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で回す）
+      - name: ブランチ
+        description: 必ず失敗するテストを 1 件持つ `tests/integration/scripts/test_always_fail.py` を追加し、`scripts/lint/package-lock.json` の末尾に改行を追加して、lint 道具をキャッシュから復元できない検証用のブランチ
+        notes: '`layer: integration`、`paths: tests/integration/scripts/test_build_style_rules.py tests/integration/scripts/test_build_word_list.py`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: integration と paths で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint 道具のキャッシュを復元する]
+        lc -- 復元できない --> d[lint 道具を入れる] --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層のテストを回す]
+        e -- 成功 --> f[ログを成果物に上げる] --> ok([成功])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `success`
+      - 成果物 `test-log` の `test.log` で、pytest がファイルごとに出す結果の行が、指定した 2 つのファイルの行のみである
+      - 成果物 `test-log` の `test.log` に、pytest 最終行の集計がある
+    test: test_normal_when_paths_specified
+  - name: 異常系（結合テスト層以外のパス・failure）
+    summary: 結合テスト層以外のパスを指定し、テストを回さずに、理由をログに出して失敗で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で回す）
+      - name: ブランチ
+        description: '`scripts/lint/package-lock.json` の末尾に改行を追加して、lint 道具をキャッシュから復元できない検証用のブランチ'
+        notes: '`layer: integration`、`paths: tests/integration/scripts/test_build_style_rules.py tests/unit/slop-check tests/integration/../unit/slop-check`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: integration と paths で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（if: inputs.layer == 'integration'）"| c[Node を入れる] --> lc[lint 道具のキャッシュを復元する]
+        lc -- 復元できない --> d[lint 道具を入れる] --> mr[mdmark 参照先の commit を取得する] --> mc[mdmark のキャッシュを復元する] --> e[層のテストを回す]
+        e -->|"失敗（if: always()）"| f[ログを成果物に上げる] --> ng([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `failure`
+      - step「層のテストを回す」の結論が `failure`、step「ログを成果物に上げる」の結論が `success`
+      - '成果物 `test-log` の `test.log` が、`paths に指定できないパスです: tests/unit/slop-check` と `paths に指定できないパスです: tests/integration/../unit/slop-check` の 2 行のみである'
+    test: test_error_when_path_outside_layer
+  - name: 異常系（単体テスト層でのパス指定・failure）
+    summary: 単体テストの層でパスを指定し、テストを回さずに、理由をログに出して失敗で終わる
+    setup:
+      - name: Mock
+        description: なし（本物の GitHub Actions で回す）
+      - name: ブランチ
+        description: 層のテストが全て成功する検証用のブランチ
+        notes: '`layer: unit`、`paths: tests/integration/scripts/test_build_style_rules.py`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      flowchart TD
+        s([layer: unit と paths で起動する]) --> a[ブランチを取得する] --> b[uv を入れる] --> py[Python のキャッシュを復元する]
+        py -->|"成功（layer: unit）"| e[層のテストを回す]
+        e -->|"失敗（if: always()）"| f[ログを成果物に上げる] --> ng([失敗])
+      ```
+
+      <!-- /map -->
+    expected:
+      - 実行の結論が `failure`
+      - step「層のテストを回す」の結論が `failure`、step「ログを成果物に上げる」の結論が `success`
+      - '成果物 `test-log` の `test.log` が、`paths は layer が integration の場合のみ指定できます: tests/integration/scripts/test_build_style_rules.py` の 1 行のみである'
+    test: test_error_when_paths_with_unit
 refs:
   - to: TP-72-1
     item: layers
@@ -275,7 +363,11 @@ tags:
   - name: action:保存
   - name: tool:mdmark
   - name: tool:uv
+  - name: topic:結合テスト
+  - name: topic:パス
+  - name: action:検証
 impl_files:
   - scripts/mdmark_ref.sh
 aliases:
   - テストの全件実行のワークフロー
+  - テスト全件実行のワークフロー
