@@ -1,19 +1,20 @@
 #!/bin/sh
 set -eu
 
-if out=$(git ls-remote --tags origin 'refs/tags/design-schemas/*' 2>&1); then
-  echo "origin のタグの参照: ok"
+. "$(dirname "$0")/common.sh"
+
+# origin のタグを読めるか
+if retry git_net ls-remote --tags origin 'design-schemas/*' > /dev/null 2>&1; then
+  echo "origin のタグの一覧: ok"
 else
-  echo "origin のタグの参照: failed"
-  echo "git ls-remote --tags origin 'refs/tags/design-schemas/*'"
-  echo "$out"
+  echo "origin のタグの一覧: failed（git ls-remote --tags origin 'design-schemas/*' が失敗しました）"
   exit 1
 fi
-if out=$(git ls-remote origin refs/heads/develop 2>&1) && [ -n "$out" ]; then
-  echo "origin の develop の参照: ok"
+
+# origin/develop を取得できるか
+if retry git_net fetch --quiet origin develop; then
+  echo "origin/develop の取得: ok"
 else
-  echo "origin の develop の参照: failed"
-  echo "git ls-remote origin refs/heads/develop"
-  echo "$out"
+  echo "origin/develop の取得: failed（git fetch --quiet origin develop が失敗しました）"
   exit 1
 fi

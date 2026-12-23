@@ -1,11 +1,17 @@
 #!/bin/sh
 set -eu
 
-if out=$(gh api repos/shuhei1101/gui-support/issues/311 --jq .state 2>&1); then
-  echo "shuhei1101/gui-support#311 の参照: ok（$out）"
+. "$(dirname "$0")/common.sh"
+
+if STATE=$(retry gh_net api "repos/$REPO/issues/$ISSUE" --jq .state); then
+  echo "$REPO#$ISSUE の参照: ok（$STATE）"
 else
-  echo "shuhei1101/gui-support#311 の参照: failed"
-  echo "gh api repos/shuhei1101/gui-support/issues/311 --jq .state"
-  echo "$out"
+  echo "$REPO#$ISSUE の参照: failed（gh api repos/$REPO/issues/$ISSUE が失敗しました）"
+  exit 1
+fi
+if retry git_net ls-remote --tags --refs origin 'design-schemas/*' > /dev/null 2>&1; then
+  echo "origin のタグの一覧: ok"
+else
+  echo "origin のタグの一覧: failed（git ls-remote --tags --refs origin 'design-schemas/*' が失敗しました）"
   exit 1
 fi

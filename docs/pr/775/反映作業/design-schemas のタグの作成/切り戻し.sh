@@ -1,17 +1,28 @@
 #!/bin/sh
 set -eu
 
-TAG=design-schemas/v14.3.0
-if ! out=$(git push origin ":refs/tags/$TAG" 2>&1); then
-  echo "origin のタグの削除: failed"
-  echo "git push origin :refs/tags/$TAG"
-  echo "$out"
+. "$(dirname "$0")/common.sh"
+
+# origin のタグを削除する。再試行で二重に削除しないよう、残っているかを先に確認する
+delete_remote() {
+  REMAINS=$(git_net ls-remote --tags --refs origin "refs/tags/$1") || return 1
+  [ -z "$REMAINS" ] || git_net push --quiet origin ":refs/tags/$1"
+}
+
+if ! retry git_net fetch --quiet origin --tags; then
+  echo "origin のタグの取得: failed（git fetch --quiet origin --tags が失敗しました）"
   exit 1
 fi
-echo "origin のタグの削除: changed"
-if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
-  git tag -d "$TAG" > /dev/null
-  echo "ローカルのタグの削除: changed"
-else
-  echo "ローカルのタグの削除: skipped"
+OWN=$(own_tags)
+if [ -z "$OWN" ]; then
+  echo "タグの削除: skipped（メッセージに (#775) を持つタグがありません）"
+  exit 0
 fi
+for TAG in $OWN; do
+  if ! retry delete_remote "$TAG"; then
+    echo "タグ $TAG の削除: failed（origin のタグを削除できません）"
+    exit 1
+  fi
+  git tag -d "$TAG" > /dev/null
+  echo "タグ $TAG の削除: changed"
+done

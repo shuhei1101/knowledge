@@ -1,57 +1,73 @@
 #!/bin/sh
 set -eu
 
-TAG=design-schemas/v14.3.0
-REF=refs/reflection/design-schemas-tag-775
+. "$(dirname "$0")/common.sh"
 
-# 前提確認
+# 前提確認: 引数は無し（本番）か --dry-run だけ
 if [ $# -gt 1 ] || { [ $# -eq 1 ] && [ "$1" != "--dry-run" ]; }; then
-  echo "前提確認: failed"
-  echo "受け付ける引数は --dry-run のみです: $*"
+  echo "前提確認: failed（引数は無しか --dry-run だけです）"
   exit 1
 fi
-if ! out=$(git fetch --no-tags origin "+refs/heads/develop:$REF" 2>&1); then
-  echo "前提確認: failed"
-  echo "git fetch --no-tags origin +refs/heads/develop:$REF"
-  echo "$out"
+
+# 前提確認: develop にこの PR の squash commit が入っているか
+if ! retry git_net fetch --quiet origin develop --tags; then
+  echo "前提確認: failed（git fetch --quiet origin develop --tags が失敗しました）"
   exit 1
 fi
-SHA=$(git log --format=%H -1 -E --grep='\(#775\)$' "$REF")
+SHA=$(git log origin/develop --format=%H --grep='(#775)$' -n 1)
 if [ -z "$SHA" ]; then
-  echo "前提確認: failed"
-  echo "git log --format=%H -1 -E --grep='\\(#775\\)\$' $REF"
-  echo "origin の develop に PR #775 の squash commit がありません"
+  echo "前提確認: failed（origin/develop に件名が (#775) で終わる commit がありません）"
+  exit 1
+fi
+if ! has_change "$SHA"; then
+  echo "前提確認: failed（$SHA の schemas/guide.schema.yaml が contentMediaType: text/markdown を 8 つ持ちません）"
+  exit 1
+fi
+if ! LATEST=$(latest_tag); then
+  echo "前提確認: failed（git ls-remote --tags --refs origin 'design-schemas/v*' が失敗しました）"
+  exit 1
+fi
+if [ -z "$LATEST" ]; then
+  echo "前提確認: failed（origin に design-schemas のタグがありません）"
   exit 1
 fi
 echo "前提確認: ok"
-echo "squash commit: $SHA"
 
-# 計画
-REMOTE=$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)
-if [ -n "$REMOTE" ]; then
-  if [ "$REMOTE" = "$SHA" ]; then
-    echo "タグの作成: skipped"
-    exit 0
-  fi
-  echo "タグの作成: failed"
-  echo "git ls-remote --tags origin refs/tags/$TAG"
-  echo "$TAG は別の commit $REMOTE を指しています"
-  exit 1
+# 計画（--dry-run もここを通る）
+OWN=$(own_tags)
+if [ -n "$OWN" ]; then
+  echo "メッセージに (#775) を持つタグ $OWN があります"
+  echo "タグの作成: skipped"
+  exit 0
 fi
-echo "作成するタグ: $TAG -> $SHA"
+if has_change "$LATEST"; then
+  echo "最新のタグ $LATEST は手順書のスキーマの contentMediaType を含みます"
+  echo "タグの作成: skipped"
+  exit 0
+fi
+# write_docs が新たに点検する値が増え、書き込みの合否が変わりうるため、マイナーを上げる
+VERSION=${LATEST#design-schemas/v}
+MAJOR=${VERSION%%.*}
+REST=${VERSION#*.}
+MINOR=${REST%%.*}
+TAG="design-schemas/v$MAJOR.$((MINOR + 1)).0"
+echo "$TAG → $SHA"
 if [ "${1:-}" = "--dry-run" ]; then
   echo "タグの作成: changed"
   exit 0
 fi
 
-# 適用
-if ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
-  git tag "$TAG" "$SHA"
+# 適用（切り戻しが、この実行で作ったタグのみを見分けられるよう、メッセージに PR の番号を入れる）
+if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
+  echo "タグの作成: failed（手元に origin に無い $TAG が残っています。指す commit: $(git rev-parse "$TAG^{}")）"
+  exit 1
 fi
-if ! out=$(git push origin "refs/tags/$TAG" 2>&1); then
-  echo "タグの作成: failed"
-  echo "git push origin refs/tags/$TAG"
-  echo "$out"
+git tag -a "$TAG" -m "手順書のスキーマ $TAG (#775)" "$SHA"
+# 同じタグの push の繰り返しは、適用済みなら何も変えずに成功する
+if ! retry git_net push --quiet origin "refs/tags/$TAG"; then
+  # origin に無いタグを手元に残さない
+  git tag -d "$TAG" > /dev/null
+  echo "タグの作成: failed（git push --quiet origin refs/tags/$TAG が失敗しました）"
   exit 1
 fi
 echo "タグの作成: changed"

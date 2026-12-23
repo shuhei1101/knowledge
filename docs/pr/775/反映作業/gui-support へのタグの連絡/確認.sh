@@ -1,12 +1,19 @@
 #!/bin/sh
 set -eu
 
-TAG=design-schemas/v14.3.0
-n=$(gh api --paginate repos/shuhei1101/gui-support/issues/311/comments --jq "[.[] | select(.body | contains(\"$TAG\"))] | length" | awk '{s+=$1} END {print s+0}')
-echo "$TAG を記載したコメントの数: $n"
-if [ "$n" -gt 0 ]; then
-  echo "タグの連絡: ok"
+. "$(dirname "$0")/common.sh"
+
+if ! TAG=$(find_tag) || [ -z "$TAG" ]; then
+  echo "連絡するタグ: failed（手順書のスキーマの contentMediaType を含む design-schemas のタグがありません）"
+  exit 1
+fi
+if ! IDS=$(own_comment_ids "$TAG"); then
+  echo "$REPO#$ISSUE のコメント: failed（gh api repos/$REPO/issues/$ISSUE/comments が失敗しました）"
+  exit 1
+fi
+if [ -n "$IDS" ]; then
+  echo "$REPO#$ISSUE の $TAG を記載したコメント: ok（$(echo $IDS)）"
 else
-  echo "タグの連絡: failed"
+  echo "$REPO#$ISSUE の $TAG を記載したコメント: failed"
   exit 1
 fi
