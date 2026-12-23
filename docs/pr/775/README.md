@@ -1,0 +1,1 @@
+# 手順書スキーマで Markdown を持つキーに contentMediaType: text/markdown を指定し、design-schemas のタグを作成する
