@@ -2,7 +2,7 @@
 
 import json
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 # conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
+type ReplaceGithub = Callable[[Mapping[str, Sequence[str]]], None]
 
 # 本物の変換スクリプトを呼ぶ変換コマンド。一時フォルダから、リポジトリのスクリプトを絶対パスで呼ぶ
 _CONVERTER_RUN = [
@@ -34,7 +35,7 @@ _FAILING_NPX = (
     f"#!{sys.executable}\nimport sys\nsys.stderr.write('mdmark broken\\n')\nsys.exit(1)\n"
 )
 
-# 公開の文書 a。b の項目と、internal の文書 c を参照する
+# 公開の文書 a。b の項目、internal の文書 c、別の配信元の文書 2 件を参照する
 _DOC_A = (
     "id: a\n"
     "kind: rule\n"
@@ -47,7 +48,8 @@ _DOC_A = (
     "    body: 公開 A の本文\n"
     "  - id: link\n"
     "    name: 参照\n"
-    "    body: '[B の手順](id:b#step) と [C](id:c#step)'\n"
+    "    body: '[B の手順](id:b#step) と [C](id:c#step) と"
+    " [導入](id:dev-docs/guide-setup-install) と [要求](id:voice-input/IF-1#request)'\n"
 )
 
 # 公開の文書 b
@@ -89,6 +91,38 @@ _DOC_A_MISSING = (
     "    body: '[無い文書](id:missing)'\n"
 )
 
+# 一覧に無い配信元を参照する公開の文書 a
+_DOC_A_UNKNOWN_SOURCE = (
+    "id: a\n"
+    "kind: rule\n"
+    "name: 文書 A\n"
+    "description: A の文書\n"
+    "visibility: public\n"
+    "items:\n"
+    "  - id: link\n"
+    "    name: 参照\n"
+    "    body: '[導入](id:dev-doc/guide-setup-install)'\n"
+)
+
+# 別の配信元に無い文書を参照する公開の文書 a
+_DOC_A_MISSING_SOURCE_DOC = (
+    "id: a\n"
+    "kind: rule\n"
+    "name: 文書 A\n"
+    "description: A の文書\n"
+    "visibility: public\n"
+    "items:\n"
+    "  - id: link\n"
+    "    name: 参照\n"
+    "    body: '[無い文書](id:dev-docs/no-such-doc)'\n"
+)
+
+# 別の配信元のリポジトリ名と、develop にあるファイル
+_REMOTES = {
+    "dev-docs": ["docs/guide/導入/guide-setup-install.yaml"],
+    "voice-paste": ["docs/interface/IF-1.py.yaml"],
+}
+
 
 def _config(run: list[str]) -> str:
     """docs/rule/ の文書を、渡したコマンドで変換する project-index.yaml を返す。"""
@@ -108,9 +142,12 @@ def _config(run: list[str]) -> str:
     )
 
 
-def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
+def test_normal(
+    run_script: RunScript, repo_factory: RepoFactory, replace_github: ReplaceGithub
+) -> None:
     """公開の文書のみを 1 枚の HTML にまとめ、終了コード 0 で終わる（正常系）。"""
     # 準備
+    replace_github(_REMOTES)
     root = repo_factory(
         {
             "project-index.yaml": _config(_CONVERTER_RUN),
@@ -130,6 +167,14 @@ def test_normal(run_script: RunScript, repo_factory: RepoFactory) -> None:
     assert "非公開 C の本文" not in html
     assert "(./b.md#手順)" in html
     assert "(https://github.com/shuhei1101/knowledge/blob/develop/docs/rule/c.yaml)" in html
+    assert (
+        "(https://github.com/shuhei1101/dev-docs/blob/develop/"
+        "docs/guide/%E5%B0%8E%E5%85%A5/guide-setup-install.yaml)"
+    ) in html
+    assert (
+        "(https://github.com/shuhei1101/voice-paste/blob/develop/docs/interface/IF-1.py.yaml)"
+        in html
+    )
 
 
 def test_error_when_converter_fails(run_script: RunScript, repo_factory: RepoFactory) -> None:
@@ -171,10 +216,14 @@ def test_error_when_reference_missing(run_script: RunScript, repo_factory: RepoF
 
 
 def test_error_when_mdmark_fails(
-    run_script: RunScript, repo_factory: RepoFactory, tmp_path: Path
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    replace_github: ReplaceGithub,
+    tmp_path: Path,
 ) -> None:
     """mdmark の build が失敗すれば、出力を残さずに終わる（異常系）。"""
     # 準備
+    replace_github(_REMOTES)
     root = repo_factory(
         {
             "project-index.yaml": _config(_CONVERTER_RUN),
@@ -222,3 +271,68 @@ def test_error_when_config_missing(run_script: RunScript, tmp_path: Path) -> Non
     # 検証
     assert result.exit_code == 2
     assert "project-index.yaml がありません" in result.stderr
+
+
+def test_error_when_source_unknown(
+    run_script: RunScript, repo_factory: RepoFactory, replace_github: ReplaceGithub
+) -> None:
+    """一覧に無い配信元の ID への参照があれば、出力を残さずに終わる（異常系）。"""
+    # 準備
+    replace_github(_REMOTES)
+    root = repo_factory(
+        {
+            "project-index.yaml": _config(_CONVERTER_RUN),
+            "docs/rule/a.yaml": _DOC_A_UNKNOWN_SOURCE,
+        }
+    )
+    # 実行
+    result = run_script("build_pages", root, args=["--out", "_site"])
+    # 検証
+    assert result.exit_code == 1
+    assert "docs/rule/a.yaml" in result.stderr
+    assert "dev-doc/guide-setup-install" in result.stderr
+    assert not (root / "_site" / "index.html").exists()
+
+
+def test_error_when_source_fetch_fails(
+    run_script: RunScript, repo_factory: RepoFactory, replace_github: ReplaceGithub
+) -> None:
+    """git が失敗すれば、出力を残さずに終わる（異常系）。"""
+    # 準備
+    replace_github({})
+    root = repo_factory(
+        {
+            "project-index.yaml": _config(_CONVERTER_RUN),
+            "docs/rule/a.yaml": _DOC_A,
+            "docs/rule/b.yaml": _DOC_B,
+            "docs/rule/c.yaml": _DOC_C,
+        }
+    )
+    # 実行
+    result = run_script("build_pages", root, args=["--out", "_site"])
+    # 検証
+    assert result.exit_code == 1
+    assert "dev-docs: " in result.stderr
+    assert "fatal: " in result.stderr
+    assert not (root / "_site" / "index.html").exists()
+
+
+def test_error_when_source_document_missing(
+    run_script: RunScript, repo_factory: RepoFactory, replace_github: ReplaceGithub
+) -> None:
+    """別の配信元のファイル一覧で文書を 1 件に特定できなければ、出力を残さずに終わる（異常系）。"""
+    # 準備
+    replace_github(_REMOTES)
+    root = repo_factory(
+        {
+            "project-index.yaml": _config(_CONVERTER_RUN),
+            "docs/rule/a.yaml": _DOC_A_MISSING_SOURCE_DOC,
+        }
+    )
+    # 実行
+    result = run_script("build_pages", root, args=["--out", "_site"])
+    # 検証
+    assert result.exit_code == 1
+    assert "docs/rule/a.yaml" in result.stderr
+    assert "dev-docs/no-such-doc" in result.stderr
+    assert not (root / "_site" / "index.html").exists()
