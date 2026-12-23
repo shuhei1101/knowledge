@@ -30,7 +30,7 @@ CONFIG = "project-index.yaml"
 
 # 「Pages 成果物の作成」と「全文書の検査」が npx で呼ぶ mdmark の参照
 # 採用バージョンのタグに固定する。リリース前の変更が要る場合のみ、develop の配布物を作り直した commit の SHA にする
-MDMARK_REF = "v0.16.0"
+MDMARK_REF = "v0.17.0"
 
 # 「Pages 成果物の作成」と map の点検が、一時フォルダに置く mdmark 設定のファイル名
 MDMARK_CONFIG = "mdmark.config.yaml"

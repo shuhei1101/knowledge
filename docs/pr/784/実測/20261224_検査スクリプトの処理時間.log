@@ -1,0 +1,36 @@
+書き込みの検査（knowledge_checks.py）1 起動の処理時間の比較（2026-12-24・WSL2 の Ubuntu・他の作業と並行）
+
+PATH の mdmark を v0.17.0 と v0.16.0 で切り替え、NFR-72-1 と同じ 2 種類の 13 件を 3 回ずつ交互に測った（列は 対象・バージョン・秒・終了コード・違反の件数・os.getloadavg()[0]）。
+違反は全て 0 件。大きい順の 13 件は、どちらのバージョンでも決定値 10 秒を超えた回がある（v0.17.0 は 11.1 秒、v0.16.0 は 11.2 秒）。NFR-72-1 の合格の記録は、ロードアベレージ 17〜20 での値。
+
+$ python3 -I measure784.py {v0.17.0 の CLI を入れたフォルダの bin}
+13 19293 13 127087
+想定最大 v0.17.0 4.6 exit 0 違反 0 load 34.0654296875
+想定最大 v0.16.0 2.7 exit 0 違反 0 load 34.0654296875
+大きい順 v0.17.0 9.3 exit 0 違反 0 load 31.68798828125
+大きい順 v0.16.0 11.2 exit 0 違反 0 load 37.04736328125
+想定最大 v0.17.0 3.0 exit 0 違反 0 load 37.04736328125
+想定最大 v0.16.0 3.5 exit 0 違反 0 load 36.48291015625
+大きい順 v0.17.0 11.1 exit 0 違反 0 load 34.98583984375
+大きい順 v0.16.0 8.9 exit 0 違反 0 load 32.4189453125
+想定最大 v0.17.0 3.0 exit 0 違反 0 load 32.4189453125
+想定最大 v0.16.0 3.8 exit 0 違反 0 load 34.4677734375
+大きい順 v0.17.0 9.9 exit 0 違反 0 load 34.0341796875
+大きい順 v0.16.0 8.5 exit 0 違反 0 load 33.4326171875
+
+## measure784.py
+
+import json,subprocess,time,os,glob,re,sys
+names=subprocess.run(["git","diff-tree","--no-commit-id","-r","--name-only","--diff-filter=A","a3f8f42"],capture_output=True,text=True).stdout.split("\n")
+A=[n for n in names if n.startswith("docs/knowhow/") and n.endswith(".yaml") and "index" not in n]
+A=[a for a in A if os.path.exists(a)]
+B=sorted([f for d in("knowhow","rule") for f in glob.glob(f"docs/{d}/*.yaml") if not f.endswith("index.yaml")],key=lambda f:-len(open(f,encoding="utf-8").read()))[:13]
+def docs(fs):
+    return json.dumps([{"id":os.path.basename(f)[:-5],"kind":f.split("/")[1],"body":open(f,encoding="utf-8").read()} for f in fs])
+base=os.environ["PATH"]
+print(len(A),sum(len(open(f,encoding='utf-8').read()) for f in A),len(B),sum(len(open(f,encoding='utf-8').read()) for f in B))
+for i in range(3):
+    for label,fs in(("想定最大",A),("大きい順",B)):
+        for ver,p in(("v0.17.0",sys.argv[1]+":"+base),("v0.16.0",base)):
+            t=time.monotonic(); r=subprocess.run(["uv","run","--frozen","--script","scripts/knowledge_checks.py"],input=docs(fs),capture_output=True,text=True,env={**os.environ,"PATH":p})
+            print(label,ver,round(time.monotonic()-t,1),"exit",r.returncode,"違反",len(json.loads(r.stdout or "[]")),"load",os.getloadavg()[0],flush=True)
