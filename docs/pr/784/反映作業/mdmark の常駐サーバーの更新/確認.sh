@@ -1,24 +1,17 @@
 #!/bin/sh
 set -eu
 
-PROBE="docs/pr/784/反映作業/mdmark の常駐サーバーの更新/probe.py"
-TARGET=v0.17.0
-SETTINGS=/home/shuhei2441/.config/mdmark/settings.yaml
+# shellcheck source=/dev/null
+. "docs/pr/784/反映作業/mdmark の常駐サーバーの更新/common.sh"
 
-is_target() {
-  [ "$(printf '%s\n%s\n' "$TARGET" "${1%%+*}" | sort -V | head -n 1)" = "$TARGET" ]
-}
-
-STATE=$(systemctl --user show mdmark-mcp -p ActiveState --value)
+run_step "unit $UNIT" systemctl --user show "$UNIT" -p ActiveState --value
+STATE=$OUTPUT
 if [ "$STATE" != active ]; then
-  echo "unit mdmark-mcp: failed（$STATE）"
+  echo "unit $UNIT: failed（$STATE）"
   exit 1
 fi
-echo "unit mdmark-mcp: ok（$STATE）"
-if ! RUNNING=$(python3 "$PROBE"); then
-  echo "常駐サーバーの応答: failed"
-  exit 1
-fi
+echo "unit $UNIT: ok（$STATE）"
+wait_response "常駐サーバーの応答"
 if ! is_target "${RUNNING%% *}" || [ "${RUNNING##* }" -eq 0 ]; then
   echo "常駐サーバーのバージョン: failed（${RUNNING%% *}・ツール ${RUNNING##* } 件）"
   exit 1
