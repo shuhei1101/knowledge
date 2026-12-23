@@ -3,6 +3,7 @@ ok: テンプレートの記述例（2 段の入れ子）（期待: 違反 0 件
 ok: 既存の YAML voice-paste（期待: 違反 0 件 / 結果: 0 件）
 ok: 既存の YAML media-transcript（期待: 違反 0 件 / 結果: 0 件）
 ok: 5 段の入れ子（期待: 違反 0 件 / 結果: 0 件）
+ok: 項目を定義しない自由なオブジェクトの引数（properties なし）（期待: 違反 0 件 / 結果: 0 件）
 ok: texts の無い項目（期待: 違反あり / 結果: 1 件）
   $.tools.create_task.args.reminders.properties.at: 'texts' is a required property
 ok: 2 段目に texts の無い項目（期待: 違反あり / 結果: 1 件）
@@ -48,6 +49,7 @@ def deep(d):
     for _ in range(3):
         n["properties"] = {"child": {"texts": [{"lang": "ja", "text": "子"}]}}; n = n["properties"]["child"]
 case("5 段の入れ子", deep, True)
+case("項目を定義しない自由なオブジェクトの引数（properties なし）", lambda d: d["tools"]["create_task"]["args"].update(attributes={"texts": [{"lang": "ja", "text": "任意の属性"}]}), True)
 case("texts の無い項目", lambda d: rem(d)["properties"]["at"].pop("texts"))
 case("2 段目に texts の無い項目", lambda d: rem(d)["properties"]["repeat"]["properties"]["interval_days"].pop("texts"))
 case("知らないキーを持つ項目", lambda d: rem(d)["properties"]["at"].update(foo=1))
