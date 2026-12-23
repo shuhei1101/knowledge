@@ -1,0 +1,34 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: run_only
+    detail: 手順書の書き込み時に、Markdown と定めたキーの値に mdmark の点検が入る。既存の正常・異常シナリオの手順は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 変更したスキーマで全ての文書を検査する
+    depends_on: []
+docs:
+  - page: schemas/guide.schema.yaml
+    new: false
+    change: 'mechanism.diagram・mechanism.body・steps[].body・tips[].body と、lead・prerequisites[].description・troubleshooting[].problem・troubleshooting[].solution に contentMediaType: text/markdown を指定する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:16:40.890851+00:00'
+  - page: docs/template/template-guide-procedure.yaml
+    new: false
+    change: スキーマのキーの説明文を変えた場合のみ、テンプレートの補足を合わせる（説明文を変えなかったため変更しない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T00:16:40.890851+00:00'
+scope_out:
+  - item: design/common.schema.yaml の $defs/markdown を参照する指定
+    reason: $defs/markdown の x-rules が本文へのリンクの記載を禁じており、ほかの文書へリンクする手順書と合わない（起点 Issue で不採用と決定済み）
+    plan: none
+  - item: gui-support の lint 層で手順書を点検の対象に含める変更
+    reason: gui-support のリポジトリの変更で、この PR のタグを待って shuhei1101/gui-support#311 が対応する
+    plan: shuhei1101/gui-support#311
+  - item: docs/changelog.yaml への PR の行の追加
+    reason: リリースの際に追加する決まりで、この PR では変更しない
+    plan: none
