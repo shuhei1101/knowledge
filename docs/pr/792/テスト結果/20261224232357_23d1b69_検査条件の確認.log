@@ -1,0 +1,47 @@
+origin/develop（変更前）と HEAD（変更後）のスキーマの examples にある入力の要素を書き換えて検査する。スクリプト:
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["jsonschema==4.26.0", "ruamel.yaml==0.19.1", "referencing"]
+# ///
+import copy, json, pathlib, subprocess, sys
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
+from ruamel.yaml import YAML
+y = YAML(typ="safe")
+def load(ref, name):
+    t = subprocess.run(["git", "show", f"{ref}:schemas/design/{name}"], capture_output=True, text=True, check=True).stdout
+    return y.load(t)
+CASES = [(True, 1, 0), (False, 1, 1), (None, 1, 1), (False, 0, 0), (None, 0, 0)]
+bad = 0
+for ref in sys.argv[1:]:
+    print(f"## {ref}")
+    s = load(ref, "screen.schema.yaml")
+    reg = Registry(retrieve=lambda u: Resource.from_contents(load(ref, u.split("/")[-1]), default_specification=DRAFT202012))
+    v = Draft202012Validator(s, registry=reg)
+    for req, lab, want in CASES:
+        d = copy.deepcopy(s["examples"][0])
+        e = next(x for x in d["elements"] if x["name"] == "タスク名入力欄")
+        e.pop("required", None); e.pop("required_label", None)
+        if req is not None: e["required"] = req
+        if lab: e["required_label"] = "`*`"
+        errs = [f"{'.'.join(map(str, x.absolute_path))}: {x.message}" for x in v.iter_errors(d)]
+        ok = len(errs) == want
+        if ref == "HEAD": bad += not ok
+        print(f"required={'省略' if req is None else str(req).lower()} required_label={'あり' if lab else 'なし'}: 違反 {len(errs)} 件（期待 {want} 件）{'一致' if ok else '不一致'} {errs}")
+sys.exit(bool(bad))
+
+$ uv run -q --script /tmp/cond792.py origin/develop HEAD
+## origin/develop
+required=true required_label=あり: 違反 0 件（期待 0 件）一致 []
+required=false required_label=あり: 違反 0 件（期待 1 件）不一致 []
+required=省略 required_label=あり: 違反 0 件（期待 1 件）不一致 []
+required=false required_label=なし: 違反 0 件（期待 0 件）一致 []
+required=省略 required_label=なし: 違反 0 件（期待 0 件）一致 []
+## HEAD
+required=true required_label=あり: 違反 0 件（期待 0 件）一致 []
+required=false required_label=あり: 違反 1 件（期待 1 件）一致 ["elements.4: False schema does not allow '`*`'"]
+required=省略 required_label=あり: 違反 1 件（期待 1 件）一致 ["elements.4: False schema does not allow '`*`'"]
+required=false required_label=なし: 違反 0 件（期待 0 件）一致 []
+required=省略 required_label=なし: 違反 0 件（期待 0 件）一致 []
+終了コード 0
