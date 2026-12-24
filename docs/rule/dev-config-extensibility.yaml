@@ -2,7 +2,7 @@
 id: dev-config-extensibility
 kind: rule
 name: 設定構造の拡張性
-description: 設定ファイル・スキーマ・マーカー引数の値を、後から引数を追加できる構造にする決まりを定め、設定ファイル・スキーマ・マーカー引数を設計する際に参照する。
+description: 設定ファイル・スキーマ・DB テーブル・マーカー引数の値を、後から項目や引数を追加できる構造にする決まりと、値をフラットに追加する前の確認表を定め、設定ファイル・スキーマ・DB テーブル・マーカー引数を設計する際に参照する。
 inject_when:
   field: text
   op: contains
@@ -12,8 +12,8 @@ inject_when:
     - 設定ファイル
 status: current
 visibility: internal
-rev: 1
-last_reviewed: '2026-11-12'
+rev: 2
+last_reviewed: '2026-12-24'
 items:
   - id: overview
     name: 概要
@@ -24,6 +24,38 @@ items:
     body: |-
       - 設定ファイル・スキーマ・マーカー引数は、拡張性を最優先に設計する
       - 後から引数が付きうる値は、今は値が 1 つでも文字列にせず、キーを追加できるオブジェクトにする
+  - id: structure-check-01
+    group: 構造の確認
+    name: 値をフラットに追加する前の確認表
+    body: |-
+      キー・カラムを追加する場合は、次の表を上から全て確認し、該当した構造を組み合わせる。
+
+      | 確認 | 該当する場合の構造 | フラットな例 | 該当する構造の例 |
+      | --- | --- | --- | --- |
+      | 値が、持ち主と異なる概念に属する | 概念ごとにオブジェクトを作り、値を中に持たせる。値が 1 つの場合も作る | `person.tire` | `person.car.tire` |
+      | その概念を 2 件以上持つ可能性がある | オブジェクトの配列にする。今が 1 件の場合も配列にする | `person.car.tire` | `person.cars[].tire` |
+      | 種類によって持つキーが変わる | 判別子 `type` を持つ discriminated union にし、種類ごとの値は種類名のキーに入れる | `engine_size`・`battery_capacity` を並べて片方を空にする | `{type: electric, electric: {battery_capacity: 60}}` |
+      | 接頭辞か分類が同じキーが並ぶ | 分類名のオブジェクトにまとめる | `retry_count`・`retry_interval` | `retry: {count: 3, interval: 5}` |
+  - id: structure-check-02
+    group: 構造の確認
+    name: フラットにしてよい値
+    body: |-
+      - フラットにするのは、確認表のどれにも該当しない、持ち主自身の属性（ID・名前・作成日時など）のみにする
+      - 該当するかを要件から判断できない場合は、オブジェクトか配列にする
+      - [YAGNI](id:dev-design-principles#abstraction-01) は内部の処理に適用し、データ構造には適用しない
+  - id: structure-check-03
+    group: 構造の確認
+    name: 1 件のみの省略記法
+    body: |-
+      - 設定ファイルの配列は、1 件のみの場合にオブジェクト 1 つでも記載できるようにしてよい。
+        読み込み時に配列へ変換し、後続の処理は配列のみを扱う
+  - id: structure-check-04
+    group: 構造の確認
+    name: DB テーブルでの表し方
+    body: |-
+      - 持ち主と異なる概念に属する値と、2 件以上持つ可能性がある値は、子テーブルに分ける。
+        `tire_1`・`tire_2` のようにカラムを並べない
+      - 種類によって持つ値が変わる場合は、判別子のカラム `type` を持たせ、種類ごとの値は種類別の子テーブルに分ける
 tags:
   - name: scope:dev
   - name: topic:設定
@@ -35,5 +67,7 @@ tags:
   - name: topic:構造
   - name: action:設計
   - name: action:拡張
+  - name: topic:db
+  - name: topic:テーブル
 aliases:
   - 設定の構造の拡張性
