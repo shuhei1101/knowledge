@@ -1,0 +1,1 @@
+# 画面設計のスキーマに、`required: true` でない要素の `required_label` を違反にする検査を追加する
