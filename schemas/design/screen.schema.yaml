@@ -262,6 +262,9 @@ properties:
       allOf:
       - if:
           properties:
+            kind:
+              not:
+                const: image
             io:
               const: output
           required:
@@ -272,6 +275,9 @@ properties:
           - overflow
       - if:
           properties:
+            kind:
+              not:
+                const: image
             fixed_area:
               const: true
           required:
@@ -289,6 +295,27 @@ properties:
         then:
           required:
           - overflow
+      - if:
+          properties:
+            overflow:
+              not:
+                properties:
+                  unbounded:
+                    const: true
+                required:
+                - unbounded
+          required:
+          - overflow
+          not:
+            required:
+            - max_length
+        then:
+          properties:
+            overflow:
+              x-used-by:
+                - 検査で、最大の長さが分からない `overflow` を違反にする。
+              required:
+              - max_length
       - if:
           properties:
             kind:
@@ -1029,8 +1056,9 @@ properties:
             - レビューで、長さが最大の値を入れた画面のスクリーンショットと照合する。
           x-rules:
             - 長さが変わる値を表示する要素に記載し、固定の文言のみの要素には記載しない。
-            - 入力を持たない値を表示する要素（`io` が `output` で `source` を持つ要素）には必ず記載する。
-            - 固定の領域に配置する要素（`fixed_area` が `true`）で、`source` を持つか `io` が `input`・`input_output` の要素には必ず記載する。
+            - 入力を持たない値を表示する要素（`io` が `output` で `source` を持つ要素）には、`kind` が `image` の要素を除いて必ず記載する。
+            - 固定の領域に配置する要素（`fixed_area` が `true`）で、`source` を持つか `io` が `input`・`input_output` の要素には、`kind` が `image` の要素を除いて必ず記載する。
+            - '`kind` が `image` の要素には、画像の中に長さが変わる文字を出す場合のみ記載する。'
             - '`type` は、規約『レイアウト』の `pitfall-text-code-05`（長さが変わる値を折り返すか省略するかの既定）に従って選ぶ。'
           additionalProperties: false
           required:
