@@ -30,7 +30,7 @@ retry() {
 # タグに含める変更（画面設計のスキーマが、最大の長さを持たない overflow を違反にする条件を持つ）
 has_change() {
   git show "$1:schemas/design/screen.schema.yaml" 2>/dev/null | tr -d ' ' | tr '\n' '|' |
-    grep -qF -e '-overflow|not:|required:|-max_length|then:|properties:|overflow:|required:|-max_length|'
+    grep -qF -e '-overflow|not:|required:|-max_length|then:|properties:|overflow:|'
 }
 
 # origin にある design-schemas のタグの名前を、バージョンの降順で REMOTE_TAGS に入れる（取得に失敗したら 1 を返す）
