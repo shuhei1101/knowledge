@@ -1,0 +1,112 @@
+origin/develop（変更前）と HEAD（変更後）のスキーマで検査する。スクリプト:
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["jsonschema==4.26.0", "ruamel.yaml==0.19.1", "referencing", "pyyaml"]
+# ///
+import copy, functools, subprocess, sys
+from pathlib import Path
+import yaml
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
+
+class L(yaml.CSafeLoader): pass
+L.yaml_implicit_resolvers = {k: [x for x in v if x[0] != "tag:yaml.org,2002:timestamp"] for k, v in yaml.CSafeLoader.yaml_implicit_resolvers.items()}
+def git(repo, *a):
+    return subprocess.run(["git", "-c", "core.quotepath=off", "-C", str(repo), *a], capture_output=True, text=True).stdout
+@functools.cache
+def load(ref, name): return yaml.load(git(".", "show", f"{ref}:schemas/design/{name}"), L)
+def validator(ref):
+    reg = Registry(retrieve=lambda u: Resource.from_contents(load(ref, u.split("/")[-1]), default_specification=DRAFT202012))
+    return Draft202012Validator(load(ref, "screen.schema.yaml"), registry=reg)
+V = {r: validator(r) for r in ("origin/develop", "HEAD")}
+base = load("HEAD", "screen.schema.yaml")["examples"][0]
+label = next(e for e in base["elements"] if e["name"] == "プロジェクト名")
+inp = next(e for e in base["elements"] if e["name"] == "タスク名入力欄")
+def make(src, drop=(), **kw):
+    e = copy.deepcopy(src)
+    for k in ("overflow", *drop): e.pop(k, None)
+    e.update(kw); return e
+T = {"type": "wrap"}
+lb = lambda **k: make(label, **k)
+im = lambda **k: make(label, kind="image", **k)
+CASES = [
+ ("label type のみ", lb(overflow=T), 1), ("label unbounded: false", lb(overflow=T | {"unbounded": False}), 1),
+ ("label max_length", lb(overflow=T | {"max_length": 20}), 0), ("label unbounded: true", lb(overflow=T | {"unbounded": True}), 0),
+ ("label overflow なし", lb(), 1),
+ ("input（max_length あり）type のみ", make(inp, overflow=T), 0), ("input（max_length なし）type のみ", make(inp, ("max_length",), overflow=T), 1),
+ ("image overflow なし", im(), 0), ("image fixed_area overflow なし", make(label, ("io",), kind="image", fixed_area=True), 0),
+ ("image max_length", im(overflow=T | {"max_length": 20}), 0), ("image type のみ", im(overflow=T), 1),
+]
+bad = 0
+for ref, v in V.items():
+    print(f"## {ref}")
+    for name, e, want in CASES:
+        d = copy.deepcopy(base); i = next(i for i, x in enumerate(d["elements"]) if x["name"] == e["name"]); d["elements"][i] = e
+        errs = [x.message for x in v.iter_errors(d)]
+        ok = len(errs) == want; bad += ref == "HEAD" and not ok
+        print(f"{name}: 違反 {len(errs)} 件（期待 {want} 件）{'一致' if ok else '不一致'} {errs}")
+print("## 各リポジトリの origin/develop の画面設計で、変更前と変更後で変わる違反")
+total = 0
+for r in sorted(Path("/home/shuhei2441/repo").iterdir()):
+    if not (r / ".git").is_dir(): continue
+    fs = [f for f in git(r, "ls-tree", "-r", "--name-only", "origin/develop", "docs").splitlines() if "/screen/" in f and f.endswith(".yaml") and not f.endswith("index.yaml")]
+    if not fs: continue
+    n = [0, 0]
+    for f in fs:
+        d = yaml.load(git(r, "show", f"origin/develop:{f}"), L)
+        a, b = ({(tuple(x.absolute_path), x.message) for x in v.iter_errors(d)} for v in V.values())
+        for sign, s in (("増", b - a), ("減", a - b)):
+            for p, m in sorted(s, key=str):
+                n[sign == "減"] += 1
+                el = d["elements"][p[1]] if len(p) > 1 and p[0] == "elements" else {}
+                print(f"  {sign} {r.name} {f} {el.get('name')}（{el.get('kind')}）: {m}")
+    print(f"{r.name}: 画面設計 {len(fs)} 件、増 {n[0]} 件・減 {n[1]} 件"); total += n[0]
+print(f"増える違反の合計 {total} 件")
+sys.exit(bool(bad))
+
+$ uv run -q --script /tmp/cond794.py
+## origin/develop
+label type のみ: 違反 0 件（期待 1 件）不一致 []
+label unbounded: false: 違反 0 件（期待 1 件）不一致 []
+label max_length: 違反 0 件（期待 0 件）一致 []
+label unbounded: true: 違反 0 件（期待 0 件）一致 []
+label overflow なし: 違反 1 件（期待 1 件）一致 ["'overflow' is a required property"]
+input（max_length あり）type のみ: 違反 0 件（期待 0 件）一致 []
+input（max_length なし）type のみ: 違反 0 件（期待 1 件）不一致 []
+image overflow なし: 違反 1 件（期待 0 件）不一致 ["'overflow' is a required property"]
+image fixed_area overflow なし: 違反 1 件（期待 0 件）不一致 ["'overflow' is a required property"]
+image max_length: 違反 0 件（期待 0 件）一致 []
+image type のみ: 違反 0 件（期待 1 件）不一致 []
+## HEAD
+label type のみ: 違反 1 件（期待 1 件）一致 ["'max_length' is a required property"]
+label unbounded: false: 違反 1 件（期待 1 件）一致 ["'max_length' is a required property"]
+label max_length: 違反 0 件（期待 0 件）一致 []
+label unbounded: true: 違反 0 件（期待 0 件）一致 []
+label overflow なし: 違反 1 件（期待 1 件）一致 ["'overflow' is a required property"]
+input（max_length あり）type のみ: 違反 0 件（期待 0 件）一致 []
+input（max_length なし）type のみ: 違反 1 件（期待 1 件）一致 ["'max_length' is a required property"]
+image overflow なし: 違反 0 件（期待 0 件）一致 []
+image fixed_area overflow なし: 違反 0 件（期待 0 件）一致 []
+image max_length: 違反 0 件（期待 0 件）一致 []
+image type のみ: 違反 1 件（期待 1 件）一致 ["'max_length' is a required property"]
+## 各リポジトリの origin/develop の画面設計で、変更前と変更後で変わる違反
+ai-monitor: 画面設計 8 件、増 0 件・減 0 件
+  増 aituber docs/screen/SCR-164-10.yaml 選択肢のラジオ（radio）: 'max_length' is a required property
+  増 aituber docs/screen/SCR-164-10.yaml 選択肢の選択欄（select）: 'max_length' is a required property
+  増 aituber docs/screen/SCR-164-10.yaml 選択肢の詳細（popover）: 'max_length' is a required property
+aituber: 画面設計 26 件、増 3 件・減 0 件
+claude-balancer: 画面設計 6 件、増 0 件・減 0 件
+dev-docs: 画面設計 4 件、増 0 件・減 0 件
+gui-support: 画面設計 6 件、増 0 件・減 0 件
+  増 mdmark docs/screen/SCR-472-2.ts.yaml タブのタイトル（label）: 'max_length' is a required property
+  増 mdmark docs/screen/SCR-472-3.ts.yaml 帯のタイトル（label）: 'max_length' is a required property
+mdmark: 画面設計 5 件、増 2 件・減 0 件
+media-transcript: 画面設計 5 件、増 0 件・減 0 件
+mindstella: 画面設計 19 件、増 0 件・減 0 件
+shuhdev-gateway: 画面設計 2 件、増 0 件・減 0 件
+  増 voice-paste docs/screen/SCR-1.py.yaml トレイのアイコン（image）: 'max_length' is a required property
+  増 voice-paste docs/screen/SCR-10.py.yaml 波形（image）: 'max_length' is a required property
+voice-paste: 画面設計 10 件、増 2 件・減 0 件
+増える違反の合計 7 件
+終了コード 0
