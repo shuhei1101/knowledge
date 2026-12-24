@@ -13,18 +13,21 @@ if ! retry git_net fetch --quiet origin --tags; then
   echo "origin のタグの取得: failed（git fetch --quiet origin --tags が失敗しました）"
   exit 1
 fi
-FOUND=0
-for TAG in $(git tag -l 'design-schemas/v*'); do
-  if git tag -l --format='%(contents:subject)' "$TAG" | grep -qF '(#790)'; then
-    if ! retry delete_remote "$TAG"; then
-      echo "タグ $TAG の削除: failed（origin のタグを削除できません）"
-      exit 1
-    fi
-    git tag -d "$TAG" > /dev/null
-    echo "タグ $TAG の削除: changed"
-    FOUND=1
-  fi
-done
-if [ "$FOUND" -eq 0 ]; then
-  echo "タグの削除: skipped（メッセージに (#790) を持つタグがありません）"
+if ! load_remote_tags; then
+  echo "origin のタグの一覧: failed（git ls-remote --tags --refs origin 'design-schemas/v*' が失敗しました）"
+  exit 1
 fi
+OWN="$(own_remote_tags) $(own_local_only_tags)"
+OWN=$(echo $OWN)
+if [ -z "$OWN" ]; then
+  echo "タグの削除: skipped（メッセージに (#790) を持つタグがありません）"
+  exit 0
+fi
+for TAG in $OWN; do
+  if ! retry delete_remote "$TAG"; then
+    echo "タグ $TAG の削除: failed（origin のタグを削除できません）"
+    exit 1
+  fi
+  git tag -d "$TAG" > /dev/null 2>&1 || true
+  echo "タグ $TAG の削除: changed"
+done
