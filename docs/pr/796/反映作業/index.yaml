@@ -41,7 +41,7 @@ mdmark の読み込み先の固定:
   確認方法: "mdmark --version が v0.17.2 を出力し、mdmark check --text - が終了コード 0 で終わる"
   状態: skipped
 mdmark の常駐サーバーの更新:
-  説明: "端末の設定（~/.config/mdmark/settings.yaml）の version を mdmark upgrade --settings で v0.17.2 へ上げ、MCP の常駐サーバー（systemd --user の unit mdmark-mcp）を v0.17.2 以降の配布物で再起動する。unit は npx で github:shuhei1101/mdmark#develop を起動し、npx は取得済みのパッケージ（v0.17.1+develop.8ba79ec）を使用し続けるため、一時の npm キャッシュへ新しいパッケージを取得し、取得済みのものを ~/.local/state/knowledge/reflection-796/ へ、端末の設定を ~/.config/mdmark/bk/ へ退避して入れ替えてから再起動する。対象は、この端末で稼働している unit（systemctl --user の状態と 8782 番ポートの応答で観測した）。MCP はセッションを持たない構成のため、つなぎ直しは要らない。切り戻しは、設定の version の行を戻し、退避したパッケージを書き戻して再起動する"
+  説明: "端末の設定（~/.config/mdmark/settings.yaml）の version を mdmark upgrade --settings で v0.17.2 へ上げ、MCP の常駐サーバー（systemd --user の unit mdmark-mcp）を v0.17.2 以降の配布物で再起動する。対象は、この端末で稼働している unit（systemctl --user の状態と 8782 番ポートの応答で観測した。稼働中のプロセスは v0.17.1+develop.8ba79ec）。unit は npx で github:shuhei1101/mdmark#develop を起動する。npx は起動のたびに参照先を解決し、取得済みのパッケージと違えば取得し直すため、先に取得してから再起動する。端末の設定は ~/.config/mdmark/bk/ へ退避する。MCP はセッションを持たない構成のため、つなぎ直しは要らない。切り戻しは、設定の version の行を戻し、起動コマンドを v0.17.1 のタグに固定する drop-in（~/.config/systemd/user/mdmark-mcp.service.d/rollback-pr796.conf）を配置して再起動する。drop-in がある間は develop の更新が適用されない。実行スクリプトを再実行すると、drop-in を削除して更新する"
   タグ: [端末の設定, 再起動, mdmark]
   実行者: planner
   時期: マージの後

@@ -23,8 +23,10 @@ run_step "端末の設定" grep '^version: ' "$SETTINGS"
 echo "端末の設定: ok（$OUTPUT）"
 run_step "npm" npm --version
 echo "npm: ok"
-# 実行が使用する依存の取得先
+# 実行が使用する取得先: 依存は npm の registry、本体は codeload.github.com
 run_step "npm の registry" curl -fsS -m 30 "$(npm config get registry)-/ping"
 echo "npm の registry: ok"
+run_step "本体の取得先" curl -fsSI -m 30 https://codeload.github.com/shuhei1101/mdmark/tar.gz/develop
+echo "本体の取得先: ok"
 run_step "mdmark のリポジトリ" git ls-remote --exit-code https://github.com/shuhei1101/mdmark refs/heads/develop
 echo "mdmark のリポジトリ: ok"
