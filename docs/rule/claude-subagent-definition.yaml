@@ -1,0 +1,137 @@
+kind: rule
+id: claude-subagent-definition
+name: カスタムサブエージェントの作り方
+description: Claude Code のカスタムサブエージェント（`agents/*.md`）について、作る場合の判断・フロントマターの設定・本文に記載する内容・置き場所と反映の時点・シンボリックリンクでの共有・作成後の確認を定め、サブエージェントの定義ファイルを作る・修正する際に参照する。
+aliases:
+  - カスタムサブエージェント
+  - カスタムエージェント
+  - サブエージェントの定義ファイル
+  - AGENT.md
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-12-25'
+sources:
+  - title: 'Claude Code: Create custom subagents'
+    url: https://code.claude.com/docs/en/sub-agents
+    note: フロントマターのキー・置き場所・変更の反映。シンボリックリンクの先の変更の反映は、2026-12-25 に Claude Code 2.1.358 で起動して確認した
+related:
+  - to: claude-common
+    type: references
+    when: サブエージェントの定義ファイルの文章を記載する場合
+  - to: claude-subagent
+    type: references
+    when: 手順内の工程をサブエージェントへ委譲するかを決める場合
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      Claude Code のカスタムサブエージェント（`agents/*.md`）を作る決まり。
+      手順内の工程を委譲するかは規約 [サブエージェント委譲ガイド](id:claude-subagent) に従う。
+  - id: when-01
+    group: 作るかの判断
+    name: 作る場合
+    body: |-
+      同じ役割のサブエージェントを繰り返し起動し、次のどれかが要る場合に作る。
+      1 回のみの依頼は、種類を指定せずに起動する。
+
+      - 使用できるツールを絞る
+      - キャッシュの時間・圧縮する量・CLAUDE.md の読み込みを変える
+      - 短い名前で呼ぶ
+  - id: settings-01
+    group: フロントマターの設定
+    name: 使用する設定
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | キー | 記載する値 | 効果・注意 |
+      | --- | --- | --- |
+      | `name` | 役割の名前（`video-director` など） | 呼び出す名前になる |
+      | `description` | 何をするサブエージェントか | 1 回に依頼する範囲（1 件ずつ など）は記載しない |
+      | `tools` | 使用するツールの名前 | メインのみが行う操作のツールを外す。MCP のツールは `mcp__` から始まる名前で記載し、ツールが遅延して読み込まれる環境では `ToolSearch` も入れる |
+      | `omitClaudeMd` | `true` | CLAUDE.md を読み込まず、起動時のトークンが減る。必要な決まりは依頼文に入れる |
+      | `experimental.cacheTtl` | `1h` | 同じサブエージェントに、5 分を超える間隔で続けて依頼する場合に指定する。起動してすぐ終わる場合は、書き込みの料金が増えるため指定しない |
+      | `autoCompactWindow` | 圧縮を始めるトークン数 | 長く続けて使用する場合に指定する。会話が伸びるほど、毎回の読み取りが増える |
+
+      <!-- /table -->
+
+      - `permissionMode` は、メインが確認なしのモードの場合は使用されない
+      - `tools` の名前を誤っても、ほかに使用できるツールがあればエラーにならない
+      - `tools` の一覧は、作成後の確認で照合する
+  - id: body-01
+    group: 本文
+    name: 本文に記載する内容
+    body: |-
+      本文はシステムプロンプトになり、圧縮の後も残る。
+      変わらない内容のみを記載し、手順・決まり・報告の書式は、依頼文か参照させる文書へ配置する。
+
+      - 役割と、始めに参照するもの
+      - 圧縮された後に参照し直すもの
+      - 自分で決めずに、止まって報告する場面
+  - id: placement-01
+    group: 配置
+    name: 置き場所と反映の時点
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | 置き場所 | 使用できる範囲 | 変更の反映 |
+      | --- | --- | --- |
+      | 作業フォルダにある `.claude/agents/` | そのフォルダで起動したセッション | 次に起動するサブエージェントから。再起動は要らない |
+      | `~/.claude/agents/` | 端末で起動した全セッション | 同上 |
+      | プラグインにある `agents/` | プラグインを入れたセッション | `/reload-plugins` か再起動の後。`hooks`・`mcpServers`・`permissionMode` は無視される |
+      | 起動の引数 `--agents` | そのセッションのみ | 変わらない |
+
+      <!-- /table -->
+
+      名前を変えずに `description` を変えた場合は、起動中のセッションでは、一覧に前の説明が残る。
+  - id: placement-02
+    group: 配置
+    name: シンボリックリンクで原本を共有する
+    body: |-
+      複数の作業フォルダで使用する定義は、原本をリポジトリで管理し、作業フォルダの `.claude/agents/` から原本へシンボリックリンクを張る。
+      原本を変更すると、リンクした全ての作業フォルダに再起動なしで反映される。
+
+      ```bash
+      mkdir -p {作業フォルダ}/.claude/agents
+      ln -s {リポジトリの develop の worktree}/{原本のパス}.md {作業フォルダ}/.claude/agents/{名前}.md
+      ```
+
+      - 作業フォルダを作成する仕組みがある場合は、作成の処理でリンクを張る（MindStella のワークスペースなど）
+      - リンクは絶対パスを持つため、Git にコミットしない
+  - id: example-01
+    group: 記載例
+    name: 定義ファイルの例
+    body: |-
+      ```markdown
+      ---
+      name: video-director
+      description: 動画の演出を、渡された演出指示書に従って選び、アイテムと仕上げに書き込む。
+      tools: Read, Write, Bash, ToolSearch, mcp__aituber__get, mcp__aituber__write_items
+      omitClaudeMd: true
+      autoCompactWindow: 300000
+      experimental:
+        cacheTtl: 1h
+      ---
+
+      渡された指示書を参照し、そのとおりに作業する。
+      圧縮された後は、書き込む前に指示書と手順書を参照し直す。
+      ```
+  - id: check-01
+    group: 作成後の確認
+    name: 作成後の確認
+    body: |-
+      書き込みをしない依頼で 1 回起動し、次を答えさせる。
+
+      - 使用できるツールの一覧が、`tools` と一致する
+      - CLAUDE.md が読み込まれていない（`omitClaudeMd` を指定した場合）
+      - MCP の読み取りツールを 1 つ呼べる
+tags:
+  - name: scope:claude
+  - name: topic:サブエージェント
+    main: true
+  - name: topic:エージェント
+  - name: topic:コンテキスト
+  - name: topic:ツール
+  - name: tool:claude-code
+  - name: action:定義
+  - name: action:配置
