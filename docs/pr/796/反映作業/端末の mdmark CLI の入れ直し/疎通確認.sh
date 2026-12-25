@@ -18,7 +18,7 @@ fi
 run_step "npm" npm --version
 echo "npm: ok"
 # 実行が使用する取得先: 依存は npm の registry、本体は codeload.github.com
-run_step "npm の registry" npm ping --fetch-retries=0 --fetch-timeout=30000
+run_step "npm の registry" curl -fsS -m 30 "$(npm config get registry)-/ping"
 echo "npm の registry: ok"
 run_step "本体の取得先" curl -fsSI -m 30 "$SPEC"
 echo "本体の取得先: ok（$SPEC）"
