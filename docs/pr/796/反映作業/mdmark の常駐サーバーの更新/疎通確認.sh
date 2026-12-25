@@ -23,5 +23,8 @@ run_step "端末の設定" grep '^version: ' "$SETTINGS"
 echo "端末の設定: ok（$OUTPUT）"
 run_step "npm" npm --version
 echo "npm: ok"
+# 実行が使用する依存の取得先
+run_step "npm の registry" npm ping --fetch-retries=0 --fetch-timeout=30000
+echo "npm の registry: ok"
 run_step "mdmark のリポジトリ" git ls-remote --exit-code https://github.com/shuhei1101/mdmark refs/heads/develop
 echo "mdmark のリポジトリ: ok"
