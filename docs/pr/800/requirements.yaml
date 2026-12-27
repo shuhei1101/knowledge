@@ -1,0 +1,111 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-685-1.yaml
+    impact: removed
+    detail: セッション開始時の文体ルール注入を廃止する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-4.yaml
+    impact: following
+    detail: タグ検索の例に使用しているシナリオが削除されるため、別のシナリオに差し替える
+    depends_on:
+      - docs/scenario/SC-685-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-148-1.yaml
+    impact: run_only
+    detail: プラグインのフック登録から注入を削除した後も、書き込んだ中身の単語が通知される
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 文体ルールのコピー検査を削除した後も、全文書の検査が成立する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-536-1.yaml
+    impact: run_only
+    detail: 規約の直コミットで文体ルールのコピーを再作成しなくなる。直コミットの流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-5.yaml
+    impact: run_only
+    detail: 規約の書き込み後に起動する生成が無くなる。書き込みと検査の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-352-1.yaml
+    impact: run_only
+    detail: ワークフローの確認に使用する結合テストを差し替えた後も、指定した結合テストのみが実行される
+    depends_on: []
+docs:
+  - page: docs/architecture/ARCH-72-1.yaml
+    new: false
+    change: 構成図・slop-check の役割と起動・Claude Code の連携から、SessionStart の注入と文体ルールのコピー作成を削除する
+    status: todo
+  - page: docs/layout/LAY-72-1.yaml
+    new: false
+    change: session-start フォルダ・build_style_rules.py とロックファイル・対応するテストのエントリを削除する
+    status: todo
+  - page: docs/dev-command/CMD-72-1.yaml
+    new: false
+    change: 文体ルールのコピー作成のコマンド・依存の用意・関連を削除する
+    status: todo
+  - page: docs/test-procedure/TP-72-1.yaml
+    new: false
+    change: 単体テストの説明から session-start のフォルダを削除する
+    status: todo
+  - page: docs/guide/導入/guide-setup-install-plugin.yaml
+    new: false
+    change: 構成図・説明・導入の確認から、文体の 5 ルールの注入を削除する
+    status: todo
+  - page: README.md
+    new: false
+    change: slop-check の説明から、文体の 5 ルールの注入を削除する
+    status: todo
+  - page: project-index.yaml
+    new: false
+    change: 生成 build-style-rules の登録・規約の after_write・nav の SC-685-1・説明書にあるコピー再作成の 1 文を削除する
+    status: todo
+  - page: plugins/slop-check/.claude-plugin/plugin.json
+    new: false
+    change: 説明から文体の 5 ルールの注入を削除する
+    status: todo
+  - page: .claude-plugin/marketplace.json
+    new: false
+    change: slop-check の説明から文体の 5 ルールの注入を削除する
+    status: todo
+  - page: plugins/slop-check/files.yaml
+    new: false
+    change: session-start の 2 行を削除し、hooks/hooks.json の行から SessionStart の説明と IF-685-1 への関連を削除する
+    status: todo
+  - page: scripts/files.yaml
+    new: false
+    change: build_style_rules.py の行を削除する
+    status: todo
+  - page: tests/files.yaml
+    new: false
+    change: 削除するテスト 4 ファイルの行を削除する
+    status: todo
+  - page: docs/scenario/index.yaml
+    new: false
+    change: SC-685-1 の行を削除する
+    status: todo
+  - page: docs/interface/index.yaml
+    new: false
+    change: IF-685-1・IF-685-2 の行を削除する
+    status: todo
+  - page: docs/module/index.yaml
+    new: false
+    change: MOD-685-1・MOD-685-2 の行を削除する
+    status: todo
+scope_out:
+  - item: 規約『文章の書き方』の 5 ルールの削除・統合
+    reason: textlint の検出・レビュー観点・文書編集時の案内が 5 ルールを参照しており、注入の廃止後も必要なため維持する
+    plan: none
+  - item: SessionStart の用途を定めた一般の規約・判定フローチャート（claude-context-placement・claude-plugin・flowchart-session-context-placement など）の変更
+    reason: slop-check に固有の記載が無く、注入の廃止後も成立する
+    plan: none
+  - item: 出力スタイル business-japanese のプラグインでの配布
+    reason: 利用者の端末設定で全アカウントに適用済みで、要望に含まれない
+    plan: none
+  - item: 過去の PR ドキュメント（docs/pr/）と変更履歴（docs/changelog.yaml）にある注入の記載
+    reason: 当時の変更内容の記録のため書き換えない
+    plan: none

@@ -1,0 +1,32 @@
+# slop-check
+
+## 現状
+
+| 分類 | ページ / ファイル | 概要 | 補足 |
+| --- | --- | --- | --- |
+| ドキュメント | [docs/scenario/SC-685-1.yaml](https://docs.shuhdev.com/knowledge/docs/scenario/SC-685-1.yaml?rev=develop) | エージェントがセッション開始時に文体ルールを注入される | 削除対象 |
+| ドキュメント | [docs/interface/IF-685-1.py.yaml](https://docs.shuhdev.com/knowledge/docs/interface/IF-685-1.py.yaml?rev=develop) | 文体ルールの注入 | 削除対象 |
+| ドキュメント | [docs/module/MOD-685-1.py.yaml](https://docs.shuhdev.com/knowledge/docs/module/MOD-685-1.py.yaml?rev=develop) | `inject_style_rules.py` | 削除対象 |
+| ドキュメント | [docs/module/MOD-148-1.yaml](https://docs.shuhdev.com/knowledge/docs/module/MOD-148-1.yaml?rev=develop) | slop-check のフック | 更新対象。`SessionStart のフック` の項目を持つ |
+| ドキュメント | [docs/scenario/SC-148-1.yaml](https://docs.shuhdev.com/knowledge/docs/scenario/SC-148-1.yaml?rev=develop) | 書き込んだ中身の単語の通知 | 変更しない |
+| 実装 | [plugins/slop-check/hooks/session-start/inject_style_rules.py](https://github.com/shuhei1101/knowledge/blob/develop/plugins/slop-check/hooks/session-start/inject_style_rules.py) | 注入フックの本体 | 削除対象 |
+| 実装 | [plugins/slop-check/hooks/session-start/writing-style-rules.json](https://github.com/shuhei1101/knowledge/blob/develop/plugins/slop-check/hooks/session-start/writing-style-rules.json) | 文体ルールのコピー | 削除対象 |
+| 実装 | [plugins/slop-check/hooks/hooks.json](https://github.com/shuhei1101/knowledge/blob/develop/plugins/slop-check/hooks/hooks.json) | フックの登録 | `SessionStart` を削除する |
+| 実装 | [plugins/slop-check/ruff.toml](https://github.com/shuhei1101/knowledge/blob/develop/plugins/slop-check/ruff.toml) | フックの lint 設定 | `hooks/session-start/*.py` の行を削除する |
+| テスト | [tests/unit/slop-check/test_inject_style_rules.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/unit/slop-check/test_inject_style_rules.py) | 注入フックの単体テスト | 削除対象 |
+| テスト | [tests/integration/slop-check/test_style_rules.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/integration/slop-check/test_style_rules.py) | 注入フックの結合テスト | 削除対象 |
+| テスト | [tests/integration/slop-check/conftest.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/integration/slop-check/conftest.py) | 結合テストの共通部品 | 注入のみで使用する部品を削除する |
+
+## 変更方針
+
+| 対象 | 方針 | 補足 |
+| --- | --- | --- |
+| 設計書 | SC-685-1・IF-685-1・MOD-685-1 を削除し、MOD-148-1 から SessionStart の項目を削除する | - |
+| フック | `hooks/session-start/` をフォルダごと削除し、`hooks.json` から `SessionStart` のキーを削除する | `PostToolUse` の登録は一字一句変更しない |
+| プラグイン説明 | `plugin.json` と `marketplace.json` の説明から、文体ルールの注入の記載を削除する | - |
+| 開発設定 | `pytest.ini`・`ruff.toml`・`pyrightconfig.json` から、`session-start` のパスと `inject_style_rules` を削除する | `ruff.toml` の `build_style_rules` も同時に削除する |
+| テスト | 注入の単体テスト・結合テストを削除する | 照合のテストは変更しない |
+
+## テスト結果
+
+未実施
