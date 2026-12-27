@@ -37,4 +37,18 @@
 
 ## テスト結果
 
-単体テストと、結合テストの実行範囲は、`実装` の工程で判定する。
+### 単体
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/unit/slop-check/test_inject_style_rules.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/unit/slop-check/test_inject_style_rules.py) | 全実行 | 削除 | - | 注入フックの削除に合わせた |
+| [tests/unit/slop-check/test_slop_check.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/unit/slop-check/test_slop_check.py)（Python 3.12） | 全実行 | 実行のみ | ✓ | 54 テスト pass（ランナー）<br>`テスト結果/20261228013906_8422e83_単体テスト.log` |
+
+結合テストの実行範囲は、[検査と変換のスクリプト](./検査と変換のスクリプト.mark.md) に記載する。
+
+### フックの登録の確認
+
+| 確認対象 | 結果 | 補足 |
+| --- | --- | --- |
+| SessionStart の注入 | ✓ 登録・実行されない | develop では 634 字の注入を観測した。作業ブランチでは SessionStart の出力が 0 行だった<br>`テスト結果/20261228013906_8422e83_フックの登録.log` |
+| PostToolUse の登録 | ✓ 残っている | 同上。通知の動作は、結合テストの `test_slop_check.py` で確認する |
