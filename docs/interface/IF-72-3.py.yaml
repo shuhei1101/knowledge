@@ -605,6 +605,66 @@ flows:
       - '標準出力に、1 件目の文書の 2 行それぞれについて `{文書のパス}:{行}: items[0].body: textlint/no-noun-no-chain: {内容}` の行が出る'
       - 標準出力に 2 件目の文書の textlint の違反の行が出ない
     test: test_normal_when_documents_chain_no
+  - name: 正常系（設計書の行がタグのスキーマを指す）
+    summary: 作業ツリーのスキーマではなく、タグの時点のスキーマで設計書を検査する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`docs/module/` の設計書 1 件と、`schemas/meta.schema.yaml`・`schemas/design/` のスキーマを持つ、一時の Git リポジトリ'
+        notes: タグの時点のスキーマは `functions` を持ち、作業ツリーのスキーマは持たない。設計書は `functions` を持つ
+      - name: project-index.yaml
+        description: '`schema` がタグを指す `docs/module/` の行と、`source` が別の配信元の行を 1 つずつ持つ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant G as git
+        C->>S: リポジトリの直下で起動する
+        S->>S: project-index.yaml の documents を読み込む
+        S->>G: ref の時点のスキーマのフォルダを取得する
+        G-->>S: フォルダのスキーマ
+        loop タグを指す行の文書
+          S->>S: 取得したスキーマで検査する
+        end
+        S-->>C: 終了コード 0 と件数の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の最終行が、文書 1 件・違反 0 件・警告 0 件を示す（別の配信元を指す行の文書を含まない）
+    test: test_normal_when_schema_pinned_to_tag
+  - name: 正常系（タグのスキーマを取得できない・終了コード 1）
+    summary: 検査を省略して合格にせず、文書ごとの違反として出す
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: 正常系（設計書の行がタグのスキーマを指す）の一時の Git リポジトリで、`ref` に存在しないタグを記載したもの
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant G as git
+        C->>S: リポジトリの直下で起動する
+        S->>S: project-index.yaml の documents を読み込む
+        S->>G: ref の時点のスキーマのフォルダを取得する
+        G-->>S: 終了コード 128 と理由
+        S-->>C: 終了コード 1 と文書ごとの違反の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - '標準出力に `{設計書のパス}:1: $: {内容}` の行が 1 件出て、内容がスキーマのパス・タグ・理由を含む'
+    test: test_normal_when_pinned_schema_unavailable
 lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
@@ -728,6 +788,29 @@ constraints:
       名詞の並び（接頭詞・英字・空白と、英字の単語の中の `-`・`_`・`.` を含む）を連体化の「の」（直前の格助詞を含む。への・との など）でつないだ連鎖で、2 つ目の「の」の後ろに名詞が続いたら、2 つ目の「の」の位置で違反 1 件にし、`textlint/no-noun-no-chain: 「の」が 2 つ以上続いています（文体のルール 2）` を出す。
       非自立の名詞（うち・とおり・まま・ため など）と、それ以外の記号（中黒・矢印・コロン・スラッシュ・等号・句読点・括弧。kuromojin がカタカナと中黒を 1 つの名詞で返却する場合も、中黒の位置で切る）と、名詞・「の」・格助詞以外のトークンは連鎖を切る
     decided_by: IF-72-3#constraints[文体設定の切り替え]
+  - item: タグを指定した schema
+    constraint: |-
+      行の `schema` が `source`・`path`・`ref` を持つ場合の扱いは、`source` で分ける。
+
+      | `source` | 扱い |
+      | --- | --- |
+      | `project-index.yaml` の `name` と同じ | `ref` の時点の `path` のスキーマで検査する。`$ref` も、`ref` の時点の同じフォルダから解く |
+      | 上記以外 | 検査しない。件数にも含めない |
+
+      `ref` の時点のスキーマは、フォルダごとに `git archive` を 1 回呼んで取得する。作業ツリーのファイルは変更しない。
+    decided_by: LIB-782-1#
+  - item: タグのスキーマを取得できない場合
+    constraint: |-
+      `ref` か `path` が無い、Git のリポジトリでない、打ち切り時間を超えた場合は、そのスキーマを指す文書ごとに違反 1 件にする。
+
+      - 行は 1、項目のパスは `$` にする
+      - 内容に `path`・`ref` と理由を出す
+      - ほかの検査は続ける
+  - item: スキーマ取得の打ち切り時間
+    constraint: |-
+      `git archive` 1 回につき 30 秒。役割はハングの検知のみ。
+
+      実測の最大 0.03 秒の 10 倍（0.3 秒）では、負荷の高い端末で正常な処理を打ち切るため、余裕を加えた値にする。
 test_file: tests/integration/scripts/test_check_all.py
 aliases:
   - 全ての文書の検査
