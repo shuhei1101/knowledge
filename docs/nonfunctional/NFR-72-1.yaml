@@ -115,6 +115,20 @@ requirements:
         notes: 30 − 30 ÷ 1.5
       - part: スクリプト全体
         value: 20 秒
+  - id: NFR-6
+    name: タグのスキーマ取得の打ち切り時間
+    english_name: pinned_schema_fetch_timeout
+    category: 性能
+    external_constraint: 制限なし
+    source_kind: 制限なし
+    value: '30'
+    unit: 秒
+    rationale: |-
+      全文書の検査が、`git archive` 1 回の完了を待つ上限。役割はハングの検知のみ。
+
+      - 実測の最大は 0.03 秒（LIB-782-1 の動作確認）
+      - 規約の「実測の 10 倍」は 0.3 秒で、負荷の高い端末で正常な処理を打ち切るため、余裕を加える
+    overflow: 該当するスキーマを指す文書ごとに違反を出し、終了コード 1 で終わる
 lead: 外部の制約から逆算した knowledge の決定値（検査と変換のスクリプトの処理時間・CI の所要時間など）を定め、これらの値を決める・変える際に参照する。
 inject_when:
   field: text

@@ -665,6 +665,35 @@ flows:
       - 終了コードが 1
       - '標準出力に `{設計書のパス}:1: $: {内容}` の行が 1 件出て、内容がスキーマのパス・タグ・理由を含む'
     test: test_normal_when_pinned_schema_unavailable
+  - name: 正常系（タグを指すインターフェース定義が workflow と食い違う・終了コード 1）
+    summary: インターフェース定義の行がタグのスキーマを指す場合も、workflow との食い違いを違反として出す
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: 正常系（workflow のファイルがインターフェース定義と食い違う・終了コード 1）と同じ文書と workflow を持つ、一時の Git リポジトリ
+        notes: '`docs/interface/` の行の `schema` が、タグの時点の `schemas/design/interface.schema.yaml` を指す'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant G as git
+        C->>S: リポジトリの直下で起動する
+        S->>G: ref の時点のスキーマのフォルダを取得する
+        G-->>S: フォルダのスキーマ
+        S->>S: 取得したスキーマで検査する
+        S->>S: workflow のファイルを読み込み、設計書と比べる
+        S-->>C: 終了コード 1 と食い違いの行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - '標準出力に `{設計書のパス}:{行}: exclusivity: {内容}` と `{設計書のパス}:{行}: overall_flow: {内容}` の 2 行が出る'
+    test: test_normal_when_pinned_interface_differs_from_workflow
 lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
@@ -798,6 +827,8 @@ constraints:
       | 上記以外 | 検査しない。件数にも含めない |
 
       `ref` の時点のスキーマは、フォルダごとに `git archive` を 1 回呼んで取得する。作業ツリーのファイルは変更しない。
+
+      検査する行には、スキーマ以外の検査（文書の違反検査・lint・map の点検・workflow の突き合わせ）も、`schema` が文字列の行と同じく適用する。種類は `path` で判別する。
     decided_by: LIB-782-1#
   - item: タグのスキーマを取得できない場合
     constraint: |-
@@ -808,9 +839,8 @@ constraints:
       - ほかの検査は続ける
   - item: スキーマ取得の打ち切り時間
     constraint: |-
-      `git archive` 1 回につき 30 秒。役割はハングの検知のみ。
-
-      実測の最大 0.03 秒の 10 倍（0.3 秒）では、負荷の高い端末で正常な処理を打ち切るため、余裕を加えた値にする。
+      `git archive` 1 回を、非機能要件の決定値で打ち切る。
+    decided_by: NFR-72-1#requirements[タグのスキーマ取得の打ち切り時間]
 test_file: tests/integration/scripts/test_check_all.py
 aliases:
   - 全ての文書の検査
