@@ -1,0 +1,1 @@
+# slop-check の SessionStart フックによる文体の 5 ルールの注入を廃止する
