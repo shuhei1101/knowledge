@@ -27,6 +27,12 @@
 | 開発設定 | `pytest.ini`・`ruff.toml`・`pyrightconfig.json` から、`session-start` のパスと `inject_style_rules` を削除する | `ruff.toml` の `build_style_rules` も同時に削除する |
 | テスト | 注入の単体テスト・結合テストを削除する | 照合のテストは変更しない |
 
+## 設計書の確定コミット
+
+| 工程 | 範囲 | 補足 |
+| --- | --- | --- |
+| 単一ユースケース設計 | `00e8dae..cb4f1e2` | - |
+
 ## テスト結果
 
 未実施
