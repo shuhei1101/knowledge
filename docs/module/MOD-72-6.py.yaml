@@ -16,10 +16,14 @@ data_models:
         description: リポジトリの直下からのパス
       - name: schema
         type: str
-        description: 行の `schema`（`schemas/rule.schema.yaml` など）
+        description: 行の `schema` のパス（`schemas/rule.schema.yaml` など）。タグを指す行は `schema.path`
       - name: checks
         type: bool
         description: 行の `validators` に `knowledge-checks` を持つか
+      - name: ref
+        type: str | None
+        default: None
+        description: スキーマを取得するタグかコミット。`None` は作業ツリーのスキーマ
   - name: MetaSchemaError
     title: 使用できない拡張したメタスキーマ
     container: scripts/check_all.py
@@ -37,6 +41,14 @@ data_models:
     usecase: 全文書の検査
     summary: 「Markdown テンプレートの生成」が終了コード 2 で終わった・起動できない・打ち切った理由
     description: '`Exception` を継承する。`str()` で標準エラーへ出す理由を返却する。'
+  - name: PinnedSchemaError
+    title: 取得できないタグのスキーマ
+    container: scripts/check_all.py
+    usecase: 全文書の検査
+    role: 例外
+    summary: タグの時点のスキーマのフォルダを取得できない理由
+    inherits: Exception
+    description: '`str()` で、違反の内容に出す理由を返却する。'
 constants:
   - name: CHECKS_ID
     title: 文書違反検査の ID
@@ -73,6 +85,17 @@ constants:
         item: requirements[Markdown テンプレート生成の所要時間]
         type: requires
         when: 値を変える際に、非機能要件の決定値と突き合わせる。
+  - name: PINNED_SCHEMA_TIMEOUT_SEC
+    title: タグのスキーマの取得を待つ時間
+    container: scripts/check_all.py
+    usecase: 全文書の検査
+    summary: '`git archive` を打ち切るまでの秒数'
+    value: '30'
+    refs:
+      - to: NFR-72-1
+        item: requirements[タグのスキーマ取得の打ち切り時間]
+        type: requires
+        when: 値を変える際に、非機能要件の決定値と突き合わせる。
 functions:
   - name: main
     title: 全文書検査のエントリーポイント
@@ -100,15 +123,15 @@ functions:
          - 読み込めない project-index.yaml の場合、標準エラーへ理由を出し `2` を返却する
       4. 拡張したメタスキーマの検査器を作る（拡張したメタスキーマの読み込み）
          - 使用できない拡張したメタスキーマの場合、標準エラーへ理由を出し `2` を返却する
-      5. 検査する文書を列挙し（検査する文書の列挙）、並列に読み込む（ファイルの並列読み込み）
-      6. スキーマの検査器を作り（スキーマ検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引元の値収集）、ID の索引と名前の索引を 1 度ずつ作り（ID 索引の作成・名前索引の作成）、2 つの索引を持つ `DocumentIndexes` を 1 つ作る
+      5. 自身の配信元の名前を読み込み（配信元の名前の読み込み）、検査する文書を列挙し（検査する文書の列挙）、並列に読み込む（ファイルの並列読み込み）
+      6. `ref` が `None` の文書のスキーマの検査器と、`ref` を持つ文書のスキーマの検査器を作り（スキーマ検査器の作成・タグのスキーマ検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引元の値収集）、ID の索引と名前の索引を 1 度ずつ作り（ID 索引の作成・名前索引の作成）、2 つの索引を持つ `DocumentIndexes` を 1 つ作る
       7. 文書ごとに、6 で作った `DocumentIndexes` を指定して検査し（文書 1 件の検査）、違反を `{ファイルのパス}:{行}: {項目のパス}: {内容}` の 1 行ずつ、文書パスの順に標準出力へ出す
       8. 設計書のスキーマと `schemas/` 直下のスキーマを検査し（設計書スキーマの検査・文書種類スキーマの検査）、違反を同じ形式の行で出す
       9. 対応表のコピーを検査し（対応表コピーの検査）、違反を同じ形式の行で出す
          設計書のテンプレートを検査し（設計書テンプレートの検査）、違反を同じ形式の行で出す
          8 で設計書のスキーマに違反が無く、設計書テンプレートの検査でテンプレートが無い違反が出ない場合、Markdown のテンプレートを検査し（Markdown テンプレートの検査）、違反を同じ形式の行で出す
          - `MarkdownTemplateError` の場合、理由を記録して続け、最後の行を出した後に標準エラーへ理由を出し `2` を返却する
-         5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を workflow ファイルと突き合わせ（workflow ファイルの突き合わせ）、違反を同じ形式の行で出す
+         5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を、`ref` の有無によらず workflow ファイルと突き合わせ（workflow ファイルの突き合わせ）、違反を同じ形式の行で出す
       10. lint を適用する（lint の検査）。違反を `{ファイルのパス}:{行}: {項目のパス}: {tool}/{rule}: {message}`、`warning` の違反は `{内容}` の前に `warning: ` を付けた行で、文書のパスと行の順に出す。続けて、中身の読み込めた文書ごとに map を含む項目を取り出し（map を含む項目の取り出し）、npx で mdmark を起動するコマンドを組み立て（npx 用 mdmark コマンドの組み立て）、まとめて map の点検を呼び（map 点検の呼び出し）、違反を lint と同じ形式の行で出す
          - 読み込めない lint 出力の場合、標準エラーへ理由を出し `1` を返却する
          - mdmark の点検が失敗した場合、それまでの違反の行を出した後、標準エラーへ `mdmark の点検が失敗しました: {理由}` を出し `2` を返却する
@@ -187,6 +210,12 @@ functions:
         condition: '`description` の無い文書を持つリポジトリ'
         mock: lint CLI の在りか確認を差し替える。lint の検査を markdownlint の違反 1 件を返却する関数に、map 点検の呼び出しを `MdmarkCheckError` を送出する関数に差し替える
         expected: '`2` を返却し、標準出力にスキーマ違反の行と `markdownlint/` の行、標準エラーに `mdmark の点検が失敗しました` が出る'
+      - name: test_main_when_schema_pinned
+        case: 正常
+        summary: タグを指す設計書の行
+        condition: 違反の無いリポジトリに、`schema` がタグを指す `docs/scenario/` の行と、設計書 1 件を加える
+        mock: lint CLI の在りか確認を差し替える。lint の検査を空を返却する関数に差し替える。タグのスキーマ検査器の作成を、理由の文字列を返却する関数に差し替える
+        expected: '`1` を返却し、設計書のパスで始まる行に、タグと理由が出る'
     callees:
       - '#functions[load_meta_validator]'
       - MOD-176-1#functions[find_lint_clis]
@@ -202,6 +231,8 @@ functions:
       - MOD-72-6#functions[check_markdown_templates]
       - MOD-176-1#functions[mdmark_npx_command]
       - '#functions[check_target]'
+      - MOD-72-2#functions[load_source_name]
+      - '#functions[build_pinned_validators]'
     refs:
       - to: IF-72-3
         type: requires
@@ -648,11 +679,18 @@ functions:
         type: Sequence[DocumentRow]
         required: true
         description: '`load_config` が返却した行'
+      - name: source_name
+        title: 自身の配信元の名前
+        type: str | None
+        required: true
+        passing: keyword
+        description: '`load_source_name` が返却した値。`None` の場合、タグを指す行は全て検査しない'
     returns:
       type: list[Target]
       description: パスの順に並べた、検査する文書。同じファイルは最初に該当した行で 1 件
     process: |-
       1. `enabled` が `false` の行と、`schema` を持たない行を飛ばす
+         - `schema` がマッピングの場合、`source` が `source_name` と同じで、`path`・`ref` が文字列の行のみを対象にし、それ以外の行を飛ばす
       2. 行のファイルを列挙する（documents 行のファイル列挙）
       3. `validators` に `CHECKS_ID` を持つ行の文書は、文書の違反検査も適用する
       4. パスの順に並べて返却する
@@ -669,6 +707,24 @@ functions:
         condition: '`exclude: ["index.yaml"]` の行に `index.yaml` と文書 1 件、`enabled: false` の行に文書 1 件'
         mock: なし（一時ディレクトリ）
         expected: 文書 1 件のみ
+      - name: test_list_targets_when_pinned
+        case: 正常
+        summary: 自身の配信元のタグを指す行
+        condition: '`schema` が `source: knowledge`・`path`・`ref` を持つ行と文書 1 件。`source_name` は `knowledge`'
+        mock: なし（一時ディレクトリ）
+        expected: 1 件で、`schema` が `path`、`ref` がタグ
+      - name: test_list_targets_when_foreign_source
+        case: 正常
+        summary: 別の配信元を指す行
+        condition: '`schema` の `source` が `ai-monitor` の行と文書 1 件。`source_name` は `knowledge`'
+        mock: なし（一時ディレクトリ）
+        expected: 空
+      - name: test_list_targets_when_inline_schema
+        case: 正常
+        summary: 行に記載したスキーマ
+        condition: '`schema` が `type: object` のマッピングの行と文書 1 件。`source_name` は `None`'
+        mock: なし（一時ディレクトリ）
+        expected: 空
     callees:
       - MOD-72-2#functions[list_row_files]
   - name: build_validators
@@ -751,7 +807,7 @@ functions:
       1. `text` が `None` の場合、`(1, "$", "ファイルを UTF-8 で読めません")` のみを返却する
       2. 文書として読み込む（文書の読み込み）
          - 読み込めない文書の場合、`({行}, "$", "YAML として読めません: {理由}")` のみを返却する
-      3. `validator` が文字列の場合、`(1, "$", "スキーマ {schema} を使えません: {理由}")` を加える。検査器の場合、`iter_errors` の誤りごとに `(行, 項目のパス, "schema: {message}")` を加える（項目行の引き当て・項目パスの組み立て）
+      3. `validator` が文字列の場合、`(1, "$", "スキーマ {schema} を使えません: {理由}")` を加える（`target.ref` を持つ場合、`{schema}` の後ろに `（{ref}）` を付ける）。検査器の場合、`iter_errors` の誤りごとに `(行, 項目のパス, "schema: {message}")` を加える（項目行の引き当て・項目パスの組み立て）
       4. `target.checks` なら、文書の違反を検査し（文書の検査。`indexes` を指定する）、各違反で `rule` の先頭にある `{行} 行目: ` を行に、残りを内容にして加える
     unit_tests:
       - name: test_check_target
@@ -778,6 +834,12 @@ functions:
         condition: 括弧の閉じていない YAML。索引の `ids`・`names` は `{}`
         mock: なし
         expected: '`$` の 1 件で、行が読み込めなかった行'
+      - name: test_check_target_when_pinned_schema_unavailable
+        case: 正常
+        summary: タグのスキーマを使用できない
+        condition: '`ref` がタグの `Target`。`validator` が理由の文字列。索引の `ids`・`names` は `{}`'
+        mock: なし
+        expected: '`(1, "$", ...)` の 1 件で、内容にスキーマのパス・タグ・理由がある'
     callees:
       - MOD-72-2#functions[load_document]
       - MOD-72-2#functions[line_of]
@@ -881,6 +943,174 @@ functions:
         item: constraints[Markdown のテンプレート]
         type: requires
         when: '`check_markdown_templates` を修正する際に、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
+  - name: fetch_schema_folder
+    title: タグのスキーマの取得
+    kind: 関数
+    container: scripts/check_all.py
+    usecase: 全文書の検査
+    role: アダプター
+    scope: public
+    summary: '`git archive` で、タグの時点のフォルダにある `*.schema.yaml` を取得する'
+    args:
+      - name: root
+        title: リポジトリの直下
+        type: Path
+        required: true
+        description: 子プロセスの作業ディレクトリ
+      - name: folder
+        title: フォルダ
+        type: PurePosixPath
+        required: true
+        description: リポジトリの直下からのパス
+      - name: ref
+        title: タグかコミット
+        type: str
+        required: true
+        description: 取得する時点
+      - name: run
+        title: 子プロセスの起動
+        type: Callable[..., subprocess.CompletedProcess[bytes]]
+        required: false
+        default: subprocess.run
+        passing: keyword
+        description: 単体テストで差し替える
+    returns:
+      type: dict[str, str]
+      description: ファイル名 → 中身
+    process: |-
+      1. `["git", "archive", "--format=tar", "--", ref, folder]` を、`cwd` を `root`、打ち切りを `PINNED_SCHEMA_TIMEOUT_SEC` にして起動する
+         - 起動できない場合・打ち切った場合・終了コードが 0 以外の場合、`PinnedSchemaError` を送出する
+      2. 標準出力の tar を展開せずにメモリ上で読み込み、`folder` の直下の `*.schema.yaml` を UTF-8 の文字列にする
+         - UTF-8 で読み込めない場合、`PinnedSchemaError` を送出する
+      3. ファイル名 → 中身を返却する
+    exceptions:
+      - name: PinnedSchemaError
+        condition: git を起動できない
+        message: 'git を起動できません: {理由}'
+      - name: PinnedSchemaError
+        condition: '`PINNED_SCHEMA_TIMEOUT_SEC` で打ち切った'
+        message: 取得が {秒数} 秒で終わりませんでした
+      - name: PinnedSchemaError
+        condition: git の終了コードが 0 以外
+        message: git の標準エラー
+      - name: PinnedSchemaError
+        condition: UTF-8 で読み込めない
+        message: '{ファイル名} を UTF-8 で読めません'
+    unit_tests:
+      - name: test_fetch_schema_folder
+        case: 正常
+        summary: 直下のスキーマのみを取得する
+        condition: '`schemas/design` とタグを指定する'
+        mock: '`run` を、直下の `*.schema.yaml` 2 件・サブフォルダの `*.schema.yaml`・`files.yaml` を持つ tar を返却する関数に差し替える'
+        expected: 直下の `*.schema.yaml` 2 件の名前と中身。`run` に、タグ・フォルダ・`cwd`・`PINNED_SCHEMA_TIMEOUT_SEC` が指定された
+      - name: test_fetch_schema_folder_when_not_started
+        case: 異常
+        summary: 起動できない
+        condition: '`test_fetch_schema_folder` と同じ'
+        mock: '`run` を、`FileNotFoundError` を送出する関数に差し替える'
+        expected: '`PinnedSchemaError` で、理由に起動できないことがある'
+        exception: git を起動できない
+      - name: test_fetch_schema_folder_when_timeout
+        case: 異常
+        summary: 打ち切る
+        condition: '`test_fetch_schema_folder` と同じ'
+        mock: '`run` を、`subprocess.TimeoutExpired` を送出する関数に差し替える'
+        expected: '`PinnedSchemaError` で、理由に秒数がある'
+        exception: '`PINNED_SCHEMA_TIMEOUT_SEC` で打ち切った'
+      - name: test_fetch_schema_folder_when_git_fails
+        case: 異常
+        summary: タグが無い
+        condition: '`test_fetch_schema_folder` と同じ'
+        mock: '`run` を、終了コード 128 と標準エラー `fatal: not a valid object name` を返却する関数に差し替える'
+        expected: '`PinnedSchemaError` で、理由に標準エラーの内容がある'
+        exception: git の終了コードが 0 以外
+      - name: test_fetch_schema_folder_when_not_utf8
+        case: 異常
+        summary: UTF-8 で読み込めない
+        condition: '`test_fetch_schema_folder` と同じ'
+        mock: '`run` を、中身が `b"\xff"` の `*.schema.yaml` を持つ tar を返却する関数に差し替える'
+        expected: '`PinnedSchemaError` で、理由にファイル名がある'
+        exception: UTF-8 で読み込めない
+    refs:
+      - to: IF-72-3
+        item: constraints[タグを指定した schema]
+        type: requires
+        when: '`fetch_schema_folder` を修正する際に、IF-72-3 の「タグを指定した schema」の決まりと突き合わせる。'
+      - to: LIB-782-1
+        type: references
+        when: '`git archive` の引数と失敗時の動作を確認する。'
+  - name: build_pinned_validators
+    title: タグのスキーマ検査器の作成
+    kind: 関数
+    container: scripts/check_all.py
+    usecase: 全文書の検査
+    scope: public
+    summary: タグを指すスキーマごとに、タグの時点の同じフォルダで `$ref` を解く検査器を作る
+    args:
+      - name: root
+        title: リポジトリの直下
+        type: Path
+        required: true
+        description: スキーマを取得するリポジトリ
+      - name: schemas
+        title: 使用するスキーマ
+        type: Iterable[tuple[str, str]]
+        required: true
+        description: （スキーマのパス、タグかコミット）の並び
+      - name: fetch
+        title: スキーマの取得
+        type: Callable[[Path, PurePosixPath, str], dict[str, str]]
+        required: false
+        default: fetch_schema_folder
+        passing: keyword
+        description: 単体テストで差し替える
+    returns:
+      type: dict[tuple[str, str], Draft202012Validator | str]
+      description: （スキーマのパス、タグかコミット）→ 検査器。使用できないスキーマは理由の文字列
+    process: |-
+      1. フォルダとタグの組み合わせごとに 1 回、スキーマを取得する（タグのスキーマの取得）
+         - `PinnedSchemaError` の場合、その組み合わせの全てのスキーマを理由の文字列にする
+      2. 取得したスキーマで、`build_validators` と同じ登録と検査器を作る（中身から登録を作る処理と、中身から検査器を作る処理を共用する）
+         - 取得したフォルダにファイルが無い・読み込めない・`check_schema` が `SchemaError` を送出した場合、理由の文字列にする
+    unit_tests:
+      - name: test_build_pinned_validators
+        case: 正常
+        summary: タグの時点のスキーマで `$ref` を解く
+        condition: 同じフォルダとタグのスキーマ 2 件。どちらも `common.schema.yaml#/$defs/id` を `$ref` で指す
+        mock: '`fetch` を、2 件と `common.schema.yaml` の中身を返却し、呼び出しを記録する関数に差し替える'
+        expected: '2 件とも検査器で、`id: bad` の文書に `common.schema.yaml` の `pattern` による誤りを返却する。`fetch` の呼び出しは 1 回'
+      - name: test_build_pinned_validators_when_fetch_fails
+        case: 正常
+        summary: 取得できない
+        condition: 同じフォルダとタグのスキーマ 2 件
+        mock: '`fetch` を、`PinnedSchemaError` を送出する関数に差し替える'
+        expected: 2 件とも理由の文字列で、`PinnedSchemaError` の理由を含む
+      - name: test_build_pinned_validators_when_file_missing
+        case: 正常
+        summary: タグの時点にファイルが無い
+        condition: スキーマ 1 件
+        mock: '`fetch` を、空を返却する関数に差し替える'
+        expected: 値が理由の文字列
+      - name: test_build_pinned_validators_when_broken
+        case: 正常
+        summary: YAML として読み込めない
+        condition: スキーマ 1 件
+        mock: '`fetch` を、括弧の閉じていない YAML を返却する関数に差し替える'
+        expected: 値が理由の文字列
+      - name: test_build_pinned_validators_when_invalid
+        case: 正常
+        summary: スキーマとして正しくない
+        condition: スキーマ 1 件
+        mock: '`fetch` を、`type: strin` のスキーマを返却する関数に差し替える'
+        expected: 値が理由の文字列
+    callees:
+      - '#functions[fetch_schema_folder]'
+      - MOD-72-2#functions[load_safe]
+    refs:
+      - to: IF-72-3
+        item: constraints[タグのスキーマを取得できない場合]
+        type: requires
+        when: '`build_pinned_validators` を修正する際に、IF-72-3 の「タグのスキーマを取得できない場合」の決まりと突き合わせる。'
 notes:
   依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`_lint.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
   再利用と新規作成の判定: |-
@@ -889,6 +1119,10 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `JsonValue`（`examples` の要素を `iter_errors` へ指定する型） | JSON・json の値・Json | `_common.py` の `PathPart`（項目パスの部品。別の役割）、jsonschema 型スタブの `_JsonParameter`（非公開） | 新規作成する。jsonschema の引数の型は非公開の名前で import できない |
+    | `fetch_schema_folder` | git・archive・リビジョン・取得・fetch | `build_pages.py` の `_run_git`（リモートの取得用。文字列を返却し、`BuildError` を送出する） | 別に新規作成する。tar のバイト列を扱い、例外も違う。git を起動するコードは 2 か所目で、共通化の基準の 3 か所に達しない |
+    | `build_pinned_validators` | 検査器・validator・registry | `build_validators`（作業ツリーのファイルを読み込む） | 別に新規作成する。取得元と失敗の扱いが違う。登録と検査器を作る処理は共用する |
+    | `PinnedSchemaError` | 例外・Error・取得できない | `MetaSchemaError`・`MarkdownTemplateError`（終了コード 2 の理由） | 別に新規作成する。文書ごとの違反にするため、扱いが違う |
+    | `PINNED_SCHEMA_TIMEOUT_SEC` | timeout・SEC・打ち切り | `MARKDOWN_TEMPLATES_TIMEOUT_SEC`・`_common.py` の `LIMIT_SEC` | 別に新規作成する。待つ対象と値の根拠が違う |
 
     <!-- /table -->
 test_files:
