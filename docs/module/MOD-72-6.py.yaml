@@ -124,6 +124,7 @@ functions:
       4. 拡張したメタスキーマの検査器を作る（拡張したメタスキーマの読み込み）
          - 使用できない拡張したメタスキーマの場合、標準エラーへ理由を出し `2` を返却する
       5. 自身の配信元の名前を読み込み（配信元の名前の読み込み）、検査する文書を列挙し（検査する文書の列挙）、並列に読み込む（ファイルの並列読み込み）
+         - 読み込めない project-index.yaml の場合、標準エラーへ理由を出し `2` を返却する
       6. `ref` が `None` の文書のスキーマの検査器と、`ref` を持つ文書のスキーマの検査器を作り（スキーマ検査器の作成・タグのスキーマ検査器の作成）、3 で読み込んだ `documents[]` の行から索引の元になるファイルを列挙し（索引元ファイルの列挙）、索引のキャッシュを使用せずに（`cache` に `None`）索引の元になる値を集め（索引元の値収集）、ID の索引と名前の索引を 1 度ずつ作り（ID 索引の作成・名前索引の作成）、2 つの索引を持つ `DocumentIndexes` を 1 つ作る
       7. 文書ごとに、6 で作った `DocumentIndexes` を指定して検査し（文書 1 件の検査）、違反を `{ファイルのパス}:{行}: {項目のパス}: {内容}` の 1 行ずつ、文書パスの順に標準出力へ出す
       8. 設計書のスキーマと `schemas/` 直下のスキーマを検査し（設計書スキーマの検査・文書種類スキーマの検査）、違反を同じ形式の行で出す
@@ -216,6 +217,12 @@ functions:
         condition: 違反の無いリポジトリに、`schema` がタグを指す `docs/scenario/` の行と、設計書 1 件を加える
         mock: lint CLI の在りか確認を差し替える。lint の検査を空を返却する関数に差し替える。タグのスキーマ検査器の作成を、理由の文字列を返却する関数に差し替える
         expected: '`1` を返却し、設計書のパスで始まる行に、タグと理由が出る'
+      - name: test_main_when_pinned_schema_incomplete
+        case: 正常
+        summary: タグの指定が不足している
+        condition: 違反の無いリポジトリの `project-index.yaml` に、`schema` が `source` と `path` のみを持ち、`source` が `name` と同じ行を加える
+        mock: lint CLI の在りか確認を差し替える
+        expected: '`2` を返却し、標準エラーに `path と ref が必要です` が出る'
     callees:
       - '#functions[load_meta_validator]'
       - MOD-176-1#functions[find_lint_clis]
@@ -690,7 +697,8 @@ functions:
       description: パスの順に並べた、検査する文書。同じファイルは最初に該当した行で 1 件
     process: |-
       1. `enabled` が `false` の行と、`schema` を持たない行を飛ばす
-         - `schema` がマッピングの場合、`source` が `source_name` と同じで、`path`・`ref` が文字列の行のみを対象にし、それ以外の行を飛ばす
+         - `schema` がマッピングの場合、`source` が `source_name` と同じ行のみを対象にし、それ以外の行（別の配信元を指す行・行に記載したスキーマ）を飛ばす
+         - 対象の行で `path` か `ref` が文字列でない場合、`ConfigError` を送出する
       2. 行のファイルを列挙する（documents 行のファイル列挙）
       3. `validators` に `CHECKS_ID` を持つ行の文書は、文書の違反検査も適用する
       4. パスの順に並べて返却する
@@ -725,8 +733,26 @@ functions:
         condition: '`schema` が `type: object` のマッピングの行と文書 1 件。`source_name` は `None`'
         mock: なし（一時ディレクトリ）
         expected: 空
+      - name: test_list_targets_when_ref_missing
+        case: 異常
+        summary: 自身の配信元を指す行に ref が無い
+        condition: '`schema` が `source: knowledge` と `path` のみを持つ行。`source_name` は `knowledge`'
+        mock: なし（一時ディレクトリ）
+        expected: '`ConfigError` で、メッセージに `documents[0] の schema`'
+        exception: 自身の配信元を指す `schema` に `path` か `ref` が無い
+      - name: test_list_targets_when_path_missing
+        case: 異常
+        summary: 自身の配信元を指す行に path が無い
+        condition: '`schema` が `source: knowledge` と `ref` のみを持つ行。`source_name` は `knowledge`'
+        mock: なし（一時ディレクトリ）
+        expected: '`ConfigError` で、メッセージに `documents[0] の schema`'
+        exception: 自身の配信元を指す `schema` に `path` か `ref` が無い
     callees:
       - MOD-72-2#functions[list_row_files]
+    exceptions:
+      - name: ConfigError
+        condition: 自身の配信元を指す `schema` に `path` か `ref` が無い
+        message: project-index.yaml の documents[{添字}] の schema に path と ref が必要です
   - name: build_validators
     title: スキーマ検査器の作成
     kind: 関数
@@ -978,7 +1004,7 @@ functions:
       type: dict[str, str]
       description: ファイル名 → 中身
     process: |-
-      1. `["git", "archive", "--format=tar", "--", ref, folder]` を、`cwd` を `root`、打ち切りを `PINNED_SCHEMA_TIMEOUT_SEC` にして起動する
+      1. `["git", "archive", "--format=tar", ref, folder]` を、`cwd` を `root`、打ち切りを `PINNED_SCHEMA_TIMEOUT_SEC` にして起動する
          - 起動できない場合・打ち切った場合・終了コードが 0 以外の場合、`PinnedSchemaError` を送出する
       2. 標準出力の tar を展開せずにメモリ上で読み込み、`folder` の直下の `*.schema.yaml` を UTF-8 の文字列にする
          - UTF-8 で読み込めない場合、`PinnedSchemaError` を送出する

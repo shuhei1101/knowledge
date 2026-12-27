@@ -694,6 +694,32 @@ flows:
       - 終了コードが 1
       - '標準出力に `{設計書のパス}:{行}: exclusivity: {内容}` と `{設計書のパス}:{行}: overall_flow: {内容}` の 2 行が出る'
     test: test_normal_when_pinned_interface_differs_from_workflow
+  - name: 異常系（タグの指定が不足している・終了コード 2）
+    summary: 自身の配信元を指す `schema` に `path` か `ref` が無ければ、検査から除外せずに終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`name` が `knowledge` で、`schema` が `source: knowledge` と `path` のみを持つ行の `project-index.yaml` と、その行が指す設計書 1 件を持つ一時フォルダ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant F as リポジトリ
+        C->>S: リポジトリの直下で起動する
+        S->>F: project-index.yaml を読み込む
+        F-->>S: ref の無い schema
+        S-->>C: 終了コード 2 と標準エラーの理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2
+      - 標準エラーに、`documents[]` の添字と、`path` と `ref` が必要なことが出る
+    test: test_error_when_pinned_schema_incomplete
 lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
@@ -733,7 +759,7 @@ exceptions:
   - name: 終了コード 1
     condition: 違反（設計書スキーマの誤りを含む）が 1 件以上ある。全ての文書と設計書のスキーマを検査し終えてから返却する
   - name: 終了コード 2
-    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown テンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる
+    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、自身の配信元を指す `schema` に `path` か `ref` が無いか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown テンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる
 constraints:
   - item: 検査の範囲
     constraint: '`project-index.yaml` にある `documents[]` の全ての行（`docs/` の種類と files.yaml の行）。行ごとに `schema` が指すスキーマで検査し、`validators[]` に `knowledge-checks` を持つ行はその検査も適用する。
@@ -825,6 +851,8 @@ constraints:
       | --- | --- |
       | `project-index.yaml` の `name` と同じ | `ref` の時点の `path` のスキーマで検査する。`$ref` も、`ref` の時点の同じフォルダから解く |
       | 上記以外 | 検査しない。件数にも含めない |
+
+      `source` が `name` と同じで、`path` か `ref` が文字列でない行は、設定の誤りとして終了コード 2 で終わる。
 
       `ref` の時点のスキーマは、フォルダごとに `git archive` を 1 回呼んで取得する。作業ツリーのファイルは変更しない。
 
