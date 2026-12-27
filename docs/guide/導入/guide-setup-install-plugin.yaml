@@ -19,8 +19,8 @@ tags:
   - name: action:登録
 status: current
 visibility: public
-rev: 7
-last_reviewed: '2026-12-18'
+rev: 8
+last_reviewed: '2026-12-28'
 lead: |-
   Claude Code に knowledge のプラグインを入れ、文章を点検して修正するスキル `/knowledge:text-review` を使用できるようにします。
   プラグイン slop-check も入れると、書き込んだ中身にある AI slop の単語と置き換え先が Claude へ通知されます。
@@ -35,7 +35,7 @@ mechanism:
       subgraph pc[利用者の端末]
         cc[Claude Code]
         knowledge[プラグイン knowledge<br>スキル text-review]
-        slop[プラグイン slop-check<br>単語の通知・文体の注入]
+        slop[プラグイン slop-check<br>単語の通知]
       end
 
       github[(GitHub<br>knowledge のリポジトリ)]
@@ -44,14 +44,13 @@ mechanism:
       user -->|マーケットプレイスを登録し、プラグインを入れる| cc
       cc -->|プラグインを取得する| github
       cc --> knowledge
-      cc -->|書き込むたび・セッションの開始時| slop
+      cc -->|書き込むたび| slop
       github ---|スキルと対応表を更新する| admin
     ```
 
     <!-- /map -->
   body: |-
     - slop-check は、書き込むツールの実行後に書き込んだ中身を対応表で照合し、ヒットした単語と置き換え先を Claude へ通知する（書き込みは止めない）
-    - セッションの開始時とコンテキストの圧縮後には、規約『文章の書き方』の文体の 5 ルールを Claude へ注入する
 prerequisites:
   - item: Claude Code
     description: 端末に入っている
@@ -105,10 +104,9 @@ tips:
 
       画面に `AI slop を検知: 直す（Write）` のような 1 行が出ます。
       表示するのは値が `"1"` の場合のみで、`"true"` など他の値では表示しません。
-  - title: 通知と文体の注入を確認する
+  - title: 通知を確認する
     body: |-
       一時ファイルに「設定を直す。」と書き込むよう Claude に依頼すると、Claude が `直す` を `修正` へ置き換えるよう通知を受けたと回答します。
-      新規のセッションで、開始時に受け取った文体のルールを尋ねると、Claude が文体の 5 ルールを回答します。
   - title: プラグインを削除する
     body: |-
       ```bash
