@@ -429,19 +429,6 @@ entries:
       - type: file
         name: _workflow.py
         contents: エントリーポイントが trigger のインターフェース定義と GitHub Actions の workflow ファイルの突き合わせ
-      - type: file
-        name: build_style_rules.py
-        contents: 文体ルールのコピー作成（手元の CLI）
-        content_types:
-          - script
-          - slop_check
-      - type: file
-        name: build_style_rules.py.lock
-        contents: build_style_rules.py が使う依存のロック
-        generated_from:
-          path: scripts/build_style_rules.py
-          command: CMD-72-1#categories[依存の追加・更新・削除]
-          tracked: '`uv run --frozen` がロックのバージョンで依存を入れる'
   - type: folder
     name: skills
     contents: プラグイン knowledge のスキル本体
@@ -492,7 +479,7 @@ entries:
             children:
               - type: file
                 name: hooks.json
-                contents: PostToolUse・SessionStart の matcher とコマンド
+                contents: PostToolUse の matcher とコマンド
               - type: folder
                 name: post-tool-use
                 contents: PostToolUse フックの本体と、フックが参照する対応表のコピー
@@ -509,25 +496,6 @@ entries:
                       path: docs/word-list/word-list-ai-slop.yaml
                       command: CMD-72-1#categories[ビルド・生成]
                       tracked: プラグインを git から入れた際に slop-check のフックが読み込む
-              - type: folder
-                name: session-start
-                contents: SessionStart フックの本体と、フックが参照する文体ルールのコピー
-                content_types:
-                  - hook
-                  - slop_check
-                used_by:
-                  - IF-685-1#
-                children:
-                  - type: file
-                    name: inject_style_rules.py
-                    contents: 文体ルールの注入（フックのエントリーポイント）
-                  - type: file
-                    name: writing-style-rules.json
-                    contents: 文体ルールのコピー
-                    generated_from:
-                      path: docs/rule/convention-writing-style.yaml
-                      command: CMD-72-1#categories[ビルド・生成]
-                      tracked: プラグインを git から入れた際に slop-check の SessionStart フックが読み込む
   - type: folder
     name: tests
     contents: テスト。層フォルダの下を、テストする対象ごとに分ける
@@ -545,11 +513,10 @@ entries:
             naming: [conftest.py, 'test_{module}.py']
           - type: folder
             name: slop-check
-            contents: slop_check.py・inject_style_rules.py の単体テスト
+            contents: slop_check.py の単体テスト
             content_types: [test, slop_check]
             naming:
               - test_slop_check.py
-              - test_inject_style_rules.py
           - type: file
             name: test_meta_schema.py
             contents: '`schemas/meta.schema.yaml` にある `x-shape`・`x-diagram` の語彙を dev-docs 変換の型と照合する'
@@ -580,12 +547,11 @@ entries:
             naming: [conftest.py, 'test_{script}.py']
           - type: folder
             name: slop-check
-            contents: 書き込んだ中身の照合と文体ルールの注入の結合テスト
+            contents: 書き込んだ中身を照合するフックの結合テスト
             content_types: [test, slop_check]
             naming:
               - conftest.py
               - test_slop_check.py
-              - test_style_rules.py
       - type: folder
         name: e2e
         contents: workflow の結合テスト
