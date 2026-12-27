@@ -1,4 +1,4 @@
-# 実行したコマンド（テスト実行方法 TL-2 の run_runner。commit 8422e83）
+# 実行したコマンド（テスト実行方法 TL-2 の run_runner。実装の commit は 8422e83、ランナーが実行した commit は efb1004。差は docs/pr/800/テスト結果/ のログ 1 件のみ）
 run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
   # 上限の 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
   end=$(($(date +%s) + 2700))
