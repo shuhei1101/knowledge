@@ -1,0 +1,24 @@
+# 目的
+slop-check の SessionStart フックが登録・実行されず、PostToolUse フックの登録が残ることを確認する。
+
+# 実行したコマンド（認証情報を持たない一時の設定フォルダ・作業フォルダで実行。commit 8422e83 と、比較用の origin/develop 00e8dae）
+env -u CLAUDE_CODE_OAUTH_TOKEN -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL -u CLAUDECODE CLAUDE_CONFIG_DIR={一時フォルダ} claude --plugin-dir {worktree}/plugins/slop-check --debug-file {ログ} -p 'hi'
+モデルの呼び出しは、未認証のため実行されない（Not logged in、終了コード 1）。
+
+# デバッグ出力の抜粋: 作業ブランチ
+2026-12-27T16:38:14.720Z [DEBUG] Read hooks.json for plugin slop-check (enabled=true): /home/shuhei2441/repo/knowledge/.claude/worktrees/chore-slop-check-remove-style-rules-injection/plugins/slop-check/hooks/hooks.json
+2026-12-27T16:38:14.721Z [DEBUG] Loading hooks from plugin: slop-check
+2026-12-27T16:38:14.730Z [DEBUG] Registered 1 hooks from 8 plugins
+SessionStart の出現行数: 0
+
+# デバッグ出力の抜粋: origin/develop
+2026-12-27T16:38:15.394Z [DEBUG] Read hooks.json for plugin slop-check (enabled=true): /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/plugins/slop-check/hooks/hooks.json
+2026-12-27T16:38:15.396Z [DEBUG] Loading hooks from plugin: slop-check
+2026-12-27T16:38:15.401Z [DEBUG] Registered 2 hooks from 8 plugins
+2026-12-27T16:38:15.494Z [DEBUG] Hooks: SessionStart:startup [python3 /home/shuhei2441/repo/knowledge/.claude/worktrees/develop/plugins/slop-check/hooks/session-start/inject_style_rules.py] (plugin slop-check@inline) finished with status 0 (78ms)
+2026-12-27T16:38:15.496Z [DEBUG] "Hook SessionStart:startup (SessionStart) success:\n{\"hookSpecificOutput\": {\"hookEventName\": \"SessionStart\", \"additionalContext\": \"文書・ルール・Issue / PR 本文・チャット返答の全てに、次の 5 ルールを適用する。\\n例の文末は常体で記載してあり�
+2026-12-27T16:38:15.496Z [DEBUG] Hook SessionStart (python3 ${CLAUDE_PLUGIN_ROOT}/hooks/session-start/inject_style_rules.py) provided additionalContext (634 chars)
+SessionStart の出現行数: 5
+
+# 作業ブランチの hooks.json に登録されているイベント
+['PostToolUse']
