@@ -42,7 +42,7 @@ items:
       | aliases | 別名 | array | - | - | - | 検索でヒットさせたい言い換え。 | project-index の検索で、文書を名前と同じように検索できる言い換えにする。 | - |
       | inject_when | 照合条件 | object / object / object | - | - | - | alias-inject が文書の name・aliases を照合した本文に、この条件に該当する場合のみ文書を案内する。条件 1 つか、`and`・`or`・`not` のどれか 1 つを持つ束で、束の入れ子は 3 レイヤーまで。 | alias-inject の照合で、name・aliases が本文に出ても条件に該当しない場合は文書を案内しない。 | `{field: text, op: contains, values: [React, tsx]}` / `{and: [{field: text, op: contains, values: [React, tsx]}, {field: text, op: not_contains, values: [Python]}]}` / `{or: [and: [not: {field: text, op: contains, values: [Python]}, {field: text, op: contains, values: [React]}], {field: text, op: contains, values: [tsx]}]}` |
       | title | タイトル | string | 必須 | - | - | 起動構成の表示名。 | 生成で、ページの見出しにする。<br>project-index の検索で、文書の名前にする。 | `ブレインノードの起動` |
-      | lead | 冒頭リード | string | 必須 | - | - | 起動の構成を 1〜3 行で説明する。 | 生成で、ページ冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | `claude-balancer のコンテナで、プロジェクトを参照させずに起動する` |
+      | lead | 冒頭リード | string | 必須 | - | maxLength: `120` | 起動の構成を 1〜3 行で説明する。 | 生成で、ページ冒頭の説明にする。<br>project-index の検索で、文書の概要文にする。 | `claude-balancer のコンテナで、プロジェクトを参照させずに起動する` |
       | agent | エージェント | string | 必須 | - | pattern: `^(?:[A-Z]+-\d+(?:-\d+)?)?#(?:[^\s\[\]]\|\[(?:[^\[\]]\|\[[^\[\]]*\])*\])*$` | 起動する『エージェントの定義』への参照。 | 実装で、モデル・セッションの持ち方・きっかけを導く。<br>実装で、`clients[].agent` がこのエージェントの『MCP サーバーの定義』から、MCP の接続・許可するツール・入れる引数を導く。 | `AG-1#` |
       | launcher | 起動する仕組み | object | 必須 | - | - | エージェントを起動する仕組み。 | 実装で、起動処理の実装先を決める。 | - |
       | launcher.kind | 種類 | string | 必須 | `service` / `command` | - | `service`（ほかのサービスに起動を依頼する）か `command`（コマンドで直接起動する）。 | 実装で、起動処理の実装先を決める。 | - |
@@ -57,7 +57,7 @@ items:
       | hooks[].event | イベント | string | 必須 | - | pattern: `^[A-Z][A-Za-z]+$` | Claude Code の `settings.json` にある `hooks` のキー（`SessionStart`・`PreToolUse` など）。 | 実装で、`settings.json` にある `hooks` のキーにする。 | `SessionStart` |
       | hooks[].matcher | 対象 | string | - | - | - | 対象を絞る正規表現。 | 実装で、`settings.json` の `matcher` にする。 | `clear\|compact` |
       | hooks[].script | スクリプト | string | 必須 | - | - | 実行するスクリプトの、リポジトリ直下からのパス。 | 実装で、`settings.json` の `command` にする。 | `containers/brain/hooks/session_start.py` |
-      | hooks[].purpose | 目的 | string | 必須 | - | - | フックでやること。 | レビューで、フックが要るかを確認する。 | `返却済みの記録を削除するよう依頼する` |
+      | hooks[].purpose | 目的 | string | 必須 | - | maxLength: `80` | フックでやること。 | レビューで、フックが要るかを確認する。 | `返却済みの記録を削除するよう依頼する` |
       | env | 環境変数 | array | - | - | - | 起動の際に指定する環境変数。 | 実装で、起動の環境にする。 | - |
       | env[].name | 名前 | string | 必須 | - | pattern: `^[A-Z][A-Z0-9_]*$` | 環境変数の名前。 | 実装で、起動環境の変数名にする。 | `TZ` |
       | env[].value | 値 | string | - | - | - | 環境変数の値。`secret_from` を記載しない場合は必須。 | 実装で、起動環境の値にする。 | `Asia/Tokyo` |
@@ -76,7 +76,7 @@ items:
       | refs[].when | いつ参照するか | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 関連先をいつ参照するかの 1 文。 | 実装とレビューで、関連先を参照する場面を判断する。 | `例外の型を変える際に、呼び出し側の異常系フローを確認する。` |
       | refs[].paths | 対象のパス | array | - | - | - | 機械で判定できる場合のみ、関連が該当するファイルの glob を並べる。 | 検査で、該当するファイルを変えた際に関連先を確認させる。 | `[scripts/*.py]` |
       | decisions | 検討事項 | array | - | - | - | 話し合いの記録にある、根拠になった検討事項の ID。 | 生成で、話し合いの記録にある検討事項へのリンクにする。<br>レビューで、根拠にした検討事項の結論と食い違わないかを確認する。 | - |
-      | notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
+      | notes | 補足 | object | - | - | - | 項目に分けられない残り。セクションの名前 → 本文で、5 セクション・1 セクション 800 字までにする。 | 実装で、項目に分けられない前提・制約を参照する。<br>生成で、セクションの名前を見出しにしたセクションにする。 | - |
 
       <!-- /table -->
   - id: key-rules-01

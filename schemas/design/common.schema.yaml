@@ -4,12 +4,20 @@ description: 種別をまたいで使用する型。各種別の Schema から `
 x-rules:
   - 項目のキーは英語で記載し、画面に出す日本語の名前は `title` で持つ。
 $defs:
+  lead:
+    type: string
+    title: 冒頭リード
+    description: 対象を説明する短い文。
+    contentMediaType: text/markdown
+    maxLength: 120
   markdown:
     type: string
     title: 本文
     description: Markdown で記載する本文。定数は `!{名前}` で埋め込める。
     contentMediaType: text/markdown
+    pattern: '^(?!(?:[ \t]*```(?:(?!\n[ \t]*```)[\s\S])*\n[ \t]*```[^\n]*\n|(?![ \t]*```)[^\n]*\n)*(?![ \t]*[|<`])(?=[^\n]*[ぁ-んァ-ヶ])[^\n]{121})'
     x-rules:
+      - 2 行以上になる内容は、箇条書き・表・改行で分ける。日本語を含む行は 120 字までにする（表・コードブロック・HTML コメントの行を除く）。
       - 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。
   summary:
     type: string
@@ -18,6 +26,7 @@ $defs:
     x-used-by:
       - 生成で、設計書一覧と表で 1 行の説明にする。
     minLength: 1
+    maxLength: 80
     pattern: "^[^\\n]+$"
   id:
     type: string
@@ -500,14 +509,16 @@ $defs:
   notes:
     type: object
     title: 補足
-    description: 項目に分けられない残り。セクションの名前 → 本文。
+    description: 項目に分けられない残り。セクションの名前 → 本文で、5 セクション・1 セクション 800 字までにする。
     x-used-by:
       - 実装で、項目に分けられない前提・制約を参照する。
       - 生成で、セクションの名前を見出しにしたセクションにする。
     x-rules:
       - 同じ名前のセクションが多くの設計書に出たら、標準の項目へ格上げする候補にする。
+    maxProperties: 5
     additionalProperties:
       $ref: "#/$defs/markdown"
+      maxLength: 800
   retained_state:
     type: array
     title: 保持する状態
@@ -911,11 +922,6 @@ $defs:
               description: 状態を出る際に実行する処理。
               x-used-by:
                 - 実装で、状態を出る際に実行する処理にする。
-            notes:
-              $ref: "#/$defs/markdown"
-              title: 補足
-              x-used-by:
-                - 実装で、状態に入る・出る前に満たす前提を、検証の処理にする。
       initial:
         type: string
         title: 初期状態

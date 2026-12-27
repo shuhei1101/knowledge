@@ -22,26 +22,26 @@
 
 ## ファイル一覧
 
-<!-- table: {"kind": "data", "columns": {"補足": {"width": {"mode": "nowrap"}}}} -->
-| ファイル | 管理する値 | 補足 |
-| --- | --- | --- |
-| {ファイル} | {管理する値} | {補足} |
+<!-- table: {"kind": "data"} -->
+| ファイル | 管理する値 |
+| --- | --- |
+| {ファイル} | {管理する値} |
 <!-- /table -->
 
 ## キー一覧
 
 <!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->
-| キー | 論理名 | ファイル | 型 | 必須 | 条件 | 既定値 | 説明 | 欠落時の挙動 | 環境変数名 | 秘密 | 反映 | 許可する値や範囲 | 関連 | 検討事項 | 理由 | 状態 | 公開 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| {キー} | {論理名} | {ファイル} | {型} | true / false | {条件} | {既定値} | {説明} | {欠落時の挙動} | {環境変数名} | true / false | immediate / reload / restart | {許可する値や範囲} | to: {相手の ID}、item: {項目のパス}、type: requires / references / replaces / part_of / change_together、when: {いつ参照するか}、paths: ['{対象のパス}'] | {検討事項} | {理由} | planned / implemented / deprecated / removed | user / developer |
+| キー | 論理名 | ファイル | 型 | 必須 | 条件 | 説明 | 欠落時の挙動 | 環境変数名 | 秘密 | 反映 | 許可する値や範囲 | 関連 | 検討事項 | 理由 | 状態 | 公開 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| {キー} | {論理名} | {ファイル} | {型} | true / false | {条件} | {説明} | {欠落時の挙動} | {環境変数名} | true / false | immediate / reload / restart | {許可する値や範囲} | to: {相手の ID}、item: {項目のパス}、type: requires / references / replaces / part_of / change_together、when: {いつ参照するか}、paths: ['{対象のパス}'] | {検討事項} | {理由} | planned / implemented / deprecated / removed | user / developer |
 <!-- /table -->
 
 ## 環境ごとの差分
 
-<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}, "補足": {"width": {"mode": "nowrap"}}}} -->
-| ファイル | キー | 値 | 説明 | 補足 |
-| --- | --- | --- | --- | --- |
-| {ファイル} | {キー} | {値} | {説明} | {補足} |
+<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->
+| ファイル | キー | 説明 |
+| --- | --- | --- |
+| {ファイル} | {キー} | {説明} |
 <!-- /table -->
 
 **関連**

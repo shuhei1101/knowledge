@@ -44,8 +44,8 @@ items:
       | inject_when | 照合条件 | object / object / object | - | - | - | alias-inject が文書の name・aliases を照合した本文に、この条件に該当する場合のみ文書を案内する。条件 1 つか、`and`・`or`・`not` のどれか 1 つを持つ束で、束の入れ子は 3 レイヤーまで。 | alias-inject の照合で、name・aliases が本文に出ても条件に該当しない場合は文書を案内しない。 | `{field: text, op: contains, values: [React, tsx]}` / `{and: [{field: text, op: contains, values: [React, tsx]}, {field: text, op: not_contains, values: [Python]}]}` / `{or: [and: [not: {field: text, op: contains, values: [Python]}, {field: text, op: contains, values: [React]}], {field: text, op: contains, values: [tsx]}]}` |
       | type | 種類 | string | - | `flow` / `skill` | - | `flow`（エージェントが MCP で参照するエージェントフロー）か `skill`（SKILL.md として配布するスキル）。記載しなければ `flow`。 | 検査で、種類ごとに、キーの要否を確認する。<br>生成で、`skill` ならエージェントフローの索引に出さない。<br>実装で、`skill` なら SKILL.md を記載する。 | - |
       | title | 手順の名前 | string | - | - | - | 手順の名前。記載しなければ、パスから導く段階の `stages[].title`。 | 生成で、エージェントフロー索引の手順列と、Markdown に変換した場合の見出しにする。 | `イベントの手順` |
-      | summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1` | 手順の概要（1 文）。 | project-index の検索で、文書の概要文にする。<br>実装で、`type` が `skill` なら SKILL.md の `description` に記載する。 | `コメントと状態を取得し、次の一手を決めて演出指示書を書き込む` |
-      | condition | 実行条件 | string | - | - | pattern: `^[^\n]+$`, minLength: `1` | 手順を実行する条件。`type` が `flow` の場合のみ記載する。 | 生成で、エージェントフロー索引の実行条件列にする。<br>実行で、エージェントが参照する手順を決める。 | `「次へ」を受けた場合` |
+      | summary | 概要 | string | 必須 | - | pattern: `^[^\n]+$`, minLength: `1`, maxLength: `80` | 手順の概要（1 文）。 | project-index の検索で、文書の概要文にする。<br>実装で、`type` が `skill` なら SKILL.md の `description` に記載する。 | `コメントと状態を取得し、次の一手を決めて演出指示書を書き込む` |
+      | condition | 実行条件 | string | - | - | pattern: `^[^\n]+$`, minLength: `1`, maxLength: `80` | 手順を実行する条件。`type` が `flow` の場合のみ記載する。 | 生成で、エージェントフロー索引の実行条件列にする。<br>実行で、エージェントが参照する手順を決める。 | `「次へ」を受けた場合` |
       | agents | 使用するエージェント | array | - | - | - | この手順を使用する『エージェントの定義』への参照。複数のエージェントが使用する共通の手順で記載する。 | 生成で、エージェントフローの索引をエージェントごとに作る。 | `[AG-1#, AG-2#]` |
       | triggers | きっかけ | array | - | - | - | この手順を実行するきっかけで、『エージェントの定義』の `triggers[]` への参照。記載しなければ、パスから導く段階の `stages[].trigger`。 | レビューで、きっかけごとにエージェントフローがあるかを確認する。 | `['AG-1#triggers[external-event]']` |
       | embed_only | 埋め込み専用 | boolean | - | - | - | `true` なら、ほかの手順にある `steps[].ref` で埋め込むのみの部品にする。記載しなければ `false`。 | 生成で、`true` の手順をエージェントフローの索引に出さない。 | - |
@@ -63,7 +63,7 @@ items:
       | steps | 工程 | array | 必須 | - | minItems: `1` | 順に進める工程。 | 生成で、Markdown の工程セクションにする。<br>実行で、エージェントが順に進める工程にする。 | - |
       | steps[].id | 識別子 | string | - | - | pattern: `^[a-z0-9]+(_[a-z0-9]+)*$` | 工程の識別子。エージェントフローの中で重ねない。 | 実行で、ゲートと進み具合のデータが工程を指すキーにする。 | `plan` / `core_message` |
       | steps[].name | 名前 | string | 必須 | - | - | 工程の名前。手順の中で重ねない。 | 生成で、Markdown の工程見出しにする。<br>設計で、`ref` が工程を指すキーにする。<br>実行で、進み具合の目印にする。 | `コメントを取得する` |
-      | steps[].body | 本文 | string | - | - | - | 工程でやること。 | 生成で、Markdown の工程本文にする。 | `選別済みで未読のコメントを取得する` |
+      | steps[].body | 本文 | string | - | - | pattern: `` ^(?!(?:[ \t]*```(?:(?!\n[ \t]*```)[\s\S])*\n[ \t]*```[^\n]*\n\|(?![ \t]*```)[^\n]*\n)*(?![ \t]*[\|<`])(?=[^\n]*[ぁ-んァ-ヶ])[^\n]{121}) `` | 工程でやること。 | 生成で、Markdown の工程本文にする。 | `選別済みで未読のコメントを取得する` |
       | steps[].ref | 埋め込む工程 | string | - | - | pattern: `^[^\s#]+#.*$` | 共通の工程を埋め込む。`{エージェントフローの id}#steps[{name}]` で記載する。 | 変換で、指した工程の中身に置き換える。 | `shared/character-state#steps[キャラクター情報を取得する]` |
       | steps[].when | 条件 | string | - | - | - | この工程をする条件。記載しなければ毎回する。 | 生成で、Markdown で工程の頭に条件を出す。 | `細かい値や過去のことが要る場合` |
       | steps[].calls | 呼ぶもの | array | - | - | - | 工程で呼ぶもの。互いの結果を使用しないもののみを並べる。 | 生成で、Markdown の工程に呼ぶものを出す。 | - |
@@ -116,7 +116,7 @@ items:
       | agents | 記載しなければ、フォルダ構成で配置先フォルダの `used_by` にあるエージェントにする。<br>配置先フォルダの `used_by` と両方を記載した場合は、食い違いを検査する。 | - | - |
       | skill.frontmatter | 上の項目で表せない理由がある場合のみ記載する。 | - | - |
       | steps[].id | `gates`・`proposals`・`unit` を記載する工程では省略しない。 | core-message | `-` でつないでいる。進み具合データのキーにするため `_` でつなぐ |
-      | steps[].body | 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
+      | steps[].body | 2 行以上になる内容は、箇条書き・表・改行で分ける。日本語を含む行は 120 字までにする（表・コードブロック・HTML コメントの行を除く）。<br>他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。 | - | - |
       | steps[].calls[].type | 文書の `type` が `skill` で MCP のツールを呼ぶ場合は、`mcp` にせず `tool` にし、`tool` に完全な名前を記載する。 | - | - |
       | steps[].calls[].server | ID は指す設計書で最上位の `id` にする。<br>同じ設計書の中は `#{項目のパス}` のみでよい。<br>リストの項目は、その Schema の `x-key` で宣言したキーの値で `[{値}]` と指す（番号で指さない）。<br>設計書全体を指す場合は `#` の後を空にする。<br>辞書のキーも `[{キー}]` で指し、`.` や空白を含むキーも 1 階層になる（`notes[main.py の補足]`）。<br>`x-key` の値が同じ要素の 2 つ目以降は `[{値}#{順番}]` と指す（`functions[main#3]`）。<br>同じ値の要素が無く末尾が `#{整数}` の場合のみ、`[...]` の中の `#` を順番として扱う。<br>`[...]` の中で対応の取れた `[` `]` は値の一部として読む（`request[operations[].fields]` は `x-key` の値が `operations[].fields` の要素）。 | IF-12#flows[0] | リストの項目を番号で指している |
       | steps[].calls[].args | 引数を自由にする場合は記載しない。 | - | - |
