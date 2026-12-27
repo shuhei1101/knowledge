@@ -11,7 +11,7 @@ instructions: |-
   ルール索引（rule_index）は `rules.yaml` にある `rules` の要素を 1 件ずつ文書にしたもので、書き込みの場合は rule_index_entry が rule-inject の検査を適用する。
   設計書（`docs/` にある `scenario`・`interface`・`module` など種類ごとのフォルダ）は AI Monitor の設計書で、書式は knowledge の原本 `schemas/design/{種類}.schema.yaml` が持ち、他の設計書は `{ID}#{項目のパス}` で指す。
   書き込みの場合は knowledge-checks が、項目 ID の重複・参照先の実在・`aliases` の衝突・文書内の `aliases` の重複を検査する。
-  `direct_commit.kinds` にある種類は、端末設定の `direct_commit.scope` に当たる作業場所から `write_docs`・`delete_docs` の `commit` で develop へ直コミットできる。規約などの本文を直コミットする場合は、行の追加と文言の修正のみにする。管理用 YAML の種類のうち `body: false` を持つ種類は、行のメタデータのみを直コミットでき、行が指す本文のファイルは直コミットできない。ルール索引（rule_index）は、エントリの書き換えと削除のみを直コミットできる。単語の対応表を書き込むと、生成の build-word-list が対応表のコピーを再作成する。規約を書き込むと、生成の build-style-rules が規約『文章の書き方』から文体ルールのコピーを再作成する。
+  `direct_commit.kinds` にある種類は、端末設定の `direct_commit.scope` に当たる作業場所から `write_docs`・`delete_docs` の `commit` で develop へ直コミットできる。規約などの本文を直コミットする場合は、行の追加と文言の修正のみにする。管理用 YAML の種類のうち `body: false` を持つ種類は、行のメタデータのみを直コミットでき、行が指す本文のファイルは直コミットできない。ルール索引（rule_index）は、エントリの書き換えと削除のみを直コミットできる。単語の対応表を書き込むと、生成の build-word-list が対応表のコピーを再作成する。
 when:
   - コードを作成・レビューする前に、言語やフレームワークの規約を確認する場合
   - 設計書・文書を作成する前に、テンプレートと記載方法の規約を確認する場合
@@ -35,8 +35,6 @@ converters:
 generators:
   - id: build-word-list
     run: [uv, run, --frozen, --script, scripts/build_word_list.py]
-  - id: build-style-rules
-    run: [uv, run, --frozen, --script, scripts/build_style_rules.py]
 direct_commit:
   branch: develop
   kinds:
@@ -76,7 +74,6 @@ documents:
     paths: ["docs/rule/*.yaml"]
     schema: schemas/rule.schema.yaml
     validators: [knowledge-checks]
-    after_write: [build-style-rules]
     converter: knowledge-markdown
     alias_type: doc
     metadata:
@@ -403,7 +400,6 @@ nav:
             - page: scenario/SC-72-3
             - page: scenario/SC-72-4
             - page: scenario/SC-137-1
-            - page: scenario/SC-685-1
             - page: scenario/SC-72-5
             - page: scenario/SC-536-1
             - page: scenario/SC-148-1

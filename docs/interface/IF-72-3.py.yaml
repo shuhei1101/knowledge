@@ -546,36 +546,6 @@ flows:
       - 標準出力に、正常系（違反がある）と同じ、文書の違反行が出る
       - 標準エラーに `dev-docs を取得できません` が出る
     test: test_error_when_markdown_template_generation_fails
-  - name: 正常系（文体ルールのコピーが原本と違う・終了コード 1）
-    summary: 文体ルールのコピーが規約『文章の書き方』から再作成したものと違えば、違反として出す
-    setup:
-      - name: Mock
-        description: 差し替えない
-      - name: リポジトリ
-        description: '`docs/rule/convention-writing-style.yaml`（項目 `style-rules-01` を持つ）と、`text` の 1 行を削除したコピー `plugins/slop-check/hooks/session-start/writing-style-rules.json` と、`schemas/meta.schema.yaml` を持つ一時フォルダ'
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        participant C as 呼び出し元
-        participant S as 全文書の検査
-        participant F as リポジトリ
-        C->>S: リポジトリの直下で起動する
-        S->>F: project-index.yaml の documents を読み込む
-        loop 全ての文書
-          S->>S: スキーマの検査と文書の違反検査
-        end
-        S->>F: 規約と文体ルールのコピーを読み込む
-        S->>S: 規約から再作成したコピーと比べる
-        S-->>C: 終了コード 1 とコピーの違反の行
-      ```
-
-      <!-- /map -->
-    expected:
-      - 終了コードが 1
-      - 標準出力に、コピーのパスと、「文体ルールのコピー作成」を実行する案内の行が出る
-    test: test_normal_when_style_rules_copy_stale
   - name: 正常系（使い方文書の本文に敬体と常体が混ざる・終了コード 1）
     summary: 使い方の文書にはユーザー向けの文体の設定を適用して本文の混在を違反にし、本文を常体で記載した規約には開発者向けの設定を適用して違反にしない
     setup:
@@ -749,9 +719,6 @@ constraints:
       step: `overall_flow` にある `flowchart` の開始・終了（`([...])`）を除くノードのラベルを集めたものが、全てのジョブで step の `name` を集めたものと同じで、`subgraph` の ID がジョブの ID で、`subgraph` 内のノードがそのジョブの step である。`flows[].flow` で開始・終了を除くノードのラベルは、全て step の `name` にある。`name` の無い step は、`overall_flow` の行でジョブの ID と step の番号を出す違反 1 件にする。
       分岐: `if` を持つ step・ジョブは、`overall_flow` でその step（ジョブは `subgraph`）へ入る線のうち、どれかのラベルが、`if` の式（式を囲む `${{`・`}}` を除外した文字列）を含む
     decided_by: IF-137-2#
-  - item: 文体ルールのコピー
-    constraint: '`docs/rule/convention-writing-style.yaml` から「文体ルールのコピー作成」と同じ書式で再作成したバイト列が、`plugins/slop-check/hooks/session-start/writing-style-rules.json` と一致する。違えばコピーのパスで違反 1 件にする'
-    decided_by: IF-685-2#constraints[コピーの書式]
   - item: 文体設定の切り替え
     constraint: 'textlint の設定は、`kind` が `guide`（使い方）の YAML 文書の Markdown 項目にユーザー向けの `.textlintrc.user.json`、それ以外の文書（変更履歴・`kind` を読み込めない文書・`.md` の文書を含む）に開発者向けの `.textlintrc.json` を適用する。2 つの設定は `preset-ja-technical-writing` の `no-mix-dearu-desumasu` のみが異なり（[「の」の連鎖の検出](id:IF-72-3#constraints[「の」の連鎖の検出]) のルールはどちらも同じ設定で持つ）、開発者向けは `preferInBody: である`、ユーザー向けは `preferInBody: ですます` にし、どちらも `preferInHeader: ""`・`preferInList: である`・`strict: false` にする。ユーザー向けの文書が無ければ `.textlintrc.user.json` を指定せず、在るかも確認しない'
   - item: 「の」の連鎖の検出

@@ -19,7 +19,7 @@ flowchart LR
 - [文書を検索・取得する](./docs/guide/導入/guide-setup-docs-mcp.yaml): どの作業場所からでも、dev-docs の画面と文書の MCP で規約を検索・取得できる
 - [規約を案内させる](./docs/guide/規約の案内/guide-setup-apply-rule-index.yaml): ファイルを触った際に、そのファイルに該当する規約を AI エージェントへ案内する
 - [規約の変更を取り込む](./docs/guide/規約の案内/guide-setup-import-rule-changes.yaml): develop の変更を取り込み、手元の規約を最新にする
-- [書き込んだ文章を点検させる](./docs/guide/導入/guide-setup-install-plugin.yaml): 書き込んだ中身にある AI slop の単語と置き換え先を通知し、文体の 5 ルールを注入する
+- [書き込んだ文章を点検させる](./docs/guide/導入/guide-setup-install-plugin.yaml): 書き込んだ中身にある AI slop の単語と置き換え先を通知する
 
 ## 仕組み
 

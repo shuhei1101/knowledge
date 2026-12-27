@@ -234,7 +234,7 @@ def test_normal_when_paths_specified(
         branch,
         {
             "layer": "integration",
-            "paths": "tests/integration/scripts/test_build_style_rules.py tests/integration/scripts/test_build_word_list.py",
+            "paths": "tests/integration/scripts/test_build_templates.py tests/integration/scripts/test_build_word_list.py",
         },
     )
 
@@ -257,7 +257,7 @@ def test_normal_when_paths_specified(
     )
     log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
     assert _FILE_RESULT.findall(log) == [
-        "tests/integration/scripts/test_build_style_rules.py",
+        "tests/integration/scripts/test_build_templates.py",
         "tests/integration/scripts/test_build_word_list.py",
     ]
     assert _SUMMARY.search(log) is not None
@@ -331,7 +331,7 @@ def test_error_when_path_outside_layer(
         branch,
         {
             "layer": "integration",
-            "paths": "tests/integration/scripts/test_build_style_rules.py tests/unit/slop-check tests/integration/../unit/slop-check",
+            "paths": "tests/integration/scripts/test_build_templates.py tests/unit/slop-check tests/integration/../unit/slop-check",
         },
     )
 
@@ -370,7 +370,7 @@ def test_error_when_paths_with_unit(
     run_id, conclusion, steps = workflow_runner(
         WORKFLOW,
         branch,
-        {"layer": "unit", "paths": "tests/integration/scripts/test_build_style_rules.py"},
+        {"layer": "unit", "paths": "tests/integration/scripts/test_build_templates.py"},
     )
 
     # 検証
@@ -387,5 +387,5 @@ def test_error_when_paths_with_unit(
     )
     log = artifact_reader(run_id, ARTIFACT, LOG_FILE)
     assert log.splitlines() == [
-        "paths は layer が integration の場合のみ指定できます: tests/integration/scripts/test_build_style_rules.py"
+        "paths は layer が integration の場合のみ指定できます: tests/integration/scripts/test_build_templates.py"
     ]
