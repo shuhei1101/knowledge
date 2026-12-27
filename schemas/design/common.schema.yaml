@@ -15,7 +15,7 @@ $defs:
     title: 本文
     description: Markdown で記載する本文。定数は `!{名前}` で埋め込める。
     contentMediaType: text/markdown
-    pattern: '^(?!(?:[ \t]*```(?:(?!\n[ \t]*```)[\s\S])*\n[ \t]*```[^\n]*\n|(?![ \t]*```)[^\n]*\n)*(?![ \t]*[|<`])(?=[^\n]*[ぁ-んァ-ヶ])[^\n]{121})'
+    pattern: '^(?!(?:[ \t]*```(?:(?!\n[ \t]*```)[\s\S])*\n[ \t]*```[^\n]*\n|(?![ \t]*```)[^\n]*\n)*(?![ \t]*(?:[|]|`{3}|<!--))(?=[^\n]*[ぁ-んァ-ヶ])[^\n]{121})'
     x-rules:
       - 2 行以上になる内容は、箇条書き・表・改行で分ける。日本語を含む行は 120 字までにする（表・コードブロック・HTML コメントの行を除く）。
       - 他の設計書を指す場合は説明文の中にリンクを記載せず、関連は `refs`（`related_item` の配列）に持つ。
@@ -569,7 +569,7 @@ $defs:
           - reason
       properties:
         what:
-          type: string
+          $ref: "#/$defs/markdown"
           title: 保持するもの
           description: 保持する状態（入力した値・選んだタブ・開閉・幅・スクロール位置・領域で最後に開いたページ 等）。
           x-used-by:
@@ -616,7 +616,7 @@ $defs:
           - "aituber:v1:admin:sidebar:{area}:scroll"
           - q
         save_on:
-          type: string
+          $ref: "#/$defs/markdown"
           title: 保存する契機
           description: 状態を保存する操作・タイミング。
           x-used-by:
@@ -624,7 +624,7 @@ $defs:
           examples:
           - スクロールが止まった場合
         restore_on:
-          type: string
+          $ref: "#/$defs/markdown"
           title: 戻す契機
           description: 保存した状態を戻す操作・タイミング。
           x-used-by:
@@ -633,7 +633,7 @@ $defs:
           examples:
           - 上タブを移って戻った場合と再読み込みした場合
         precedence:
-          type: string
+          $ref: "#/$defs/markdown"
           title: 優先する値
           description: 保持先が複数ある際に、どれを優先し、使用した値をどこへ書き戻すか。
           x-used-by:
@@ -643,7 +643,7 @@ $defs:
           examples:
           - URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
         reset_when:
-          type: string
+          $ref: "#/$defs/markdown"
           title: 初期に戻す条件
           description: 保存した状態を捨てて初期の状態に戻す条件。
           x-used-by:
@@ -890,20 +890,20 @@ $defs:
               examples:
                 - status = draft
             sub_identifier:
-              type: string
+              $ref: "#/$defs/markdown"
               title: 備考識別子
               description: 複数の識別子で状態を表す場合に使う補助の識別子（assignee・補助ラベル 等）。
               x-used-by:
                 - 実装で、識別子と組み合わせて状態を判定する値にする。
             entry_condition:
-              type: string
+              $ref: "#/$defs/markdown"
               title: 入る条件
               description: この状態に入る条件。
               x-used-by:
                 - 実装で、状態に入る前に確認する条件にする。
                 - テストで、条件を満たさない際に状態に入らないケースにする。
             entry_value:
-              type: string
+              $ref: "#/$defs/markdown"
               title: 入る値
               description: この状態に入った際に入る値。
               x-used-by:
@@ -911,13 +911,13 @@ $defs:
               examples:
                 - '`started_at` が入る'
             on_enter:
-              type: string
+              $ref: "#/$defs/markdown"
               title: 入る時の処理
               description: 状態に入った際に実行する処理。
               x-used-by:
                 - 実装で、状態に入った際に実行する処理にする。
             on_exit:
-              type: string
+              $ref: "#/$defs/markdown"
               title: 出る時の処理
               description: 状態を出る際に実行する処理。
               x-used-by:
@@ -967,21 +967,21 @@ $defs:
               x-used-by:
                 - 実装で、遷移先の状態にする。
             trigger:
-              type: string
+              $ref: "#/$defs/markdown"
               title: きっかけ
               description: 遷移のきっかけになる操作や出来事。
               x-used-by:
                 - 実装で、遷移のきっかけになる操作・出来事にする。
                 - 生成で、矢印のラベルにする。
             condition:
-              type: string
+              $ref: "#/$defs/markdown"
               title: 条件
               description: きっかけに付く条件。図では `{きっかけ} [{条件}]` と描く。
               x-used-by:
                 - 実装で、遷移する前に確認する条件にする。
                 - 生成で、矢印のラベルに添える。
             action:
-              type: string
+              $ref: "#/$defs/markdown"
               title: その場合の処理
               description: 遷移の際に実行する処理。
               x-used-by:
@@ -1000,7 +1000,7 @@ $defs:
               x-used-by:
                 - 生成で、`全状態`・`元の状態` の遷移を描く代表の状態にする。
             note:
-              type: string
+              $ref: "#/$defs/markdown"
               title: 注記
               description: "`全状態` の遷移に図で添える注記。"
               x-used-by:
@@ -1201,7 +1201,7 @@ $defs:
         examples:
         - effort: medium
       reason:
-        type: string
+        $ref: "#/$defs/markdown"
         title: 理由
         description: そのモデルにする理由。
         x-used-by:
@@ -1239,7 +1239,7 @@ $defs:
         - no_output
         - measured_x10
       measured:
-        type: string
+        $ref: "#/$defs/markdown"
         title: 導出元の値
         description: 導出の元にした値。`basis` が `published_spec` でない場合は必須。
         x-used-by:

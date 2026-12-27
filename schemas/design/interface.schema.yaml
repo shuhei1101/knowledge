@@ -84,7 +84,7 @@ properties:
         - trigger
         - screen
       value:
-        type: string
+        $ref: common.schema.yaml#/$defs/markdown
         title: 値
         description: 操作を指す値。
         x-used-by:
@@ -94,7 +94,7 @@ properties:
           - add_labels
           - heartbeat 周期（`heartbeat_interval_sec` ごと）
       api:
-        type: string
+        $ref: common.schema.yaml#/$defs/markdown
         title: 呼び出し API
         description: '`screen` の場合の呼び出す API（Mock）。'
         x-used-by:
@@ -142,7 +142,7 @@ properties:
     x-used-by:
       - 実装で、ハンドラ・ツールの関数名にする。
   permissions:
-    type: string
+    $ref: common.schema.yaml#/$defs/markdown
     title: 必要な権限
     description: 操作に要る権限・ロール。
     x-used-by:
@@ -183,7 +183,7 @@ properties:
     items:
       $ref: common.schema.yaml#/$defs/ref
   exclusivity:
-    type: string
+    $ref: common.schema.yaml#/$defs/markdown
     title: 排他
     description: 同時に呼ばれた場合の扱い。
     x-used-by:
@@ -233,7 +233,7 @@ properties:
         condition:
           $ref: common.schema.yaml#/$defs/key_condition
         default:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: デフォルト
           description: 省略時の値。省略できて既定の値が無い場合は `なし（{省略時の挙動}）`。
           x-used-by:
@@ -259,7 +259,7 @@ properties:
           x-used-by:
             - 呼び出し元の実装で、指定する値を決める。
         constraints:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 制限
           description: そのフィールド単体にかかる上限・形式。
           x-used-by:
@@ -332,7 +332,7 @@ properties:
           x-used-by:
             - 呼び出し元の実装で、値で分岐する条件を決める。
         constraints:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 制限
           description: そのフィールド単体にかかる上限・形式。
           x-used-by:
@@ -665,11 +665,18 @@ examples:
   title: テストの全件実行
   entry:
     kind: trigger
-    value: "`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`、`develop` への `push` のうち `paths` が `uv.lock` に該当するもの、定期起動 `schedule` の `cron: '0 18 * * 0,3'`）"
+    value: |-
+      `.github/workflows/test.yml`
+
+      - 手動の起動 `workflow_dispatch`
+      - `develop` への `push` のうち `paths` が `uv.lock` に該当するもの
+      - 定期起動 `schedule` の `cron: '0 18 * * 0,3'`
   lead: 指定された層のテストを全件ランナーで実行し、ログを成果物に上げる。
   test_file: tests/e2e/workflow/test_test_yml.py
   permissions: '`contents: read`'
-  exclusivity: '同じブランチ・同じ層の実行は、先に始めた方を止める（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer }}`・`cancel-in-progress: true`）'
+  exclusivity: |-
+    同じブランチ・同じ層の実行は、先に始めた方を止める。
+    `concurrency` は `group: test-${{ github.ref }}-${{ inputs.layer }}`・`cancel-in-progress: true` にする。
   request:
   - name: layer
     type: choice
