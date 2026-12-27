@@ -22,4 +22,12 @@
 
 ## テスト結果
 
-関係する単体テストは無い。`test_test_yml.py` は入力と期待値のパスを差し替えた。コードの合格後に、パスを差し替えた 3 件を TL-6 の個別実行で確認する。結合テストの実行範囲は、[検査と変換のスクリプト](./検査と変換のスクリプト.mark.md) に記載する。
+関係する単体テストは無い。結合テストの実行範囲は、[検査と変換のスクリプト](./検査と変換のスクリプト.mark.md) に記載する。
+
+### E2E
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | `test_normal_when_paths_specified` | 変更 | ✓ | 入力と期待値のパスを差し替えた<br>`テスト結果/20261228015212_ed5686b_E2Eテスト.log` |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | `test_error_when_path_outside_layer` | 変更 | ✓ | 入力と期待値のパスを差し替えた<br>`テスト結果/20261228015212_ed5686b_E2Eテスト.log` |
+| [tests/e2e/workflow/test_test_yml.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/e2e/workflow/test_test_yml.py) | `test_error_when_paths_with_unit` | 変更 | ✓ | 入力と期待値のパスを差し替えた<br>`テスト結果/20261228015212_ed5686b_E2Eテスト.log` |

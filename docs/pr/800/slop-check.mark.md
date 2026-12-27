@@ -46,9 +46,17 @@
 
 結合テストの実行範囲は、[検査と変換のスクリプト](./検査と変換のスクリプト.mark.md) に記載する。
 
+### 結合
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| [tests/integration/slop-check/test_slop_check.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/integration/slop-check/test_slop_check.py) | 全実行 | 実行のみ | ✓ | 16 テスト pass（ランナー）<br>`テスト結果/20261228015212_ed5686b_結合テスト.log` |
+| [tests/integration/slop-check/test_style_rules.py](https://github.com/shuhei1101/knowledge/blob/develop/tests/integration/slop-check/test_style_rules.py) | 全実行 | 削除 | - | 注入フックの削除に合わせた |
+
 ### フックの登録の確認
 
 | 確認対象 | 結果 | 補足 |
 | --- | --- | --- |
 | SessionStart の注入 | ✓ 登録・実行されない | develop では 634 字の注入を観測した。作業ブランチでは SessionStart の出力が 0 行だった<br>`テスト結果/20261228013906_8422e83_フックの登録.log` |
-| PostToolUse の登録 | ✓ 残っている | 同上。通知の動作は、結合テストの `test_slop_check.py` で確認する |
+| PostToolUse の登録 | ✓ 残っている | 同上。通知の動作は、結合テストの `test_slop_check.py` の全合格で確認した |
+| 必読資料との比較 | ✓ 欠落は無い | `A-178` は、文体の指定を出力スタイルへ移し、対応表による書き込み後の通知を残す構成を推奨している。`D-196` は、5 ルールの注入の削除を採用している。差分は注入のみを削除しており、通知の登録・照合スクリプト・対応表のコピーに変更は無い |
