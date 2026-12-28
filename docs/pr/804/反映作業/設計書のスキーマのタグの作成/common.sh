@@ -1,16 +1,30 @@
 # 設計書のスキーマのタグの作成で、各スクリプトが共有する値と処理（. で読み込む）
 
-# 1 つのスクリプトが行う通信は、最大 3 種類（fetch・ls-remote・push）× 3 回 = 9 回（再試行は retry の 1 層のみ）
-# 外側のコマンドの待ちの上限 300 秒から余裕 50% を除いた 300 ÷ 1.5 = 200 秒に収める
-# 通信 1 回は打ち切り 8 秒 + 強制終了までの 2 秒 = 10 秒、再試行の間隔は最大 (1 + 2) 秒 × 3 種類 = 9 秒で、9 × 10 + 9 = 99 秒
-# 打ち切りはハングの検知のみに使用し、実測した git の通信の最大 1.9 秒（2026-12-23 に fetch・ls-remote を 5 回ずつ）の 4 倍を上回る（規約『資源値の決め方』）
-LIMIT_SEC=8
+# 通信 1 回の上限は、ネットワークの応答を待つ上限の下限値 60 秒（実測した git の通信の最大 1.9 秒の 3 倍より長い）
+# スクリプト全体の上限は、外側のコマンドの待ちの上限 300 秒から余裕 50% を除いた 300 ÷ 1.5 = 200 秒
+# 再試行を含む通信は全体の上限の残り時間に収め、残り時間が無くなったら再試行しない
+LIMIT_SEC=60
 KILL_AFTER_SEC=2
+TOTAL_SEC=200
 ATTEMPTS=3
+DEADLINE=$(($(date +%s) + TOTAL_SEC))
 
 # 上限つきで git の通信を 1 回実行する
 git_net() {
-  timeout -k "$KILL_AFTER_SEC" "$LIMIT_SEC" git "$@"
+  LEFT=$((DEADLINE - $(date +%s) - KILL_AFTER_SEC))
+  if [ "$LEFT" -le 0 ]; then
+    echo "全体の上限 ${TOTAL_SEC} 秒（common.sh の TOTAL_SEC）に達しました" >&2
+    return 1
+  fi
+  if [ "$LEFT" -gt "$LIMIT_SEC" ]; then
+    LEFT=$LIMIT_SEC
+  fi
+  RC=0
+  timeout -k "$KILL_AFTER_SEC" "$LEFT" git "$@" || RC=$?
+  if [ "$RC" -eq 124 ] || [ "$RC" -eq 137 ]; then
+    echo "git $1 が ${LEFT} 秒（common.sh の LIMIT_SEC・TOTAL_SEC）で終わりません" >&2
+  fi
+  return "$RC"
 }
 
 # 一時的な通信エラーに備え、指数バックオフ（1 秒・2 秒を上限とするジッター）で合計 ATTEMPTS 回まで実行する
