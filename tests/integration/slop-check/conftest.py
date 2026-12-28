@@ -2,12 +2,14 @@
 
 import json
 import os
-import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
+from _process import run_command, start_deadline
+from _settings import load_limits
 
 # フックのスクリプト（hooks.json と同じく python3 で起動する）
 HOOK = (
@@ -19,8 +21,9 @@ HOOK = (
     / "slop_check.py"
 )
 
-# 子プロセスを待つ上限の秒数
-_WAIT_SEC = 30
+# 起動したフックを待つ上限
+_HOOK_LIMIT_KEY = "timeouts.tests.hook.limit_sec"
+_HOOK_LIMIT = load_limits([_HOOK_LIMIT_KEY])[_HOOK_LIMIT_KEY]
 
 # 画面への表示を切り替える環境変数（端末の値を子プロセスへ持ち込まないよう、起動のたびに決める）
 _SHOW_ADDED_ENV = "SLOP_CHECK_SHOW_ADDED"
@@ -55,18 +58,18 @@ def run_hook() -> RunHook:
             env[_SHOW_ADDED_ENV] = show_added
         if word_list is not None:
             env[_WORD_LIST_ENV] = word_list
-        result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
-            ["python3", str(HOOK)],  # noqa: S607 - hooks.json と同じく PATH の python3 で起動する
-            input=stdin.encode("utf-8"),
-            capture_output=True,
+        # hooks.json と同じく PATH の python3 で起動する
+        result = run_command(
+            ["python3", str(HOOK)],
+            deadline=start_deadline(_HOOK_LIMIT),
+            subject="フックが",
+            stdin=stdin,
             env=env,
-            timeout=_WAIT_SEC,
-            check=False,
         )
         return Completed(
             exit_code=result.returncode,
-            stdout=result.stdout.decode("utf-8"),
-            stderr=result.stderr.decode("utf-8"),
+            stdout=result.stdout,
+            stderr=result.stderr,
         )
 
     return _start

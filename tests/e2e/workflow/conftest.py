@@ -2,24 +2,29 @@
 
 import json
 import re
-import subprocess
 import time
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
+from _process import Deadline, LimitExceededError, run_command, start_deadline
+from _settings import load_limits
+
+if TYPE_CHECKING:
+    import subprocess
 
 # リポジトリの直下
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-# 実行を待つ上限の秒数。workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
-_WATCH_SEC = 45 * 60
+# 待つ上限の設定のキー。git・gh の操作 1 回・起動した実行を API で参照できるまで・実行の完了
+_COMMAND_LIMIT_KEY = "timeouts.tests.github_command.limit_sec"
+_VISIBLE_LIMIT_KEY = "timeouts.tests.workflow_visible.limit_sec"
+_RUN_LIMIT_KEY = "timeouts.tests.workflow_run.limit_sec"
+_LIMITS = load_limits([_COMMAND_LIMIT_KEY, _VISIBLE_LIMIT_KEY, _RUN_LIMIT_KEY])
 
-# git・gh の操作 1 回を待つ上限の秒数
-_COMMAND_SEC = 120
-
-# 起動した実行を API で参照できるまで試す回数と間隔の秒数。テスト実行方法の run_runner と同じ値
-_VISIBLE_TRIES = 10
+# 起動した実行を API で参照できるかを確認する間隔の秒数。テスト実行方法の run_runner と同じ値
 _VISIBLE_INTERVAL_SEC = 1
 
 # gh run watch が実行の状態を参照する間隔と、参照に失敗した際に待ち直すまでの秒数。
@@ -37,12 +42,19 @@ type Mutation = Callable[[Path], None]
 
 
 def _run(
-    args: list[str], cwd: Path, *, timeout: int = _COMMAND_SEC, check: bool = True
+    args: list[str], cwd: Path, *, deadline: Deadline | None = None, check: bool = True
 ) -> subprocess.CompletedProcess[str]:
     """コマンドを起動して終わるまで待つ。check が真なら、0 以外で終われば例外を送出する。"""
-    return subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
-        args, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=check
+    # 期限を省いた場合は、git・gh の操作 1 回の上限で待つ
+    result = run_command(
+        args,
+        deadline=deadline or start_deadline(_LIMITS[_COMMAND_LIMIT_KEY]),
+        subject=f"{' '.join(args)} が",
+        cwd=cwd,
     )
+    if check:
+        result.check_returncode()
+    return result
 
 
 @pytest.fixture
@@ -89,8 +101,9 @@ def _dispatch(workflow: str, branch: str, inputs: Mapping[str, str]) -> str:
 
 
 def _wait_visible(run_id: str) -> None:
-    """起動直後の実行を API で参照できるまで待ち、決めた回数で参照できなければテストを失敗にする。"""
-    for _ in range(_VISIBLE_TRIES):
+    """起動直後の実行を API で参照できるまで待ち、上限までに参照できなければテストを失敗にする。"""
+    deadline = start_deadline(_LIMITS[_VISIBLE_LIMIT_KEY])
+    while True:
         result = _run(
             [
                 "gh",
@@ -103,20 +116,23 @@ def _wait_visible(run_id: str) -> None:
         # 参照できた: gh run watch を呼べる
         if result.returncode == 0:
             return
+        # 上限を過ぎた: 失敗で終える
+        if time.monotonic() >= deadline.ends_at:
+            subject = f"実行 {run_id} の参照が"
+            raise LimitExceededError(subject, deadline.limit)
         # まだ参照できない: 間隔を空けてもう一度試す
         time.sleep(_VISIBLE_INTERVAL_SEC)
-    pytest.fail(f"実行 {run_id} を {_VISIBLE_TRIES * _VISIBLE_INTERVAL_SEC} 秒参照できません")
 
 
 def _watch(run_id: str) -> tuple[str, dict[str, str]]:
     """実行が終わるまで待ち、実行の結論と step 名ごとの結論を返却する。"""
-    deadline = time.monotonic() + _WATCH_SEC
+    deadline = start_deadline(_LIMITS[_RUN_LIMIT_KEY])
     while True:
         # 異常系のフローは 0 以外で終わるため、終了コードでは失敗にせず、結論で確認する
         _run(
             ["gh", "run", "watch", run_id, "--exit-status", "--interval", str(_POLL_SEC)],
             REPO_ROOT,
-            timeout=max(1, int(deadline - time.monotonic())),
+            deadline=deadline,
             check=False,
         )
         result = _run(
@@ -130,8 +146,7 @@ def _watch(run_id: str) -> tuple[str, dict[str, str]]:
             if data["status"] == "completed":
                 break
         # gh run watch が実行の終わる前に戻ったか、GitHub の API が一時的に失敗した: 上限まで待ち直す
-        if time.monotonic() >= deadline:
-            pytest.fail(f"実行 {run_id} が {_WATCH_SEC} 秒で終わりません: {result.stderr}")
+        # 上限を過ぎた場合は、次の gh run watch が起動せずに時間切れになる
         time.sleep(_POLL_SEC)
     steps = {
         str(step["name"]): str(step["conclusion"]) for job in data["jobs"] for step in job["steps"]

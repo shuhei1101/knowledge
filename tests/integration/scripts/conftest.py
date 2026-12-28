@@ -1,7 +1,6 @@
 """scripts/ の結合テストで共通に使う fixture。入口のスクリプトを子プロセスとして起動する。"""
 
 import os
-import subprocess
 import textwrap
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -10,12 +9,16 @@ from pathlib import Path
 
 import pytest
 
+from _process import run_command, start_deadline
+from _settings import load_limits
+
 # リポジトリ直下と、入口スクリプトの置き場所
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = REPO_ROOT / "scripts"
 
-# 子プロセスを待つ上限の秒数。スクリプトが持つ処理時間の上限（20 秒）に、起動と lint CLI の起動（WSL の /mnt/c で 1 回 50 秒前後）の時間を加えた値
-_WAIT_SEC = 120
+# 起動したスクリプト・uv を待つ上限
+_SCRIPT_LIMIT_KEY = "timeouts.tests.script.limit_sec"
+_SCRIPT_LIMIT = load_limits([_SCRIPT_LIMIT_KEY])[_SCRIPT_LIMIT_KEY]
 
 # リポジトリの拡張したメタスキーマ
 META_SCHEMA = (Path(__file__).resolve().parents[3] / "schemas/meta.schema.yaml").read_text(
@@ -101,19 +104,18 @@ def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
     """コマンドを子プロセスで起動し、終了を待って結果を返す。"""
     env = {**os.environ, "PATH": path}
     started = time.monotonic()
-    result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
+    result = run_command(
         command,
+        deadline=start_deadline(_SCRIPT_LIMIT),
+        subject=f"{' '.join(command)} が",
         cwd=cwd,
-        input=stdin.encode("utf-8"),
-        capture_output=True,
+        stdin=stdin,
         env=env,
-        timeout=_WAIT_SEC,
-        check=False,
     )
     return Completed(
         exit_code=result.returncode,
-        stdout=result.stdout.decode("utf-8"),
-        stderr=result.stderr.decode("utf-8"),
+        stdout=result.stdout,
+        stderr=result.stderr,
         elapsed_sec=time.monotonic() - started,
     )
 
@@ -121,13 +123,10 @@ def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
 @pytest.fixture(scope="session")
 def uv_cache_dir() -> str:
     """実行した人の uv キャッシュの場所を、XDG_CACHE_HOME を差し替える前に uv から取得する。"""
-    result = subprocess.run(
-        ["uv", "cache", "dir"],  # noqa: S607 - uv は PATH から起動する
-        capture_output=True,
-        encoding="utf-8",
-        timeout=_WAIT_SEC,
-        check=True,
+    result = run_command(
+        ["uv", "cache", "dir"], deadline=start_deadline(_SCRIPT_LIMIT), subject="uv cache dir が"
     )
+    result.check_returncode()
     return result.stdout.strip()
 
 
@@ -201,7 +200,12 @@ def _commit_files(repository: Path, paths: Sequence[str]) -> None:
         ["add", "."],
         [*author, "commit", "--quiet", "--message", "test"],
     ):
-        subprocess.run(["git", "-C", str(repository), *args], timeout=_WAIT_SEC, check=True)  # noqa: S603, S607 - テストで決めた引数のみを渡す
+        result = run_command(
+            ["git", "-C", str(repository), *args],
+            deadline=start_deadline(_SCRIPT_LIMIT),
+            subject=f"git {' '.join(args)} が",
+        )
+        result.check_returncode()
 
 
 @pytest.fixture
