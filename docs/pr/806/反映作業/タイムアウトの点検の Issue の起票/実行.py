@@ -17,10 +17,12 @@ def create(repo, since):
         try:
             return json.loads(run_once(["gh", "api", f"repos/{repo}/issues", "--input", "-"], payload))["html_url"]
         except CommandError:
+            # 最後の試行も失敗した場合は、呼び出し元へ伝える
             if attempt == ATTEMPTS:
                 raise
             time.sleep(attempt)
             created = find_issues(repo, since)
+            # 応答のみが失敗し、起票は済んでいる場合は、再試行しない
             if created:
                 return created[0]["html_url"]
     raise AssertionError
@@ -48,10 +50,13 @@ for repo in repos:
     try:
         existing = find_issues(repo, since)
         if existing:
+            # 起票済み: 何もしない
             print(f"{repo} への起票: skipped（{existing[0]['html_url']}）")
         elif dry_run:
+            # 未起票で dry-run: 計画のみを出す
             print(f"{repo} への起票: changed")
         else:
+            # 未起票で本番: 起票する
             print(f"{repo} への起票: changed（{create(repo, since)}）")
     except CommandError as error:
         fail(f"{repo} への起票", error)

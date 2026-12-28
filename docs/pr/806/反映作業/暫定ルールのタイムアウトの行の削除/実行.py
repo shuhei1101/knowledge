@@ -25,6 +25,7 @@ if len(rows) > 1:
 if rows and ROW_CONDITION not in before.splitlines()[rows[0]]:
     fail("前提確認", f"区分がタイムアウトの行の削除条件に『{ROW_CONDITION}』がありません")
 if not is_merged():
+    # マージの前は、dry-run のみ計画を出して続ける
     if not dry_run:
         fail("前提確認", "origin/develop に、件名が (#806) で終わる commit がありません")
     print("マージの commit: missing")

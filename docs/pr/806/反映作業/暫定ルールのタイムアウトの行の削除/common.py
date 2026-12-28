@@ -12,7 +12,7 @@ ROW_HEAD = "| タイムアウト |"
 # 行の削除条件が指す規約の名前。別の決まりに書き換えられた行を削除しないために照合する
 ROW_CONDITION = "資源値の決め方"
 BACKUP_NAME = re.compile(r"^CLAUDE\.md\.bak-\d{8}-\d{6}-pr806$")
-# 規約『資源値の決め方』の外部 API・ネットワークの応答の下限値
+# git の 1 回の実行を待つ上限で、ネットワークの応答を待つ上限の下限値 60 秒
 LIMIT_SEC = 60
 
 
@@ -28,8 +28,10 @@ def find_rows(text):
     found = []
     inside = False
     for index, line in enumerate(text.splitlines(keepends=True)):
+        # 見出しで、対象のセクションの中にいるかを切り替える
         if line.startswith("## "):
             inside = line.rstrip() == SECTION
+        # 対象のセクションの中にある、区分が一致する行のみを集める
         elif inside and line.startswith(ROW_HEAD):
             found.append(index)
     return found

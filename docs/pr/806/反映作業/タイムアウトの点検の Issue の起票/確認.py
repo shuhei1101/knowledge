@@ -19,8 +19,10 @@ for repo in load_repos():
     except CommandError as error:
         fail(f"{repo} の点検の Issue", error)
     if len(issues) == 1:
+        # 1 件: 起票が 1 回のみ適用されている
         print(f"{repo} の点検の Issue: ok（{issues[0]['html_url']}）")
     else:
+        # 0 件か 2 件以上: 起票の漏れか重複がある
         failed = True
         print(f"{repo} の点検の Issue: failed（{len(issues)} 件）")
 sys.exit(1 if failed else 0)

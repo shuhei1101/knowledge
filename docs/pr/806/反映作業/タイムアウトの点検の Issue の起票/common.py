@@ -44,7 +44,7 @@ knowledge の {PR} で、タイムアウトの基準に下限値を設けた。
 - 後続: なし
 """
 
-# API の呼び出し 1 回の上限は、規約『資源値の決め方』の外部 API の応答の下限値 60 秒
+# API の呼び出し 1 回の上限は、外部 API の応答を待つ上限の下限値 60 秒
 # スクリプト全体の上限は、外側のコマンドの待ちの上限 300 秒から余裕 50% を除いた 300 ÷ 1.5 = 200 秒
 LIMIT_SEC = 60
 TOTAL_SEC = 200
@@ -60,12 +60,14 @@ def run_once(args, stdin=None):
     """コマンドを、全体の上限の残り時間の中で 1 回実行する。"""
     left = min(LIMIT_SEC, DEADLINE - time.monotonic())
     command = " ".join(args)
+    # 全体の上限に達している場合は、実行せずに失敗にする
     if left <= 0:
         raise CommandError(f"{command}: 全体の上限 {TOTAL_SEC} 秒（common.py の TOTAL_SEC）に達しました")
     try:
         done = subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=left, check=False)
     except subprocess.TimeoutExpired as error:
         raise CommandError(f"{command}: {left:.0f} 秒（common.py の LIMIT_SEC・TOTAL_SEC）で終わりません") from error
+    # コマンドが失敗した場合は、原因の stderr を例外で伝える
     if done.returncode != 0:
         raise CommandError(f"{command}: {done.stderr.strip()}")
     return done.stdout
@@ -77,6 +79,7 @@ def read(args):
         try:
             return run_once(args)
         except CommandError:
+            # 最後の試行も失敗した場合は、呼び出し元へ伝える
             if attempt == ATTEMPTS:
                 raise
             time.sleep(attempt)
@@ -93,6 +96,7 @@ def find_merge():
     """origin/develop にあるこの PR の squash commit の SHA と日時を返却する。無ければ None。"""
     commits = json.loads(read(["gh", "api", f"repos/{KNOWLEDGE_REPO}/commits?sha=develop&per_page=100"]))
     for commit in commits:
+        # 件名の末尾の PR 番号で、この PR の squash commit を見分ける
         if commit["commit"]["message"].splitlines()[0].endswith("(#806)"):
             return commit["sha"], commit["commit"]["committer"]["date"]
     return None

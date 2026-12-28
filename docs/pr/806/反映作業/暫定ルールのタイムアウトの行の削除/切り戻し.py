@@ -20,6 +20,7 @@ if find_rows(now):
     sys.exit(0)
 old = backup.read_text(encoding="utf-8")
 if remove_row(old) == now:
+    # 実行の直後のまま変わっていない場合は、全体を書き戻す
     restored = old
 else:
     # ほかの行が変わっている場合は、対象の行のみを暫定ルールの表の末尾へ戻す
