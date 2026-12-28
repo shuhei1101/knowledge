@@ -126,8 +126,11 @@ _INTERFACE_SCHEMA = "schemas/design/interface.schema.yaml"
 # mdmark を呼ぶ npx のコマンド名
 _NPX = "npx"
 
+# スキーマのファイル名の末尾
+_SCHEMA_SUFFIX = ".schema.yaml"
+
 # 互いに $ref で引き合うスキーマの置き場所と名前
-_SCHEMAS_GLOB = "schemas/*.schema.yaml"
+_SCHEMAS_GLOB = f"schemas/*{_SCHEMA_SUFFIX}"
 
 # safe で読み込んだ YAML の値（examples の要素）。jsonschema が検査する対象の型に合わせる
 type JsonValue = str | int | float | bool | Mapping[str, JsonValue] | Sequence[JsonValue] | None
@@ -147,9 +150,6 @@ MARKDOWN_TEMPLATES_TIMEOUT_SEC = 180
 
 # タグのスキーマを取得する git archive を打ち切るまでの秒数
 PINNED_SCHEMA_TIMEOUT_SEC = 30
-
-# スキーマのファイル名の末尾
-_SCHEMA_SUFFIX = ".schema.yaml"
 
 # 設計書のテンプレートが無い違反が持つ内容の頭
 _TEMPLATE_MISSING = "テンプレートがありません: "
@@ -585,7 +585,7 @@ def _read_schema_texts(root: Path) -> list[tuple[PurePosixPath, str]]:
     paths = sorted(
         [
             *root.glob(_SCHEMAS_GLOB),
-            *(root / DESIGN_SCHEMAS_DIR).glob("*.schema.yaml"),
+            *(root / DESIGN_SCHEMAS_DIR).glob(f"*{_SCHEMA_SUFFIX}"),
         ]
     )
     texts: list[tuple[PurePosixPath, str]] = []
@@ -635,7 +635,7 @@ def _read_schemas(
     """フォルダの *.schema.yaml を読み、読めたスキーマと読めなかったファイルの違反を返す。"""
     results: list[tuple[str, int, str, str]] = []
     docs: dict[str, CommentedMap] = {}
-    for path in sorted((root / folder).glob("*.schema.yaml")):
+    for path in sorted((root / folder).glob(f"*{_SCHEMA_SUFFIX}")):
         relative = str(folder / path.name)
         try:
             text = path.read_text(encoding="utf-8")
