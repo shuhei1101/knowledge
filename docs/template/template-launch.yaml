@@ -63,8 +63,8 @@ items:
       | env[].value | 値 | string | - | - | - | 環境変数の値。`secret_from` を記載しない場合は必須。 | 実装で、起動環境の値にする。 | `Asia/Tokyo` |
       | env[].secret_from | 秘匿値の配置先 | string | - | - | - | 秘匿値の配置先。`value` と一方のみを記載する。 | 実装で、起動の環境に秘匿値を読み込む。 | `.env の AITUBER_TOKEN` |
       | timeout | 待つ上限 | object | 必須 | - | - | 起動を待つ上限。 | 実装で、起動の処理を待つ上限にする。 | - |
-      | timeout.seconds | 秒数 | integer | 必須 | - | minimum: `1` | 待つ秒数。 | 実装で、待つ上限にする。 | `8` |
-      | timeout.basis | 導き方 | string | 必須 | `measured_p999` / `published_spec` / `no_output` / `measured_x10` | - | 『タイムアウトの決め方』の結果。`measured_p999`（実測の p99.9 + 50%）/ `published_spec`（公開仕様の値で、計測の作業を残す）/ `no_output`（無出力の時間）/ `measured_x10`（実測の 10 倍か外側の作業に設けた上限）。 | レビューで、値の導き方を確認する。 | - |
+      | timeout.seconds | 秒数 | integer | 必須 | - | minimum: `1` | 待つ秒数。 | 実装で、待つ上限にする。 | `60` |
+      | timeout.basis | 導き方 | string | 必須 | `measured_p999` / `published_spec` / `no_output` / `measured_x10` | - | 『タイムアウトの決め方』の結果。`measured_p999`（実測した p99.9 の 3 倍と 60 秒の長い方）/ `published_spec`（公開仕様の値と 60 秒の長い方で、計測の作業を残す）/ `no_output`（無出力の時間）/ `measured_x10`（実測した値の 10 倍と、下限値の長い方で、下限値は条件の成立時に終了する待機が 10 秒、長い処理が 10 分）。 | レビューで、値の導き方を確認する。 | - |
       | timeout.measured | 導出元の値 | string | - | - | pattern: `` ^(?!(?:[ \t]*```(?:(?!\n[ \t]*```)[\s\S])*\n[ \t]*```[^\n]*\n\|(?![ \t]*```)[^\n]*\n)*(?![ \t]*(?:[\|]\|`{3}\|<!--))(?=[^\n]*[ぁ-んァ-ヶ])[^\n]{121}) `` | 導出の元にした値。`basis` が `published_spec` でない場合は必須。 | レビューで、値の根拠を確認する。 | `p99.9 が 5.2 秒（1,200 回）` |
       | restart | 終了した場合の扱い | array | - | - | - | 終了した場合の、理由ごとの扱い。『エージェントの定義』の `session.lifetime` が `resident` の場合は必須。 | 実装で、終了を受けた処理の分岐にする。 | - |
       | restart[].reason | 理由 | string | 必須 | - | pattern: `` ^(?!(?:[ \t]*```(?:(?!\n[ \t]*```)[\s\S])*\n[ \t]*```[^\n]*\n\|(?![ \t]*```)[^\n]*\n)*(?![ \t]*(?:[\|]\|`{3}\|<!--))(?=[^\n]*[ぁ-んァ-ヶ])[^\n]{121}) `` | 終了の理由。 | 実装で、終了を受けた処理の分岐条件にする。 | `rate_limit` |

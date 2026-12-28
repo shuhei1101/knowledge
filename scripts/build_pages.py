@@ -20,7 +20,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 import traceback
@@ -33,7 +32,6 @@ from ruamel.yaml.error import YAMLError
 
 from _common import (
     CONFIG,
-    LIMIT_SEC,
     MDMARK_CONFIG,
     MDMARK_REF,
     SOURCE_REPOSITORIES,
@@ -49,15 +47,21 @@ from _common import (
     load_safe,
     split_reference,
 )
+from _process import LimitExceededError, narrow_deadline, run_command, start_deadline
+from _settings import SettingsError, load_limits
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from _process import Deadline
+    from _settings import Limit
+
 # リポジトリと、その中のファイルを指す URL の頭
 GITHUB_OWNER_URL = "https://github.com/shuhei1101/"
 
-# 別の配信元 1 件のクローンを打ち切る秒数。実測の最大 1.25 秒の 10 倍を切り上げた値
-FETCH_LIMIT_SEC = 13.0
+# 起動から終了までに子プロセスを待つ上限と、別の配信元 1 件のクローンを待つ上限の、設定のキー
+BUILD_LIMIT_KEY = "timeouts.build_pages.limit_sec"
+CLONE_LIMIT_KEY = "timeouts.build_pages.clone.limit_sec"
 
 # Pages のトップになる HTML
 OUTPUT_HTML = "index.html"
@@ -126,6 +130,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     _use_utf8(sys.stderr)
 
     try:
+        limits = load_limits([BUILD_LIMIT_KEY, CLONE_LIMIT_KEY])
+    except SettingsError as error:
+        print(error.message, file=sys.stderr)
+        return _EXIT_NOT_STARTED
+    # 全ての子プロセスで、起動からの上限を共有する
+    deadline = start_deadline(limits[BUILD_LIMIT_KEY])
+
+    try:
         root = Path.cwd()
         try:
             rows = load_config(root)
@@ -147,12 +159,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         with tempfile.TemporaryDirectory() as temp:
             workdir = Path(temp)
             # 公開の文書を全て変換してから参照を書き換える（項目見出しの ID を先に揃える）
-            markdowns = {source.id: convert_source(root, source) for source in public}
+            markdowns = {source.id: convert_source(root, source, deadline) for source in public}
             anchors = {
                 source.id: item_anchors(markdowns[source.id], source.items) for source in public
             }
             index = {source.id: source for source in sources}
-            foreign = resolve_foreign_references(public, markdowns)
+            foreign = resolve_foreign_references(
+                public, markdowns, deadline, limits[CLONE_LIMIT_KEY]
+            )
             names: list[str] = []
             for source in public:
                 text = rewrite_references(markdowns[source.id], source, index, anchors, foreign)
@@ -161,9 +175,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 names.append(name)
 
             config = write_bundle_config(workdir, names)
-            print(run_mdmark(config).rstrip("\n"))
+            print(run_mdmark(config, deadline).rstrip("\n"))
             shutil.copyfile(workdir / OUTPUT_HTML, out / OUTPUT_HTML)
-    except BuildError as error:
+    except (BuildError, LimitExceededError) as error:
         print(error.message, file=sys.stderr)
         return _EXIT_FAILED
     except Exception:  # noqa: BLE001 - 想定していない例外は traceback を出して終了コードで返す
@@ -246,24 +260,19 @@ def list_sources(
     return list(sources.values())
 
 
-def convert_source(root: Path, source: Source) -> str:
+def convert_source(root: Path, source: Source, deadline: Deadline) -> str:
     """文書 YAML を変換コマンドの標準入力へ渡し、標準出力の Markdown を返す。"""
     text = (root / source.path).read_text(encoding="utf-8")
     try:
-        result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
-            list(source.run),
-            input=text,
+        result = run_command(
+            source.run,
+            deadline=deadline,
+            subject=f"{source.path}: 変換が",
             cwd=root,
-            capture_output=True,
-            encoding="utf-8",
-            timeout=LIMIT_SEC,
-            check=False,
+            stdin=text,
         )
     except FileNotFoundError as error:
         message = f"{source.path}: 変換のコマンド {source.run[0]} がありません"
-        raise BuildError(message) from error
-    except subprocess.TimeoutExpired as error:
-        message = f"{source.path}: 変換が {LIMIT_SEC} 秒で終わりませんでした"
         raise BuildError(message) from error
     if result.returncode != 0:
         message = (
@@ -318,22 +327,17 @@ def develop_url(repository: str, path: PurePosixPath) -> str:
     return f"{GITHUB_OWNER_URL}{repository}/blob/develop/{quote(str(path))}"
 
 
-def _run_git(source_id: str, args: Sequence[str], timeout: float | None = None) -> str:
+def _run_git(source_id: str, args: Sequence[str], deadline: Deadline) -> str:
     """端末の認証情報を使わずに git を起動し、標準出力を返す。"""
     try:
-        result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
-            ["git", "-c", "credential.helper=", *args],  # noqa: S607 - git は PATH から引く
+        result = run_command(
+            ["git", "-c", "credential.helper=", *args],
+            deadline=deadline,
+            subject=f"{source_id}: ファイル一覧の取得が",
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-            capture_output=True,
-            encoding="utf-8",
-            timeout=timeout,
-            check=False,
         )
     except FileNotFoundError as error:
         message = "git が PATH にありません"
-        raise BuildError(message) from error
-    except subprocess.TimeoutExpired as error:
-        message = f"{source_id}: ファイル一覧の取得が {timeout} 秒で終わりませんでした"
         raise BuildError(message) from error
     if result.returncode != 0:
         message = (
@@ -344,7 +348,9 @@ def _run_git(source_id: str, args: Sequence[str], timeout: float | None = None) 
     return result.stdout
 
 
-def fetch_source_files(source_id: str, workdir: Path) -> list[PurePosixPath]:
+def fetch_source_files(
+    source_id: str, workdir: Path, deadline: Deadline, clone_limit: Limit
+) -> list[PurePosixPath]:
     """別の配信元の develop を部分的にクローンし、docs/ の下にあるファイルのパスを返す。"""
     url = f"{GITHUB_OWNER_URL}{SOURCE_REPOSITORIES[source_id]}"
     clone = workdir / source_id
@@ -353,11 +359,13 @@ def fetch_source_files(source_id: str, workdir: Path) -> list[PurePosixPath]:
     _run_git(
         source_id,
         ["clone", *options, "--branch", "develop", "--", url, str(clone)],
-        timeout=FETCH_LIMIT_SEC,
+        narrow_deadline(deadline, clone_limit),
     )
     # 日本語のパスを引用符で囲ませないため、NUL 区切りで受け取る
     listing = _run_git(
-        source_id, ["-C", str(clone), "ls-tree", "-r", "-z", "--name-only", "HEAD", "docs/"]
+        source_id,
+        ["-C", str(clone), "ls-tree", "-r", "-z", "--name-only", "HEAD", "docs/"],
+        deadline,
     )
     return [PurePosixPath(path) for path in listing.split("\0") if path]
 
@@ -369,7 +377,10 @@ def list_document_paths(files: Sequence[PurePosixPath], doc_id: str) -> list[Pur
 
 
 def resolve_foreign_references(
-    public: Sequence[Source], markdowns: Mapping[str, str]
+    public: Sequence[Source],
+    markdowns: Mapping[str, str],
+    deadline: Deadline,
+    clone_limit: Limit,
 ) -> dict[str, str]:
     """公開の文書が参照する別の配信元の文書を、develop にある YAML の URL に対応させる。"""
     urls: dict[str, str] = {}
@@ -388,7 +399,9 @@ def resolve_foreign_references(
                     message = f"{source.path}: 参照先の配信元が一覧にありません: {target}"
                     raise BuildError(message)
                 if source_id not in files:
-                    files[source_id] = fetch_source_files(source_id, Path(temp))
+                    files[source_id] = fetch_source_files(
+                        source_id, Path(temp), deadline, clone_limit
+                    )
                 paths = list_document_paths(files[source_id], doc_id)
                 if len(paths) != 1:
                     message = (
@@ -439,11 +452,11 @@ def write_bundle_config(workdir: Path, names: Sequence[str]) -> Path:
     return path
 
 
-def run_mdmark(config: Path) -> str:
+def run_mdmark(config: Path, deadline: Deadline) -> str:
     """mdmark の build を起動し、標準出力を返す。"""
     try:
-        result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
-            [  # noqa: S607 - npx は Node のインストールで PATH から引く
+        result = run_command(
+            [
                 "npx",
                 "-y",
                 f"github:shuhei1101/mdmark#{MDMARK_REF}",
@@ -451,10 +464,9 @@ def run_mdmark(config: Path) -> str:
                 "--config",
                 str(config),
             ],
+            deadline=deadline,
+            subject="mdmark の build が",
             cwd=config.parent,
-            capture_output=True,
-            encoding="utf-8",
-            check=False,
         )
     except FileNotFoundError as error:
         message = "npx が PATH にありません。Node 24 以降を入れてください"

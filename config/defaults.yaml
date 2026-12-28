@@ -1,0 +1,31 @@
+# 検査・変換スクリプトとテストが待つ上限（秒）の既定値
+# 端末ごとの上書きは ~/.config/knowledge/settings.yaml、checkout ごとの上書きは直下の settings.local.yaml に、変えるキーのみを記載する
+timeouts:
+  # Pages 成果物の作成: ランナーの実測の最大 58 秒の 10 倍と 10 分の長い方
+  build_pages:
+    limit_sec: 600
+    # 別の配信元 1 件のクローン: ネットワークの応答を待つ下限値 60 秒。手元の端末での実測 1,199 回の p99.9 は 15.6 秒（最大 24.1 秒）で、3 倍の 46.8 秒より長い
+    clone:
+      limit_sec: 60
+  # 全文書の検査: 長い処理の下限値 10 分。npx と uv のキャッシュが空の状態の実測 133.3 秒の約 4.5 倍
+  check_all:
+    limit_sec: 600
+  # 書き込みの検査: 外側で待つ project-index の timeouts.script_sec 30 秒 ÷ 1.5（余裕 50%）
+  write_check:
+    limit_sec: 20
+  tests:
+    # scripts/ のテストが起動するスクリプト・uv・git: 内側で最も長い build_pages と check_all の 600 秒 × 1.5
+    script:
+      limit_sec: 900
+    # slop-check のフック: hooks.json の timeout 30 秒 × 1.5 = 45 秒を切り上げる
+    hook:
+      limit_sec: 60
+    # git・gh の操作 1 回: ネットワークの応答を待つ下限値 60 秒以上
+    github_command:
+      limit_sec: 120
+    # 起動した実行を API で参照できるまでの待機: 条件の成立時に終了する待機の下限値
+    workflow_visible:
+      limit_sec: 10
+    # 実行の完了: test.yml の timeout-minutes 20 分 + ランナーの割り当てを待つ 5 分
+    workflow_run:
+      limit_sec: 1500

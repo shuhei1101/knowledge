@@ -77,6 +77,8 @@ from _lint import (
     run_markdown_lints,
     run_yamllint,
 )
+from _process import LimitExceededError, start_deadline
+from _settings import SettingsError, load_limits
 
 # 対応表の照合は slop-check のフックが持つものを使う
 sys.path.insert(
@@ -86,6 +88,8 @@ from slop_check import compile_entry, entry_hits
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+    from _process import Deadline
 
 # 本文の [名前](id:文書の ID) と [名前](id:文書の ID#項目の ID)
 ID_LINK = re.compile(r"\]\(id:([^)#\s]+)(?:#([^)\s]+))?\)")
@@ -158,7 +162,10 @@ class DocumentIndexes:
     config_violations: tuple[Violation, ...] = ()
 
 
-# 終了コード。1 = 標準入力を文書の配列として読めないか、想定していない例外
+# 起動から終了までに検査の CLI を待つ上限の、設定のキー
+WRITE_CHECK_LIMIT_KEY = "timeouts.write_check.limit_sec"
+
+# 終了コード。1 = 設定を読み込めないか、標準入力を文書の配列として読めないか、想定していない例外
 _EXIT_UNEXPECTED = 1
 
 
@@ -185,8 +192,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     _use_utf8(sys.stdout)
 
     try:
+        limit = load_limits([WRITE_CHECK_LIMIT_KEY])[WRITE_CHECK_LIMIT_KEY]
+    except SettingsError as error:
+        print(error.message, file=sys.stderr)
+        return _EXIT_UNEXPECTED
+    # 全ての CLI で、起動からの上限を共有する
+    deadline = start_deadline(limit)
+
+    try:
         documents = read_documents(sys.stdin.read())
-        violations = check_documents(documents, Path.cwd(), lint_dir)
+        violations = check_documents(documents, Path.cwd(), lint_dir, deadline)
     except Exception:  # noqa: BLE001 - 全ての例外は traceback を出して終了コードで返す
         traceback.print_exc()
         return _EXIT_UNEXPECTED
@@ -214,7 +229,7 @@ def read_documents(text: str) -> list[InputDocument]:
 
 
 def check_documents(
-    documents: Sequence[InputDocument], root: Path, lint_dir: Path
+    documents: Sequence[InputDocument], root: Path, lint_dir: Path, deadline: Deadline
 ) -> list[IndexedViolation]:
     """まとめて受け取った文書に全ての検査を当て、違反を文書の位置の順に並べて返す。"""
     # 文書が無い: 索引を作らない
@@ -228,9 +243,9 @@ def check_documents(
         for violation in check_document(text, indexes)
     ]
     # lint と map の点検は、CLI の起動を減らすため全ての文書をまとめて当てる
-    violations.extend(check_markdown_lints(texts, lint_dir))
+    violations.extend(check_markdown_lints(texts, lint_dir, deadline))
     violations.extend(check_yamllint(texts, lint_dir))
-    violations.extend(check_map(texts))
+    violations.extend(check_map(texts, deadline))
     # 安定ソートのため、同じ文書の中では検査の順が残る
     return sorted(violations, key=lambda violation: violation["index"])
 
@@ -883,7 +898,18 @@ def _shared_violations(
     return [{**violation, "index": position} for position in positions]
 
 
-def check_markdown_lints(texts: Sequence[str], lint_dir: Path) -> list[IndexedViolation]:
+def _limit_violation(error: LimitExceededError) -> Violation:
+    """検査の CLI が期限までに終わらない違反を作る。"""
+    return {
+        "path": "$",
+        "rule": error.message,
+        "fix": "文書を複数の書き込みに分けて再実行する",
+    }
+
+
+def check_markdown_lints(
+    texts: Sequence[str], lint_dir: Path, deadline: Deadline
+) -> list[IndexedViolation]:
     """全文書の Markdown 項目に markdownlint-cli2・textlint をまとめて当て、error の違反を、元の文書の位置と行で返す。"""
     sources = [
         source
@@ -907,7 +933,10 @@ def check_markdown_lints(texts: Sequence[str], lint_dir: Path) -> list[IndexedVi
         )
     clis = {name: path for name, path in found.items() if path is not None}
     try:
-        findings = run_markdown_lints(sources, lint_dir, clis)
+        findings = run_markdown_lints(sources, lint_dir, clis, deadline)
+    except LimitExceededError as error:
+        # 期限までに終わらない: 対象の文書ごとに、書き込みを止める 1 件を返す
+        return _shared_violations(sources, _limit_violation(error))
     except LintOutputError as error:
         # CLI 自身が失敗した: 対象の文書ごとに、書き込みを止める 1 件を返す
         return _shared_violations(
@@ -954,7 +983,7 @@ def check_yamllint(texts: Sequence[str], lint_dir: Path) -> list[IndexedViolatio
     return violations
 
 
-def check_map(texts: Sequence[str]) -> list[IndexedViolation]:
+def check_map(texts: Sequence[str], deadline: Deadline) -> list[IndexedViolation]:
     """全文書の map を含む項目を mdmark でまとめて点検し、map のずれを、元の文書の位置と行で返す。"""
     sources = [
         source
@@ -980,7 +1009,10 @@ def check_map(texts: Sequence[str]) -> list[IndexedViolation]:
             },
         )
     try:
-        findings = run_map_check(sources, [mdmark])
+        findings = run_map_check(sources, [mdmark], deadline)
+    except LimitExceededError as error:
+        # 期限までに終わらない: 対象の文書ごとに、書き込みを止める 1 件を返す
+        return _shared_violations(sources, _limit_violation(error))
     except MdmarkCheckError as error:
         # mdmark の点検が失敗した: 対象の文書ごとに、書き込みを止める 1 件を返す
         return _shared_violations(

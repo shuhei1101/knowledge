@@ -50,17 +50,28 @@ constants:
     usecase: Pages 成果物の作成
     summary: 別の配信元のリポジトリと、その文書を指す URL の頭
     value: '"https://github.com/shuhei1101/"'
-  - name: FETCH_LIMIT_SEC
-    title: ファイル一覧の取得時間の上限
+  - name: BUILD_LIMIT_KEY
+    title: 全体の上限のキー
     container: scripts/build_pages.py
     usecase: Pages 成果物の作成
-    summary: 別の配信元 1 件のクローンを打ち切る秒数
-    value: '13.0'
+    summary: 起動から終了までに子プロセスを待つ上限の、設定のキー
+    value: '"timeouts.build_pages.limit_sec"'
     refs:
-      - to: IF-137-1
-        item: constraints[別の配信元 1 件あたりの取得時間]
+      - to: CFG-808-1
+        item: settings[timeouts.build_pages.limit_sec]
         type: requires
-        when: '`FETCH_LIMIT_SEC` の値を変える際に、IF-137-1 にある「別の配信元 1 件あたりの取得時間」と突き合わせる。'
+        when: キーを変える際に、設定の設計書と突き合わせる。
+  - name: CLONE_LIMIT_KEY
+    title: クローンの上限のキー
+    container: scripts/build_pages.py
+    usecase: Pages 成果物の作成
+    summary: 別の配信元 1 件のクローンを待つ上限の、設定のキー
+    value: '"timeouts.build_pages.clone.limit_sec"'
+    refs:
+      - to: CFG-808-1
+        item: settings[timeouts.build_pages.clone.limit_sec]
+        type: requires
+        when: キーを変える際に、設定の設計書と突き合わせる。
 functions:
   - name: main
     title: Pages 成果物作成のエントリーポイント
@@ -79,9 +90,10 @@ functions:
         description: コマンドの引数。`None` は `sys.argv[1:]`。`--out {出力のフォルダ}` が必須
     returns:
       type: int
-      description: 終了コード。`0` = 作った、`1` = 作れない成果物か想定していない例外、`2` = 作り始めなかった
+      description: 終了コード。`0` = 作った、`1` = 作れない成果物・時間切れ・想定していない例外、`2` = 作り始めなかった
     process: |-
-      1. argparse で `--out` を読み込み、標準出力と標準エラーを UTF-8 にする
+      1. argparse で `--out` を読み込み、標準出力と標準エラーを UTF-8 にする。`BUILD_LIMIT_KEY`・`CLONE_LIMIT_KEY` の上限を読み込み（待ちの上限の読み込み）、全体の期限を開始する（期限の開始）
+         - 読み込めない設定の場合、標準エラーへ理由を出し `2` を返却する
       2. 作業ディレクトリの `documents[]` を読み込み（project-index.yaml の読み込み）、`converters[]` を読み込む（変換コマンドの読み込み）
          - 読み込めない project-index.yaml の場合、標準エラーへ理由を出し `2` を返却する
       3. 公開候補の文書を取得する（公開候補文書の列挙）
@@ -91,7 +103,7 @@ functions:
       6. 公開の文書が参照する別の配信元の文書の URL を取得する（別の配信元への参照の解決）
       7. 参照を書き換えて（参照の書き換え）、`{一時フォルダ}/{id}.md` に配置する
       8. mdmark の設定を書き出し（mdmark 設定の書き出し）、`build` を呼ぶ（mdmark build の呼び出し）。返った標準出力を出し、記載された HTML を `{--out}/index.html` にコピーして `0` を返却する
-         - 作れない成果物の場合、標準エラーへ理由を出し `1` を返却する（出力のフォルダは空のまま）
+         - 作れない成果物か時間切れの場合、標準エラーへ理由を出し `1` を返却する（出力のフォルダは空のまま）
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
     unit_tests:
       - name: test_main
@@ -118,8 +130,22 @@ functions:
         condition: '`project-index.yaml` を持たない一時フォルダ'
         mock: なし
         expected: '`2` を返却し、標準エラーに `project-index.yaml` が出る'
+      - name: test_main_when_limit_exceeded
+        case: 正常
+        summary: 処理時間の上限を超える
+        condition: 正常と同じ一時フォルダ。出力のフォルダに前の `index.html` を配置する
+        mock: 文書 1 件の変換を `LimitExceededError` を送出するものに差し替える
+        expected: '`1` を返却し、標準エラーが例外の理由のみで、出力のフォルダが空'
+      - name: test_main_when_settings_invalid
+        case: 正常
+        summary: 設定を読み込めない
+        condition: 正常と同じ一時フォルダ。出力のフォルダは無い
+        mock: 待ちの上限の読み込みを `SettingsError` を送出するものに差し替える
+        expected: '`2` を返却し、標準エラーに例外の理由が出て、出力のフォルダが作られない'
     callees:
       - MOD-72-2#functions[load_config]
+      - MOD-808-1#functions[load_limits]
+      - MOD-808-2#functions[start_deadline]
     refs:
       - to: IF-137-1
         type: requires
@@ -231,22 +257,23 @@ functions:
         type: Source
         required: true
         description: 公開の文書 1 件
+      - name: deadline
+        title: 期限
+        type: Deadline
+        required: true
+        description: 処理全体の期限
     returns:
       type: str
       description: 変換コマンドの標準出力
     process: |-
-      1. `{root}/{source.path}` を UTF-8 で読み込み、`subprocess.run(source.run, input=..., cwd=root, capture_output=True, encoding="utf-8", timeout=LIMIT_SEC)` で起動する
+      1. `{root}/{source.path}` を UTF-8 で読み込み、`source.run` の標準入力へ指定し、`root` を作業ディレクトリにして `deadline` まで待つ（期限つきの子プロセスの実行）。時間切れの主語は `{パス}: 変換が`
          - コマンドが無い場合、`{パス}: 変換のコマンド {先頭} がありません` の作れない成果物を送出する
-         - `TimeoutExpired` の場合、`{パス}: 変換が {LIMIT_SEC} 秒で終わりませんでした` の作れない成果物を送出する
          - 終了コードが 0 でない場合、`{パス}: 変換のスクリプトが終了コード {コード} で失敗しました` の後に標準エラーを続けた作れない成果物を送出する
       2. 標準出力を返却する
     exceptions:
       - name: BuildError
         condition: 変換のコマンドが無い
         message: '{パス}: 変換のコマンド {先頭} がありません'
-      - name: BuildError
-        condition: '`LIMIT_SEC` 秒で終わらない'
-        message: '{パス}: 変換が {LIMIT_SEC} 秒で終わりませんでした'
       - name: BuildError
         condition: 終了コードが 0 でない
         message: '{パス}: 変換のスクリプトが終了コード {コード} で失敗しました（続けて標準エラー）'
@@ -271,6 +298,8 @@ functions:
         mock: なし（一時ディレクトリ）
         expected: '`BuildError` で、メッセージにコマンドの名前'
         exception: 変換のコマンドが無い
+    callees:
+      - MOD-808-2#functions[run_command]
   - name: github_slug
     title: 見出し ID の作成
     kind: 関数
@@ -457,11 +486,16 @@ functions:
         type: Path
         required: true
         description: '`write_bundle_config` が返却したパス。そのフォルダを作業ディレクトリにする'
+      - name: deadline
+        title: 期限
+        type: Deadline
+        required: true
+        description: 処理全体の期限
     returns:
       type: str
       description: 'mdmark の標準出力（`書き出した: index.html（文書 {件数} 件）`）'
     process: |-
-      1. `subprocess.run(["npx", "-y", f"github:shuhei1101/mdmark#{MDMARK_REF}", "build", "--config", str(config)], cwd=config.parent, capture_output=True, encoding="utf-8")` で起動する（打ち切らない）
+      1. `["npx", "-y", f"github:shuhei1101/mdmark#{MDMARK_REF}", "build", "--config", str(config)]` を、`config.parent` を作業ディレクトリにして起動し、`deadline` まで待つ（期限つきの子プロセスの実行）。時間切れの主語は `mdmark の build が`
          - `npx` が無い場合、`npx が PATH にありません。Node 24 以降を入れてください` の作れない成果物を送出する
          - 終了コードが 0 でない場合、`mdmark の build が終了コード {コード} で失敗しました` の後に標準エラーを続けた作れない成果物を送出する
       2. 標準エラー（mdmark の警告）があれば標準エラーへそのまま出し、標準出力を返却する
@@ -492,6 +526,8 @@ functions:
         item: "catalogs[コマンド].entries[build]"
         type: references
         when: "`run_mdmark` で外部ライブラリの呼び出し方を修正する際に、LIB-137-1 の「build」で使用する部分を確認する。"
+    callees:
+      - MOD-808-2#functions[run_command]
   - name: fetch_source_files
     title: 別の配信元のファイル一覧の取得
     kind: 関数
@@ -511,23 +547,29 @@ functions:
         type: Path
         required: true
         description: '`{workdir}/{source_id}` にクローンする'
+      - name: deadline
+        title: 期限
+        type: Deadline
+        required: true
+        description: 処理全体の期限
+      - name: clone_limit
+        title: クローンの上限
+        type: Limit
+        required: true
+        description: '`CLONE_LIMIT_KEY` の上限'
     returns:
       type: list[PurePosixPath]
       description: リポジトリ直下からのパス
     process: |-
-      1. `git -c credential.helper= clone --quiet --depth 1 --filter=blob:none --no-checkout --branch develop -- {GITHUB_OWNER_URL}{リポジトリ名} {workdir}/{source_id}` を、環境変数 `GIT_TERMINAL_PROMPT=0` を加えて起動し、`FETCH_LIMIT_SEC` 秒で打ち切る
+      1. `git -c credential.helper= clone --quiet --depth 1 --filter=blob:none --no-checkout --branch develop -- {GITHUB_OWNER_URL}{リポジトリ名} {workdir}/{source_id}` を、環境変数 `GIT_TERMINAL_PROMPT=0` を加えて起動し、`deadline` と `clone_limit` の先に達する期限まで待つ（内側の期限の作成・期限つきの子プロセスの実行）。時間切れの主語は `{配信元の ID}: ファイル一覧の取得が`
          - `git` が無い場合、`git が PATH にありません` の作れない成果物を送出する
-         - `TimeoutExpired` の場合、`{配信元の ID}: ファイル一覧の取得が {FETCH_LIMIT_SEC} 秒で終わりませんでした` の作れない成果物を送出する
          - 終了コードが 0 でない場合、`{配信元の ID}: ファイル一覧を取得できません（git の終了コード {コード}）` の後に標準エラーを続けた作れない成果物を送出する
-      2. `git -C {workdir}/{source_id} ls-tree -r -z --name-only HEAD docs/` を起動し、NUL で区切ったパスを返却する
+      2. `git -C {workdir}/{source_id} ls-tree -r -z --name-only HEAD docs/` を起動して `deadline` まで待ち（期限つきの子プロセスの実行）、NUL で区切ったパスを返却する
          - 終了コードが 0 でない場合、手順 1 と同じ作れない成果物を送出する
     exceptions:
       - name: BuildError
         condition: '`git` が PATH に無い'
         message: git が PATH にありません
-      - name: BuildError
-        condition: '`FETCH_LIMIT_SEC` 秒で終わらない'
-        message: '{配信元の ID}: ファイル一覧の取得が {FETCH_LIMIT_SEC} 秒で終わりませんでした'
       - name: BuildError
         condition: 終了コードが 0 でない
         message: '{配信元の ID}: ファイル一覧を取得できません（git の終了コード {コード}）（続けて標準エラー）'
@@ -546,12 +588,11 @@ functions:
         expected: '`BuildError` で、メッセージに `dev-docs` と git の標準エラー'
         exception: 終了コードが 0 でない
       - name: test_fetch_source_files_when_timeout
-        case: 異常
-        summary: 時間内に終わらない
-        condition: '`source_id` は `dev-docs`'
-        mock: PATH の先頭に、`FETCH_LIMIT_SEC` より長く待つ `git` を配置し、`FETCH_LIMIT_SEC` を 0.1 にする
-        expected: '`BuildError` で、メッセージに `dev-docs` と `0.1 秒`'
-        exception: '`FETCH_LIMIT_SEC` 秒で終わらない'
+        case: 正常
+        summary: クローンの上限で打ち切る
+        condition: '`source_id` は `dev-docs`。処理全体の残り時間は 60 秒、`clone_limit` は 0.1 秒'
+        mock: PATH の先頭に、`clone_limit` より長く待つ `git` を配置する
+        expected: '`LimitExceededError` で、メッセージに `dev-docs`・`0.1 秒`・`timeouts.build_pages.clone.limit_sec`'
       - name: test_fetch_source_files_when_git_missing
         case: 異常
         summary: git が無い
@@ -563,6 +604,9 @@ functions:
       - to: LIB-782-1
         type: references
         when: '`fetch_source_files` で外部ライブラリの呼び出し方を修正する際に、LIB-782-1 で使用する部分を確認する。'
+    callees:
+      - MOD-808-2#functions[narrow_deadline]
+      - MOD-808-2#functions[run_command]
   - name: list_document_paths
     title: 文書 ID に該当するパスの列挙
     kind: 関数
@@ -612,6 +656,16 @@ functions:
         type: Mapping[str, str]
         required: true
         description: 公開文書の `id` → `convert_source` が返却した文字列
+      - name: deadline
+        title: 期限
+        type: Deadline
+        required: true
+        description: 処理全体の期限。別の配信元のファイル一覧の取得へ指定する
+      - name: clone_limit
+        title: クローンの上限
+        type: Limit
+        required: true
+        description: '`CLONE_LIMIT_KEY` の上限。別の配信元のファイル一覧の取得へ指定する'
     returns:
       type: dict[str, str]
       description: '`{配信元の ID}/{文書の ID}` → 文書の URL。別の配信元への参照が無ければ空'
@@ -691,7 +745,7 @@ functions:
         mock: なし
         expected: '`https://github.com/shuhei1101/knowledge/blob/develop/docs/guide/%E5%B0%8E%E5%85%A5/a.yaml`'
 notes:
-  依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py` を同じフォルダから import する。mdmark（LIB-137-1）は `npx` で子プロセスとして呼ぶので Python の依存には入れない。git（LIB-782-1）も同じく子プロセスで呼ぶ
+  依存: PEP 723 メタデータに `ruamel.yaml==0.19.1`（LIB-72-1）を記載し、`_common.py`・`_settings.py`・`_process.py` を同じフォルダから import する。mdmark（LIB-137-1）は `npx` で子プロセスとして呼ぶので Python の依存には入れない。git（LIB-782-1）も同じく子プロセスで呼ぶ
   変換を子プロセスで呼ぶ: 変換は `knowledge_markdown.py` を import せず、`project-index.yaml` の `converters[].run` を起動する。dev-docs の画面と同じ Markdown になる
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
@@ -699,11 +753,11 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `GITHUB_OWNER_URL`・`develop_url` | URL・GitHub・owner・shuhei1101・blob | knowledge のファイルの URL の頭を持つ定数 `DEVELOP_BLOB_URL` | 既存を広げる。URL の書式は同じ知識のため、リポジトリ名を引数にした関数へまとめ、定数を置き換える |
-    | `FETCH_LIMIT_SEC` | 上限・打ち切り・timeout・limit | `LIMIT_SEC`（MOD-72-2。変換スクリプトの 1 起動の上限） | 別に新規作成する。待つ相手と導出元が違う |
+    | `BUILD_LIMIT_KEY`・`CLONE_LIMIT_KEY` | 設定のキー・上限・timeouts・limit_sec | なし | 別に新規作成する。使用するキーはスクリプトごとに違う |
     | `fetch_source_files` | git・clone・ls-tree・取得・一覧 | `list_row_files`（MOD-72-2。手元の glob の列挙） | 別に新規作成する。`scripts/` に git を呼ぶ既存は無い |
     | `list_document_paths` | パス・列挙・ID・ファイル名 | `list_sources`（YAML を読み込んで `id` とパスを対応づける） | 別に新規作成する。別の配信元はファイルの中身を取得しないため、ファイル名のみで照合する |
     | `resolve_foreign_references` | 参照・解決・resolve・URL | `rewrite_references`（参照の書き換え） | 別に新規作成する。通信を伴う解決を、文字列の書き換えから分ける |
-    | `_run_git`（実装で追加した非公開の関数） | git・子プロセス・run・subprocess | `run_mdmark`・`convert_source`、`_lint.py` の `_run_cli` | 別に新規作成する。環境変数・打ち切り・失敗の理由が違う。`fetch_source_files` の 2 回の呼び出しで共用する |
+    | `_run_git`（実装で追加した非公開の関数） | git・子プロセス・run・subprocess | `run_mdmark`・`convert_source`、`_lint.py` の `_run_cli` | 別に新規作成する。環境変数と失敗の理由が違う。起動と打ち切りは `run_command`（MOD-808-2）を使用する。`fetch_source_files` の 2 回の呼び出しで共用する |
 
     <!-- /table -->
 test_files:

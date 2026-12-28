@@ -25,6 +25,11 @@ from _lint import (
     run_markdown_lints,
     run_yamllint,
 )
+from _process import start_deadline
+from _settings import Limit
+
+# 時間切れにならない、処理全体の期限
+_DEADLINE = start_deadline(Limit(key="timeouts.test.limit_sec", sec=3600.0))
 
 # 差し替え CLI の本体。引数のうち最初の .md のパスを {first} に入れて出し、決めた終了コードで終わる
 _FAKE_CLI = textwrap.dedent(
@@ -296,7 +301,7 @@ def test_run_map_check(fake_cli_factory: FakeCliFactory) -> None:
         LintSource(PurePosixPath("docs/b.yaml"), "overall_flow", 40, "1\n2\n3\n4\n5"),
     ]
     # 実行
-    result = run_map_check(sources, [mdmark])
+    result = run_map_check(sources, [mdmark], _DEADLINE)
     # 検証
     assert result == [
         LintFinding(
@@ -323,7 +328,7 @@ def test_run_map_check_when_files_written(tmp_path: Path) -> None:
         LintSource(PurePosixPath("docs/b.yaml"), "overall_flow", 40, "本文\n"),
     ]
     # 実行
-    result = run_map_check(sources, [str(mdmark)])
+    result = run_map_check(sources, [str(mdmark)], _DEADLINE)
     # 検証
     assert result == []
     assert [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] == [
@@ -344,7 +349,7 @@ def test_run_map_check_when_empty(tmp_path: Path, fake_cli_factory: FakeCliFacto
     marker = tmp_path / "called.txt"
     mdmark = fake_cli_factory("mdmark", stdout="ずれ 0 件\n", marker=marker)
     # 実行
-    result = run_map_check([], [mdmark])
+    result = run_map_check([], [mdmark], _DEADLINE)
     # 検証
     assert result == []
     assert not marker.exists()
@@ -357,7 +362,7 @@ def test_run_map_check_when_not_checked(fake_cli_factory: FakeCliFactory) -> Non
     sources = [LintSource(PurePosixPath("docs/a.yaml"), "flows[0].flow", 10, "本文")]
     # 実行・検証
     with pytest.raises(MdmarkCheckError, match=r"1.*npm error code E404"):
-        run_map_check(sources, [mdmark])
+        run_map_check(sources, [mdmark], _DEADLINE)
 
 
 def test_run_map_check_when_crashed(fake_cli_factory: FakeCliFactory) -> None:
@@ -367,7 +372,7 @@ def test_run_map_check_when_crashed(fake_cli_factory: FakeCliFactory) -> None:
     sources = [LintSource(PurePosixPath("docs/a.yaml"), "flows[0].flow", 10, "本文")]
     # 実行・検証
     with pytest.raises(MdmarkCheckError, match=r"2"):
-        run_map_check(sources, [mdmark])
+        run_map_check(sources, [mdmark], _DEADLINE)
 
 
 def test_mdmark_npx_command() -> None:
@@ -426,7 +431,10 @@ def test_run_markdown_lints(tmp_path: Path, fake_cli_factory: FakeCliFactory) ->
     sources = [LintSource(PurePosixPath("docs/rule/a.yaml"), "items[0].body", 26, "本文。")]
     # 実行
     result = run_markdown_lints(
-        sources, tmp_path / "lint", {"markdownlint-cli2": markdownlint, "textlint": textlint}
+        sources,
+        tmp_path / "lint",
+        {"markdownlint-cli2": markdownlint, "textlint": textlint},
+        _DEADLINE,
     )
     # 検証
     assert result == [
@@ -495,7 +503,10 @@ def test_run_markdown_lints_when_audiences_mixed(
     ]
     # 実行
     result = run_markdown_lints(
-        sources, lint_dir, {"markdownlint-cli2": markdownlint, "textlint": textlint}
+        sources,
+        lint_dir,
+        {"markdownlint-cli2": markdownlint, "textlint": textlint},
+        _DEADLINE,
     )
     # 検証
     assert result == []
@@ -517,7 +528,10 @@ def test_run_markdown_lints_when_developer_only(
     sources = [LintSource(PurePosixPath("docs/rule/a.yaml"), "items[0].body", 6, "本文。")]
     # 実行
     result = run_markdown_lints(
-        sources, lint_dir, {"markdownlint-cli2": markdownlint, "textlint": textlint}
+        sources,
+        lint_dir,
+        {"markdownlint-cli2": markdownlint, "textlint": textlint},
+        _DEADLINE,
     )
     # 検証
     assert result == []
@@ -535,7 +549,10 @@ def test_run_markdown_lints_when_empty(tmp_path: Path, fake_cli_factory: FakeCli
     textlint = fake_cli_factory("textlint", stdout="[]", marker=marker)
     # 実行
     result = run_markdown_lints(
-        [], tmp_path / "lint", {"markdownlint-cli2": markdownlint, "textlint": textlint}
+        [],
+        tmp_path / "lint",
+        {"markdownlint-cli2": markdownlint, "textlint": textlint},
+        _DEADLINE,
     )
     # 検証
     assert result == []
@@ -551,7 +568,7 @@ def test_run_markdown_lints_when_crashed(tmp_path: Path, fake_cli_factory: FakeC
     clis = {"markdownlint-cli2": markdownlint, "textlint": textlint}
     # 実行・検証
     with pytest.raises(LintOutputError, match=r"textlint.*2.*設定を読めません"):
-        run_markdown_lints(sources, tmp_path / "lint", clis)
+        run_markdown_lints(sources, tmp_path / "lint", clis, _DEADLINE)
 
 
 def test_load_yamllint_config(tmp_path: Path) -> None:

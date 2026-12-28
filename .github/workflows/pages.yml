@@ -20,7 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Pages 成果物の作成の上限 10 分に余裕 50% を加えた値。リポジトリの変数で上書きする
+    timeout-minutes: ${{ fromJSON(vars.PAGES_BUILD_TIMEOUT_MINUTES || '15') }}
     steps:
       - name: ブランチを取得する
         uses: actions/checkout@v4
@@ -48,7 +49,8 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # 配信の完了を待つ上限 10 分に余裕 50% を加えた値。リポジトリの変数で上書きする
+    timeout-minutes: ${{ fromJSON(vars.PAGES_DEPLOY_TIMEOUT_MINUTES || '15') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -56,3 +58,6 @@ jobs:
       - name: Pages へ配信する
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          # 配信の完了を待つ上限（ミリ秒）。Action が受け付ける最大の値で、変数では短縮のみできる
+          timeout: ${{ vars.PAGES_DEPLOY_ACTION_TIMEOUT_MS || '600000' }}

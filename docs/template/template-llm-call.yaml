@@ -56,8 +56,8 @@ items:
       | choices.input | 選択肢の入力 | string | 必須 | - | - | 選択肢を入れる `inputs[].name`。 | 実装で、選択肢を入れる入力を決める。 | `options` |
       | choices.max | 上限 | integer | - | - | minimum: `1` | 一度に指定する選択肢の上限。 | 実装で、選択肢を絞る処理の上限にする。 | `10` |
       | timeout | 待つ上限 | object | 必須 | - | - | 呼び出しを待つ上限。 | 実装で、呼び出しの上限にする。 | - |
-      | timeout.seconds | 秒数 | integer | 必須 | - | minimum: `1` | 待つ秒数。 | 実装で、待つ上限にする。 | `8` |
-      | timeout.basis | 導き方 | string | 必須 | `measured_p999` / `published_spec` / `no_output` / `measured_x10` | - | 『タイムアウトの決め方』の結果。`measured_p999`（実測の p99.9 + 50%）/ `published_spec`（公開仕様の値で、計測の作業を残す）/ `no_output`（無出力の時間）/ `measured_x10`（実測の 10 倍か外側の作業に設けた上限）。 | レビューで、値の導き方を確認する。 | - |
+      | timeout.seconds | 秒数 | integer | 必須 | - | minimum: `1` | 待つ秒数。 | 実装で、待つ上限にする。 | `60` |
+      | timeout.basis | 導き方 | string | 必須 | `measured_p999` / `published_spec` / `no_output` / `measured_x10` | - | 『タイムアウトの決め方』の結果。`measured_p999`（実測した p99.9 の 3 倍と 60 秒の長い方）/ `published_spec`（公開仕様の値と 60 秒の長い方で、計測の作業を残す）/ `no_output`（無出力の時間）/ `measured_x10`（実測した値の 10 倍と、下限値の長い方で、下限値は条件の成立時に終了する待機が 10 秒、長い処理が 10 分）。 | レビューで、値の導き方を確認する。 | - |
       | timeout.measured | 導出元の値 | string | - | - | pattern: `` ^(?!(?:[ \t]*```(?:(?!\n[ \t]*```)[\s\S])*\n[ \t]*```[^\n]*\n\|(?![ \t]*```)[^\n]*\n)*(?![ \t]*(?:[\|]\|`{3}\|<!--))(?=[^\n]*[ぁ-んァ-ヶ])[^\n]{121}) `` | 導出の元にした値。`basis` が `published_spec` でない場合は必須。 | レビューで、値の根拠を確認する。 | `p99.9 が 5.2 秒（1,200 回）` |
       | retry | 再試行 | object | - | - | - | 失敗した場合の再試行（規約『資源値の決め方』）。記載しなければ再試行しない。 | 実装で、失敗した場合の処理にする。 | - |
       | retry.max | 回数の上限 | integer | 必須 | - | minimum: `1` | 再試行回数の上限。 | 実装で、再試行回数の上限にする。 | `2` |
@@ -120,7 +120,7 @@ items:
         input: options
         max: 10
       timeout:
-        seconds: 8
+        seconds: 60
         basis: measured_p999
         measured: p99.9 が 5.2 秒（1,200 回）
       retry:

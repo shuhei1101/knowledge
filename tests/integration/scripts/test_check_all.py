@@ -6,11 +6,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from conftest import Completed
+    from conftest import Completed, HangingNpx
 
 # conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
+type SetLimit = Callable[[str, float], Path]
 type TagRepository = Callable[[Path, str], None]
 
 # リポジトリの直下
@@ -1075,3 +1076,61 @@ def test_error_when_pinned_schema_incomplete(
     assert result.exit_code == 2
     assert "documents[0]" in result.stderr
     assert "path と ref が必要です" in result.stderr
+
+
+def test_error_when_limit_exceeded(
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    set_limit: SetLimit,
+    hanging_npx: HangingNpx,
+) -> None:
+    """上限までに終わらない子プロセスを停止し、他の検査の違反を出し終えてから終わる（異常系）。"""
+    # 準備
+    # 上限は、点検の前に実行する lint の CLI が終わる長さにする
+    set_limit("timeouts.check_all.limit_sec", 20)
+    root = repo_factory(
+        {
+            "docs/rule/rule-a.yaml": _MAP_WITH_LEGACY_TABLE.replace("rule-b", "rule-a"),
+            "docs/rule/rule-c.yaml": (
+                "id: rule-c\nkind: rule\nname: 規約 C\nitems:\n  - id: x\n    name: 一つ目\n"
+            ),
+        }
+    )
+    # 実行
+    result = run_script("check_all", root, path_prefix=hanging_npx.bin_dir)
+    # 検証
+    assert result.exit_code == 2
+    assert any(
+        line.startswith("docs/rule/rule-c.yaml:") and ": schema: " in line
+        for line in result.stdout.splitlines()
+    )
+    assert (
+        "mdmark の点検が 20 秒で終わりませんでした（設定: timeouts.check_all.limit_sec）"
+        in result.stderr
+    )
+    assert hanging_npx.is_child_gone()
+
+
+def test_error_when_settings_invalid(
+    run_script: RunScript, repo_factory: RepoFactory, set_limit: SetLimit
+) -> None:
+    """許可する範囲に無い上限があれば、検査を始めずに終わる（異常系）。"""
+    # 準備
+    config = set_limit("timeouts.check_all.limit_sec", 0)
+    root = repo_factory(
+        {
+            "docs/rule/a.yaml": (
+                "id: a\nkind: rule\nname: A\ndescription: A の文書\n"
+                "items:\n  - id: x\n    body: 本文。\n"
+            )
+        }
+    )
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    assert result.exit_code == 2
+    assert (
+        f"{config}: timeouts.check_all.limit_sec: 0 より大きい数ではありません（0）"
+        in result.stderr
+    )
+    assert result.stdout == ""
