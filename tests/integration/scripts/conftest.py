@@ -1,6 +1,8 @@
 """scripts/ の結合テストで共通に使う fixture。入口のスクリプトを子プロセスとして起動する。"""
 
+import json
 import os
+import shlex
 import textwrap
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -10,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from _process import run_command, start_deadline
-from _settings import load_limits
+from _settings import CONFIG_ENV, load_limits
 
 # リポジトリ直下と、入口スクリプトの置き場所
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -19,6 +21,10 @@ SCRIPTS = REPO_ROOT / "scripts"
 # 起動したスクリプト・uv を待つ上限
 _SCRIPT_LIMIT_KEY = "timeouts.tests.script.limit_sec"
 _SCRIPT_LIMIT = load_limits([_SCRIPT_LIMIT_KEY])[_SCRIPT_LIMIT_KEY]
+
+# プロセスが無くなるまで待つ上限と、確認する間隔の秒数
+_GONE_SEC = 10
+_POLL_SEC = 0.05
 
 # リポジトリの拡張したメタスキーマ
 META_SCHEMA = (Path(__file__).resolve().parents[3] / "schemas/meta.schema.yaml").read_text(
@@ -95,9 +101,37 @@ class Completed:
     elapsed_sec: float
 
 
+@dataclass(frozen=True)
+class HangingNpx:
+    """終わらない子プロセスを起動して待つ npx。"""
+
+    # PATH の先頭に配置するフォルダ
+    bin_dir: Path
+    # 起動した子プロセスの ID を記載するファイル
+    pid_file: Path
+
+    def is_child_gone(self) -> bool:
+        """起動した子プロセスが無くなるまで待ち、無くなったかを返却する。"""
+        pid = int(self.pid_file.read_text(encoding="utf-8"))
+        end = time.monotonic() + _GONE_SEC
+        while _is_alive(pid) and time.monotonic() < end:
+            time.sleep(_POLL_SEC)
+        return not _is_alive(pid)
+
+
 type RunScript = Callable[..., Completed]
+type SetLimit = Callable[[str, float], Path]
 type RepoFactory = Callable[[Mapping[str, str]], Path]
 type ReplaceGithub = Callable[[Mapping[str, Sequence[str]]], None]
+
+
+def _is_alive(pid: int) -> bool:
+    """プロセスがあるかを返却する。"""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
@@ -225,3 +259,34 @@ def replace_github(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ReplaceGi
         monkeypatch.setenv("GIT_CONFIG_VALUE_1", mdmark)
 
     return _replace
+
+
+@pytest.fixture
+def set_limit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> SetLimit:
+    """上限 1 つを上書きする設定ファイルを KNOWLEDGE_CONFIG で指定し、そのパスを返却する関数を返却する。"""
+
+    def _set(key: str, sec: float) -> Path:
+        # . でつないだキーを入れ子のマッピングに変換する（JSON は YAML として読み込める）
+        data: object = sec
+        for part in reversed(key.split(".")):
+            data = {part: data}
+        path = tmp_path / "limits.yaml"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        monkeypatch.setenv(CONFIG_ENV, str(path))
+        return path
+
+    return _set
+
+
+@pytest.fixture
+def hanging_npx(tmp_path: Path) -> HangingNpx:
+    """終わらない子プロセスを起動して待つ npx を配置する。"""
+    bin_dir = tmp_path / "hanging-bin"
+    bin_dir.mkdir()
+    pid_file = tmp_path / "npx-child.pid"
+    npx = bin_dir / "npx"
+    npx.write_text(
+        f"#!/bin/sh\nsleep 300 &\necho $! > {shlex.quote(str(pid_file))}\nwait\n", encoding="utf-8"
+    )
+    npx.chmod(0o755)
+    return HangingNpx(bin_dir=bin_dir, pid_file=pid_file)
