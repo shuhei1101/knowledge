@@ -51,7 +51,7 @@ requirements:
     source: https://docs.github.com/ja/actions/administering-github-actions/usage-limits-billing-and-administration
     value: '15'
     unit: 分
-    rationale: 公開文書の配信ワークフローにある `build` ジョブの打ち切り。外側の 6 時間は上限で、配信までの待ちは内側の待ちで決める。入れ子の待ちとして、内側（Pages 成果物の作成の打ち切り 10 分）に 50% の余裕を追加した 15 分を `timeout-minutes` にする
+    rationale: 公開文書の配信ワークフローにある `build` ジョブの打ち切り。外側の 6 時間は上限で、配信までの待ちは内側の待ちで決める。入れ子の待ちとして、内側（Pages 成果物の作成の打ち切り 10 分）に 50% の余裕を追加した 15 分を `timeout-minutes` にする。配信を画面で待つ利用者がおらず、前に配信したサイトも残るため、ハングした場合に待つ時間として長すぎない。内側の 10 分は長い処理の下限値で、これより短くできる条件に該当しない
     breakdown:
       - part: Pages 成果物の作成の打ち切り
         value: 10 分
@@ -103,7 +103,7 @@ requirements:
     source: https://github.com/actions/deploy-pages/blob/v4/src/internal/deployment.js
     value: '15'
     unit: 分
-    rationale: 公開文書の配信ワークフローにある `deploy` ジョブの打ち切り。長い処理の完了を待つタイムアウトとしては、実測の最大 99 秒（成功した実行のうち、所要時間の長い 12 回）の 10 倍（16.5 分）が必要になるが、内側の `actions/deploy-pages` の待ちを最大の 10 分より延長できない。内側を 10 分にし、入れ子の待ちとして 50% の余裕を追加した 15 分をジョブの `timeout-minutes` にする
+    rationale: 公開文書の配信ワークフローにある `deploy` ジョブの打ち切り。長い処理の完了を待つタイムアウトとしては、実測の最大 99 秒（成功した実行のうち、所要時間の長い 12 回）の 10 倍（16.5 分）が必要になるが、内側の `actions/deploy-pages` の待ちを最大の 10 分より延長できない。内側を 10 分にし、入れ子の待ちとして 50% の余裕を追加した 15 分をジョブの `timeout-minutes` にする。前に配信したサイトが残るため、ハングした場合に待つ時間として長すぎない
     overflow: |-
       `actions/deploy-pages` か GitHub Actions が打ち切り、配信しない（前に配信したサイトのまま）。
       事前確認は要。`build` ジョブの `actions/configure-pages` が、Pages の設定を確認してから成果物を作る
@@ -120,12 +120,12 @@ requirements:
     name: 全文書検査の所要時間
     english_name: check_all_duration
     category: 性能
-    external_constraint: テスト実行のワークフローのジョブは 60 分で打ち切られる。全文書の検査は、lint CLI・mdmark・「Markdown テンプレートの生成」を子プロセスで待つ
+    external_constraint: テスト実行のワークフローのジョブは 20 分で打ち切られる。全文書の検査は、lint CLI・mdmark・「Markdown テンプレートの生成」を子プロセスで待つ
     source_kind: 実行基盤の制限
     source: IF-352-1#
-    value: '25'
+    value: '10'
     unit: 分
-    rationale: 長い処理の完了を待つタイムアウトとして、npx と uv のキャッシュが空の場合の実測 133.3 秒の 10 倍（22.2 分）と 10 分の長い方を切り上げる。子プロセスごとの上限は設けず、起動から打ち切りまでの残り時間で待つ
+    rationale: 長い処理の完了を待つタイムアウトの下限値 10 分にする。npx と uv のキャッシュが空で、ほかの作業と並行した場合の実測 133.3 秒の約 4.5 倍で、遅くなる条件の実測のため、10 倍（22.2 分）にはせず、ハングに早く気づく値にする。子プロセスごとの上限は設けず、起動から打ち切りまでの残り時間で待つ
     overflow: |-
       待っている子プロセスを打ち切り、他の検査を終えてから終了コード 2 で終わる。
       事前確認は要。検査を始める前に、設定と、lint CLI・npx の有無を確認する。超過しても費用が発生しない

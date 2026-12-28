@@ -35,8 +35,8 @@ constraints:
     constraint: '`ubuntu-latest`'
     decided_by: NFR-72-1#requirements[スクリプトが動く OS]
   - item: 所要時間
-    constraint: '`test`・`cache` のどちらも 60 分（`timeout-minutes`）。リポジトリの変数 `TEST_TIMEOUT_MINUTES` がある場合は、その値を使用する'
-    notes: 入れ子の待ちとして、結合テスト 1 件がスクリプトを待つ上限 40 分（設定 `timeouts.tests.script.limit_sec`）に 50% の余裕を追加する。残りのテストと環境の用意は、ランナーの実測で最大 166 秒（ジョブ全体）のため余裕に収まる。長い処理の完了を待つタイムアウトとしての値（層 TL-3 を手元で実測した約 4 分の 10 倍の 40 分）も上回る。式は `${{ fromJSON(vars.TEST_TIMEOUT_MINUTES || '60') }}`
+    constraint: '`test`・`cache` のどちらも 20 分（`timeout-minutes`）。リポジトリの変数 `TEST_TIMEOUT_MINUTES` がある場合は、その値を使用する'
+    notes: 入れ子の待ちとして、結合テスト 1 件がスクリプトを待つ上限 15 分（設定 `timeouts.tests.script.limit_sec`）に、残りのテストと環境の用意の時間を加えて切り上げる。残りの時間は、実行全体の実測の最大 176 秒（直近の成功 60 回）を超えない。ハングに早く気づくため、実行全体の実測の 10 倍（29.3 分）にはせず、約 6.8 倍にする。式は `${{ fromJSON(vars.TEST_TIMEOUT_MINUTES || '20') }}`
   - item: ジョブの構成
     constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` の場合のみ step「Node を入れる」「lint 道具のキャッシュを復元する」「lint 道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
   - item: 層のテストを回すコマンド

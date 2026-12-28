@@ -40,8 +40,8 @@ layers:
       ```bash
       (
         # 上限は、環境変数 GH_LIMIT_SEC（gh の操作 1 回）・VISIBLE_LIMIT_SEC（起動した実行の参照）・WATCH_LIMIT_SEC（実行の完了）で上書きする
-        # WATCH_LIMIT_SEC の既定 3900 秒は、workflow の timeout-minutes（60 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        gh_limit=${GH_LIMIT_SEC:-120}; visible_limit=${VISIBLE_LIMIT_SEC:-10}; watch_limit=${WATCH_LIMIT_SEC:-3900}
+        # WATCH_LIMIT_SEC の既定 1500 秒は、workflow の timeout-minutes（20 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        gh_limit=${GH_LIMIT_SEC:-120}; visible_limit=${VISIBLE_LIMIT_SEC:-10}; watch_limit=${WATCH_LIMIT_SEC:-1500}
         run_url=$(timeout -k 30 "$gh_limit" gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') || { echo "workflow を起動できないか、$gh_limit 秒で終わりません（環境変数: GH_LIMIT_SEC）" >&2; exit 1; }
         run_id=${run_url##*/}
         end=$(($(date +%s) + visible_limit))
@@ -96,8 +96,8 @@ layers:
       ```bash
       (
         # 上限は、環境変数 GH_LIMIT_SEC（gh の操作 1 回）・VISIBLE_LIMIT_SEC（起動した実行の参照）・WATCH_LIMIT_SEC（実行の完了）で上書きする
-        # WATCH_LIMIT_SEC の既定 3900 秒は、workflow の timeout-minutes（60 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        gh_limit=${GH_LIMIT_SEC:-120}; visible_limit=${VISIBLE_LIMIT_SEC:-10}; watch_limit=${WATCH_LIMIT_SEC:-3900}
+        # WATCH_LIMIT_SEC の既定 1500 秒は、workflow の timeout-minutes（20 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        gh_limit=${GH_LIMIT_SEC:-120}; visible_limit=${VISIBLE_LIMIT_SEC:-10}; watch_limit=${WATCH_LIMIT_SEC:-1500}
         run_url=$(timeout -k 30 "$gh_limit" gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') || { echo "workflow を起動できないか、$gh_limit 秒で終わりません（環境変数: GH_LIMIT_SEC）" >&2; exit 1; }
         run_id=${run_url##*/}
         end=$(($(date +%s) + visible_limit))

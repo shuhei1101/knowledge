@@ -7,25 +7,25 @@ timeouts:
     # 別の配信元 1 件のクローン: ネットワークの応答を待つ下限値 60 秒（実測の最大 1.25 秒は 9 回で、p99.9 を求められない）
     clone:
       limit_sec: 60
-  # 全文書の検査: npx と uv のキャッシュが空の状態の実測 133.3 秒の 10 倍（22.2 分）と 10 分の長い方を切り上げる
+  # 全文書の検査: 長い処理の下限値 10 分。npx と uv のキャッシュが空の状態の実測 133.3 秒の約 4.5 倍
   check_all:
-    limit_sec: 1500
+    limit_sec: 600
   # 書き込みの検査: 外側で待つ project-index の script_timeout_sec 30 秒 ÷ 1.5（余裕 50%）
   write_check:
     limit_sec: 20
   tests:
-    # scripts/ のテストが起動するスクリプト・uv・git: 内側で最も長い check_all の 1500 秒 × 1.5 = 2250 秒を切り上げる
+    # scripts/ のテストが起動するスクリプト・uv・git: 内側で最も長い build_pages と check_all の 600 秒 × 1.5
     script:
-      limit_sec: 2400
-    # slop-check のフック: hooks.json の timeout 600 秒 × 1.5
-    hook:
       limit_sec: 900
+    # slop-check のフック: hooks.json の timeout 30 秒 × 1.5 = 45 秒を切り上げる
+    hook:
+      limit_sec: 60
     # git・gh の操作 1 回: ネットワークの応答を待つ下限値 60 秒以上
     github_command:
       limit_sec: 120
     # 起動した実行を API で参照できるまでの待機: 条件の成立時に終了する待機の下限値
     workflow_visible:
       limit_sec: 10
-    # 実行の完了: test.yml の timeout-minutes 60 分 + ランナーの割り当てを待つ 5 分
+    # 実行の完了: test.yml の timeout-minutes 20 分 + ランナーの割り当てを待つ 5 分
     workflow_run:
-      limit_sec: 3900
+      limit_sec: 1500
