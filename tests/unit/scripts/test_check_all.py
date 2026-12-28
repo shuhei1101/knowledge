@@ -11,6 +11,8 @@ import pytest
 import check_all
 import knowledge_checks
 from _lint import LintFinding, LintSource, MdmarkCheckError
+from _process import LimitExceededError, start_deadline
+from _settings import Limit, SettingsError
 from check_all import (
     MetaSchemaError,
     Target,
@@ -27,6 +29,9 @@ if TYPE_CHECKING:
 
 # リポジトリの直下
 _REPO = Path(__file__).resolve().parents[3]
+
+# 時間切れにならない、処理全体の期限
+_DEADLINE = start_deadline(Limit(key="timeouts.test.limit_sec", sec=3600.0))
 
 type RepoFactory = Callable[[Mapping[str, str]], Path]
 
@@ -64,16 +69,32 @@ def _find_clis(_lint_dir: Path) -> dict[str, str | None]:
     return dict(_CLIS)
 
 
-def _no_lints(*_args: object) -> list[LintFinding]:
+def _no_lints(*_args: object) -> tuple[list[LintFinding], LimitExceededError | None]:
     """lint 検査の差し替え。違反を返さない。"""
+    return [], None
+
+
+def _no_findings(*_args: object) -> list[LintFinding]:
+    """Markdown lint と map 点検の呼び出しの差し替え。違反を返却しない。"""
     return []
 
 
-def _lints_returning(findings: list[LintFinding]) -> Callable[..., list[LintFinding]]:
-    """lint 検査の差し替え。渡した違反を返す関数を返す。"""
+def _exceeding(subject: str) -> Callable[..., list[LintFinding]]:
+    """子プロセスを待つ関数の差し替え。指定した主語の時間切れを送出する関数を返却する。"""
 
-    def _check(*_args: object) -> list[LintFinding]:
-        return findings
+    def _exceed(*_args: object) -> list[LintFinding]:
+        raise LimitExceededError(subject, Limit(key="timeouts.check_all.limit_sec", sec=1.0))
+
+    return _exceed
+
+
+def _lints_returning(
+    findings: list[LintFinding], error: LimitExceededError | None = None
+) -> Callable[..., tuple[list[LintFinding], LimitExceededError | None]]:
+    """lint 検査の差し替え。渡した違反と時間切れの理由を返す関数を返す。"""
+
+    def _check(*_args: object) -> tuple[list[LintFinding], LimitExceededError | None]:
+        return findings, error
 
     return _check
 
@@ -303,6 +324,94 @@ def test_main_when_mdmark_check_fails(
     assert re.search(r"^docs/rule/rule-b\.yaml:\d+: \$: schema: ", captured.out, re.MULTILINE)
     assert "markdownlint/MD036" in captured.out
     assert "mdmark の点検が失敗しました" in captured.err
+
+
+# yamllint の違反
+_YAML_FINDING = LintFinding(
+    PurePosixPath("rules.yaml"), 1, "-", "yamllint", "comments", "空白が足りません", warning=False
+)
+
+
+def test_main_when_limit_exceeded(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    repo_factory: RepoFactory,
+) -> None:
+    """処理時間の上限を超える（正常系）。"""
+    # 準備
+    root = repo_factory({"docs/rule/rule-b.yaml": _BROKEN_BOTH})
+    monkeypatch.chdir(root)
+    error = LimitExceededError("textlint が", Limit(key="timeouts.check_all.limit_sec", sec=1.0))
+    monkeypatch.setattr(check_all, "find_lint_clis", _find_clis)
+    monkeypatch.setattr(check_all, "check_lints", _lints_returning([_YAML_FINDING], error))
+    monkeypatch.setattr(check_all, "run_map_check", _exceeding("mdmark の点検が"))
+    # 実行
+    code = check_all.main([])
+    # 検証
+    captured = capsys.readouterr()
+    assert code == 2
+    assert re.search(r"^docs/rule/rule-b\.yaml:\d+: \$: schema: ", captured.out, re.MULTILINE)
+    assert "yamllint/comments" in captured.out
+    assert captured.out.splitlines()[-1].startswith("1 件の文書を検査し、")
+    assert captured.err.splitlines() == [
+        "textlint が 1 秒で終わりませんでした（設定: timeouts.check_all.limit_sec）",
+        "mdmark の点検が 1 秒で終わりませんでした（設定: timeouts.check_all.limit_sec）",
+    ]
+
+
+def test_main_when_markdown_templates_limit_exceeded(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    repo_factory: RepoFactory,
+) -> None:
+    """Markdown テンプレートの生成が処理時間の上限を超える（正常系）。"""
+    # 準備
+    root = repo_factory({"docs/rule/rule-b.yaml": _BROKEN_BOTH})
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(check_all, "find_lint_clis", _find_clis)
+    monkeypatch.setattr(
+        check_all, "check_markdown_templates", _exceeding("Markdown テンプレートの生成が")
+    )
+    monkeypatch.setattr(check_all, "check_lints", _lints_returning([_YAML_FINDING]))
+    monkeypatch.setattr(check_all, "run_map_check", _no_findings)
+    # 実行
+    code = check_all.main([])
+    # 検証
+    captured = capsys.readouterr()
+    assert code == 2
+    assert re.search(r"^docs/rule/rule-b\.yaml:\d+: \$: schema: ", captured.out, re.MULTILINE)
+    assert "yamllint/comments" in captured.out
+    assert captured.out.splitlines()[-1].startswith("1 件の文書を検査し、")
+    assert captured.err.splitlines() == [
+        "Markdown テンプレートの生成が 1 秒で終わりませんでした"
+        "（設定: timeouts.check_all.limit_sec）"
+    ]
+
+
+def test_main_when_settings_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    repo_factory: RepoFactory,
+) -> None:
+    """設定を読み込めない（正常系）。"""
+    # 準備
+    root = repo_factory({"docs/rule/rule-a.yaml": _VALID_A})
+    monkeypatch.chdir(root)
+
+    def _invalid(*_args: object) -> dict[str, Limit]:
+        message = (
+            "settings.local.yaml: timeouts.check_all.limit_sec: 0 より大きい数ではありません（0）"
+        )
+        raise SettingsError(message)
+
+    monkeypatch.setattr(check_all, "load_limits", _invalid)
+    # 実行
+    code = check_all.main([])
+    # 検証
+    captured = capsys.readouterr()
+    assert code == 2
+    assert captured.out == ""
+    assert "settings.local.yaml: timeouts.check_all.limit_sec: " in captured.err
 
 
 def test_main_when_config_missing(
@@ -727,13 +836,36 @@ def test_check_lints(
         _first_source_md036,
     )
     # 実行
-    result = check_lints(root, [target], texts, lint_dir, _CLIS)
+    result, error = check_lints(root, [target], texts, lint_dir, _CLIS, _DEADLINE)
     # 検証
+    assert error is None
     assert [(str(f.path), f.tool, f.rule) for f in result] == [
         ("docs/rule/rule-a.yaml", "markdownlint", "MD036"),
         ("rules.yaml", "yamllint", "comments"),
         ("rules.yaml", "yamllint", "comments"),
     ]
+
+
+def test_check_lints_when_limit_exceeded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repo_factory: RepoFactory
+) -> None:
+    """Markdown の lint が期限までに終わらない（正常系）。"""
+    # 準備
+    root = repo_factory({"docs/rule/rule-a.yaml": _VALID_A, "rules.yaml": "key: foo #bar\n"})
+    lint_dir = _schema_lint_dir(tmp_path)
+    target = Target(PurePosixPath("docs/rule/rule-a.yaml"), "schemas/rule.schema.yaml", checks=True)
+    texts = {root / "docs/rule/rule-a.yaml": _VALID_A}
+    monkeypatch.setattr(check_all, "run_markdown_lints", _exceeding("textlint が"))
+    # 実行
+    result, error = check_lints(root, [target], texts, lint_dir, _CLIS, _DEADLINE)
+    # 検証
+    assert [(str(f.path), f.tool, f.rule) for f in result] == [
+        ("rules.yaml", "yamllint", "comments"),
+        ("rules.yaml", "yamllint", "comments"),
+    ]
+    assert str(error) == (
+        "textlint が 1 秒で終わりませんでした（設定: timeouts.check_all.limit_sec）"
+    )
 
 
 # フロー形式のシーケンスを持つ、スキーマに合う規約の文書
@@ -774,10 +906,11 @@ def test_check_lints_when_schemas_use_flow_style(
     lint_dir = _schema_lint_dir(tmp_path)
     target = Target(PurePosixPath("docs/rule/rule-a.yaml"), "schemas/rule.schema.yaml", checks=True)
     texts = {root / "docs/rule/rule-a.yaml": _FLOW_DOC}
-    monkeypatch.setattr(check_all, "run_markdown_lints", _no_lints)
+    monkeypatch.setattr(check_all, "run_markdown_lints", _no_findings)
     # 実行
-    result = check_lints(root, [target], texts, lint_dir, _CLIS)
+    result, error = check_lints(root, [target], texts, lint_dir, _CLIS, _DEADLINE)
     # 検証
+    assert error is None
     assert [(str(f.path), f.line, f.tool, f.rule) for f in result] == [
         ("schemas/design/common.schema.yaml", 1, "yamllint", "braces"),
         ("schemas/design/common.schema.yaml", 1, "yamllint", "braces"),
@@ -794,10 +927,11 @@ def test_check_lints_when_schema_unreadable(
     (root / "schemas/design").mkdir()
     (root / "schemas/design/broken.schema.yaml").write_bytes(b"\xff")
     lint_dir = _schema_lint_dir(tmp_path)
-    monkeypatch.setattr(check_all, "run_markdown_lints", _no_lints)
+    monkeypatch.setattr(check_all, "run_markdown_lints", _no_findings)
     # 実行
-    result = check_lints(root, [], {}, lint_dir, _CLIS)
+    result, error = check_lints(root, [], {}, lint_dir, _CLIS, _DEADLINE)
     # 検証
+    assert error is None
     assert [(str(f.path), f.tool, f.rule) for f in result] == [
         ("schemas/rule.schema.yaml", "yamllint", "brackets"),
     ]
@@ -1411,9 +1545,11 @@ def test_main_when_design_documents(
     monkeypatch.chdir(root)
     received: list[list[Target]] = []
 
-    def _record(_root: Path, targets: list[Target], *_args: object) -> list[LintFinding]:
+    def _record(
+        _root: Path, targets: list[Target], *_args: object
+    ) -> tuple[list[LintFinding], LimitExceededError | None]:
         received.append(list(targets))
-        return []
+        return [], None
 
     monkeypatch.setattr(check_all, "find_lint_clis", _find_clis)
     monkeypatch.setattr(check_all, "check_lints", _record)
@@ -1450,13 +1586,13 @@ def test_check_markdown_templates(tmp_path: Path) -> None:
     (tmp_path / "docs/template/markdown").mkdir(parents=True)
     run, calls = _completed(0)
     # 実行
-    result = check_all.check_markdown_templates(tmp_path, run=run)
+    result = check_all.check_markdown_templates(tmp_path, _DEADLINE, run=run)
     # 検証
     assert result == []
     args, kwargs = calls[0]
     assert "--check" in cast("list[str]", args[0])
     assert kwargs["cwd"] == tmp_path
-    assert kwargs["timeout"] == check_all.MARKDOWN_TEMPLATES_TIMEOUT_SEC
+    assert kwargs["deadline"] == _DEADLINE
 
 
 def test_check_markdown_templates_when_folder_missing(tmp_path: Path) -> None:
@@ -1469,7 +1605,7 @@ def test_check_markdown_templates_when_folder_missing(tmp_path: Path) -> None:
         raise AssertionError(msg)
 
     # 実行
-    result = check_all.check_markdown_templates(tmp_path, run=_must_not_run)
+    result = check_all.check_markdown_templates(tmp_path, _DEADLINE, run=_must_not_run)
     # 検証
     assert result == []
 
@@ -1484,7 +1620,7 @@ def test_check_markdown_templates_when_differences(tmp_path: Path) -> None:
         "docs/template/markdown/old.md\n",
     )
     # 実行
-    result = check_all.check_markdown_templates(tmp_path, run=run)
+    result = check_all.check_markdown_templates(tmp_path, _DEADLINE, run=run)
     # 検証
     assert [r[0] for r in result] == [
         "docs/template/markdown/er.md",
@@ -1502,7 +1638,7 @@ def test_check_markdown_templates_when_generation_fails(tmp_path: Path) -> None:
     run, _ = _completed(2, err="dev-docs を取得できません")
     # 実行・検証
     with pytest.raises(check_all.MarkdownTemplateError, match="dev-docs を取得できません"):
-        check_all.check_markdown_templates(tmp_path, run=run)
+        check_all.check_markdown_templates(tmp_path, _DEADLINE, run=run)
 
 
 def test_check_markdown_templates_when_exit_one_without_lines(tmp_path: Path) -> None:
@@ -1512,21 +1648,22 @@ def test_check_markdown_templates_when_exit_one_without_lines(tmp_path: Path) ->
     run, _ = _completed(1, err="ModuleNotFoundError: No module named 'dev_docs'")
     # 実行・検証
     with pytest.raises(check_all.MarkdownTemplateError, match="ModuleNotFoundError"):
-        check_all.check_markdown_templates(tmp_path, run=run)
+        check_all.check_markdown_templates(tmp_path, _DEADLINE, run=run)
 
 
 def test_check_markdown_templates_when_timeout(tmp_path: Path) -> None:
-    """打ち切る（異常系）。"""
+    """時間切れをそのまま伝播する（正常系）。"""
     # 準備
     (tmp_path / "docs/template/markdown").mkdir(parents=True)
 
     def _timeout(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
         del args, kwargs
-        raise subprocess.TimeoutExpired(cmd="uv", timeout=180)
+        subject = "Markdown テンプレートの生成が"
+        raise LimitExceededError(subject, Limit(key="timeouts.check_all.limit_sec", sec=180.0))
 
     # 実行・検証
-    with pytest.raises(check_all.MarkdownTemplateError, match="180 秒"):
-        check_all.check_markdown_templates(tmp_path, run=_timeout)
+    with pytest.raises(LimitExceededError, match="180 秒"):
+        check_all.check_markdown_templates(tmp_path, _DEADLINE, run=_timeout)
 
 
 def test_check_markdown_templates_when_not_started(tmp_path: Path) -> None:
@@ -1541,4 +1678,4 @@ def test_check_markdown_templates_when_not_started(tmp_path: Path) -> None:
 
     # 実行・検証
     with pytest.raises(check_all.MarkdownTemplateError, match="起動できません"):
-        check_all.check_markdown_templates(tmp_path, run=_missing)
+        check_all.check_markdown_templates(tmp_path, _DEADLINE, run=_missing)

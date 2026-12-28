@@ -17,6 +17,8 @@ from _lint import (
     LintSource,
     MdmarkCheckError,
 )
+from _process import Deadline, LimitExceededError, start_deadline
+from _settings import Limit, SettingsError
 from knowledge_checks import (
     INDEX_CACHE_VERSION,
     build_id_index,
@@ -42,6 +44,9 @@ if TYPE_CHECKING:
 
     from _common import DocumentRow
     from knowledge_checks import IndexEntry, InputDocument
+
+# 時間切れにならない、処理全体の期限
+_DEADLINE = start_deadline(Limit(key="timeouts.test.limit_sec", sec=3600.0))
 
 # 誤りの無い規約の文書
 _VALID_DOC = (
@@ -108,7 +113,10 @@ def test_main(
     # 検証
     assert code == 0
     assert json.loads(capsys.readouterr().out) == []
-    assert received == [([_document("id: a\n")], tmp_path, tmp_path / "lint")]
+    assert [args[:3] for args in received] == [
+        ([_document("id: a\n")], tmp_path, tmp_path / "lint")
+    ]
+    assert isinstance(received[0][3], Deadline)
 
 
 def test_main_when_violations(
@@ -171,6 +179,34 @@ def test_main_when_unexpected_error(
     assert "Traceback" in capsys.readouterr().err
 
 
+def test_main_when_settings_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    stdin_factory: Callable[[str], None],
+) -> None:
+    """設定を読み込めない（正常系）。"""
+    # 準備
+
+    def _invalid(*_args: object) -> dict[str, Limit]:
+        message = (
+            "settings.local.yaml: timeouts.write_check.limit_sec: 0 より大きい数ではありません（0）"
+        )
+        raise SettingsError(message)
+
+    monkeypatch.setattr(knowledge_checks, "load_limits", _invalid)
+    monkeypatch.setattr(knowledge_checks, "check_documents", _fail)
+    stdin_factory('[{"id": "a", "kind": "rule", "body": "id: a\\n"}]')
+    # 実行
+    code = knowledge_checks.main([])
+    # 検証
+    captured = capsys.readouterr()
+    assert code == 1
+    assert captured.out == ""
+    assert captured.err.splitlines() == [
+        "settings.local.yaml: timeouts.write_check.limit_sec: 0 より大きい数ではありません（0）"
+    ]
+
+
 def test_read_documents() -> None:
     """kind と body を配列の順に取り出す（正常系）。"""
     # 準備
@@ -215,7 +251,9 @@ def test_check_documents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     duplicated = "id: b\nitems:\n  - id: x\n  - id: x\n"
     received: list[Path] = []
 
-    def _markdown(_texts: Sequence[str], lint: Path) -> list[dict[str, str | int]]:
+    def _markdown(
+        _texts: Sequence[str], lint: Path, _deadline: Deadline
+    ) -> list[dict[str, str | int]]:
         received.append(lint)
         return [_violation(1, "markdown"), _violation(0, "markdown")]
 
@@ -223,7 +261,7 @@ def test_check_documents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         received.append(lint)
         return [_violation(1, "yaml"), _violation(0, "yaml")]
 
-    def _map(_texts: Sequence[str]) -> list[dict[str, str | int]]:
+    def _map(_texts: Sequence[str], _deadline: Deadline) -> list[dict[str, str | int]]:
         return [_violation(0, "map")]
 
     monkeypatch.setattr(knowledge_checks, "check_markdown_lints", _markdown)
@@ -231,7 +269,7 @@ def test_check_documents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(knowledge_checks, "check_map", _map)
     # 実行
     result = knowledge_checks.check_documents(
-        [_document(_VALID_DOC), _document(duplicated)], tmp_path, tmp_path / "lint"
+        [_document(_VALID_DOC), _document(duplicated)], tmp_path, tmp_path / "lint", _DEADLINE
     )
     # 検証
     assert [violation["index"] for violation in result] == [0, 0, 0, 1, 1, 1]
@@ -259,6 +297,7 @@ def test_check_documents_when_index_shared(tmp_path: Path, monkeypatch: pytest.M
         [_document(_VALID_DOC), _document(_VALID_DOC), _document(_VALID_DOC)],
         tmp_path,
         tmp_path / "lint",
+        _DEADLINE,
     )
     # 検証
     assert result == []
@@ -279,6 +318,7 @@ def test_check_documents_when_config_missing(
         [_document(_VALID_DOC), _document("items: [\n"), _document(_VALID_DOC)],
         tmp_path,
         tmp_path / "lint",
+        _DEADLINE,
     )
     # 検証
     assert [violation["index"] for violation in result] == [0, 1, 2]
@@ -293,7 +333,7 @@ def test_check_documents_when_empty(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     # 準備
     monkeypatch.setattr(knowledge_checks, "build_indexes", _fail)
     # 実行
-    result = knowledge_checks.check_documents([], tmp_path, tmp_path / "lint")
+    result = knowledge_checks.check_documents([], tmp_path, tmp_path / "lint", _DEADLINE)
     # 検証
     assert result == []
 
@@ -1470,7 +1510,9 @@ def test_check_markdown_lints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _fake)
     # 実行
-    result = knowledge_checks.check_markdown_lints([_VALID_DOC, _VALID_DOC], tmp_path / "lint")
+    result = knowledge_checks.check_markdown_lints(
+        [_VALID_DOC, _VALID_DOC], tmp_path / "lint", _DEADLINE
+    )
     # 検証
     assert [len(sources) for sources in received] == [2]
     assert [violation["index"] for violation in result] == [0, 1]
@@ -1486,7 +1528,9 @@ def test_check_markdown_lints_when_no_markdown(
     # 準備
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _fail)
     # 実行
-    result = knowledge_checks.check_markdown_lints([_NO_MARKDOWN_DOC], tmp_path / "missing")
+    result = knowledge_checks.check_markdown_lints(
+        [_NO_MARKDOWN_DOC], tmp_path / "missing", _DEADLINE
+    )
     # 検証
     assert result == []
 
@@ -1499,7 +1543,7 @@ def test_check_markdown_lints_when_missing(tmp_path: Path, monkeypatch: pytest.M
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _fail)
     # 実行
     result = knowledge_checks.check_markdown_lints(
-        [_VALID_DOC, _NO_MARKDOWN_DOC, _VALID_DOC], lint_dir
+        [_VALID_DOC, _NO_MARKDOWN_DOC, _VALID_DOC], lint_dir, _DEADLINE
     )
     # 検証
     assert [violation["index"] for violation in result] == [0, 2]
@@ -1521,12 +1565,43 @@ def test_check_markdown_lints_when_failed(tmp_path: Path, monkeypatch: pytest.Mo
 
     monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _raise)
     # 実行
-    result = knowledge_checks.check_markdown_lints([_VALID_DOC, _VALID_DOC], tmp_path / "lint")
+    result = knowledge_checks.check_markdown_lints(
+        [_VALID_DOC, _VALID_DOC], tmp_path / "lint", _DEADLINE
+    )
     # 検証
     assert [violation["index"] for violation in result] == [0, 1]
     assert [violation["path"] for violation in result] == ["$", "$"]
     assert "終了コード 2" in result[0]["rule"]
     assert "boom" in result[0]["rule"]
+
+
+def _exceeding(subject: str) -> Callable[..., Sequence[LintFinding]]:
+    """指定した主語の時間切れを送出する関数を返却する。"""
+
+    def _exceed(*_args: object) -> Sequence[LintFinding]:
+        raise LimitExceededError(subject, Limit(key="timeouts.write_check.limit_sec", sec=20.0))
+
+    return _exceed
+
+
+def test_check_markdown_lints_when_limit_exceeded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CLI が期限までに終わらない（正常系）。"""
+    # 準備
+    _create_lint_clis(tmp_path / "lint", ["markdownlint-cli2", "textlint"])
+    monkeypatch.setattr(knowledge_checks, "run_markdown_lints", _exceeding("textlint が"))
+    # 実行
+    result = knowledge_checks.check_markdown_lints(
+        [_VALID_DOC, _VALID_DOC], tmp_path / "lint", _DEADLINE
+    )
+    # 検証
+    assert [violation["index"] for violation in result] == [0, 1]
+    assert [violation["path"] for violation in result] == ["$", "$"]
+    assert result[0]["rule"] == (
+        "textlint が 20 秒で終わりませんでした（設定: timeouts.write_check.limit_sec）"
+    )
+    assert "分けて" in result[0]["fix"]
 
 
 def test_check_yamllint() -> None:
@@ -1581,7 +1656,9 @@ def test_check_map(monkeypatch: pytest.MonkeyPatch) -> None:
     # 準備
     received: list[Sequence[str]] = []
 
-    def _fake(sources: Sequence[LintSource], command: Sequence[str]) -> list[LintFinding]:
+    def _fake(
+        sources: Sequence[LintSource], command: Sequence[str], _deadline: Deadline
+    ) -> list[LintFinding]:
         received.append(command)
         return [
             LintFinding(
@@ -1598,7 +1675,7 @@ def test_check_map(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge_checks.shutil, "which", _which_mdmark)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _fake)
     # 実行
-    result = knowledge_checks.check_map([_VALID_DOC, _MAP_DOC])
+    result = knowledge_checks.check_map([_VALID_DOC, _MAP_DOC], _DEADLINE)
     # 検証
     assert len(result) == 1
     assert result[0]["index"] == 1
@@ -1613,7 +1690,7 @@ def test_check_map_when_no_map(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge_checks.shutil, "which", _fail)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _fail)
     # 実行
-    result = knowledge_checks.check_map([_VALID_DOC])
+    result = knowledge_checks.check_map([_VALID_DOC], _DEADLINE)
     # 検証
     assert result == []
 
@@ -1624,7 +1701,7 @@ def test_check_map_when_mdmark_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge_checks.shutil, "which", _which_none)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _fail)
     # 実行
-    result = knowledge_checks.check_map([_MAP_DOC, _VALID_DOC, _MAP_DOC])
+    result = knowledge_checks.check_map([_MAP_DOC, _VALID_DOC, _MAP_DOC], _DEADLINE)
     # 検証
     assert [violation["index"] for violation in result] == [0, 2]
     assert [violation["path"] for violation in result] == ["$", "$"]
@@ -1646,7 +1723,7 @@ def test_check_map_when_failed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge_checks.shutil, "which", _which_mdmark)
     monkeypatch.setattr(knowledge_checks, "run_map_check", _raise)
     # 実行
-    result = knowledge_checks.check_map([_MAP_DOC])
+    result = knowledge_checks.check_map([_MAP_DOC], _DEADLINE)
     # 検証
     assert len(result) == 1
     assert result[0]["index"] == 0
@@ -1654,3 +1731,20 @@ def test_check_map_when_failed(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "終了コード 2" in result[0]["rule"]
     assert "boom" in result[0]["rule"]
     assert "check --config" in result[0]["fix"]
+
+
+def test_check_map_when_limit_exceeded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """mdmark が期限までに終わらない（正常系）。"""
+    # 準備
+    monkeypatch.setattr(knowledge_checks.shutil, "which", _which_mdmark)
+    monkeypatch.setattr(knowledge_checks, "run_map_check", _exceeding("mdmark の点検が"))
+    # 実行
+    result = knowledge_checks.check_map([_MAP_DOC], _DEADLINE)
+    # 検証
+    assert len(result) == 1
+    assert result[0]["index"] == 0
+    assert result[0]["path"] == "$"
+    assert result[0]["rule"] == (
+        "mdmark の点検が 20 秒で終わりませんでした（設定: timeouts.write_check.limit_sec）"
+    )
+    assert "分けて" in result[0]["fix"]
