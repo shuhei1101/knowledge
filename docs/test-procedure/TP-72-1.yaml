@@ -39,18 +39,21 @@ layers:
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        end=$(($(date +%s) + 2700))
+        # 上限の既定 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        # 上限は、環境変数 WATCH_LIMIT_SEC（実行の完了）と GH_LIMIT_SEC（gh の操作 1 回）で上書きする
+        watch_limit=${WATCH_LIMIT_SEC:-2700}
+        gh_limit=${GH_LIMIT_SEC:-120}
+        end=$(($(date +%s) + watch_limit))
         while :; do
           left=$((end - $(date +%s)))
           timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
-          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          result=$(timeout -k 30 "$gh_limit" gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
           case "$result" in completed*) break ;; esac
-          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 2700 秒で終わりません" >&2; exit 1; fi
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が $watch_limit 秒で終わりません（環境変数: WATCH_LIMIT_SEC）" >&2; exit 1; fi
           sleep 30
         done
         n=0
-        until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+        until log=$(timeout -k 30 "$gh_limit" gh run view "$run_id" --log); do
           n=$((n+1))
           if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
           sleep 30
@@ -86,18 +89,21 @@ layers:
     run_runner: |-
       ```bash
       run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        end=$(($(date +%s) + 2700))
+        # 上限の既定 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        # 上限は、環境変数 WATCH_LIMIT_SEC（実行の完了）と GH_LIMIT_SEC（gh の操作 1 回）で上書きする
+        watch_limit=${WATCH_LIMIT_SEC:-2700}
+        gh_limit=${GH_LIMIT_SEC:-120}
+        end=$(($(date +%s) + watch_limit))
         while :; do
           left=$((end - $(date +%s)))
           timeout -k 30 $((left > 0 ? left : 1)) gh run watch "$run_id" --interval 30 --exit-status > /dev/null
-          result=$(timeout -k 30 120 gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
+          result=$(timeout -k 30 "$gh_limit" gh run view "$run_id" --json status,conclusion --jq '.status + " " + .conclusion')
           case "$result" in completed*) break ;; esac
-          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が 2700 秒で終わりません" >&2; exit 1; fi
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id が $watch_limit 秒で終わりません（環境変数: WATCH_LIMIT_SEC）" >&2; exit 1; fi
           sleep 30
         done
         n=0
-        until log=$(timeout -k 30 120 gh run view "$run_id" --log); do
+        until log=$(timeout -k 30 "$gh_limit" gh run view "$run_id" --log); do
           n=$((n+1))
           if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
           sleep 30

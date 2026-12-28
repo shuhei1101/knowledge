@@ -1248,6 +1248,63 @@ flows:
       - 標準出力の配列が 3 件で、`path` が `items[1].body`・`items[2].body`・`items[3].body`
       - '`path` が `items[3].body` の違反は、`rule` に `rule` の配信元が一覧に無いことがある'
     test: test_normal_when_other_source_referenced
+  - name: 正常系（検査の CLI が上限を超える）
+    summary: '上限までに終わらない textlint を停止し、`path: $` の違反 1 件を返却する'
+    setup:
+      - name: Mock
+        description: textlint を、上限より長く待つシェルスクリプトに差し替える。markdownlint-cli2 は、何も出さずに終了コード 0 で終わるシェルスクリプトに差し替える
+        notes: 差し替えの配置と `--lint-dir` の指定は「正常系（textlint が失敗する）」と同じ
+      - name: 設定
+        description: 環境変数 `KNOWLEDGE_CONFIG` で、`timeouts.write_check.limit_sec` を短い値にした設定ファイルを指定する
+      - name: 配信元
+        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
+      - name: 標準入力
+        description: 違反の無い `items[0].body` を持つ文書
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反検査
+        participant T as textlint
+        D->>S: 標準入力に文書 1 件の JSON 配列
+        S->>T: 一時の .md と .textlintrc.json
+        S->>T: 上限を超えたため停止する
+        S-->>D: 終了コード 0 と path $ の違反
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の配列が 1 件で、`path` が `$`、`rule` に textlint・上限値・`timeouts.write_check.limit_sec` が入る
+    test: test_normal_when_lint_limit_exceeded
+  - name: 異常系（設定が読み込めない・終了コード 1）
+    summary: 許可する範囲に無い上限があれば、検査を始めずに終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 設定
+        description: 環境変数 `KNOWLEDGE_CONFIG` で、`timeouts.write_check.limit_sec` を `0` にした設定ファイルを指定する
+      - name: 標準入力
+        description: 違反の無い文書 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant D as project-index
+        participant S as 文書の違反検査
+        D->>S: 標準入力に文書 1 件の JSON 配列
+        S->>S: 設定の値が範囲に無い
+        S-->>D: 終了コード 1 と標準エラーの理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - 標準エラーに、設定ファイルのパス・`timeouts.write_check.limit_sec`・理由が出る
+    test: test_error_when_settings_invalid
 lead: 標準入力でまとめて受け取った文書に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、文書の位置を付けて、project-index の validators が定めた約束で標準出力へ返却する。
 identifier: knowledge-checks
 idempotent: true
@@ -1333,7 +1390,7 @@ response:
     description: 終了コードが 0 以外になった理由（1 行）。project-index が「検査を実行できませんでした」の理由に記載する
   - name: exit_code
     type: Literal[0, 1]
-    description: 0 = 検査を終えた（違反の有無に依らない）。1 = 想定していない例外で落ちた
+    description: 0 = 検査を終えた（違反の有無に依らない）。1 = 設定が読み込めないか、想定していない例外で落ちた
   - name: stdout[].index
     type: int
     description: 違反した文書の、標準入力の配列での位置（0 始まり）。全ての違反が持つ
@@ -1351,7 +1408,7 @@ exceptions:
   - name: なし（正常終了）
     condition: 検査を終えた。違反・読み込めない YAML も違反として配列で返却し、終了コード 0
   - name: 終了コード 1
-    condition: '標準入力を文書の JSON 配列として読み込めない場合と、想定していない例外。標準エラーに traceback を出し、project-index が「検査を実行できませんでした」の違反（`path: $`）を、まとめた全ての文書に付ける'
+    condition: '標準入力を文書の JSON 配列として読み込めない場合と、設定を読み込めない場合と、想定していない例外。標準エラーに理由（設定を読み込めない場合を除き traceback）を出し、project-index が「検査を実行できませんでした」の違反（`path: $`）を、まとめた全ての文書に付ける'
 constraints:
   - item: 処理時間
     constraint: 起動から 10 秒
@@ -1412,6 +1469,12 @@ constraints:
       `aliases` がまとめて受け取った文書どうしで衝突した場合は、両方の文書の違反にする。
       YAML として読み込めない文書は置き換えに使用せず、同じ ID の文書が配信元にあればその内容で照合する。配信元にも無ければ、その文書への参照は参照切れの違反にする。
       置き換えた値は、索引のキャッシュに書き込まない。
+  - item: 検査の CLI を待つ上限
+    constraint: '設定 `timeouts.write_check.limit_sec`。markdownlint-cli2・textlint・mdmark を、起動から上限までの残り時間で待つ。残り時間が無い場合は、次の CLI を起動しない。超えた場合は待っている CLI を停止し、CLI が失敗した場合と同じ文書に `path: $` の違反を 1 件ずつ付ける。`rule` は `{CLI} が {上限値} 秒で終わりませんでした（設定: timeouts.write_check.limit_sec）`、`fix` は文書を複数の書き込みに分けて再実行することにする。ほかの検査の違反も並べて返却し、終了コードは 0 にする'
+    decided_by: CFG-808-1#settings[timeouts.write_check.limit_sec]
+  - item: 設定の読み込み
+    constraint: '検査を始める前に、設定ファイルからタイムアウトを読み込む。読み込めない場合は、`{ファイル}: {キー}: {理由}` を標準エラーに出して終了コード 1 で終える'
+    decided_by: CFG-808-1#
 test_file: tests/integration/scripts/test_knowledge_checks.py
 tags:
   - name: topic:文書

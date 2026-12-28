@@ -1,0 +1,156 @@
+id: CFG-808-1
+visibility: internal
+title: 検査・変換スクリプトの設定
+lead: 検査・変換スクリプトとテストが読み込むタイムアウトのキーと、端末・checkout ごとに上書きするファイルを定め、待ちの上限を追加・変更する際に参照する。
+files:
+  - file: config/defaults.yaml
+    manages: 全てのキーの既定値と、値の導出元（コメント）
+    notes: 最初に読み込む。スクリプトと同じリポジトリのファイルを使用する。無い場合と読み込めない場合はエラー
+  - file: ~/.config/knowledge/settings.yaml
+    manages: 端末ごとに上書きする値
+    notes: 既定値の次に読み込む。git 管理外。環境変数 `XDG_CONFIG_HOME` がある場合は `${XDG_CONFIG_HOME}/knowledge/settings.yaml`。環境変数 `KNOWLEDGE_CONFIG` がある場合は、そのパスのファイルを代わりに使用する。無い場合は飛ばす（`KNOWLEDGE_CONFIG` で指定したファイルが無い場合はエラー）
+  - file: settings.local.yaml
+    manages: checkout ごとに上書きする値
+    notes: 最後に読み込む。git 管理外。リポジトリの直下に配置する。無い場合は飛ばす
+  - file: config/settings.sample.yaml
+    manages: 上書きできるキーの一覧
+    notes: スクリプトは読み込まない
+settings:
+  - key: timeouts.build_pages.limit_sec
+    title: Pages 成果物を作成する上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: 「Pages 成果物の作成」が、起動から終了までに子プロセス（変換・git・mdmark）を待つ上限（秒）
+    reload: immediate
+    refs:
+      - to: NFR-72-1
+        item: requirements[CI 1 回の所要時間]
+        type: requires
+        when: 値を変える際に、`build` ジョブの打ち切りの内訳と突き合わせる。
+  - key: timeouts.build_pages.clone.limit_sec
+    title: 別の配信元を取得する上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: 別の配信元 1 件のクローンを待つ上限（秒）。`timeouts.build_pages.limit_sec` の残り時間のほうが短い場合は、残り時間で打ち切る
+    reason: ネットワークの応答を待つタイムアウトの下限値を使用する。実測は 9 回で、p99.9 を求められる 1,000 回に満たない
+    reload: immediate
+  - key: timeouts.check_all.limit_sec
+    title: 全文書を検査する上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: 「全文書の検査」が、起動から終了までに子プロセス（lint CLI・mdmark・「Markdown テンプレートの生成」）を待つ上限（秒）
+    reload: immediate
+    refs:
+      - to: NFR-72-1
+        item: requirements[全文書検査の所要時間]
+        type: requires
+        when: 値を変える際に、非機能要件の決定値と突き合わせる。
+  - key: timeouts.write_check.limit_sec
+    title: 書き込みを検査する上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: 「文書の違反検査」が、起動から終了までに子プロセス（lint CLI・mdmark）を待つ上限（秒）
+    reason: 外側の待ちは project-index の `script_timeout_sec` で、書き込みの応答は MCP の待ち時間にも制限されるため、下限値の 10 分まで延長できない。外側の待ちを 1.5 で割った値にする。`script_timeout_sec` を変えた端末では、この値も上書きする
+    reload: immediate
+    refs:
+      - to: NFR-72-1
+        item: requirements[検査スクリプトの 1 起動あたり処理時間]
+        type: requires
+        when: 値を変える際に、外側の待ちと突き合わせる。
+  - key: timeouts.tests.script.limit_sec
+    title: テストがスクリプトを待つ上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: '`scripts/` のテストが、起動したスクリプト・uv・git の終了を待つ上限（秒）'
+    reason: 内側で最も長い `timeouts.check_all.limit_sec` に 50% の余裕を追加し、切り上げる
+    reload: immediate
+  - key: timeouts.tests.hook.limit_sec
+    title: テストがフックを待つ上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: slop-check の結合テストが、起動したフックの終了を待つ上限（秒）
+    reason: '`hooks.json` の `timeout` に 50% の余裕を追加する'
+    reload: immediate
+    refs:
+      - to: IF-148-1
+        item: constraints[処理時間]
+        type: requires
+        when: 値を変える際に、フックの上限と突き合わせる。
+  - key: timeouts.tests.github_command.limit_sec
+    title: テストが git・gh の操作を待つ上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: workflow の E2E テストが、git・gh の操作 1 回の終了を待つ上限（秒）
+    reason: ネットワークの応答を待つタイムアウトの下限値以上にする
+    reload: immediate
+  - key: timeouts.tests.workflow_visible.limit_sec
+    title: テストが起動した実行を参照できるまで待つ上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: workflow の E2E テストが、起動した実行を API で参照できるまで待つ上限（秒）
+    reason: 条件の成立時に終了する待機の下限値を使用する
+    reload: immediate
+  - key: timeouts.tests.workflow_run.limit_sec
+    title: テストが workflow の完了を待つ上限
+    file: config/defaults.yaml
+    type: float
+    required: true
+    missing: エラー
+    allowed: 0 より大きい数
+    description: workflow の E2E テストが、実行の完了を待つ上限（秒）
+    reason: '`test.yml` の `timeout-minutes` に、ランナーの割り当てを待つ 5 分を加える'
+    reload: immediate
+    refs:
+      - to: IF-352-1
+        item: constraints[所要時間]
+        type: requires
+        when: 値を変える際に、ジョブの打ち切りと突き合わせる。
+notes:
+  読み込みの決まり: |-
+    - 既定値・端末ごとの値・checkout ごとの値の順に、キー単位で重ねる
+    - 上書きするファイルは、変えるキーのみを持つ
+    - 既定値に無いキーは使用せず、ファイルのパスとキーを標準エラーへ 1 行で出して続ける。別のブランチのキーを持つ端末でも動作させるため
+    - YAML として読み込めないファイルと、許可する範囲に無い値は、`{ファイル}: {キー}: {理由}` を出してエラーにする
+  上書きの対象にしない値: |-
+    | 値 | 理由 |
+    | --- | --- |
+    | ワークフローの `timeout-minutes` と、mdmark 参照先を取得する上限 | ランナーに端末の設定が無いため、リポジトリの変数で上書きする |
+    | slop-check の `hooks.json` にある `timeout` | Claude Code が読み込む値で、プラグインの利用者は上書きできない |
+    | テスト実行方法のコマンドにある待ち | シェルのコマンドのため、環境変数で上書きする |
+tags:
+  - name: topic:設定
+    main: true
+  - name: topic:タイムアウト
+  - name: topic:待ち時間
+  - name: topic:上限
+  - name: topic:既定値
+  - name: topic:環境変数
+  - name: topic:スクリプト
+  - name: topic:testing
+  - name: action:上書き
+  - name: action:検査
+  - name: action:変換
