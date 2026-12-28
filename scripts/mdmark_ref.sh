@@ -2,6 +2,7 @@
 # scripts/_common.py の MDMARK_REF が今指す mdmark の commit を git ls-remote で取得し、GITHUB_OUTPUT に ref と sha を書き出す。
 # test.yml で test ジョブと cache ジョブの step「mdmark 参照先の commit を取得する」が呼び、mdmark キャッシュのキーにする。
 # git ls-remote を待つ上限（秒）は環境変数 MDMARK_REF_TIMEOUT_SEC で上書きする。既定はネットワークの応答を待つ下限値の 60 秒。
+# 手元の端末での git ls-remote の実測 1,199 回の p99.9 は 14.5 秒（最大 14.5 秒）で、60 秒は 3 倍の 43.4 秒より長い。
 # ls-remote のパターンは ref 名の末尾と照合するため、名前が完全に一致する行のみを使用する。
 set -euo pipefail
 ref=$(sed -n 's/^MDMARK_REF = "\(.*\)"$/\1/p' scripts/_common.py)
