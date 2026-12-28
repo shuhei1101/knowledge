@@ -23,7 +23,6 @@ import argparse
 import io
 import re
 import shutil
-import subprocess
 import sys
 import traceback
 from dataclasses import dataclass
@@ -79,6 +78,8 @@ from _lint import (
     run_markdown_lints,
     run_yamllint,
 )
+from _process import LimitExceededError, run_command, start_deadline
+from _settings import SettingsError, load_limits
 from build_word_list import COPY, SOURCE, render_copy
 from knowledge_checks import (
     DocumentIndexes,
@@ -90,11 +91,13 @@ from knowledge_checks import (
 )
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
     from ruamel.yaml.comments import CommentedMap
 
     from _common import PathPart
+    from _process import Deadline
 
 # 文書の違反検査を指す validators[] の id
 CHECKS_ID = "knowledge-checks"
@@ -139,13 +142,13 @@ _CLI_MISSING = "{name} がありません。開発コマンドの『環境構築
 _MARKDOWN_SCRIPT = "build_markdown_templates.py"
 _MARKDOWN_COMMAND = f"uv run --frozen --script scripts/{_MARKDOWN_SCRIPT}"
 
-# Markdown テンプレートの生成を打ち切るまでの秒数
-MARKDOWN_TEMPLATES_TIMEOUT_SEC = 180
+# 起動から終了までに子プロセスを待つ上限の、設定のキー
+CHECK_LIMIT_KEY = "timeouts.check_all.limit_sec"
 
 # 設計書のテンプレートが無い違反が持つ内容の頭
 _TEMPLATE_MISSING = "テンプレートがありません: "
 
-# 終了コード。1 = 違反がある・想定していない例外、2 = 検査を始めなかった
+# 終了コード。1 = 違反がある・想定していない例外、2 = 検査を始めなかったか、終えられなかった
 _EXIT_VIOLATIONS = 1
 _EXIT_NOT_STARTED = 2
 
@@ -160,7 +163,7 @@ class MetaSchemaError(Exception):
 
 
 class MarkdownTemplateError(Exception):
-    """Markdown テンプレートの生成が終了コード 2 で終わった・起動できない・打ち切った。"""
+    """Markdown テンプレートの生成が終了コード 2 で終わった・起動できない。"""
 
 
 @dataclass(frozen=True)
@@ -195,6 +198,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     _use_utf8(sys.stdout)
 
     try:
+        limit = load_limits([CHECK_LIMIT_KEY])[CHECK_LIMIT_KEY]
+    except SettingsError as error:
+        print(error.message, file=sys.stderr)
+        return _EXIT_NOT_STARTED
+    # 全ての子プロセスで、起動からの上限を共有する
+    deadline = start_deadline(limit)
+
+    try:
         # 検査の CLI が 1 つでも無ければ検査を始めない
         found = _find_check_clis(lint_dir)
         if found is None:
@@ -219,19 +230,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             ids=build_id_index(entries), names=build_name_index(entries, sources)
         )
 
-        count = 0
-        for target in targets:
-            text = texts[root / target.path]
-            for line, path, message in check_target(
-                target, text, validators[target.schema], indexes
-            ):
-                print(f"{target.path}:{line}: {path}: {message}")
-                count += 1
+        count = _print_targets(root, targets, texts, validators, indexes)
         # スキーマが自身の検査を通るかと、対応表のコピーと設計書のテンプレートが正本と一致するか
         design_schemas = check_design_schemas(root, meta)
         design_templates = check_design_templates(root)
         markdown_templates, markdown_error = _check_markdown_templates_after(
-            root, design_schemas, design_templates
+            root, design_schemas, design_templates, deadline
         )
         for file_path, line, path, message in (
             *design_schemas,
@@ -245,7 +249,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             count += 1
         # lint の違反は失敗させるルールのみを数え、警告にしたルールは警告として数える
         try:
-            findings = check_lints(root, targets, texts, lint_dir, clis)
+            findings, lint_error = check_lints(root, targets, texts, lint_dir, clis, deadline)
         except LintOutputError as error:
             print(error.message, file=sys.stderr)
             return _EXIT_VIOLATIONS
@@ -253,8 +257,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         count += len(findings) - warnings
         # map の点検は lint の違反を出し終えてから呼び、失敗しても lint の違反は失わない
         try:
-            map_findings = run_map_check(
-                _map_sources(root, targets, texts), mdmark_npx_command(npx)
+            map_findings, map_error = _check_maps(
+                _map_sources(root, targets, texts), mdmark_npx_command(npx), deadline
             )
         except MdmarkCheckError as error:
             print(f"mdmark の点検が失敗しました: {error.message}", file=sys.stderr)
@@ -267,16 +271,45 @@ def main(argv: Sequence[str] | None = None) -> int:
         traceback.print_exc()
         return _EXIT_VIOLATIONS
     else:
-        return _exit_code(count, markdown_error)
+        return _exit_code(count, (markdown_error, lint_error, map_error))
 
 
-def _exit_code(count: int, markdown_error: MarkdownTemplateError | None) -> int:
-    """違反の数と Markdown のテンプレートを比べられなかった理由から終了コードを決める。"""
-    # 比べられなかった場合、最終行の後に理由を出して検査を終えられなかったことにする
-    if markdown_error is not None:
-        print(markdown_error, file=sys.stderr)
+def _print_targets(
+    root: Path,
+    targets: Sequence[Target],
+    texts: Mapping[Path, str | None],
+    validators: Mapping[str, Draft202012Validator | str],
+    indexes: DocumentIndexes,
+) -> int:
+    """文書ごとの違反を 1 件 1 行で出し、違反の数を返却する。"""
+    count = 0
+    for target in targets:
+        text = texts[root / target.path]
+        for line, path, message in check_target(target, text, validators[target.schema], indexes):
+            print(f"{target.path}:{line}: {path}: {message}")
+            count += 1
+    return count
+
+
+def _exit_code(count: int, errors: Sequence[Exception | None]) -> int:
+    """違反の数と、終えられなかった検査の理由から終了コードを決める。"""
+    # 終えられなかった検査がある場合、最終行の後に理由を 1 行ずつ出す
+    reasons = [error for error in errors if error is not None]
+    for reason in reasons:
+        print(reason, file=sys.stderr)
+    if reasons:
         return _EXIT_NOT_STARTED
     return _EXIT_VIOLATIONS if count else 0
+
+
+def _check_maps(
+    sources: Sequence[LintSource], command: Sequence[str], deadline: Deadline
+) -> tuple[list[LintFinding], LimitExceededError | None]:
+    """map を点検し、違反と、期限までに終わらなかった理由を返却する。"""
+    try:
+        return run_map_check(sources, command, deadline), None
+    except LimitExceededError as error:
+        return [], error
 
 
 def _print_lints(findings: Sequence[LintFinding]) -> int:
@@ -393,7 +426,8 @@ def check_lints(
     texts: Mapping[Path, str | None],
     lint_dir: Path,
     clis: Mapping[str, str],
-) -> list[LintFinding]:
+    deadline: Deadline,
+) -> tuple[list[LintFinding], LimitExceededError | None]:
     """設計書を含む文書の Markdown に markdownlint-cli2・textlint、YAML のファイルに yamllint を当てる。"""
     sources: list[LintSource] = []
     yaml_files: list[tuple[PurePosixPath, str]] = []
@@ -411,7 +445,13 @@ def check_lints(
         if path.is_file():
             yaml_files.append((PurePosixPath(name), path.read_text(encoding="utf-8")))
 
-    findings = run_markdown_lints(sources, lint_dir, clis)
+    findings: list[LintFinding] = []
+    limit_error: LimitExceededError | None = None
+    try:
+        findings.extend(run_markdown_lints(sources, lint_dir, clis, deadline))
+    except LimitExceededError as error:
+        # 子プロセスを使用しない yamllint は、期限を過ぎても適用する
+        limit_error = error
     config = load_yamllint_config(lint_dir)
     for path, text in yaml_files:
         findings.extend(run_yamllint(path, text, config))
@@ -419,7 +459,7 @@ def check_lints(
     schemas_config = load_yamllint_config(lint_dir, YAMLLINT_SCHEMAS_CONFIG)
     for path, text in _read_schema_texts(root):
         findings.extend(run_yamllint(path, text, schemas_config))
-    return sorted(findings, key=lambda finding: (str(finding.path), finding.line))
+    return sorted(findings, key=lambda finding: (str(finding.path), finding.line)), limit_error
 
 
 def _read_schema_texts(root: Path) -> list[tuple[PurePosixPath, str]]:
@@ -706,21 +746,23 @@ def _check_markdown_templates_after(
     root: Path,
     design_schemas: Sequence[tuple[str, int, str, str]],
     design_templates: Sequence[tuple[str, int, str, str]],
-) -> tuple[list[tuple[str, int, str, str]], MarkdownTemplateError | None]:
+    deadline: Deadline,
+) -> tuple[list[tuple[str, int, str, str]], MarkdownTemplateError | LimitExceededError | None]:
     """設計書のスキーマに違反が無く YAML のテンプレートが揃う場合のみ Markdown のテンプレートを比べる。"""
     if design_schemas or any(row[3].startswith(_TEMPLATE_MISSING) for row in design_templates):
         return [], None
     try:
-        return check_markdown_templates(root), None
-    except MarkdownTemplateError as error:
+        return check_markdown_templates(root, deadline), None
+    except (MarkdownTemplateError, LimitExceededError) as error:
         # 比べられなかった理由は、違反の行を全て出した後に出す
         return [], error
 
 
 def check_markdown_templates(
     root: Path,
+    deadline: Deadline,
     *,
-    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    run: Callable[..., subprocess.CompletedProcess[str]] = run_command,
 ) -> list[tuple[str, int, str, str]]:
     """Markdown テンプレートの生成を --check で起動し、ずれを違反にする。"""
     if not (root / MARKDOWN_TEMPLATES_DIR).is_dir():
@@ -729,18 +771,10 @@ def check_markdown_templates(
     try:
         completed = run(
             ["uv", "run", "--frozen", "--script", str(script), "--check"],
+            deadline=deadline,
+            subject="Markdown テンプレートの生成が",
             cwd=root,
-            timeout=MARKDOWN_TEMPLATES_TIMEOUT_SEC,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
         )
-    except subprocess.TimeoutExpired as error:
-        msg = (
-            f"Markdown テンプレートの生成が {MARKDOWN_TEMPLATES_TIMEOUT_SEC} 秒で終わりませんでした"
-        )
-        raise MarkdownTemplateError(msg) from error
     except OSError as error:
         msg = f"Markdown テンプレートの生成を起動できません: {error}"
         raise MarkdownTemplateError(msg) from error

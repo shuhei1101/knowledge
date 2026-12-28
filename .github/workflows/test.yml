@@ -39,7 +39,8 @@ jobs:
   test:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 結合テスト 1 件がスクリプトを待つ上限 40 分に余裕 50% を加えた値。リポジトリの変数で上書きする
+    timeout-minutes: ${{ fromJSON(vars.TEST_TIMEOUT_MINUTES || '60') }}
     # ランナーの Python を使用せず、uv が管理する Python を ~/.local/share/uv/python に入れてキャッシュする
     env:
       UV_PYTHON_PREFERENCE: only-managed
@@ -79,6 +80,8 @@ jobs:
       - name: mdmark 参照先の commit を取得する
         id: mdmark-ref
         if: inputs.layer == 'integration'
+        env:
+          MDMARK_REF_TIMEOUT_SEC: ${{ vars.MDMARK_REF_TIMEOUT_SEC }}
         run: bash scripts/mdmark_ref.sh
       # npx は ~/.npm/_npx に入れたものがあると参照先が進んでも取得し直さないため、restore-keys で前の commit のキャッシュを復元しない
       - name: mdmark のキャッシュを復元する
@@ -141,7 +144,8 @@ jobs:
     # 起動は push と schedule
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # test のジョブと同じ値にする
+    timeout-minutes: ${{ fromJSON(vars.TEST_TIMEOUT_MINUTES || '60') }}
     # env は test のジョブと同じにする
     env:
       UV_PYTHON_PREFERENCE: only-managed
@@ -176,6 +180,8 @@ jobs:
       # MDMARK_REF（scripts/_common.py）は採用バージョンのタグのため、タグが付け替わった場合も中身が一致するよう、参照先が今指す commit をキャッシュのキーにする
       - name: mdmark 参照先の commit を取得する
         id: mdmark-ref
+        env:
+          MDMARK_REF_TIMEOUT_SEC: ${{ vars.MDMARK_REF_TIMEOUT_SEC }}
         run: bash scripts/mdmark_ref.sh
       # npx は ~/.npm/_npx に入れたものがあると参照先が進んでも取得し直さないため、restore-keys で前の commit のキャッシュを復元しない
       - name: mdmark のキャッシュを復元する
