@@ -1,0 +1,241 @@
+id: MOD-808-2
+visibility: internal
+title: _process.py
+lead: 検査・変換スクリプトが起動する子プロセスを、処理全体の期限までの残り時間で待ち、超えた場合は孫プロセスを含めて停止する。
+data_models:
+  - name: Deadline
+    title: 待ちの期限
+    container: scripts/_process.py
+    usecase: 共通
+    role: DTO
+    summary: 待ちの上限と、上限に達する時刻
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。複数の子プロセスが 1 つの上限を共有するため、秒数ではなく時刻で持つ。'
+    properties:
+      - name: limit
+        type: Limit
+        description: 時間切れのエラーに出す上限（MOD-808-1 の `Limit`）
+      - name: ends_at
+        type: float
+        description: 上限に達する時刻。`time.monotonic()` の値（秒）
+  - name: LimitExceededError
+    title: 時間切れ
+    container: scripts/_process.py
+    usecase: 共通
+    role: 例外
+    summary: 子プロセスが期限までに終わらないか、起動する前に期限を過ぎた
+    inherits: Exception
+    properties:
+      - name: message
+        type: str
+        description: '`{主語} {上限値} 秒で終わりませんでした（設定: {キー}）`。上限値は `:g` の書式で、期限の `limit` の値'
+functions:
+  - name: start_deadline
+    title: 期限の開始
+    kind: 関数
+    container: scripts/_process.py
+    usecase: 共通
+    scope: public
+    summary: 呼び出した時刻から上限までの期限を作る
+    args:
+      - name: limit
+        title: 待ちの上限
+        type: Limit
+        required: true
+        description: '`load_limits` が返却した上限'
+    returns:
+      type: Deadline
+      description: '`time.monotonic()` に `limit.sec` を加えた時刻の期限'
+    process: 1. `time.monotonic()` に `limit.sec` を加えた時刻と `limit` で `Deadline` を作って返却する
+    unit_tests:
+      - name: test_start_deadline
+        case: 正常
+        summary: 今の時刻に上限を加える
+        condition: 上限が 10 秒
+        mock: '`time.monotonic` を `100.0` を返却する関数に差し替える'
+        expected: '`ends_at` が `110.0` で、`limit` が指定した値'
+    callees:
+      - MOD-808-1#data_models[Limit]
+  - name: narrow_deadline
+    title: 内側の期限の作成
+    kind: 関数
+    container: scripts/_process.py
+    usecase: 共通
+    scope: public
+    summary: 内側の処理の上限から期限を作り、外側の期限のほうが早い場合は外側の期限を返却する
+    args:
+      - name: outer
+        title: 外側の期限
+        type: Deadline
+        required: true
+        description: 処理全体の期限
+      - name: limit
+        title: 内側の上限
+        type: Limit
+        required: true
+        description: 内側の処理 1 回の上限
+    returns:
+      type: Deadline
+      description: 先に達する期限。時間切れのエラーには、返却した期限の上限値とキーが出る
+    process: |-
+      1. `limit` の期限を開始する（期限の開始）
+      2. `ends_at` が早いほうの期限を返却する
+    unit_tests:
+      - name: test_narrow_deadline
+        case: 正常
+        summary: 内側の期限のほうが早い
+        condition: 外側の残り時間が 100 秒、内側の上限が 10 秒
+        mock: '`time.monotonic` を固定の値を返却する関数に差し替える'
+        expected: 内側の上限を持つ期限
+      - name: test_narrow_deadline_when_outer_earlier
+        case: 正常
+        summary: 外側の期限のほうが早い
+        condition: 外側の残り時間が 5 秒、内側の上限が 10 秒
+        mock: '`time.monotonic` を固定の値を返却する関数に差し替える'
+        expected: 外側の期限
+    callees:
+      - '#functions[start_deadline]'
+  - name: run_command
+    title: 期限つきの子プロセスの実行
+    kind: 関数
+    container: scripts/_process.py
+    usecase: 共通
+    role: 外部呼び出し
+    scope: public
+    thread_safe: false
+    summary: コマンドを起動して期限まで待ち、超えた場合は、コマンドが起動したプロセスも含めて停止する
+    args:
+      - name: args
+        title: コマンド
+        type: Sequence[str]
+        required: true
+        description: コマンドと引数。シェルを使用しない
+      - name: deadline
+        title: 期限
+        type: Deadline
+        required: true
+        passing: keyword
+        description: この時刻まで待つ
+      - name: subject
+        title: 主語
+        type: str
+        required: true
+        passing: keyword
+        description: 時間切れのエラーの主語。助詞まで含める（`textlint が`・`mdmark の点検が`）
+      - name: cwd
+        title: 作業ディレクトリ
+        type: Path | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`None` は呼び出し元と同じ'
+      - name: stdin
+        title: 標準入力
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: 子プロセスへ指定する文字列。`None` は標準入力を空にする
+      - name: env
+        title: 環境変数
+        type: Mapping[str, str] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 子プロセスの環境変数。`None` は呼び出し元と同じ
+    returns:
+      type: subprocess.CompletedProcess[str]
+      description: 終了コードと、UTF-8 で読み込んだ標準出力・標準エラー。終了コードによる成否の判定は呼び出し元が行う
+    process: |-
+      1. `deadline.ends_at` までの残り時間を求める
+         - 残り時間が 0 以下の場合、コマンドを起動せずに時間切れを送出する
+      2. 実行中のみ、SIGTERM を受けると終了コード `128 + SIGTERM` の `SystemExit` を送出するハンドラーに置き換える。終了時に元のハンドラーへ戻す
+      3. 別のセッション（`start_new_session=True`）でコマンドを起動し、残り時間まで終了を待つ
+         - 待っている間に例外が発生した場合（時間切れ・`KeyboardInterrupt`・SIGTERM の `SystemExit`）、コマンドのプロセスグループへ SIGKILL を送信して終了を待ち、例外を再送出する。`subprocess.TimeoutExpired` は時間切れに変えて送出する
+      4. 終了コード・標準出力・標準エラーを返却する
+    exceptions:
+      - name: LimitExceededError
+        condition: 起動する前に期限を過ぎた
+        message: '{主語} {上限値} 秒で終わりませんでした（設定: {キー}）'
+      - name: LimitExceededError
+        condition: 期限までに終わらない
+        message: '{主語} {上限値} 秒で終わりませんでした（設定: {キー}）'
+      - name: OSError
+        condition: コマンドを起動できない
+        message: 標準のメッセージ
+        notes: '`subprocess.Popen` の例外をそのまま伝播する。コマンドが無い場合は `FileNotFoundError`'
+    unit_tests:
+      - name: test_run_command
+        case: 正常
+        summary: 終了コードと出力を返却する
+        condition: 標準入力をそのまま標準出力へ出し、標準エラーに 1 行出して終了コード 3 で終わる Python の 1 行コマンド。`stdin` は日本語の文字列、`cwd` は一時フォルダ、`env` に環境変数を 1 つ追加する
+        mock: なし（子プロセス）
+        expected: 終了コード 3 で、標準出力・標準エラー・作業ディレクトリ・環境変数が指定どおり
+      - name: test_run_command_when_limit_exceeded
+        case: 異常
+        summary: 孫プロセスを含めて停止する
+        condition: 上限は 0.5 秒。自身の子プロセスとして待つコマンドを起動し、その ID をファイルに記載して待つシェルスクリプト
+        mock: なし（子プロセス）
+        expected: '`LimitExceededError` で、メッセージに主語・`0.5 秒`・設定のキー。ファイルに記載された ID のプロセスが無い'
+        exception: 期限までに終わらない
+      - name: test_run_command_when_no_time_left
+        case: 異常
+        summary: 残り時間が無い
+        condition: '`ends_at` が今より前の期限。マーカーのファイルを作るコマンド'
+        mock: なし（子プロセス）
+        expected: '`LimitExceededError` で、マーカーのファイルが無い'
+        exception: 起動する前に期限を過ぎた
+      - name: test_run_command_when_terminated
+        case: 正常
+        summary: SIGTERM を受けると孫プロセスを含めて停止する
+        condition: '`run_command` で待つコマンドを起動する Python を別のプロセスで動かし、コマンドが起動した後に SIGTERM を送信する'
+        mock: なし（子プロセス）
+        expected: Python が終了コード 143 で終わり、コマンドのプロセスが無い
+      - name: test_run_command_when_command_missing
+        case: 正常
+        summary: SIGTERM のハンドラーを元に戻す
+        condition: PATH に無いコマンド
+        mock: なし（子プロセス）
+        expected: '`FileNotFoundError` が伝播し、SIGTERM のハンドラーが呼び出し前と同じ'
+    refs:
+      - to: IF-72-3
+        item: constraints[全体の処理時間]
+        type: requires
+        when: '`run_command` を修正する際に、IF-72-3 の「全体の処理時間」にある停止の範囲と、残り時間が無い場合の扱いと突き合わせる。'
+notes:
+  プロセスの停止方法: |-
+    `subprocess.run` の `timeout` は直接の子のみを停止し、`npx`・`uv` が起動した孫プロセスが残る。
+    別のセッションで起動してプロセスグループごと停止し、呼び出し元が SIGTERM を受けた場合も停止する。
+    project-index は、書き込みの検査を打ち切る際に、検査スクリプトのプロセスグループへ SIGTERM を送信する。
+    別のセッションの子プロセスには届かないため、検査スクリプトが受けて停止する。
+
+    次の動作を、Linux（WSL2）・Python 3.14・uv の最小の再現コードで確認した（2026-12-28）。
+
+    | 場面 | 結果 |
+    | --- | --- |
+    | 上限 0.5 秒で時間切れ | 0.51 秒で戻り、孫プロセスが残らない |
+    | 待っている Python へ SIGTERM | 終了コード 143 で終わり、孫プロセスが残らない |
+    | `uv run` のプロセスグループへ SIGTERM | 孫プロセスが残らない |
+    | 比較: `subprocess.run` の `timeout` | 孫プロセスが残る |
+  呼び出す条件: SIGTERM のハンドラーを置き換えるため、メインスレッドから呼ぶ。検査・変換スクリプトは、子プロセスをメインスレッドのみで起動する。
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `Deadline`・`start_deadline`・`narrow_deadline` | 期限・残り時間・deadline・remaining・monotonic | `tests/e2e/workflow/conftest.py` の `deadline`（ローカル変数） | 別に新規作成する。複数の子プロセスで上限を共有する既存は無い |
+    | `LimitExceededError` | 時間切れ・timeout・例外 | `BuildError`（MOD-137-1）・`MarkdownTemplateError`（MOD-72-6）・`MdmarkCheckError`・`LintOutputError`（MOD-176-1） | 別に新規作成する。時間切れは、子プロセスの失敗と終了コード・対処が違う |
+    | `run_command` | 子プロセス・起動・run・subprocess・Popen・killpg | `_run_git`（MOD-137-1）・`_run_cli`（MOD-176-1）と、`convert_source`・`run_mdmark`・`check_markdown_templates`・`run_map_check` の `subprocess.run` | 既存を広げる。起動・待ち・停止の同じコードが 3 か所以上にあるため、共通の配置先へ移す。終了コードの判定は呼び出し元に残す |
+    | `_kill_group`・`_exit_on_terminate`・`_raise_exit`（実装で追加した非公開の関数） | 停止・シグナル・SIGTERM・killpg・signal | なし | 別に新規作成する。`run_command` の手順のうち、停止とハンドラーの置き換えを分けたもの |
+
+    <!-- /table -->
+tags:
+  - name: topic:タイムアウト
+    main: true
+  - name: topic:上限
+  - name: topic:プロセス
+  - name: topic:スクリプト
+  - name: topic:エラー
+  - name: action:停止
+  - name: action:実行
+test_files:
+  - tests/unit/scripts/test_process.py

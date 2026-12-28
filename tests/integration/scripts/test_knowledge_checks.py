@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 # conftest の fixture の型
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
+type SetLimit = Callable[[str, float], Path]
 
 
 class _Violation(TypedDict):
@@ -632,6 +633,39 @@ def test_normal_when_textlint_fails(
     assert [violation["path"] for violation in violations] == ["$"]
     assert "終了コード 2" in violations[0]["rule"]
     assert "設定を読めません" in violations[0]["rule"]
+
+
+def test_normal_when_lint_limit_exceeded(
+    run_script: RunScript, repo_factory: RepoFactory, set_limit: SetLimit, tmp_path: Path
+) -> None:
+    """上限までに終わらない textlint を停止し、path: $ の違反 1 件を返却する（正常系）。"""
+    # 準備
+    set_limit("timeouts.write_check.limit_sec", 5)
+    root = repo_factory({})
+    lint_dir = tmp_path / "lint"
+    bin_dir = lint_dir / "node_modules" / ".bin"
+    bin_dir.mkdir(parents=True)
+    (lint_dir / ".textlintrc.json").write_text('{"rules": {}}\n', encoding="utf-8")
+    textlint = bin_dir / "textlint"
+    textlint.write_text("#!/bin/sh\nsleep 300\n", encoding="utf-8")
+    textlint.chmod(0o700)
+    markdownlint = bin_dir / "markdownlint-cli2"
+    markdownlint.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    markdownlint.chmod(0o700)
+    _copy_lint_configs(lint_dir, [".markdownlint-cli2.jsonc", ".yamllint.yaml"])
+    stdin = "id: self\nitems:\n  - id: p\n    body: 本文です。\n"
+    # 実行
+    result = run_script(
+        "knowledge_checks", root, _to_stdin(stdin), args=["--lint-dir", str(lint_dir)]
+    )
+    # 検証
+    violations = cast("list[_Violation]", json.loads(result.stdout))
+    assert result.exit_code == 0
+    assert [violation["path"] for violation in violations] == ["$"]
+    assert (
+        "textlint が 5 秒で終わりませんでした（設定: timeouts.write_check.limit_sec）"
+        in violations[0]["rule"]
+    )
 
 
 def test_normal_when_markdownlint_violations(
@@ -1294,3 +1328,21 @@ def test_error_when_stdin_not_array(run_script: RunScript, repo_factory: RepoFac
     assert result.exit_code == 1
     assert result.stdout == ""
     assert "Traceback" in result.stderr
+
+
+def test_error_when_settings_invalid(
+    run_script: RunScript, repo_factory: RepoFactory, set_limit: SetLimit
+) -> None:
+    """許可する範囲に無い上限があれば、検査を始めずに終わる（異常系）。"""
+    # 準備
+    config = set_limit("timeouts.write_check.limit_sec", 0)
+    root = repo_factory({})
+    stdin = "id: self\nitems:\n  - id: p\n    body: 本文。\n"
+    # 実行
+    result = run_script("knowledge_checks", root, _to_stdin(stdin))
+    # 検証
+    assert result.exit_code == 1
+    assert (
+        f"{config}: timeouts.write_check.limit_sec: 0 より大きい数ではありません（0）"
+        in result.stderr
+    )

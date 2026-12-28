@@ -1,0 +1,262 @@
+id: MOD-808-1
+visibility: internal
+title: _settings.py
+lead: 検査・変換スクリプトとテストへ、設定ファイル（CFG-808-1）を重ねて検証したタイムアウトの上限を提供する。
+data_models:
+  - name: Limit
+    title: 待ちの上限
+    container: scripts/_settings.py
+    usecase: 共通
+    role: DTO
+    summary: 設定のキーと、そのキーの上限（秒）
+    description: '`dataclass(frozen=True, slots=True, kw_only=True)`。時間切れのエラーにキーを含めるため、秒数とキーを 1 つの値で持つ。'
+    properties:
+      - name: key
+        type: str
+        description: 設定のキー（`timeouts.check_all.limit_sec`）
+      - name: sec
+        type: float
+        description: 上限（秒）。0 より大きい有限の数
+  - name: SettingsError
+    title: 読み込めない設定
+    container: scripts/_settings.py
+    usecase: 共通
+    role: 例外
+    summary: 設定ファイルを読み込めないか、値が許可する範囲に無い
+    inherits: Exception
+    properties:
+      - name: message
+        type: str
+        description: '標準エラーへ出す理由。`{ファイル}: {キー}: {理由}` の 1 行で、ファイル全体の誤りの場合はキーを `-` にする'
+constants:
+  - name: REPO_ROOT
+    title: リポジトリの直下
+    container: scripts/_settings.py
+    usecase: 共通
+    summary: スクリプトと同じリポジトリの直下。作業ディレクトリに依らず、既定値と checkout ごとの値を読み込む起点にする
+    value: Path(__file__).resolve().parents[1]
+  - name: DEFAULTS_FILE
+    title: 既定値のファイル
+    container: scripts/_settings.py
+    usecase: 共通
+    summary: 全てのキーを持つ既定値の、リポジトリの直下からのパス
+    value: '"config/defaults.yaml"'
+  - name: LOCAL_FILE
+    title: checkout ごとの設定ファイル
+    container: scripts/_settings.py
+    usecase: 共通
+    summary: checkout ごとに上書きする値の、リポジトリの直下からのパス
+    value: '"settings.local.yaml"'
+  - name: CONFIG_ENV
+    title: 実行ごとの設定ファイルを指す環境変数
+    container: scripts/_settings.py
+    usecase: 共通
+    summary: その実行のみ上書きする設定ファイルのパスを持つ環境変数の名前
+    value: '"KNOWLEDGE_CONFIG"'
+functions:
+  - name: load_limits
+    title: 待ちの上限の読み込み
+    kind: 関数
+    container: scripts/_settings.py
+    usecase: 共通
+    role: 読み込み
+    scope: public
+    summary: 設定ファイルを重ね、指定したキーの上限を返却する
+    args:
+      - name: keys
+        title: 設定のキー
+        type: Sequence[str]
+        required: true
+        description: 呼び出し元が使用する上限のキー
+      - name: root
+        title: リポジトリの直下
+        type: Path
+        required: false
+        default: REPO_ROOT
+        passing: keyword
+        description: '`DEFAULTS_FILE`・`LOCAL_FILE` の起点。単体テストで差し替える'
+    returns:
+      type: dict[str, Limit]
+      description: 設定のキー → 上限。`keys` の順
+    side_effects: 既定値に無いキーごとに、標準エラーへ 1 行出す。
+    process: |-
+      1. `{root}/{DEFAULTS_FILE}` を読み込む（設定ファイルの読み込み）
+         - ファイルが無い場合、`{ファイル}: -: ファイルがありません` の読み込めない設定を送出する
+      2. 上書きするファイルを、端末ごとの値（`${XDG_CONFIG_HOME}/knowledge/settings.yaml`。環境変数が無いか空なら `~/.config/knowledge/settings.yaml`）、`{root}/{LOCAL_FILE}`、`CONFIG_ENV` が指すファイルの順に読み込む（設定ファイルの読み込み）
+         - 端末ごとの値か checkout ごとの値のファイルが無い場合、飛ばす
+         - `CONFIG_ENV` が無いか空の場合、飛ばす
+         - `CONFIG_ENV` が指すファイルが無い場合、`{ファイル}: -: ファイルがありません（環境変数 KNOWLEDGE_CONFIG）` の読み込めない設定を送出する
+      3. 読み込んだキーごとに、値と読み込み元のファイルを後のファイルの値へ置き換える
+         - 既定値に無いキーの場合、標準エラーへ `{ファイル}: {キー}: 既定値に無いキーのため使用しません` を出し、値を使用しない
+      4. 重ねた全ての値を検証する
+         - `bool` を除く数でないか、0 より大きい有限の数でない場合、値を持つファイルの名前で `{ファイル}: {キー}: 0 より大きい数ではありません（{値}）` の読み込めない設定を送出する
+      5. `keys` ごとに `Limit` を作って返却する
+         - 既定値に無いキーの場合、`{ファイル}: {キー}: 既定値がありません` の読み込めない設定を送出する
+    exceptions:
+      - name: SettingsError
+        condition: 既定値のファイルが無い
+        message: '{ファイル}: -: ファイルがありません'
+      - name: SettingsError
+        condition: '`CONFIG_ENV` が指すファイルが無い'
+        message: '{ファイル}: -: ファイルがありません（環境変数 KNOWLEDGE_CONFIG）'
+      - name: SettingsError
+        condition: 値が 0 より大きい有限の数でない
+        message: '{ファイル}: {キー}: 0 より大きい数ではありません（{値}）'
+      - name: SettingsError
+        condition: '`keys` のキーが既定値に無い'
+        message: '{ファイル}: {キー}: 既定値がありません'
+    test_setup:
+      - name: 設定ファイルを持つ一時フォルダ
+        description: '`timeouts.a.limit_sec: 10`・`timeouts.b.limit_sec: 20` の既定値を持つリポジトリの直下を作り、`XDG_CONFIG_HOME` を空の一時フォルダにし、`KNOWLEDGE_CONFIG` を除く'
+    unit_tests:
+      - name: test_load_limits
+        case: 正常
+        summary: 既定値のみを読み込む
+        condition: 上書きするファイルが無い。`keys` は `timeouts.a.limit_sec` のみ
+        mock: なし（一時ディレクトリ）
+        expected: '`{"timeouts.a.limit_sec": Limit(key="timeouts.a.limit_sec", sec=10.0)}`'
+      - name: test_load_limits_when_overridden
+        case: 正常
+        summary: 後のファイルの値を優先する
+        condition: 端末・checkout・`KNOWLEDGE_CONFIG` の順に、上書きするファイルを 1 つずつ追加する。どのファイルも `timeouts.a.limit_sec` のみを持つ
+        mock: なし（一時ディレクトリ）
+        expected: 追加するたびに、`timeouts.a.limit_sec` が追加したファイルの値になり、`timeouts.b.limit_sec` は `20.0` のまま
+      - name: test_load_limits_when_unknown_key
+        case: 正常
+        summary: 既定値に無いキーを使用しない
+        condition: 'checkout ごとのファイルに `timeouts.unknown.limit_sec: 5`'
+        mock: なし（一時ディレクトリ）
+        expected: 既定値と同じ上限を返却し、標準エラーの 1 行に、ファイルのパスと `timeouts.unknown.limit_sec` がある
+      - name: test_load_limits_when_defaults_missing
+        case: 異常
+        summary: 既定値のファイルが無い
+        condition: '`config/defaults.yaml` を持たない一時フォルダ'
+        mock: なし（一時ディレクトリ）
+        expected: '`SettingsError` で、メッセージに `config/defaults.yaml`'
+        exception: 既定値のファイルが無い
+      - name: test_load_limits_when_env_file_missing
+        case: 異常
+        summary: 環境変数が指すファイルが無い
+        condition: '`KNOWLEDGE_CONFIG` に、存在しないパスを指定する'
+        mock: なし（一時ディレクトリ）
+        expected: '`SettingsError` で、メッセージにパスと `KNOWLEDGE_CONFIG`'
+        exception: '`CONFIG_ENV` が指すファイルが無い'
+      - name: test_load_limits_when_value_invalid
+        case: 異常
+        summary: 許可する範囲に無い値
+        condition: checkout ごとのファイルの `timeouts.a.limit_sec` を、`0`・`-1`・`true`・`"60"`・空・`.nan`・`.inf` のそれぞれにする
+        mock: なし（一時ディレクトリ）
+        expected: どの値も `SettingsError` で、メッセージに `settings.local.yaml` のパスと `timeouts.a.limit_sec`
+        exception: 値が 0 より大きい有限の数でない
+      - name: test_load_limits_when_key_missing
+        case: 異常
+        summary: 既定値に無いキーを指定した
+        condition: '`keys` は `timeouts.none.limit_sec`'
+        mock: なし（一時ディレクトリ）
+        expected: '`SettingsError` で、メッセージに `timeouts.none.limit_sec`'
+        exception: '`keys` のキーが既定値に無い'
+      - name: test_load_limits_when_repository_defaults
+        case: 正常
+        summary: リポジトリの既定値が入れ子の待ちの関係を満たす
+        condition: リポジトリの `config/defaults.yaml` と `config/settings.sample.yaml`。上書きするファイルは無い
+        mock: なし
+        expected: 2 つのファイルのキーが一致し、`timeouts.tests.script.limit_sec` が、`timeouts.build_pages.limit_sec`・`timeouts.check_all.limit_sec`・`timeouts.write_check.limit_sec` のうち最も長い値の 1.5 倍以上
+    callees:
+      - '#functions[read_settings]'
+    refs:
+      - to: CFG-808-1
+        type: requires
+        when: '`load_limits` を修正する際に、CFG-808-1 のファイルを重ねる順・値の範囲と突き合わせる。'
+  - name: read_settings
+    title: 設定ファイルの読み込み
+    kind: 関数
+    container: scripts/_settings.py
+    usecase: 共通
+    role: 読み込み
+    scope: public
+    summary: 設定ファイル 1 つを、キーをつないだ名前と値の対応にする
+    args:
+      - name: path
+        title: 設定ファイル
+        type: Path
+        required: true
+        description: YAML の設定ファイル
+    returns:
+      type: dict[str, object] | None
+      description: '`timeouts.check_all.limit_sec` のように `.` でつないだキー → 値。中身が空のファイルは空の対応。ファイルが無い場合は `None`'
+    process: |-
+      1. ファイルを UTF-8 で読み込み、`YAML(typ="safe")` で値にする（YAML の安全な読み込み）
+         - ファイルが無い場合、`None` を返却する
+         - 読み込めない場合（`OSError`・`UnicodeDecodeError`・`YAMLError`）、`{ファイル}: -: 読み込めません: {理由の 1 行目}` の読み込めない設定を送出する
+         - 中身が空の場合、空の対応を返却する
+         - 最上位がマッピングでない場合、`{ファイル}: -: 最上位がマッピングではありません` の読み込めない設定を送出する
+      2. 入れ子のマッピングをたどり、マッピングでない値ごとに、キーを `.` でつないで返却する
+    exceptions:
+      - name: SettingsError
+        condition: ファイルを読み込めないか、YAML として読み込めない
+        message: '{ファイル}: -: 読み込めません: {理由の 1 行目}'
+      - name: SettingsError
+        condition: 最上位がマッピングでない
+        message: '{ファイル}: -: 最上位がマッピングではありません'
+    unit_tests:
+      - name: test_read_settings
+        case: 正常
+        summary: 入れ子のキーをつなぐ
+        condition: '`timeouts.a` に `limit_sec: 1` と `b: {limit_sec: 2}` を持つファイル'
+        mock: なし（一時ディレクトリ）
+        expected: '`{"timeouts.a.limit_sec": 1, "timeouts.a.b.limit_sec": 2}`'
+      - name: test_read_settings_when_empty
+        case: 正常
+        summary: 中身が空のファイル
+        condition: コメントのみのファイル
+        mock: なし（一時ディレクトリ）
+        expected: '`{}`'
+      - name: test_read_settings_when_missing
+        case: 正常
+        summary: ファイルが無い
+        condition: 存在しないパス
+        mock: なし（一時ディレクトリ）
+        expected: '`None`'
+      - name: test_read_settings_when_broken
+        case: 異常
+        summary: YAML として読み込めない
+        condition: 括弧の閉じていないファイル
+        mock: なし（一時ディレクトリ）
+        expected: '`SettingsError` で、メッセージにファイルのパス'
+        exception: ファイルを読み込めないか、YAML として読み込めない
+      - name: test_read_settings_when_not_mapping
+        case: 異常
+        summary: 最上位が配列
+        condition: '`- a` のみのファイル'
+        mock: なし（一時ディレクトリ）
+        expected: '`SettingsError` で、メッセージに `最上位がマッピングではありません`'
+        exception: 最上位がマッピングでない
+    callees:
+      - MOD-72-2#functions[load_safe]
+notes:
+  依存: '`_common.py` のみを import し、`ruamel.yaml`（LIB-72-1）以外の依存を追加しない。設定の検証に pydantic-settings を使用しない。値の種類が上限の秒数のみで、書き込みのたびに起動する「文書の違反検査」の import 時間と、エントリーポイントごとのロックの依存を増やさないため。'
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `Limit` | 上限・limit・timeout・秒 | `LIMIT_SEC`（MOD-72-2）・`FETCH_LIMIT_SEC`（MOD-137-1）・`MARKDOWN_TEMPLATES_TIMEOUT_SEC`（MOD-72-6）。いずれも固定の秒数 | 既存を広げる。待ちの上限という同じ知識のため、設定から読み込む値へまとめ、3 つの定数を削除する |
+    | `SettingsError` | 設定・例外・ConfigError・Error | `ConfigError`（MOD-72-2。`project-index.yaml` を読み込めない） | 別に新規作成する。対象のファイルとメッセージの書式が違う |
+    | `load_limits` | 設定・上書き・既定値・load・settings・merge | `load_config`（MOD-72-2。`project-index.yaml` の読み込み） | 別に新規作成する。複数のファイルを重ねる処理を持つ既存は無い |
+    | `read_settings` | 読み込み・YAML・read・flatten | `load_safe`・`load_document`（MOD-72-2） | 別に新規作成する。YAML の読み込みは `load_safe` を使用し、キーをつなぐ処理のみを追加する |
+    | `_read_overrides`・`_flatten`・`_to_seconds`・`_settings_error`（実装で追加した非公開の関数） | 上書き・キーをつなぐ・検証・例外の作成・XDG_CONFIG_HOME・flatten | `index_cache_path`（MOD-72-4。`XDG_CACHE_HOME` の起点）・`format_path`（MOD-72-2。配列の添字を含む項目のパス） | 別に新規作成する。`load_limits` と `read_settings` の手順を分けたもので、設定のフォルダとキーの書式が候補と違う |
+
+    <!-- /table -->
+tags:
+  - name: topic:設定
+    main: true
+  - name: topic:タイムアウト
+  - name: topic:上限
+  - name: topic:既定値
+  - name: topic:環境変数
+  - name: topic:スクリプト
+  - name: action:上書き
+  - name: action:検証
+  - name: tool:yaml
+test_files:
+  - tests/unit/scripts/test_settings.py

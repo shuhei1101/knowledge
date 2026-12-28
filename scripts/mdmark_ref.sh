@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # scripts/_common.py の MDMARK_REF が今指す mdmark の commit を git ls-remote で取得し、GITHUB_OUTPUT に ref と sha を書き出す。
 # test.yml で test ジョブと cache ジョブの step「mdmark 参照先の commit を取得する」が呼び、mdmark キャッシュのキーにする。
+# git ls-remote を待つ上限（秒）は環境変数 MDMARK_REF_TIMEOUT_SEC で上書きする。既定はネットワークの応答を待つ下限値の 60 秒。
 # ls-remote のパターンは ref 名の末尾と照合するため、名前が完全に一致する行のみを使用する。
 set -euo pipefail
 ref=$(sed -n 's/^MDMARK_REF = "\(.*\)"$/\1/p' scripts/_common.py)
@@ -11,7 +12,15 @@ fi
 if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
   sha=$ref
 else
-  lines=$(git ls-remote https://github.com/shuhei1101/mdmark "refs/heads/$ref" "refs/tags/$ref")
+  limit=${MDMARK_REF_TIMEOUT_SEC:-60}
+  lines=$(timeout -k 30 "$limit" git ls-remote https://github.com/shuhei1101/mdmark "refs/heads/$ref" "refs/tags/$ref") || {
+    code=$?
+    # 124 と 137 は、timeout が打ち切った場合の終了コード
+    if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
+      echo "mdmark の参照先の取得が $limit 秒で終わりませんでした（環境変数: MDMARK_REF_TIMEOUT_SEC）" >&2
+    fi
+    exit "$code"
+  }
   branch=$(awk -v r="refs/heads/$ref" '$2 == r {print $1}' <<< "$lines")
   tag=$(awk -v r="refs/tags/$ref^{}" '$2 == r {print $1}' <<< "$lines")
   if [ -z "$tag" ]; then

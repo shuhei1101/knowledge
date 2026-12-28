@@ -6,7 +6,6 @@ check_all.py・knowledge_checks.py が同じフォルダから import する。
 import json
 import re
 import shutil
-import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -24,9 +23,13 @@ from _common import (
     iter_strings,
     load_document,
 )
+from _process import run_command
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Mapping, Sequence
+
+    from _process import Deadline
 
 # lint フォルダの node_modules/.bin/ から引くコマンド名
 MARKDOWNLINT = "markdownlint-cli2"
@@ -221,7 +224,9 @@ def mdmark_npx_command(npx: str) -> list[str]:
     return [npx, "-y", f"github:shuhei1101/mdmark#{MDMARK_REF}"]
 
 
-def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list[LintFinding]:
+def run_map_check(
+    sources: Sequence[LintSource], command: Sequence[str], deadline: Deadline
+) -> list[LintFinding]:
     """map を含む項目を 1 項目 1 ファイルに書き出して mdmark の check --config を 1 回呼び、map のずれを元文書の行で返却する。"""
     if not sources:
         return []
@@ -230,13 +235,11 @@ def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list
         workdir = Path(temporary)
         _write_sources(sources, workdir, suffix=_MAP_SUFFIX)
         (workdir / MDMARK_CONFIG).write_text(_MAP_CHECK_CONFIG, encoding="utf-8")
-        result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
+        result = run_command(
             [*command, "check", "--config", MDMARK_CONFIG],
+            deadline=deadline,
+            subject="mdmark の点検が",
             cwd=workdir,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
         )
     lines = [text for text in result.stdout.splitlines() if text.strip()]
     # 点検した場合のみ、終了コードが 0・1 で最後の行が ずれ {件数} 件 になる
@@ -262,16 +265,11 @@ def run_map_check(sources: Sequence[LintSource], command: Sequence[str]) -> list
     return findings
 
 
-def _run_cli(name: str, args: Sequence[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+def _run_cli(
+    name: str, args: Sequence[str], cwd: Path, deadline: Deadline
+) -> subprocess.CompletedProcess[str]:
     """CLI を呼び、終了コードが 0・1 でなければ LintOutputError を送出する。"""
-    result = subprocess.run(  # noqa: S603 - 引数は配列で渡し、シェルを通さない
-        list(args),
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
+    result = run_command(args, deadline=deadline, subject=f"{name} が", cwd=cwd)
     # 0・1 以外は CLI 自身の失敗: 標準エラーの最終行を理由にする
     if result.returncode not in _EXIT_CODES:
         lines = result.stderr.strip().splitlines()
@@ -372,18 +370,20 @@ def _call_textlint(
     lint_dir: Path,
     textlint: str,
     config: str,
+    deadline: Deadline,
 ) -> list[LintFinding]:
     """書き出した .md に textlint を 1 回呼び、JSON の出力を、元文書の行を指す違反にする。"""
     result = _run_cli(
         TEXTLINT,
         [textlint, "--config", str(lint_dir / config), "--format", "json", *files],
         lint_dir,
+        deadline,
     )
     return _parse_textlint(result.stdout, sources)
 
 
 def run_markdown_lints(
-    sources: Sequence[LintSource], lint_dir: Path, clis: Mapping[str, str]
+    sources: Sequence[LintSource], lint_dir: Path, clis: Mapping[str, str], deadline: Deadline
 ) -> list[LintFinding]:
     """全ての Markdown を一時の .md に書き出し、markdownlint-cli2・textlint を 1 回ずつ呼んで、違反を元文書の行で返す。"""
     if not sources:
@@ -395,6 +395,7 @@ def run_markdown_lints(
             MARKDOWNLINT,
             [clis[MARKDOWNLINT], "--config", str(lint_dir / _MARKDOWNLINT_CONFIG), *files],
             lint_dir,
+            deadline,
         )
         textlint: list[LintFinding] = []
         for audience, config in _TEXTLINT_CONFIGS.items():
@@ -405,7 +406,9 @@ def run_markdown_lints(
                 if source.audience == audience
             ]
             if chosen:
-                textlint.extend(_call_textlint(chosen, sources, lint_dir, clis[TEXTLINT], config))
+                textlint.extend(
+                    _call_textlint(chosen, sources, lint_dir, clis[TEXTLINT], config, deadline)
+                )
     return _parse_markdownlint(markdownlint.stderr, sources) + textlint
 
 

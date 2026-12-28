@@ -7,11 +7,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from conftest import Completed
+    from conftest import Completed, HangingNpx
 
 # conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
+type SetLimit = Callable[[str, float], Path]
 type ReplaceGithub = Callable[[Mapping[str, Sequence[str]]], None]
 
 # 本物の変換スクリプトを呼ぶ変換コマンド。一時フォルダから、リポジトリのスクリプトを絶対パスで呼ぶ
@@ -22,6 +23,9 @@ _CONVERTER_RUN = [
     "--script",
     str(Path(__file__).resolve().parents[3] / "scripts" / "knowledge_markdown.py"),
 ]
+
+# 固定の Markdown を出す変換のコマンド
+_FIXED_RUN = [sys.executable, "-c", "import sys; sys.stdin.read(); print('# 本文')"]
 
 # 標準エラーに 1 行出して終了コード 1 で終わる変換のコマンド
 _FAILING_RUN = [
@@ -336,3 +340,45 @@ def test_error_when_source_document_missing(
     assert "docs/rule/a.yaml" in result.stderr
     assert "dev-docs/no-such-doc" in result.stderr
     assert not (root / "_site" / "index.html").exists()
+
+
+def test_error_when_limit_exceeded(
+    run_script: RunScript,
+    repo_factory: RepoFactory,
+    set_limit: SetLimit,
+    hanging_npx: HangingNpx,
+) -> None:
+    """上限までに終わらない子プロセスを停止し、出力を残さずに終わる（異常系）。"""
+    # 準備
+    set_limit("timeouts.build_pages.limit_sec", 5)
+    root = repo_factory({"project-index.yaml": _config(_FIXED_RUN), "docs/rule/b.yaml": _DOC_B})
+    # 実行
+    result = run_script(
+        "build_pages", root, args=["--out", "_site"], path_prefix=hanging_npx.bin_dir
+    )
+    # 検証
+    assert result.exit_code == 1
+    assert (
+        "mdmark の build が 5 秒で終わりませんでした（設定: timeouts.build_pages.limit_sec）"
+        in result.stderr
+    )
+    assert hanging_npx.is_child_gone()
+    assert not (root / "_site" / "index.html").exists()
+
+
+def test_error_when_settings_invalid(
+    run_script: RunScript, repo_factory: RepoFactory, set_limit: SetLimit
+) -> None:
+    """許可する範囲に無い上限があれば、成果物を作り始めずに終わる（異常系）。"""
+    # 準備
+    config = set_limit("timeouts.build_pages.limit_sec", 0)
+    root = repo_factory({"project-index.yaml": _config(_FIXED_RUN), "docs/rule/b.yaml": _DOC_B})
+    # 実行
+    result = run_script("build_pages", root, args=["--out", "_site"])
+    # 検証
+    assert result.exit_code == 2
+    assert (
+        f"{config}: timeouts.build_pages.limit_sec: 0 より大きい数ではありません（0）"
+        in result.stderr
+    )
+    assert not (root / "_site").exists()

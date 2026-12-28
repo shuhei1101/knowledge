@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, TypedDict
 import pytest
 
 import build_pages
+from _process import LimitExceededError, start_deadline
+from _settings import Limit, SettingsError, load_limits
 from build_pages import (
     BuildError,
     Source,
@@ -29,6 +31,16 @@ from build_pages import (
 
 if TYPE_CHECKING:
     from _common import DocumentRow
+    from _process import Deadline
+
+# 時間切れにならない、処理全体の期限
+_DEADLINE = start_deadline(Limit(key="timeouts.test.limit_sec", sec=3600.0))
+
+# 別の配信元 1 件のクローンの上限
+_CLONE_LIMIT = Limit(key="timeouts.build_pages.clone.limit_sec", sec=60.0)
+
+# テスト用リポジトリを作る git を待つ上限の、設定のキー
+_SCRIPT_LIMIT_KEY = "timeouts.tests.script.limit_sec"
 
 # 公開の文書を変換の行で引く project-index.yaml
 _CONFIG_YAML = (
@@ -72,7 +84,11 @@ def _commit_files(repository: Path, paths: list[str]) -> None:
         ["add", "."],
         [*author, "commit", "--quiet", "--message", "test"],
     ):
-        subprocess.run(["git", "-C", str(repository), *args], check=True)  # noqa: S603, S607 - テストで決めた引数のみを渡す
+        subprocess.run(  # noqa: S603 - テストで決めた引数のみを渡す
+            ["git", "-C", str(repository), *args],  # noqa: S607 - PATH の git を使用する
+            check=True,
+            timeout=load_limits([_SCRIPT_LIMIT_KEY])[_SCRIPT_LIMIT_KEY].sec,
+        )
 
 
 def _replace_github(monkeypatch: pytest.MonkeyPatch, remotes: Path) -> None:
@@ -138,7 +154,7 @@ def fake_mdmark(monkeypatch: pytest.MonkeyPatch) -> list[_BundleConfig]:
     """mdmark build の呼び出しを、設定の build.out に HTML を書くものに差し替え、読んだ設定の記録を返す。"""
     configs: list[_BundleConfig] = []
 
-    def _run(config: Path) -> str:
+    def _run(config: Path, _deadline: Deadline) -> str:
         loaded: _BundleConfig = json.loads(config.read_text(encoding="utf-8"))
         configs.append(loaded)
         (config.parent / loaded["build"]["out"]).write_text("<html></html>", encoding="utf-8")
@@ -167,7 +183,7 @@ def test_main(
     )
     monkeypatch.chdir(root)
 
-    def _convert(_root: Path, source: Source) -> str:
+    def _convert(_root: Path, source: Source, _deadline: Deadline) -> str:
         return f"# {source.id}\n"
 
     monkeypatch.setattr(build_pages, "convert_source", _convert)
@@ -199,7 +215,7 @@ def test_main_when_build_fails(
     )
     monkeypatch.chdir(root)
 
-    def _fail(_root: Path, source: Source) -> str:
+    def _fail(_root: Path, source: Source, _deadline: Deadline) -> str:
         message = f"{source.path}: 変換のスクリプトが終了コード 1 で失敗しました"
         raise BuildError(message)
 
@@ -247,6 +263,73 @@ def test_main_when_config_missing(
     # 検証
     assert code == 2
     assert "project-index.yaml" in capsys.readouterr().err
+
+
+def test_main_when_limit_exceeded(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    repo_writer: RepoWriter,
+    fake_mdmark: list[_BundleConfig],
+) -> None:
+    """処理時間の上限を超える（正常系）。"""
+    # 準備
+    root = repo_writer(
+        {
+            "project-index.yaml": _CONFIG_YAML,
+            "docs/guide/guide-a.yaml": _document("guide-a", "public"),
+            "docs/guide/guide-b.yaml": _document("guide-b", "public"),
+            "docs/guide/guide-c.yaml": _document("guide-c", "internal"),
+            "scripts/files.yaml": "files: []\n",
+            "_site/index.html": "<html></html>",
+        }
+    )
+    monkeypatch.chdir(root)
+
+    def _exceed(*_args: object) -> str:
+        subject = "docs/guide/guide-a.yaml: 変換が"
+        raise LimitExceededError(subject, Limit(key="timeouts.build_pages.limit_sec", sec=1.0))
+
+    monkeypatch.setattr(build_pages, "convert_source", _exceed)
+    # 実行
+    code = build_pages.main(["--out", "_site"])
+    # 検証
+    assert code == 1
+    assert capsys.readouterr().err == (
+        "docs/guide/guide-a.yaml: 変換が 1 秒で終わりませんでした"
+        "（設定: timeouts.build_pages.limit_sec）\n"
+    )
+    assert list((root / "_site").iterdir()) == []
+    assert fake_mdmark == []
+
+
+def test_main_when_settings_invalid(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    repo_writer: RepoWriter,
+) -> None:
+    """設定を読み込めない（正常系）。"""
+    # 準備
+    root = repo_writer(
+        {
+            "project-index.yaml": _CONFIG_YAML,
+            "docs/guide/guide-a.yaml": _document("guide-a", "public"),
+        }
+    )
+    monkeypatch.chdir(root)
+
+    def _invalid(*_args: object) -> dict[str, Limit]:
+        message = (
+            "settings.local.yaml: timeouts.build_pages.limit_sec: 0 より大きい数ではありません（0）"
+        )
+        raise SettingsError(message)
+
+    monkeypatch.setattr(build_pages, "load_limits", _invalid)
+    # 実行
+    code = build_pages.main(["--out", "_site"])
+    # 検証
+    assert code == 2
+    assert "settings.local.yaml: timeouts.build_pages.limit_sec: " in capsys.readouterr().err
+    assert not (root / "_site").exists()
 
 
 def test_load_converters(tmp_path: Path) -> None:
@@ -339,7 +422,7 @@ def test_convert_source(tmp_path: Path) -> None:
         run=(sys.executable, "-c", "import sys; sys.stdout.write(sys.stdin.read())"),
     )
     # 実行
-    result = convert_source(tmp_path, source)
+    result = convert_source(tmp_path, source, _DEADLINE)
     # 検証
     assert result == "id: a\nname: 文書\n"
 
@@ -358,7 +441,7 @@ def test_convert_source_when_failed(tmp_path: Path) -> None:
     )
     # 実行・検証
     with pytest.raises(BuildError, match=r"(?s)docs/a\.yaml.*終了コード 1.*broken"):
-        convert_source(tmp_path, source)
+        convert_source(tmp_path, source, _DEADLINE)
 
 
 def test_convert_source_when_command_missing(tmp_path: Path) -> None:
@@ -375,7 +458,7 @@ def test_convert_source_when_command_missing(tmp_path: Path) -> None:
     )
     # 実行・検証
     with pytest.raises(BuildError, match="knowledge-no-such-converter"):
-        convert_source(tmp_path, source)
+        convert_source(tmp_path, source, _DEADLINE)
 
 
 @pytest.mark.parametrize(
@@ -508,7 +591,7 @@ def test_fetch_source_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     _commit_files(remotes / "voice-paste", ["docs/guide/導入/a.yaml", "README.md"])
     _replace_github(monkeypatch, remotes)
     # 実行
-    result = fetch_source_files("voice-input", tmp_path)
+    result = fetch_source_files("voice-input", tmp_path, _DEADLINE, _CLONE_LIMIT)
     # 検証
     assert result == [PurePosixPath("docs/guide/導入/a.yaml")]
 
@@ -519,11 +602,11 @@ def test_fetch_source_files_when_failed(tmp_path: Path, monkeypatch: pytest.Monk
     _replace_github(monkeypatch, tmp_path / "remotes")
     # 実行・検証
     with pytest.raises(BuildError, match=r"(?s)dev-docs: .*終了コード 128.*fatal:"):
-        fetch_source_files("dev-docs", tmp_path)
+        fetch_source_files("dev-docs", tmp_path, _DEADLINE, _CLONE_LIMIT)
 
 
 def test_fetch_source_files_when_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """時間内に終わらない（異常系）。"""
+    """クローンの上限で打ち切る（正常系）。"""
     # 準備
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -531,10 +614,13 @@ def test_fetch_source_files_when_timeout(tmp_path: Path, monkeypatch: pytest.Mon
     git.write_text("#!/bin/sh\nexec sleep 5\n", encoding="utf-8")
     git.chmod(0o755)
     monkeypatch.setenv("PATH", str(bin_dir), prepend=":")
-    monkeypatch.setattr(build_pages, "FETCH_LIMIT_SEC", 0.1)
+    limit = Limit(key="timeouts.build_pages.clone.limit_sec", sec=0.1)
     # 実行・検証
-    with pytest.raises(BuildError, match=r"dev-docs: .*0\.1 秒"):
-        fetch_source_files("dev-docs", tmp_path)
+    with pytest.raises(
+        LimitExceededError,
+        match=r"dev-docs: .*0\.1 秒.*timeouts\.build_pages\.clone\.limit_sec",
+    ):
+        fetch_source_files("dev-docs", tmp_path, _DEADLINE, limit)
 
 
 def test_fetch_source_files_when_git_missing(
@@ -547,7 +633,7 @@ def test_fetch_source_files_when_git_missing(
     monkeypatch.setenv("PATH", str(bin_dir))
     # 実行・検証
     with pytest.raises(BuildError, match="git が PATH にありません"):
-        fetch_source_files("dev-docs", tmp_path)
+        fetch_source_files("dev-docs", tmp_path, _DEADLINE, _CLONE_LIMIT)
 
 
 @pytest.mark.parametrize(
@@ -579,7 +665,7 @@ def test_resolve_foreign_references(monkeypatch: pytest.MonkeyPatch) -> None:
     # 準備
     calls: list[str] = []
 
-    def _fetch(source_id: str, workdir: Path) -> list[PurePosixPath]:
+    def _fetch(source_id: str, *_args: object) -> list[PurePosixPath]:
         calls.append(source_id)
         return [
             PurePosixPath("docs/導入/a.yaml"),
@@ -593,7 +679,9 @@ def test_resolve_foreign_references(monkeypatch: pytest.MonkeyPatch) -> None:
         "y": "[a](id:dev-docs/a) [i](id:voice-input/IF-1)",
     }
     # 実行
-    result = resolve_foreign_references([_public_source("x"), _public_source("y")], markdowns)
+    result = resolve_foreign_references(
+        [_public_source("x"), _public_source("y")], markdowns, _DEADLINE, _CLONE_LIMIT
+    )
     # 検証
     assert result == {
         "dev-docs/a": "https://github.com/shuhei1101/dev-docs/blob/develop/docs/%E5%B0%8E%E5%85%A5/a.yaml",
@@ -607,13 +695,15 @@ def test_resolve_foreign_references_when_unknown_source(monkeypatch: pytest.Monk
     """一覧に無い配信元（異常系）。"""
 
     # 準備
-    def _fetch(source_id: str, workdir: Path) -> list[PurePosixPath]:
+    def _fetch(source_id: str, *_args: object) -> list[PurePosixPath]:
         pytest.fail("ファイル一覧を取得しました")
 
     monkeypatch.setattr(build_pages, "fetch_source_files", _fetch)
     # 実行・検証
     with pytest.raises(BuildError, match=r"docs/guide/x\.yaml: .*一覧にありません.*dev-doc/a"):
-        resolve_foreign_references([_public_source("x")], {"x": "[a](id:dev-doc/a)"})
+        resolve_foreign_references(
+            [_public_source("x")], {"x": "[a](id:dev-doc/a)"}, _DEADLINE, _CLONE_LIMIT
+        )
 
 
 @pytest.mark.parametrize(
@@ -629,13 +719,13 @@ def test_resolve_foreign_references_when_not_single(
     """文書を 1 件に特定できない（異常系）。"""
 
     # 準備
-    def _fetch(source_id: str, workdir: Path) -> list[PurePosixPath]:
+    def _fetch(source_id: str, *_args: object) -> list[PurePosixPath]:
         return [PurePosixPath("docs/x/dup.yaml"), PurePosixPath("docs/y/dup.yaml")]
 
     monkeypatch.setattr(build_pages, "fetch_source_files", _fetch)
     # 実行・検証
     with pytest.raises(BuildError, match=rf"docs/guide/x\.yaml: .*{message}"):
-        resolve_foreign_references([_public_source("x")], {"x": markdown})
+        resolve_foreign_references([_public_source("x")], {"x": markdown}, _DEADLINE, _CLONE_LIMIT)
 
 
 def test_write_bundle_config(tmp_path: Path) -> None:
@@ -667,7 +757,7 @@ def test_run_mdmark_when_failed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     config.write_text("{}", encoding="utf-8")
     # 実行・検証
     with pytest.raises(BuildError, match=r"(?s)終了コード 1.*broken"):
-        run_mdmark(config)
+        run_mdmark(config, _DEADLINE)
 
 
 def test_run_mdmark_when_npx_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -681,4 +771,4 @@ def test_run_mdmark_when_npx_missing(tmp_path: Path, monkeypatch: pytest.MonkeyP
     config.write_text("{}", encoding="utf-8")
     # 実行・検証
     with pytest.raises(BuildError, match="npx"):
-        run_mdmark(config)
+        run_mdmark(config, _DEADLINE)

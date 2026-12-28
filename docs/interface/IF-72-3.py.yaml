@@ -605,6 +605,64 @@ flows:
       - '標準出力に、1 件目の文書の 2 行それぞれについて `{文書のパス}:{行}: items[0].body: textlint/no-noun-no-chain: {内容}` の行が出る'
       - 標準出力に 2 件目の文書の textlint の違反の行が出ない
     test: test_normal_when_documents_chain_no
+  - name: 異常系（処理時間の上限を超える・終了コード 2）
+    summary: 上限までに終わらない子プロセスを停止し、他の検査の違反を出し終えてから終わる
+    setup:
+      - name: Mock
+        description: '`npx` を、上限より長く待つ子プロセスを起動して待つコマンドに差し替える'
+      - name: 設定
+        description: 環境変数 `KNOWLEDGE_CONFIG` で、`timeouts.check_all.limit_sec` を短い値にした設定ファイルを指定する
+      - name: リポジトリ
+        description: 「異常系（mdmark の点検が失敗する・終了コード 2）」と同じ一時フォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant M as mdmark
+        C->>S: リポジトリの直下で起動する
+        S->>S: スキーマの検査と文書の違反検査
+        S->>M: 一時のフォルダの設定で check --config を呼ぶ
+        S->>M: 上限を超えたため停止する
+        S-->>C: 他の違反の行と標準エラーの理由と終了コード 2
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2
+      - 標準出力に、`description` が無い文書のスキーマ違反の行が出る
+      - 標準エラーに、mdmark の点検が終わらなかったこと・上限値・`timeouts.check_all.limit_sec` が出る
+      - 差し替えたコマンドが起動した子プロセスが残らない
+    test: test_error_when_limit_exceeded
+  - name: 異常系（設定が読み込めない・終了コード 2）
+    summary: 許可する範囲に無い上限があれば、検査を始めずに終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: 設定
+        description: 環境変数 `KNOWLEDGE_CONFIG` で、`timeouts.check_all.limit_sec` を `0` にした設定ファイルを指定する
+      - name: リポジトリ
+        description: 違反の無い文書を持つ一時フォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        C->>S: リポジトリの直下で起動する
+        S->>S: 設定の値が範囲に無い
+        S-->>C: 終了コード 2 と標準エラーの理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2
+      - 標準エラーに、設定ファイルのパス・`timeouts.check_all.limit_sec`・理由が出る
+      - 標準出力に何も出ない
+    test: test_error_when_settings_invalid
 lead: '`project-index.yaml` の `documents[]` が指す全ての文書に、行の `schema` が指すスキーマでの検査と「文書の違反検査」と同じ検査を適用し、`schemas/design/` にある設計書スキーマにスキーマ自身の検査を適用し、設計書テンプレートがスキーマと、workflow ファイルがインターフェース定義と一致するかを比べ、文書の map を mdmark で点検し、全ての違反を出して終了コードで合否を返却する。'
 identifier: check-all
 idempotent: true
@@ -637,14 +695,14 @@ response:
     description: 終了コード 2 の場合の理由
   - name: exit_code
     type: Literal[0, 1, 2]
-    description: 0 = 違反なし（警告のみの場合を含む）。1 = 違反が 1 件以上。2 = 検査の CLI が見つからないか、`project-index.yaml` が読み込めないか、拡張したメタスキーマを使用できず、検査を始めなかった。または mdmark の点検が失敗し、他の検査を終えてから返却した
+    description: 0 = 違反なし（警告のみの場合を含む）。1 = 違反が 1 件以上。2 = 検査の CLI が見つからないか、`project-index.yaml` が読み込めないか、設定が読み込めないか、拡張したメタスキーマを使用できず、検査を始めなかった。または、mdmark の点検が失敗したか処理時間の上限を超え、他の検査を終えてから返却した
 exceptions:
   - name: なし（正常終了）
     condition: 全ての文書に違反が無い（終了コード 0）。警告にしたルールの違反のみの場合を含む
   - name: 終了コード 1
     condition: 違反（設計書スキーマの誤りを含む）が 1 件以上ある。全ての文書と設計書のスキーマを検査し終えてから返却する
   - name: 終了コード 2
-    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown テンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる
+    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、設定を読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown テンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる。処理時間の上限を超えた場合も、他の検査を終えてから終了コード 2 で終わる
 constraints:
   - item: 検査の範囲
     constraint: '`project-index.yaml` にある `documents[]` の全ての行（`docs/` の種類と files.yaml の行）。行ごとに `schema` が指すスキーマで検査し、`validators[]` に `knowledge-checks` を持つ行はその検査も適用する。
@@ -692,10 +750,10 @@ constraints:
   - item: Markdown のテンプレート
     constraint: |-
       検査するリポジトリに `docs/template/markdown/` があり、「設計書スキーマの検査」に違反が無く、テンプレートの対応表に行がある全ての種類で YAML のテンプレート文書がある場合のみ比べる（それ以外の場合は、比べずに他の違反のみを出す）。
-      比べる場合は、`check_all.py` と同じフォルダの `build_markdown_templates.py` を `uv run --frozen --script {そのパス} --check` で、検査するリポジトリの直下を作業ディレクトリにして子プロセスとして起動し、「Markdown テンプレート生成の所要時間」で打ち切る。
+      比べる場合は、`check_all.py` と同じフォルダの `build_markdown_templates.py` を `uv run --frozen --script {そのパス} --check` で、検査するリポジトリの直下を作業ディレクトリにして子プロセスとして起動し、「全体の処理時間」の残り時間で打ち切る。
       終了コード 1 の場合、標準出力の行ごとに、ずれたファイルのパスで違反 1 件にし、行は 1、内容に生成元スキーマのパスと「Markdown テンプレートの生成」のコマンドを出す。タブを持たない行は、内容に生成の対象に無いこととコマンドを出す。
       終了コード 2 で終わった、起動できない、打ち切った場合は、他の検査を終えてから標準エラーに子プロセスの標準エラー（打ち切った場合は打ち切った旨）を出して終了コード 2 で終わる
-    decided_by: NFR-72-1#requirements[Markdown テンプレート生成の所要時間]
+    decided_by: NFR-72-1#requirements[全文書検査の所要時間]
   - item: 1 文書あたりの処理時間
     constraint: 「文書の違反検査」1 起動と同じ 10 秒
     decided_by: NFR-72-1#requirements[検査スクリプトの 1 起動あたり処理時間]
@@ -728,6 +786,14 @@ constraints:
       名詞の並び（接頭詞・英字・空白と、英字の単語の中の `-`・`_`・`.` を含む）を連体化の「の」（直前の格助詞を含む。への・との など）でつないだ連鎖で、2 つ目の「の」の後ろに名詞が続いたら、2 つ目の「の」の位置で違反 1 件にし、`textlint/no-noun-no-chain: 「の」が 2 つ以上続いています（文体のルール 2）` を出す。
       非自立の名詞（うち・とおり・まま・ため など）と、それ以外の記号（中黒・矢印・コロン・スラッシュ・等号・句読点・括弧。kuromojin がカタカナと中黒を 1 つの名詞で返却する場合も、中黒の位置で切る）と、名詞・「の」・格助詞以外のトークンは連鎖を切る
     decided_by: IF-72-3#constraints[文体設定の切り替え]
+  - item: 全体の処理時間
+    constraint: 設定 `timeouts.check_all.limit_sec`。子プロセス（markdownlint-cli2・textlint・mdmark・「Markdown テンプレートの生成」）を、起動から上限までの残り時間で待つ。超えた場合は、待っている子プロセスを、それが起動したプロセスも含めて停止し、他の検査を終えてから終了コード 2 で終わる。markdownlint-cli2 と textlint は 1 つの検査として扱い、どちらかが上限を超えた場合は、両方の違反を出さない。残り時間が無い場合は、次の子プロセスを起動せずに時間切れとして扱う
+    decided_by: NFR-72-1#requirements[全文書検査の所要時間]
+  - item: 時間切れのエラー
+    constraint: '標準エラーに `{処理}が {上限値} 秒で終わりませんでした（設定: timeouts.check_all.limit_sec）` を出す'
+  - item: 設定の読み込み
+    constraint: '検査を始める前に、設定ファイルからタイムアウトを読み込む。読み込めない場合は、`{ファイル}: {キー}: {理由}` を標準エラーに出して終了コード 2 で終える'
+    decided_by: CFG-808-1#
 test_file: tests/integration/scripts/test_check_all.py
 aliases:
   - 全ての文書の検査

@@ -35,7 +35,7 @@ data_models:
     title: Markdown のテンプレートを比べられない理由
     container: scripts/check_all.py
     usecase: 全文書の検査
-    summary: 「Markdown テンプレートの生成」が終了コード 2 で終わった・起動できない・打ち切った理由
+    summary: 「Markdown テンプレートの生成」が終了コード 2 で終わった・起動できない理由
     description: '`Exception` を継承する。`str()` で標準エラーへ出す理由を返却する。'
 constants:
   - name: CHECKS_ID
@@ -62,17 +62,17 @@ constants:
     usecase: 全文書の検査
     summary: 'JSON Schema 2020-12 のメタスキーマに `x-rules`・`x-bad-examples` の形式を追加した、拡張したメタスキーマの、リポジトリの直下からのパス。ファイルは `$dynamicAnchor: meta` と絶対 URI の `$id`（`urn:knowledge:schemas:meta`）を持つ。`$id` が無いと `$dynamicRef` が拡張したメタスキーマへ戻らず、深い位置のキーを検査しない'
     value: PurePosixPath("schemas/meta.schema.yaml")
-  - name: MARKDOWN_TEMPLATES_TIMEOUT_SEC
-    title: Markdown テンプレートの生成を待つ時間
+  - name: CHECK_LIMIT_KEY
+    title: 全体の上限のキー
     container: scripts/check_all.py
     usecase: 全文書の検査
-    summary: 子プロセスを打ち切るまでの秒数
-    value: '180'
+    summary: 起動から終了までに子プロセスを待つ上限の、設定のキー
+    value: '"timeouts.check_all.limit_sec"'
     refs:
-      - to: NFR-72-1
-        item: requirements[Markdown テンプレート生成の所要時間]
+      - to: CFG-808-1
+        item: settings[timeouts.check_all.limit_sec]
         type: requires
-        when: 値を変える際に、非機能要件の決定値と突き合わせる。
+        when: キーを変える際に、設定の設計書と突き合わせる。
 functions:
   - name: main
     title: 全文書検査のエントリーポイント
@@ -91,9 +91,10 @@ functions:
         description: コマンドの引数。`None` は `sys.argv[1:]`。`--lint-dir`（既定は `DEFAULT_LINT_DIR`）のみを取る
     returns:
       type: int
-      description: 終了コード。`0` = 違反なし、`1` = 違反が 1 件以上か想定していない例外、`2` = 検査を始めなかったか、mdmark の点検か Markdown テンプレートの生成が失敗した
+      description: 終了コード。`0` = 違反なし、`1` = 違反が 1 件以上か想定していない例外、`2` = 検査を始めなかったか、mdmark の点検か Markdown テンプレートの生成が失敗したか、処理時間の上限を超えた
     process: |-
-      1. argparse で引数を読み込み、標準出力を UTF-8 にする
+      1. argparse で引数を読み込み、標準出力を UTF-8 にする。`CHECK_LIMIT_KEY` の上限を読み込み（待ちの上限の読み込み）、期限を開始する（期限の開始）
+         - 読み込めない設定の場合、標準エラーへ理由を出し `2` を返却する
       2. lint CLI の在りかを確認し（lint CLI の在りか確認）、`shutil.which("npx")` で npx を探す
          - 見つからない CLI がある場合、見つからない CLI ごとに標準エラーへ `{CLI} がありません。開発コマンドの『環境構築（クローン直後）』で入れてください` を出し `2` を返却する
       3. 作業ディレクトリにある `project-index.yaml` の `documents[]` を読み込む（project-index.yaml の読み込み）
@@ -107,10 +108,11 @@ functions:
       9. 対応表のコピーを検査し（対応表コピーの検査）、違反を同じ形式の行で出す
          設計書のテンプレートを検査し（設計書テンプレートの検査）、違反を同じ形式の行で出す
          8 で設計書のスキーマに違反が無く、設計書テンプレートの検査でテンプレートが無い違反が出ない場合、Markdown のテンプレートを検査し（Markdown テンプレートの検査）、違反を同じ形式の行で出す
-         - `MarkdownTemplateError` の場合、理由を記録して続け、最後の行を出した後に標準エラーへ理由を出し `2` を返却する
+         - `MarkdownTemplateError` か `LimitExceededError` の場合、理由を記録して続け、最後の行を出した後に標準エラーへ理由を出し `2` を返却する
          5 で読み込んだ文書のうち、`schema` が `schemas/design/interface.schema.yaml` の文書を workflow ファイルと突き合わせ（workflow ファイルの突き合わせ）、違反を同じ形式の行で出す
       10. lint を適用する（lint の検査）。違反を `{ファイルのパス}:{行}: {項目のパス}: {tool}/{rule}: {message}`、`warning` の違反は `{内容}` の前に `warning: ` を付けた行で、文書のパスと行の順に出す。続けて、中身の読み込めた文書ごとに map を含む項目を取り出し（map を含む項目の取り出し）、npx で mdmark を起動するコマンドを組み立て（npx 用 mdmark コマンドの組み立て）、まとめて map の点検を呼び（map 点検の呼び出し）、違反を lint と同じ形式の行で出す
          - 読み込めない lint 出力の場合、標準エラーへ理由を出し `1` を返却する
+         - lint の検査か map の点検が期限までに終わらない場合、理由を記録して続け、最後の行を出した後に、記録した理由を 1 行ずつ標準エラーへ出し `2` を返却する
          - mdmark の点検が失敗した場合、それまでの違反の行を出した後、標準エラーへ `mdmark の点検が失敗しました: {理由}` を出し `2` を返却する
       11. 最後に `{文書の数} 件の文書を検査し、違反は {違反の数} 件、警告は {警告の数} 件でした` を出し、違反があれば `1`、無ければ `0` を返却する（警告は数えない）
          - 想定していない例外の場合、`traceback.print_exc()` で標準エラーへ出し `1` を返却する
@@ -187,6 +189,24 @@ functions:
         condition: '`description` の無い文書を持つリポジトリ'
         mock: lint CLI の在りか確認を差し替える。lint の検査を markdownlint の違反 1 件を返却する関数に、map 点検の呼び出しを `MdmarkCheckError` を送出する関数に差し替える
         expected: '`2` を返却し、標準出力にスキーマ違反の行と `markdownlint/` の行、標準エラーに `mdmark の点検が失敗しました` が出る'
+      - name: test_main_when_limit_exceeded
+        case: 正常
+        summary: 処理時間の上限を超える
+        condition: '`description` の無い文書を持つリポジトリ'
+        mock: lint CLI の在りか確認を差し替える。lint の検査を、yamllint の違反 1 件と `LimitExceededError` を返却する関数に、map 点検の呼び出しを `LimitExceededError` を送出する関数に差し替える
+        expected: '`2` を返却し、標準出力にスキーマ違反の行・`yamllint/` の行・検査した件数の行が出て、標準エラーに 2 つの例外の理由が 1 行ずつ出る'
+      - name: test_main_when_settings_invalid
+        case: 正常
+        summary: 設定を読み込めない
+        condition: 違反の無いリポジトリ
+        mock: 待ちの上限の読み込みを `SettingsError` を送出するものに差し替える
+        expected: '`2` を返却し、標準出力が空で、標準エラーに例外の理由が出る'
+      - name: test_main_when_markdown_templates_limit_exceeded
+        case: 正常
+        summary: Markdown テンプレートの生成が処理時間の上限を超える
+        condition: '`description` の無い文書を持つリポジトリ'
+        mock: lint CLI の在りか確認を差し替える。Markdown テンプレートの検査を `LimitExceededError` を送出する関数に、lint の検査を yamllint の違反 1 件と `None` を返却する関数に、map 点検の呼び出しを空を返却する関数に差し替える
+        expected: '`2` を返却し、標準出力にスキーマ違反の行・`yamllint/` の行・検査した件数の行が出て、標準エラーに例外の理由が 1 行のみ出る（`Traceback` が無い）'
     callees:
       - '#functions[load_meta_validator]'
       - MOD-176-1#functions[find_lint_clis]
@@ -202,6 +222,8 @@ functions:
       - MOD-72-6#functions[check_markdown_templates]
       - MOD-176-1#functions[mdmark_npx_command]
       - '#functions[check_target]'
+      - MOD-808-1#functions[load_limits]
+      - MOD-808-2#functions[start_deadline]
     refs:
       - to: IF-72-3
         type: requires
@@ -240,14 +262,20 @@ functions:
         type: Mapping[str, str]
         required: true
         description: '`find_lint_clis` が返却した絶対パス'
+      - name: deadline
+        title: 期限
+        type: Deadline
+        required: true
+        description: 処理全体の期限。Markdown lint の呼び出しへ指定する
     returns:
-      type: list[LintFinding]
-      description: 文書のパスと行の順に並べた違反
+      type: tuple[list[LintFinding], LimitExceededError | None]
+      description: 文書のパスと行の順に並べた違反と、Markdown の lint が期限までに終わらなかった理由。終わった場合の理由は `None`
     process: |-
       1. 中身の読み込めた文書ごとに Markdown を取り出し（lint を適用する Markdown の取り出し）、まとめて Markdown の lint を呼ぶ（Markdown lint の呼び出し）
+         - `LimitExceededError` の場合、Markdown の違反を空にし、理由を記録して続ける
       2. yamllint の設定を読み込み（yamllint 設定の読み込み）、拡張子が `.yaml`・`.yml` の文書と、`YAMLLINT_EXTRA` のうち在るファイルに yamllint を適用する（yamllint の呼び出し）
       3. `YAMLLINT_SCHEMAS_CONFIG` の設定を読み込み（yamllint 設定の読み込み）、`schemas/*.schema.yaml` と `DESIGN_SCHEMAS_DIR` の `*.schema.yaml` をパスの順に UTF-8 で読み込んで yamllint を適用する（yamllint の呼び出し）。UTF-8 で読み込めないファイルは、違反を設計書スキーマの検査と文書種類スキーマの検査が出すため、yamllint を適用せずに飛ばす
-      4. パスと行の順に並べて返却する
+      4. パスと行の順に並べた違反と、記録した理由を返却する
     unit_tests:
       - name: test_check_lints
         case: 正常
@@ -267,6 +295,12 @@ functions:
         condition: '`test_check_lints_when_schemas_use_flow_style` と同じ `lint_dir` と、UTF-8 として不正なバイト列（`b"\xff"`）の `schemas/design/broken.schema.yaml` と、`required: [id, title]` の行を持つ `schemas/rule.schema.yaml`'
         mock: Markdown lint の呼び出しを、空を返却する関数に差し替える
         expected: 例外を出さず、`schemas/rule.schema.yaml` の `brackets` 1 件のみを返却する
+      - name: test_check_lints_when_limit_exceeded
+        case: 正常
+        summary: Markdown の lint が期限までに終わらない
+        condition: '`test_check_lints` と同じ'
+        mock: Markdown lint の呼び出しを、`LimitExceededError` を送出する関数に差し替える
+        expected: '`rules.yaml` の `comments` 2 件と、送出された `LimitExceededError` を返却する'
     callees:
       - MOD-176-1#functions[collect_sources]
       - MOD-176-1#functions[run_markdown_lints]
@@ -796,11 +830,16 @@ functions:
         type: Path
         required: true
         description: 検査するリポジトリ。子プロセスの作業ディレクトリにする
+      - name: deadline
+        title: 期限
+        type: Deadline
+        required: true
+        description: 処理全体の期限
       - name: run
         title: 子プロセスの起動
         type: Callable[..., subprocess.CompletedProcess[str]]
         required: false
-        default: subprocess.run
+        default: run_command
         passing: keyword
         description: 単体テストで差し替える
     returns:
@@ -808,9 +847,8 @@ functions:
       description: （ファイルのパス、行、項目のパス、内容）。`docs/template/markdown/` が無いかずれが無ければ空
     process: |-
       1. `{root}/docs/template/markdown/` が無ければ空を返却する
-      2. `check_all.py` と同じフォルダの `build_markdown_templates.py` を、`["uv", "run", "--frozen", "--script", {そのパス}, "--check"]` で、`cwd` を `root`、打ち切りを `MARKDOWN_TEMPLATES_TIMEOUT_SEC` にして起動する
+      2. `check_all.py` と同じフォルダの `build_markdown_templates.py` を、`["uv", "run", "--frozen", "--script", {そのパス}, "--check"]` で、`cwd` を `root`、期限を `deadline` にして起動する（期限つきの子プロセスの実行）。時間切れの主語は `Markdown テンプレートの生成が`
          - 起動できない場合（`OSError`）、`MarkdownTemplateError("Markdown テンプレートの生成を起動できません: {理由}")` を送出する
-         - 打ち切った場合（`subprocess.TimeoutExpired`）、`MarkdownTemplateError("Markdown テンプレートの生成が {秒数} 秒で終わりませんでした")` を送出する
       3. 終了コードで分ける
          - `0` の場合、空を返却する
          - `1` で、標準出力に空でない行が無い場合（import の失敗など）、`MarkdownTemplateError(子プロセスの標準エラー)` を送出する
@@ -820,9 +858,6 @@ functions:
       - name: MarkdownTemplateError
         condition: 子プロセスを起動できない
         message: '`Markdown テンプレートの生成を起動できません: {理由}`'
-      - name: MarkdownTemplateError
-        condition: '`MARKDOWN_TEMPLATES_TIMEOUT_SEC` で打ち切った'
-        message: '`Markdown テンプレートの生成が {秒数} 秒で終わりませんでした`'
       - name: MarkdownTemplateError
         condition: 終了コードが 0・1 以外
         message: 子プロセスの標準エラー
@@ -835,7 +870,7 @@ functions:
         summary: ずれが無い
         condition: '`docs/template/markdown/` を持つ一時フォルダ'
         mock: '`run` を、終了コード 0 で空の標準出力を返却する関数に差し替える'
-        expected: 空で、`run` に `--check` と `cwd` の一時フォルダと `MARKDOWN_TEMPLATES_TIMEOUT_SEC` が指定された
+        expected: 空で、`run` に `--check` と `cwd` の一時フォルダと期限が指定された
       - name: test_check_markdown_templates_when_folder_missing
         case: 正常
         summary: docs/template/markdown/ が無い
@@ -856,12 +891,11 @@ functions:
         expected: '`MarkdownTemplateError` で、理由が `dev-docs を取得できません`'
         exception: 終了コードが 0・1 以外
       - name: test_check_markdown_templates_when_timeout
-        case: 異常
-        summary: 打ち切る
+        case: 正常
+        summary: 時間切れをそのまま伝播する
         condition: '`test_check_markdown_templates` と同じ'
-        mock: '`run` を、`subprocess.TimeoutExpired` を送出する関数に差し替える'
-        expected: '`MarkdownTemplateError` で、理由に秒数がある'
-        exception: '`MARKDOWN_TEMPLATES_TIMEOUT_SEC` で打ち切った'
+        mock: '`run` を、`LimitExceededError` を送出する関数に差し替える'
+        expected: '`LimitExceededError`（`MarkdownTemplateError` に変えない）'
       - name: test_check_markdown_templates_when_not_started
         case: 異常
         summary: 起動できない
@@ -881,14 +915,19 @@ functions:
         item: constraints[Markdown のテンプレート]
         type: requires
         when: '`check_markdown_templates` を修正する際に、IF-72-3 の「Markdown のテンプレート」の決まりと突き合わせる。'
+    callees:
+      - MOD-808-2#functions[run_command]
 notes:
-  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`_lint.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
+  依存: PEP 723 のメタデータに `ruamel.yaml==0.19.1`（LIB-72-1）と `ruamel.yaml.clib==0.2.15`（LIB-673-1）と `jsonschema>=4.26.0`（LIB-72-2）と `yamllint==1.38.0`（LIB-176-3）を記載し、`knowledge_checks.py`・`build_word_list.py`・`_lint.py`・`_settings.py`・`_process.py`・`_workflow.py`（`check_workflows`）を同じフォルダから import する。
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `JsonValue`（`examples` の要素を `iter_errors` へ指定する型） | JSON・json の値・Json | `_common.py` の `PathPart`（項目パスの部品。別の役割）、jsonschema 型スタブの `_JsonParameter`（非公開） | 新規作成する。jsonschema の引数の型は非公開の名前で import できない |
+    | `CHECK_LIMIT_KEY` | 設定のキー・上限・timeouts・limit_sec | `BUILD_LIMIT_KEY`（MOD-137-1）・`WRITE_CHECK_LIMIT_KEY`（MOD-72-4） | 別に新規作成する。使用するキーはスクリプトごとに違う |
+    | `_print_targets`（実装で追加した非公開の関数） | 出力・違反・行・print | `_print_lints`（lint の違反の出力）、`main` の中の出力の手順 | 既存を広げる（`main` から文書ごとの検査と出力の手順を移す。`_print_lints` は入力の型と警告の扱いが違う） |
+    | `_check_maps`（実装で追加した非公開の関数） | map・点検・時間切れ・check | `check_lints`（lint の検査）・`_check_markdown_templates_after` | 別に新規作成する（理由: 呼ぶ関数と失敗の例外が違う。時間切れの理由を返却する構造は同じにする） |
 
     <!-- /table -->
 test_files:

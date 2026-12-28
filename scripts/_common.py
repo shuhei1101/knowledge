@@ -19,9 +19,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
     from pathlib import Path
 
-# スクリプトの起動から終わりまでの上限（秒）。project-index が 1 回に設ける制限時間に収める
-LIMIT_SEC = 20.0
-
 # read_texts が並列に読むスレッドの数。/mnt/c の 259 件を 1 件ずつ読むと 3.4 秒、16 で 0.2 秒
 READ_WORKERS = 16
 
