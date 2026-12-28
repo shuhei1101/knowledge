@@ -25,6 +25,7 @@ from check_all import (
 
 if TYPE_CHECKING:
     from jsonschema import Draft202012Validator
+    from jsonschema.exceptions import ValidationError
 
     from _common import DocumentRow
 
@@ -629,7 +630,7 @@ def test_check_target_when_pinned_schema_unavailable() -> None:
         (
             1,
             "$",
-            "スキーマ schemas/design/scenario.schema.yaml（design-schemas/v1.0.0）を使えません: "
+            "スキーマ schemas/design/scenario.schema.yaml（design-schemas/v1.0.0） を使えません: "
             "git を起動できません",
         )
     ]
@@ -1726,7 +1727,7 @@ def test_main_when_schema_pinned(
     assert code == 1
     assert (
         "docs/scenario/SC-1-1.yaml:1: $: "
-        "スキーマ schemas/design/scenario.schema.yaml（design-schemas/v1.0.0）を使えません: "
+        "スキーマ schemas/design/scenario.schema.yaml（design-schemas/v1.0.0） を使えません: "
         "タグがありません"
     ) in capsys.readouterr().out.splitlines()
 
@@ -1877,6 +1878,12 @@ def _fetch_returning(files: dict[str, str]) -> Callable[[Path, PurePosixPath, st
     return _fetch
 
 
+def _messages(validator: Draft202012Validator, doc: Mapping[str, str]) -> list[str]:
+    """文書を検査し、誤りの内容を返却する。"""
+    errors = cast("Iterable[ValidationError]", validator.iter_errors(doc))  # pyright: ignore[reportUnknownMemberType]
+    return [error.message for error in errors]
+
+
 def test_build_pinned_validators(tmp_path: Path) -> None:
     """タグの時点のスキーマで $ref を解く（正常系）。"""
     # 準備
@@ -1899,10 +1906,10 @@ def test_build_pinned_validators(tmp_path: Path) -> None:
     other = result[_PINNED_OTHER]
     assert not isinstance(scenario, str)
     assert not isinstance(other, str)
-    assert [e.message for e in scenario.iter_errors({"id": "bad", "title": "シナリオ"})] == [  # pyright: ignore[reportUnknownMemberType]
+    assert _messages(scenario, {"id": "bad", "title": "シナリオ"}) == [
         "'bad' does not match '^SC-\\\\d+-\\\\d+$'"
     ]
-    assert [e.message for e in other.iter_errors({"id": "bad", "title": "シナリオ"})] == [  # pyright: ignore[reportUnknownMemberType]
+    assert _messages(other, {"id": "bad", "title": "シナリオ"}) == [
         "'bad' does not match '^SC-\\\\d+-\\\\d+$'"
     ]
     assert calls == [(tmp_path, PurePosixPath("schemas/design"), "design-schemas/v1.0.0")]
