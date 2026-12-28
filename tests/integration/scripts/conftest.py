@@ -95,6 +95,7 @@ class Completed:
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[Mapping[str, str]], Path]
 type ReplaceGithub = Callable[[Mapping[str, Sequence[str]]], None]
+type TagRepository = Callable[[Path, str], None]
 
 
 def _run(command: Sequence[str], cwd: Path, stdin: str, path: str) -> Completed:
@@ -189,12 +190,8 @@ def repo_factory(tmp_path: Path) -> RepoFactory:
     return _create
 
 
-def _commit_files(repository: Path, paths: Sequence[str]) -> None:
-    """渡したパスの空のファイルを develop に持つ git のリポジトリを作る。"""
-    for path in paths:
-        file = repository / path
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.touch()
+def _commit_all(repository: Path) -> None:
+    """フォルダの全てのファイルを develop に持つ git のリポジトリを作る。"""
     author = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
     for args in (
         ["init", "--quiet", "--initial-branch", "develop"],
@@ -202,6 +199,26 @@ def _commit_files(repository: Path, paths: Sequence[str]) -> None:
         [*author, "commit", "--quiet", "--message", "test"],
     ):
         subprocess.run(["git", "-C", str(repository), *args], timeout=_WAIT_SEC, check=True)  # noqa: S603, S607 - テストで決めた引数のみを渡す
+
+
+def _commit_files(repository: Path, paths: Sequence[str]) -> None:
+    """渡したパスの空のファイルを develop に持つ git のリポジトリを作る。"""
+    for path in paths:
+        file = repository / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.touch()
+    _commit_all(repository)
+
+
+@pytest.fixture
+def tag_repository() -> TagRepository:
+    """フォルダの今の内容をコミットし、タグを付ける関数を返す。"""
+
+    def _tag(root: Path, tag: str) -> None:
+        _commit_all(root)
+        subprocess.run(["git", "-C", str(root), "tag", tag], timeout=_WAIT_SEC, check=True)  # noqa: S603, S607 - テストで決めた引数のみを渡す
+
+    return _tag
 
 
 @pytest.fixture

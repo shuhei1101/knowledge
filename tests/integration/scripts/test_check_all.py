@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 # conftest にある fixture の型
 type RunScript = Callable[..., Completed]
 type RepoFactory = Callable[[dict[str, str]], Path]
+type TagRepository = Callable[[Path, str], None]
 
 # リポジトリの直下
 _REPO = Path(__file__).resolve().parents[3]
@@ -670,11 +671,26 @@ _CONFIG_WITH_INTERFACE = (
 )
 
 
-def _copy_schemas(root: Path, names: list[str]) -> None:
-    """リポジトリの schemas/design/ から、指定したスキーマを root にコピーする。"""
-    (root / "schemas" / "design").mkdir(parents=True, exist_ok=True)
-    for name in names:
-        shutil.copyfile(_REPO / "schemas" / "design" / name, root / "schemas" / "design" / name)
+# インターフェース定義の全ての項目を受け付けるスキーマ
+_ANY_INTERFACE_SCHEMA = (
+    "$schema: https://json-schema.org/draft/2020-12/schema\n"
+    "title: インターフェース定義\n"
+    "type: object\n"
+)
+
+
+def _changed_workflow() -> str:
+    """IF-137-2 と concurrency の値が違い、設計書に無い step を 1 つ持つ workflow を返す。"""
+    return (
+        (_REPO / ".github/workflows/pages.yml")
+        .read_text(encoding="utf-8")
+        .replace("cancel-in-progress: false", "cancel-in-progress: true")
+        .replace(
+            "      - name: 成果物をアップロードする\n",
+            "      - name: 成果物の大きさを確かめる\n        run: du -sh _site\n"
+            "      - name: 成果物をアップロードする\n",
+        )
+    )
 
 
 def test_normal_when_maps_invalid(run_script: RunScript, repo_factory: RepoFactory) -> None:
@@ -699,26 +715,16 @@ def test_normal_when_workflows_differ_from_interfaces(
 ) -> None:
     """エントリーポイントが trigger のインターフェース定義と workflow ファイルとの食い違いを、食い違い 1 件ごとに違反として出す（正常系）。"""
     # 準備
-    workflow = (
-        (_REPO / ".github/workflows/pages.yml")
-        .read_text(encoding="utf-8")
-        .replace("cancel-in-progress: false", "cancel-in-progress: true")
-        .replace(
-            "      - name: 成果物をアップロードする\n",
-            "      - name: 成果物の大きさを確かめる\n        run: du -sh _site\n"
-            "      - name: 成果物をアップロードする\n",
-        )
-    )
     root = repo_factory(
         {
             "project-index.yaml": _CONFIG_WITH_INTERFACE,
             "docs/interface/IF-137-2.yml.yaml": (
                 _REPO / "docs/interface/IF-137-2.yml.yaml"
             ).read_text(encoding="utf-8"),
-            ".github/workflows/pages.yml": workflow,
+            ".github/workflows/pages.yml": _changed_workflow(),
+            "schemas/design/interface.schema.yaml": _ANY_INTERFACE_SCHEMA,
         }
     )
-    _copy_schemas(root, ["interface.schema.yaml", "common.schema.yaml"])
     # 実行
     result = run_script("check_all", root)
     # 検証
@@ -875,3 +881,197 @@ def test_normal_when_design_documents(run_script: RunScript, repo_factory: RepoF
         "docs/scenario/SC-1-1.yaml:2: -: yamllint/comments: too few spaces before comment: expected 2"
     ]
     assert not any(line.startswith("schemas/") for line in lines)
+
+
+# タグの時点の設計書のスキーマ。functions を持ち、id は同じフォルダの共通の型を $ref で指す
+_TAGGED_MODULE_SCHEMA = (
+    "$schema: https://json-schema.org/draft/2020-12/schema\n"
+    "title: モジュール構成\n"
+    "type: object\n"
+    "additionalProperties: false\n"
+    "required:\n"
+    "  - id\n"
+    "  - functions\n"
+    "properties:\n"
+    "  id:\n"
+    "    $ref: common.schema.yaml#/$defs/id\n"
+    "  functions:\n"
+    "    type: array\n"
+    "    x-used-by:\n"
+    "      - 実装で、関数にする。\n"
+)
+
+# 作業ツリーの設計書のスキーマ。functions を持たない
+_CURRENT_MODULE_SCHEMA = (
+    "$schema: https://json-schema.org/draft/2020-12/schema\n"
+    "title: モジュール構成\n"
+    "type: object\n"
+    "additionalProperties: false\n"
+    "required:\n"
+    "  - id\n"
+    "properties:\n"
+    "  id:\n"
+    "    $ref: common.schema.yaml#/$defs/id\n"
+)
+
+# タグの時点と作業ツリーで、id の形式が違う共通の型
+_COMMON_ID_SCHEMA = (
+    "$schema: https://json-schema.org/draft/2020-12/schema\n"
+    "title: 共通の型\n"
+    "$defs:\n"
+    "  id:\n"
+    "    type: string\n"
+    "    pattern: {pattern}\n"
+    "    x-used-by:\n"
+    "      - 実装で、ID にする。\n"
+)
+
+# タグの時点のスキーマにのみ合う設計書
+_TAGGED_MODULE_DOC = "id: MOD-1-1\nfunctions:\n  - create_order\n"
+
+# タグを指す設計書の行と、別の配信元を指す行を持つ project-index.yaml
+_CONFIG_WITH_TAG = (
+    'version: "3"\n'
+    "name: knowledge\n"
+    "documents:\n"
+    "  - id: module\n"
+    "    paths:\n"
+    "      - docs/module/*.yaml\n"
+    "    schema:\n"
+    "      source: knowledge\n"
+    "      path: schemas/design/module.schema.yaml\n"
+    "      ref: {ref}\n"
+    "  - id: pr_tasks\n"
+    "    paths:\n"
+    "      - docs/pr/*/tasks.yaml\n"
+    "    schema:\n"
+    "      source: ai-monitor\n"
+    "      path: schemas/pr-tasks.schema.yaml\n"
+    "      ref: v1.0.0\n"
+)
+
+
+def _pinned_repository(
+    repo_factory: RepoFactory, tag_repository: TagRepository, *, ref: str
+) -> Path:
+    """design-schemas/v1.0.0 のタグの後にスキーマを変更し、設計書の行が ref を指すリポジトリを作る。"""
+    root = repo_factory(
+        {
+            "project-index.yaml": _CONFIG_WITH_TAG.format(ref=ref),
+            "docs/module/MOD-1-1.yaml": _TAGGED_MODULE_DOC,
+            "docs/pr/1/tasks.yaml": "tasks: []\n",
+            "schemas/design/module.schema.yaml": _TAGGED_MODULE_SCHEMA,
+            "schemas/design/common.schema.yaml": _COMMON_ID_SCHEMA.format(pattern=r"^MOD-\d+-\d+$"),
+        }
+    )
+    tag_repository(root, "design-schemas/v1.0.0")
+    (root / "schemas/design/module.schema.yaml").write_text(
+        _CURRENT_MODULE_SCHEMA, encoding="utf-8"
+    )
+    (root / "schemas/design/common.schema.yaml").write_text(
+        _COMMON_ID_SCHEMA.format(pattern=r"^NEW-\d+$"), encoding="utf-8"
+    )
+    return root
+
+
+def test_normal_when_schema_pinned_to_tag(
+    run_script: RunScript, repo_factory: RepoFactory, tag_repository: TagRepository
+) -> None:
+    """作業ツリーのスキーマではなく、タグの時点のスキーマで設計書を検査する（正常系）。"""
+    # 準備
+    root = _pinned_repository(repo_factory, tag_repository, ref="design-schemas/v1.0.0")
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    assert result.exit_code == 0
+    assert result.stdout.splitlines()[-1] == "1 件の文書を検査し、違反は 0 件、警告は 0 件でした"
+
+
+def test_normal_when_pinned_schema_unavailable(
+    run_script: RunScript, repo_factory: RepoFactory, tag_repository: TagRepository
+) -> None:
+    """タグのスキーマを取得できなければ、検査を省略せずに文書ごとの違反として出す（正常系）。"""
+    # 準備
+    root = _pinned_repository(repo_factory, tag_repository, ref="design-schemas/v9.0.0")
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    lines = [
+        line for line in result.stdout.splitlines() if line.startswith("docs/module/MOD-1-1.yaml:")
+    ]
+    assert result.exit_code == 1
+    assert len(lines) == 1
+    assert lines[0].startswith(
+        "docs/module/MOD-1-1.yaml:1: $: スキーマ schemas/design/module.schema.yaml"
+        "（design-schemas/v9.0.0） を使えません: fatal: "
+    )
+
+
+def test_normal_when_pinned_interface_differs_from_workflow(
+    run_script: RunScript, repo_factory: RepoFactory, tag_repository: TagRepository
+) -> None:
+    """インターフェース定義の行がタグのスキーマを指す場合も、workflow との食い違いを違反として出す（正常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "project-index.yaml": (
+                'version: "3"\n'
+                "name: knowledge\n"
+                "documents:\n"
+                "  - id: interface\n"
+                "    paths:\n"
+                "      - docs/interface/*.yaml\n"
+                "    schema:\n"
+                "      source: knowledge\n"
+                "      path: schemas/design/interface.schema.yaml\n"
+                "      ref: design-schemas/v1.0.0\n"
+            ),
+            "docs/interface/IF-137-2.yml.yaml": (
+                _REPO / "docs/interface/IF-137-2.yml.yaml"
+            ).read_text(encoding="utf-8"),
+            ".github/workflows/pages.yml": _changed_workflow(),
+            "schemas/design/interface.schema.yaml": _ANY_INTERFACE_SCHEMA,
+        }
+    )
+    tag_repository(root, "design-schemas/v1.0.0")
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    lines = [
+        line
+        for line in result.stdout.splitlines()
+        if line.startswith("docs/interface/IF-137-2.yml.yaml:")
+    ]
+    assert result.exit_code == 1
+    assert len(lines) == 2
+    assert any(": exclusivity: " in line and "cancel-in-progress: true" in line for line in lines)
+    assert any(": overall_flow: " in line and "成果物の大きさを確かめる" in line for line in lines)
+
+
+def test_error_when_pinned_schema_incomplete(
+    run_script: RunScript, repo_factory: RepoFactory
+) -> None:
+    """自身の配信元を指す schema に ref が無ければ、検査から除外せずに終わる（異常系）。"""
+    # 準備
+    root = repo_factory(
+        {
+            "project-index.yaml": (
+                'version: "3"\n'
+                "name: knowledge\n"
+                "documents:\n"
+                "  - id: module\n"
+                "    paths:\n"
+                "      - docs/module/*.yaml\n"
+                "    schema:\n"
+                "      source: knowledge\n"
+                "      path: schemas/design/module.schema.yaml\n"
+            ),
+            "docs/module/MOD-1-1.yaml": _TAGGED_MODULE_DOC,
+        }
+    )
+    # 実行
+    result = run_script("check_all", root)
+    # 検証
+    assert result.exit_code == 2
+    assert "documents[0]" in result.stderr
+    assert "path と ref が必要です" in result.stderr
