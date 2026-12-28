@@ -38,11 +38,17 @@ layers:
     location: runner
     run_runner: |-
       ```bash
-      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の既定 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        # 上限は、環境変数 WATCH_LIMIT_SEC（実行の完了）と GH_LIMIT_SEC（gh の操作 1 回）で上書きする
-        watch_limit=${WATCH_LIMIT_SEC:-2700}
-        gh_limit=${GH_LIMIT_SEC:-120}
+      (
+        # 上限は、環境変数 GH_LIMIT_SEC（gh の操作 1 回）・VISIBLE_LIMIT_SEC（起動した実行の参照）・WATCH_LIMIT_SEC（実行の完了）で上書きする
+        # WATCH_LIMIT_SEC の既定 3900 秒は、workflow の timeout-minutes（60 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        gh_limit=${GH_LIMIT_SEC:-120}; visible_limit=${VISIBLE_LIMIT_SEC:-10}; watch_limit=${WATCH_LIMIT_SEC:-3900}
+        run_url=$(timeout -k 30 "$gh_limit" gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=unit | grep -o 'https://[^ ]*/actions/runs/[0-9]*') || { echo "workflow を起動できないか、$gh_limit 秒で終わりません（環境変数: GH_LIMIT_SEC）" >&2; exit 1; }
+        run_id=${run_url##*/}
+        end=$(($(date +%s) + visible_limit))
+        until timeout -k 30 "$gh_limit" gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id を $visible_limit 秒参照できません（環境変数: VISIBLE_LIMIT_SEC）" >&2; exit 1; fi
+          sleep 1
+        done
         end=$(($(date +%s) + watch_limit))
         while :; do
           left=$((end - $(date +%s)))
@@ -55,7 +61,7 @@ layers:
         n=0
         until log=$(timeout -k 30 "$gh_limit" gh run view "$run_id" --log); do
           n=$((n+1))
-          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できないか、1 回が $gh_limit 秒で終わりません（環境変数: GH_LIMIT_SEC）" >&2; exit 1; fi
           sleep 30
         done
         printf '%s\n' "$log"
@@ -88,11 +94,17 @@ layers:
     location: runner
     run_runner: |-
       ```bash
-      run_url=$(gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') && run_id=${run_url##*/} && (n=0; until gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do n=$((n+1)); if [ $n -ge 10 ]; then echo "実行 $run_id を 10 秒参照できません" >&2; exit 1; fi; sleep 1; done) && (
-        # 上限の既定 2700 秒は、workflow の timeout-minutes（40 分）に、ランナーの割り当てを待つ 5 分を加えた値
-        # 上限は、環境変数 WATCH_LIMIT_SEC（実行の完了）と GH_LIMIT_SEC（gh の操作 1 回）で上書きする
-        watch_limit=${WATCH_LIMIT_SEC:-2700}
-        gh_limit=${GH_LIMIT_SEC:-120}
+      (
+        # 上限は、環境変数 GH_LIMIT_SEC（gh の操作 1 回）・VISIBLE_LIMIT_SEC（起動した実行の参照）・WATCH_LIMIT_SEC（実行の完了）で上書きする
+        # WATCH_LIMIT_SEC の既定 3900 秒は、workflow の timeout-minutes（60 分）に、ランナーの割り当てを待つ 5 分を加えた値
+        gh_limit=${GH_LIMIT_SEC:-120}; visible_limit=${VISIBLE_LIMIT_SEC:-10}; watch_limit=${WATCH_LIMIT_SEC:-3900}
+        run_url=$(timeout -k 30 "$gh_limit" gh workflow run test.yml --ref "$(git branch --show-current)" -f layer=integration -f paths="{結合テストのパス}" | grep -o 'https://[^ ]*/actions/runs/[0-9]*') || { echo "workflow を起動できないか、$gh_limit 秒で終わりません（環境変数: GH_LIMIT_SEC）" >&2; exit 1; }
+        run_id=${run_url##*/}
+        end=$(($(date +%s) + visible_limit))
+        until timeout -k 30 "$gh_limit" gh api "repos/{owner}/{repo}/actions/runs/$run_id?exclude_pull_requests=true" > /dev/null 2>&1; do
+          if [ "$(date +%s)" -ge "$end" ]; then echo "実行 $run_id を $visible_limit 秒参照できません（環境変数: VISIBLE_LIMIT_SEC）" >&2; exit 1; fi
+          sleep 1
+        done
         end=$(($(date +%s) + watch_limit))
         while :; do
           left=$((end - $(date +%s)))
@@ -105,7 +117,7 @@ layers:
         n=0
         until log=$(timeout -k 30 "$gh_limit" gh run view "$run_id" --log); do
           n=$((n+1))
-          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できません" >&2; exit 1; fi
+          if [ $n -ge 3 ]; then echo "実行 $run_id のログを 3 回取得できないか、1 回が $gh_limit 秒で終わりません（環境変数: GH_LIMIT_SEC）" >&2; exit 1; fi
           sleep 30
         done
         printf '%s\n' "$log"

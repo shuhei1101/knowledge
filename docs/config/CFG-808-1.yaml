@@ -8,13 +8,16 @@ files:
     notes: 最初に読み込む。スクリプトと同じリポジトリのファイルを使用する。無い場合と読み込めない場合はエラー
   - file: ~/.config/knowledge/settings.yaml
     manages: 端末ごとに上書きする値
-    notes: 既定値の次に読み込む。git 管理外。環境変数 `XDG_CONFIG_HOME` がある場合は `${XDG_CONFIG_HOME}/knowledge/settings.yaml`。環境変数 `KNOWLEDGE_CONFIG` がある場合は、そのパスのファイルを代わりに使用する。無い場合は飛ばす（`KNOWLEDGE_CONFIG` で指定したファイルが無い場合はエラー）
+    notes: 既定値の次に読み込む。git 管理外。環境変数 `XDG_CONFIG_HOME` がある場合は `${XDG_CONFIG_HOME}/knowledge/settings.yaml`。無い場合は飛ばす
   - file: settings.local.yaml
     manages: checkout ごとに上書きする値
-    notes: 最後に読み込む。git 管理外。リポジトリの直下に配置する。無い場合は飛ばす
+    notes: 端末ごとの値の次に読み込む。git 管理外。スクリプトと同じリポジトリの直下に配置する。無い場合は飛ばす
   - file: config/settings.sample.yaml
     manages: 上書きできるキーの一覧
     notes: スクリプトは読み込まない
+  - file: 環境変数 `KNOWLEDGE_CONFIG` が指すファイル
+    manages: その実行のみ上書きする値
+    notes: 最後に読み込む。環境変数が無い場合は飛ばす。指定したファイルが無い場合はエラー
 settings:
   - key: timeouts.build_pages.limit_sec
     title: Pages 成果物を作成する上限
@@ -62,7 +65,7 @@ settings:
     missing: エラー
     allowed: 0 より大きい数
     description: 「文書の違反検査」が、起動から終了までに子プロセス（lint CLI・mdmark）を待つ上限（秒）
-    reason: 外側の待ちは project-index の `script_timeout_sec` で、書き込みの応答は MCP の待ち時間にも制限されるため、下限値の 10 分まで延長できない。外側の待ちを 1.5 で割った値にする。`script_timeout_sec` を変えた端末では、この値も上書きする
+    reason: 外側の待ちは、project-index の `script_timeout_sec` と、`write_deadline_sec` の残り時間の短い方。書き込みの応答は MCP の待ち時間にも制限されるため、下限値の 10 分まで延長できない。`script_timeout_sec` を 1.5 で割った値にし、`script_timeout_sec` を変えた端末では、この値も上書きする。`write_deadline_sec` の残り時間のほうが短い書き込みでは、project-index が先に打ち切る。残り時間に合わせて短くすると、ほかの処理が短い書き込みでも正常な検査を打ち切るため、この値を維持する
     reload: immediate
     refs:
       - to: NFR-72-1
@@ -131,7 +134,7 @@ settings:
         when: 値を変える際に、ジョブの打ち切りと突き合わせる。
 notes:
   読み込みの決まり: |-
-    - 既定値・端末ごとの値・checkout ごとの値の順に、キー単位で重ねる
+    - 既定値・端末ごとの値・checkout ごとの値・`KNOWLEDGE_CONFIG` の値の順に、キー単位で重ねる
     - 上書きするファイルは、変えるキーのみを持つ
     - 既定値に無いキーは使用せず、ファイルのパスとキーを標準エラーへ 1 行で出して続ける。別のブランチのキーを持つ端末でも動作させるため
     - YAML として読み込めないファイルと、許可する範囲に無い値は、`{ファイル}: {キー}: {理由}` を出してエラーにする
