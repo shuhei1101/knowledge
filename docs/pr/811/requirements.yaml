@@ -1,0 +1,28 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-137-1.yaml
+    impact: run_only
+    detail: 別の配信元のファイル一覧の取得を待つ上限の根拠が変わる。配信の流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-352-1.yaml
+    impact: run_only
+    detail: mdmark の参照先の取得を待つ上限の根拠が変わる。テスト実行の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/config/CFG-808-1.yaml
+    new: false
+    change: クローンの上限の理由を実測の結果へ書き換え、テストの git・gh の操作を計測しない理由を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-28T08:34:46.437044+00:00'
+scope_out:
+  - item: timeouts.tests.github_command.limit_sec（120 秒）の計測
+    reason: push・ワークフローの起動などの書き込みを含み、1,000 回の実行で GitHub に不要なデータが残り、全リポジトリで共有する API の利用上限も消費する。計測しない理由を CFG-808-1 に記載する
+    plan: none
+  - item: GitHub Actions のランナーでの計測
+    reason: 手元の実測から得た p99.9 の 3 倍が 60 秒を下回る。ランナーでの Pages 成果物の作成は、全てのクローンを含めた実測の最大が 58 秒（#808 で記録）のため、1 件のクローンは 60 秒に達していない
+    plan: none
+  - item: NFR-72-1 にある build・deploy ジョブの余裕の計測
+    reason: 入れ子の待ちの余裕で、計測の対象がクローンではなくジョブの処理のため、要望に含まれない
+    plan: none
