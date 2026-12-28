@@ -285,18 +285,28 @@ def line_of(doc: CommentedMap, parts: Sequence[PathPart]) -> int:
     return line
 
 
-def load_config(root: Path) -> list[DocumentRow]:
-    """project-index.yaml にある documents[] の行を読む。"""
+def _read_config(root: Path) -> CommentedMap:
+    """project-index.yaml を読む。"""
     path = root / CONFIG
     if not path.is_file():
         message = f"{CONFIG} がありません"
         raise ConfigError(message)
     try:
-        doc = load_document(path.read_text(encoding="utf-8"))
+        return load_document(path.read_text(encoding="utf-8"))
     except DocumentError as error:
         message = f"{CONFIG} の {error.line} 行目が読めません: {error.message}"
         raise ConfigError(message) from error
-    documents = as_list(cast("Mapping[str, object]", doc).get("documents"))
+
+
+def load_source_name(root: Path) -> str | None:
+    """project-index.yaml にある配信元の名前を読む。文字列でなければ None。"""
+    name = cast("Mapping[str, object]", _read_config(root)).get("name")
+    return name if isinstance(name, str) else None
+
+
+def load_config(root: Path) -> list[DocumentRow]:
+    """project-index.yaml にある documents[] の行を読む。"""
+    documents = as_list(cast("Mapping[str, object]", _read_config(root)).get("documents"))
     rows = [as_mapping(row) for row in documents] if documents is not None else [None]
     if not all(row is not None for row in rows):
         message = f"{CONFIG} に documents の配列がありません"

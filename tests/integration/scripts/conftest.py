@@ -123,6 +123,7 @@ type RunScript = Callable[..., Completed]
 type SetLimit = Callable[[str, float], Path]
 type RepoFactory = Callable[[Mapping[str, str]], Path]
 type ReplaceGithub = Callable[[Mapping[str, Sequence[str]]], None]
+type TagRepository = Callable[[Path, str], None]
 
 
 def _is_alive(pid: int) -> bool:
@@ -222,12 +223,8 @@ def repo_factory(tmp_path: Path) -> RepoFactory:
     return _create
 
 
-def _commit_files(repository: Path, paths: Sequence[str]) -> None:
-    """渡したパスの空のファイルを develop に持つ git のリポジトリを作る。"""
-    for path in paths:
-        file = repository / path
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.touch()
+def _commit_all(repository: Path) -> None:
+    """フォルダの全てのファイルを develop に持つ git のリポジトリを作る。"""
     author = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
     for args in (
         ["init", "--quiet", "--initial-branch", "develop"],
@@ -240,6 +237,31 @@ def _commit_files(repository: Path, paths: Sequence[str]) -> None:
             subject=f"git {' '.join(args)} が",
         )
         result.check_returncode()
+
+
+def _commit_files(repository: Path, paths: Sequence[str]) -> None:
+    """渡したパスの空のファイルを develop に持つ git のリポジトリを作る。"""
+    for path in paths:
+        file = repository / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.touch()
+    _commit_all(repository)
+
+
+@pytest.fixture
+def tag_repository() -> TagRepository:
+    """フォルダの今の内容をコミットし、タグを付ける関数を返す。"""
+
+    def _tag(root: Path, tag: str) -> None:
+        _commit_all(root)
+        result = run_command(
+            ["git", "-C", str(root), "tag", tag],
+            deadline=start_deadline(_SCRIPT_LIMIT),
+            subject="git tag が",
+        )
+        result.check_returncode()
+
+    return _tag
 
 
 @pytest.fixture

@@ -767,6 +767,62 @@ functions:
         condition: '`dev-yaml`'
         mock: なし
         expected: '`None`'
+  - name: load_source_name
+    title: 配信元の名前の読み込み
+    kind: 関数
+    container: scripts/_common.py
+    usecase: 共通
+    role: 読み込み
+    scope: public
+    summary: '`project-index.yaml` の `name` を読み込む'
+    args:
+      - name: root
+        title: リポジトリの直下
+        type: Path
+        required: true
+        description: '`project-index.yaml` を持つフォルダ'
+    returns:
+      type: str | None
+      description: 配信元の名前。`name` が無いか文字列でない場合は `None`
+    process: |-
+      1. `load_config` と同じ手順で `project-index.yaml` を読み込む（ファイルが無い場合と読み込めない場合の例外も同じ）
+      2. `name` が文字列ならその値、それ以外は `None` を返却する
+    exceptions:
+      - name: ConfigError
+        condition: '`project-index.yaml` が無い'
+        message: project-index.yaml がありません
+      - name: ConfigError
+        condition: YAML として読み込めない
+        message: 'project-index.yaml の {行} 行目が読めません: {理由}'
+    unit_tests:
+      - name: test_load_source_name
+        case: 正常
+        summary: 名前を読み込む
+        condition: '`name: knowledge` を持つ `project-index.yaml`'
+        mock: なし（一時ディレクトリ）
+        expected: '`knowledge`'
+      - name: test_load_source_name_when_no_name
+        case: 正常
+        summary: 名前が無い
+        condition: '`documents: []` のみの `project-index.yaml`'
+        mock: なし（一時ディレクトリ）
+        expected: '`None`'
+      - name: test_load_source_name_when_missing
+        case: 異常
+        summary: ファイルが無い
+        condition: 空の一時フォルダ
+        mock: なし（一時ディレクトリ）
+        expected: '`ConfigError` で、メッセージが `project-index.yaml がありません`'
+        exception: '`project-index.yaml` が無い'
+      - name: test_load_source_name_when_broken
+        case: 異常
+        summary: YAML として読み込めない
+        condition: 括弧の閉じていない `project-index.yaml`
+        mock: なし（一時ディレクトリ）
+        expected: '`ConfigError` で、メッセージに行'
+        exception: YAML として読み込めない
+    callees:
+      - MOD-72-2#functions[load_document]
 test_files:
   - tests/unit/scripts/test_common.py
 notes:
@@ -780,6 +836,7 @@ notes:
     | `load_config` にある行の型の確認（`_document_row`・`_is_strings`・`_ROW_CHECKS`） | 文字列の配列・型の確認・strings | `_common.py` の `strings`（文字列以外の要素を除いて返却する） | 新規作成する。`strings` は要素を除くため、要素が全て文字列かの判定に使用できない |
     | `SOURCE_REPOSITORIES` | 配信元・リポジトリ・source・repository・shuhei1101 | `build_pages.py` の `DEVELOP_BLOB_URL`（knowledge のみの URL） | 別に新規作成する。配信元の ID とリポジトリ名の対応を持つ既存は無い。`build_pages.py` と `knowledge_checks.py` が使用する知識のため、共通の配置先に 1 か所で持つ |
     | `split_reference` | 参照・分解・split・partition・id: | `build_pages.py` の `_REFERENCE`、`knowledge_checks.py` の `ID_LINK`（どちらも本文から参照を取り出す正規表現） | 別に新規作成する。取り出した参照先を分ける役割で、出力が違う |
+    | `load_source_name` | 配信元の名前・name・source・project-index.yaml | `_common.py` の `load_config`（`documents[]` のみを返却する） | 別に新規作成する。返却する値が違い、`load_config` の戻り値を変えると 4 つの呼び出し元に影響する。ファイルの読み込みは `_read_config` にまとめ、`load_config` と共用する |
 
     <!-- /table -->
 tags:

@@ -76,20 +76,20 @@
 
 ## レートリミット
 
-<!-- table: {"kind": "data", "columns": {"補足": {"width": {"mode": "nowrap"}}}} -->
-| 対象 | 上限 | 補足 |
-| --- | --- | --- |
-| {対象} | {上限} | {補足} |
+<!-- table: {"kind": "data"} -->
+| 対象 | 上限 |
+| --- | --- |
+| {対象} | {上限} |
 <!-- /table -->
 
 **再試行**: {再試行}
 
 ## 課金単価
 
-<!-- table: {"kind": "data", "columns": {"補足": {"width": {"mode": "nowrap"}}}} -->
-| 対象 | 単価 | 補足 |
-| --- | --- | --- |
-| {対象} | {単価} | {補足} |
+<!-- table: {"kind": "data"} -->
+| 対象 | 単価 |
+| --- | --- |
+| {対象} | {単価} |
 <!-- /table -->
 
 <!-- table: {"kind": "plain"} -->
@@ -128,10 +128,10 @@
 
 #### リクエスト
 
-<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}, "補足": {"width": {"mode": "nowrap"}}}} -->
-| パラメータ | 型 | 必須 | 条件 | 既定 | 説明 | 制限 | 補足 | 配置場所 | 形式 | 例 | 空を許可 | 状態 | 確認の状態 | 確認日時 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| {パラメータ} | {型} | true / false | {条件} | {既定} | {説明} | {制限} | {補足} | path / query / header / cookie / body | {形式} | {例} | true / false | planned / implemented / deprecated / removed | verified / docs_only / unverified | {確認日時} |
+<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->
+| パラメータ | 型 | 必須 | 条件 | 既定 | 説明 | 制限 | 配置場所 | 形式 | 例 | 空を許可 | 状態 | 確認の状態 | 確認日時 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| {パラメータ} | {型} | true / false | {条件} | {既定} | {説明} | {制限} | path / query / header / cookie / body | {形式} | {例} | true / false | planned / implemented / deprecated / removed | verified / docs_only / unverified | {確認日時} |
 <!-- /table -->
 
 <!-- tabs -->
@@ -144,18 +144,18 @@
 
 #### レスポンス
 
-<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}, "補足": {"width": {"mode": "nowrap"}}}} -->
-| フィールド | 型 | 条件 | 説明 | 制限 | 補足 | 確認の状態 | 確認日時 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| {フィールド} | {型} | {条件} | {説明} | {制限} | {補足} | verified / docs_only / unverified | {確認日時} |
+<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->
+| フィールド | 型 | 条件 | 説明 | 制限 | 確認の状態 | 確認日時 |
+| --- | --- | --- | --- | --- | --- | --- |
+| {フィールド} | {型} | {条件} | {説明} | {制限} | verified / docs_only / unverified | {確認日時} |
 <!-- /table -->
 
 **同形のレスポンス**: {同形のレスポンス}
 
-<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}, "補足": {"width": {"mode": "nowrap"}}}} -->
-| ヘッダー | 説明 | 補足 |
-| --- | --- | --- |
-| {ヘッダー} | {説明} | {補足} |
+<!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->
+| ヘッダー | 説明 |
+| --- | --- |
+| {ヘッダー} | {説明} |
 <!-- /table -->
 
 <!-- tabs -->
@@ -168,10 +168,10 @@
 
 #### ステータスコード
 
-<!-- table: {"kind": "data", "columns": {"補足": {"width": {"mode": "nowrap"}}}} -->
-| ステータスコード | 発生条件 | 補足 |
-| --- | --- | --- |
-| {ステータスコード} | {発生条件} | {補足} |
+<!-- table: {"kind": "data"} -->
+| ステータスコード | 発生条件 |
+| --- | --- |
+| {ステータスコード} | {発生条件} |
 <!-- /table -->
 
 **関連**
@@ -207,7 +207,7 @@
 | 概要 | {概要} |
 <!-- /table -->
 
-- {条件}
+- {本文}
 
 #### 対処法
 

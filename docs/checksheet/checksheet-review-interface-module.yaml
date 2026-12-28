@@ -32,16 +32,16 @@ related:
   - to: flowchart-interface-choice
     type: references
     when: 機能を呼ぶインターフェース・手順を指定する方法の種類を確認する場合
-  - to: html-core-buildless
-    type: references
-    when: ブラウザで動くスクリプトの拡張子を確認する場合
   - to: flowchart-nonfunctional-layer
     type: references
     when: 件数と上限の記載先を確認する場合
 items:
   - id: overview
     name: 概要
-    body: インターフェース定義とモジュール構成の設計書をレビューする場合の観点。
+    body: |-
+      インターフェース定義とモジュール構成の設計書と、定義のみのコードをレビューする場合の観点。
+
+      設計書スキーマのタグが `design-schemas/v17.0.0` より前のリポジトリでは、`search_docs` に `ref: design-schemas/v16.0.2` を指定して参照する。
 aspects:
   - id: aspect-review-interface-module-01
     name: 状態と遷移の網羅
@@ -76,7 +76,7 @@ aspects:
     visibility: internal
   - id: aspect-review-interface-module-04
     name: 型と名前の一致
-    description: インターフェース定義とモジュール構成で型と名前が一致していること
+    description: インターフェース定義と定義のみのコードで型と名前が一致していること
     tags:
       - name: target:インターフェース定義
         main: true
@@ -129,7 +129,7 @@ aspects:
   - id: aspect-review-interface-module-09
     name: プロバイダー依存の分離
     description: インターフェース定義側に具体的なプロバイダー依存の記述が無いこと
-    note: プロバイダー依存（特定 API や特定ライブラリ）はモジュール構成側にインターフェースや関数型を用いて抽象化する（今後の横展開、拡張性を考慮されていること。いわゆる Adapter パターン）
+    note: プロバイダー依存（特定 API や特定ライブラリ）は、定義のみのコードにあるインターフェースや関数型で分離する
     tags:
       - name: target:インターフェース定義
         main: true
@@ -138,9 +138,9 @@ aspects:
       - name: process:モジュール構成設計
     visibility: internal
   - id: aspect-review-interface-module-10
-    name: 物理ファイルごとのモジュール構成
-    description: モジュール構成の設計書が物理ファイル 1 つにつき 1 つで、全要素の `container` が同じ物理ファイルを指していること
-    note: 分類の構成図・決まりは分類ごとの設計書（`docs/module/{ID}.yaml`）が持ち、要素は持たない。ファイルの配置はフォルダ構成の設計書が持つ
+    name: 機能単位のモジュール構成
+    description: モジュール構成の設計書が機能 1 つにつき 1 つで、依存の向きと分割の方針のみを持つこと
+    note: 関数・型・単体テストの記載を指摘する
     tags:
       - name: target:インターフェース定義
         main: true
@@ -189,16 +189,6 @@ aspects:
       - name: process:インターフェース定義設計
       - name: process:モジュール構成設計
     visibility: internal
-  - id: aspect-review-interface-module-15
-    name: ブラウザ用スクリプトの拡張子
-    description: モジュール構成の設計書が、ブラウザのスクリプトを `.ts` のファイルで設計し、`.js` を手書きする設計（ファイル名が `.js.yaml` の設計書など）になっていないこと
-    note: '`.js` で記載してよいのは [js で記載してよい場合](id:html-core-buildless#script-extension-02) のみ。HTML に直接記載する `<script>` の処理も `.ts` へ分けているかを確認する（[HTML に直接記載する script](id:html-core-buildless#script-extension-04)）'
-    tags:
-      - name: target:インターフェース定義
-        main: true
-      - name: target:モジュール構成
-      - name: process:モジュール構成設計
-    visibility: internal
   - id: aspect-review-interface-module-16
     name: workflow 依存のキャッシュ
     description: 実行場所が `runner` の層を回す workflow で、依存とブラウザをキャッシュする step と、develop のキャッシュを作る起動があること
@@ -207,4 +197,21 @@ aspects:
       - name: target:インターフェース定義
         main: true
       - name: process:インターフェース定義設計
+    visibility: internal
+  - id: aspect-review-interface-module-17
+    name: 定義のみのコード
+    description: 型・インターフェース・関数のシグネチャのみのコードが、実装の前にコミットされていること
+    note: 規約 [V字モデル](id:dev-v-model#definition-code-01)
+    tags:
+      - name: target:実装コード
+        main: true
+      - name: process:モジュール構成設計
+    visibility: internal
+  - id: aspect-review-interface-module-18
+    name: 抽象化の要否
+    description: インターフェース・関数型による抽象化が、規約 [設計原則](id:dev-design-principles) の条件を満たす箇所にあり、満たさない箇所に無いこと
+    tags:
+      - name: target:実装コード
+        main: true
+      - name: process:モジュール構成設計
     visibility: internal

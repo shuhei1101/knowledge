@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 from ruamel.yaml.comments import CommentedMap
 
+import _common
 from _common import (
     CodeBlock,
     ConfigError,
@@ -417,3 +418,39 @@ def test_split_reference_when_same_source() -> None:
     result = split_reference("dev-yaml")
     # 検証
     assert result is None
+
+
+def test_load_source_name(tmp_path: Path) -> None:
+    """名前を読み込む（正常系）。"""
+    # 準備
+    (tmp_path / "project-index.yaml").write_text("name: knowledge\n", encoding="utf-8")
+    # 実行
+    result = _common.load_source_name(tmp_path)
+    # 検証
+    assert result == "knowledge"
+
+
+def test_load_source_name_when_no_name(tmp_path: Path) -> None:
+    """名前が無い（正常系）。"""
+    # 準備
+    (tmp_path / "project-index.yaml").write_text("documents: []\n", encoding="utf-8")
+    # 実行
+    result = _common.load_source_name(tmp_path)
+    # 検証
+    assert result is None
+
+
+def test_load_source_name_when_missing(tmp_path: Path) -> None:
+    """project-index.yaml が無い（異常系）。"""
+    # 実行・検証
+    with pytest.raises(ConfigError, match=r"project-index\.yaml がありません"):
+        _common.load_source_name(tmp_path)
+
+
+def test_load_source_name_when_broken(tmp_path: Path) -> None:
+    """YAML として読み込めない（異常系）。"""
+    # 準備
+    (tmp_path / "project-index.yaml").write_text("name: [\n", encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(ConfigError, match=r"project-index\.yaml の \d+ 行目が読めません"):
+        _common.load_source_name(tmp_path)

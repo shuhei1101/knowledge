@@ -605,6 +605,121 @@ flows:
       - '標準出力に、1 件目の文書の 2 行それぞれについて `{文書のパス}:{行}: items[0].body: textlint/no-noun-no-chain: {内容}` の行が出る'
       - 標準出力に 2 件目の文書の textlint の違反の行が出ない
     test: test_normal_when_documents_chain_no
+  - name: 正常系（設計書の行がタグのスキーマを指す）
+    summary: 作業ツリーのスキーマではなく、タグの時点のスキーマで設計書を検査する
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`docs/module/` の設計書 1 件と、`schemas/meta.schema.yaml`・`schemas/design/` のスキーマを持つ、一時の Git リポジトリ'
+        notes: タグの時点のスキーマは `functions` を持ち、作業ツリーのスキーマは持たない。設計書は `functions` を持つ
+      - name: project-index.yaml
+        description: '`schema` がタグを指す `docs/module/` の行と、`source` が別の配信元の行を 1 つずつ持つ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant G as git
+        C->>S: リポジトリの直下で起動する
+        S->>S: project-index.yaml の documents を読み込む
+        S->>G: ref の時点のスキーマのフォルダを取得する
+        G-->>S: フォルダのスキーマ
+        loop タグを指す行の文書
+          S->>S: 取得したスキーマで検査する
+        end
+        S-->>C: 終了コード 0 と件数の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 0
+      - 標準出力の最終行が、文書 1 件・違反 0 件・警告 0 件を示す（別の配信元を指す行の文書を含まない）
+    test: test_normal_when_schema_pinned_to_tag
+  - name: 正常系（タグのスキーマを取得できない・終了コード 1）
+    summary: 検査を省略して合格にせず、文書ごとの違反として出す
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: 正常系（設計書の行がタグのスキーマを指す）の一時の Git リポジトリで、`ref` に存在しないタグを記載したもの
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant G as git
+        C->>S: リポジトリの直下で起動する
+        S->>S: project-index.yaml の documents を読み込む
+        S->>G: ref の時点のスキーマのフォルダを取得する
+        G-->>S: 終了コード 128 と理由
+        S-->>C: 終了コード 1 と文書ごとの違反の行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - '標準出力に `{設計書のパス}:1: $: {内容}` の行が 1 件出て、内容がスキーマのパス・タグ・理由を含む'
+    test: test_normal_when_pinned_schema_unavailable
+  - name: 正常系（タグを指すインターフェース定義が workflow と食い違う・終了コード 1）
+    summary: インターフェース定義の行がタグのスキーマを指す場合も、workflow との食い違いを違反として出す
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: 正常系（workflow のファイルがインターフェース定義と食い違う・終了コード 1）と同じ文書と workflow を持つ、一時の Git リポジトリ
+        notes: '`docs/interface/` の行の `schema` が、タグの時点の `schemas/design/interface.schema.yaml` を指す'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant G as git
+        C->>S: リポジトリの直下で起動する
+        S->>G: ref の時点のスキーマのフォルダを取得する
+        G-->>S: フォルダのスキーマ
+        S->>S: 取得したスキーマで検査する
+        S->>S: workflow のファイルを読み込み、設計書と比べる
+        S-->>C: 終了コード 1 と食い違いの行
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 1
+      - '標準出力に `{設計書のパス}:{行}: exclusivity: {内容}` と `{設計書のパス}:{行}: overall_flow: {内容}` の 2 行が出る'
+    test: test_normal_when_pinned_interface_differs_from_workflow
+  - name: 異常系（タグの指定が不足している・終了コード 2）
+    summary: 自身の配信元を指す `schema` に `path` か `ref` が無ければ、検査から除外せずに終わる
+    setup:
+      - name: Mock
+        description: 差し替えない
+      - name: リポジトリ
+        description: '`name` が `knowledge` で、`schema` が `source: knowledge` と `path` のみを持つ行の `project-index.yaml` と、その行が指す設計書 1 件と、`schemas/meta.schema.yaml` を持つ一時フォルダ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as 呼び出し元
+        participant S as 全文書の検査
+        participant F as リポジトリ
+        C->>S: リポジトリの直下で起動する
+        S->>F: project-index.yaml を読み込む
+        F-->>S: ref の無い schema
+        S-->>C: 終了コード 2 と標準エラーの理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 終了コードが 2
+      - 標準エラーに、`documents[]` の添字と、`path` と `ref` が必要なことが出る
+    test: test_error_when_pinned_schema_incomplete
   - name: 異常系（処理時間の上限を超える・終了コード 2）
     summary: 上限までに終わらない子プロセスを停止し、他の検査の違反を出し終えてから終わる
     setup:
@@ -702,7 +817,7 @@ exceptions:
   - name: 終了コード 1
     condition: 違反（設計書スキーマの誤りを含む）が 1 件以上ある。全ての文書と設計書のスキーマを検査し終えてから返却する
   - name: 終了コード 2
-    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、設定を読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown テンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる。処理時間の上限を超えた場合も、他の検査を終えてから終了コード 2 で終わる
+    condition: markdownlint-cli2・textlint が `--lint-dir` の `node_modules/.bin/` に無いか、`npx` が `PATH` に無いか、`project-index.yaml` が無い・YAML として読み込めないか、自身の配信元を指す `schema` に `path` か `ref` が無いか、設定を読み込めないか、`schemas/meta.schema.yaml` が無い・YAML として読み込めない・それ自身が JSON Schema 2020-12 のメタスキーマに合わない。mdmark の点検が失敗した場合（終了コードが 0・1 以外か、標準出力の最終行が `ずれ {件数} 件` でない）も、他の検査を終えてから標準エラーに mdmark の標準エラーを出して終了コード 2 で終わる。「Markdown テンプレートの生成」が終了コード 2 で終わったか起動できなかった場合も、他の検査を終えてから標準エラーにその標準エラーを出して終了コード 2 で終わる。処理時間の上限を超えた場合も、他の検査を終えてから終了コード 2 で終わる
 constraints:
   - item: 検査の範囲
     constraint: '`project-index.yaml` にある `documents[]` の全ての行（`docs/` の種類と files.yaml の行）。行ごとに `schema` が指すスキーマで検査し、`validators[]` に `knowledge-checks` を持つ行はその検査も適用する。
@@ -786,8 +901,36 @@ constraints:
       名詞の並び（接頭詞・英字・空白と、英字の単語の中の `-`・`_`・`.` を含む）を連体化の「の」（直前の格助詞を含む。への・との など）でつないだ連鎖で、2 つ目の「の」の後ろに名詞が続いたら、2 つ目の「の」の位置で違反 1 件にし、`textlint/no-noun-no-chain: 「の」が 2 つ以上続いています（文体のルール 2）` を出す。
       非自立の名詞（うち・とおり・まま・ため など）と、それ以外の記号（中黒・矢印・コロン・スラッシュ・等号・句読点・括弧。kuromojin がカタカナと中黒を 1 つの名詞で返却する場合も、中黒の位置で切る）と、名詞・「の」・格助詞以外のトークンは連鎖を切る
     decided_by: IF-72-3#constraints[文体設定の切り替え]
+  - item: タグを指定した schema
+    constraint: |-
+      行の `schema` が `source`・`path`・`ref` を持つ場合の扱いは、`source` で分ける。
+
+      | `source` | 扱い |
+      | --- | --- |
+      | `project-index.yaml` の `name` と同じ | `ref` の時点の `path` のスキーマで検査する。`$ref` も、`ref` の時点の同じフォルダから解く |
+      | 上記以外 | 検査しない。件数にも含めない |
+
+      `source` が `name` と同じで、`path` か `ref` が文字列でない行は、設定の誤りとして終了コード 2 で終わる。
+
+      `ref` の時点のスキーマは、フォルダごとに `git archive` を 1 回呼んで取得する。作業ツリーのファイルは変更しない。
+
+      検査する行には、スキーマ以外の検査（文書の違反検査・lint・map の点検・workflow の突き合わせ）も、`schema` が文字列の行と同じく適用する。種類は `path` で判別する。
+    decided_by: LIB-782-1#
+  - item: タグのスキーマを取得できない場合
+    constraint: |-
+      `ref` か `path` が無い場合と、Git のリポジトリでない場合は、そのスキーマを指す文書ごとに違反 1 件にする。
+
+      - 行は 1、項目のパスは `$` にする
+      - 内容に `path`・`ref` と理由を出す
+      - ほかの検査は続ける
+  - item: タグのスキーマの取得が時間切れになった場合
+    constraint: |-
+      「全体の処理時間」の上限までに `git archive` が終わらない場合は、文書ごとの違反にせず、検査を終えられなかったものとして扱う。
+
+      - 該当する文書のスキーマの検査は実施しない。子プロセスを使用しない検査は続ける
+      - 標準エラーに「時間切れのエラー」の理由を出し、終了コード 2 で終わる
   - item: 全体の処理時間
-    constraint: 設定 `timeouts.check_all.limit_sec`。子プロセス（markdownlint-cli2・textlint・mdmark・「Markdown テンプレートの生成」）を、起動から上限までの残り時間で待つ。超えた場合は、待っている子プロセスを、それが起動したプロセスも含めて停止し、他の検査を終えてから終了コード 2 で終わる。markdownlint-cli2 と textlint は 1 つの検査として扱い、どちらかが上限を超えた場合は、両方の違反を出さない。残り時間が無い場合は、次の子プロセスを起動せずに時間切れとして扱う
+    constraint: 設定 `timeouts.check_all.limit_sec`。子プロセス（タグのスキーマを取得する `git`・markdownlint-cli2・textlint・mdmark・「Markdown テンプレートの生成」）を、起動から上限までの残り時間で待つ。超えた場合は、待っている子プロセスを、それが起動したプロセスも含めて停止し、他の検査を終えてから終了コード 2 で終わる。markdownlint-cli2 と textlint は 1 つの検査として扱い、どちらかが上限を超えた場合は、両方の違反を出さない。残り時間が無い場合は、次の子プロセスを起動せずに時間切れとして扱う
     decided_by: NFR-72-1#requirements[全文書検査の所要時間]
   - item: 時間切れのエラー
     constraint: '標準エラーに `{処理}が {上限値} 秒で終わりませんでした（設定: timeouts.check_all.limit_sec）` を出す'

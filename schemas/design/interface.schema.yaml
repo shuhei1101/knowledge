@@ -84,7 +84,7 @@ properties:
         - trigger
         - screen
       value:
-        type: string
+        $ref: common.schema.yaml#/$defs/markdown
         title: 値
         description: 操作を指す値。
         x-used-by:
@@ -94,13 +94,13 @@ properties:
           - add_labels
           - heartbeat 周期（`heartbeat_interval_sec` ごと）
       api:
-        type: string
+        $ref: common.schema.yaml#/$defs/markdown
         title: 呼び出し API
         description: '`screen` の場合の呼び出す API（Mock）。'
         x-used-by:
           - 結合テストで、画面が呼ぶ API の Mock にする。
   lead:
-    $ref: common.schema.yaml#/$defs/markdown
+    $ref: common.schema.yaml#/$defs/lead
     title: 冒頭リード
     description: 対象を 1〜3 行で説明する。
     x-used-by:
@@ -142,7 +142,7 @@ properties:
     x-used-by:
       - 実装で、ハンドラ・ツールの関数名にする。
   permissions:
-    type: string
+    $ref: common.schema.yaml#/$defs/markdown
     title: 必要な権限
     description: 操作に要る権限・ロール。
     x-used-by:
@@ -183,7 +183,7 @@ properties:
     items:
       $ref: common.schema.yaml#/$defs/ref
   exclusivity:
-    type: string
+    $ref: common.schema.yaml#/$defs/markdown
     title: 排他
     description: 同時に呼ばれた場合の扱い。
     x-used-by:
@@ -233,7 +233,7 @@ properties:
         condition:
           $ref: common.schema.yaml#/$defs/key_condition
         default:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: デフォルト
           description: 省略時の値。省略できて既定の値が無い場合は `なし（{省略時の挙動}）`。
           x-used-by:
@@ -253,12 +253,13 @@ properties:
           - argument
         description:
           type: string
+          maxLength: 80
           title: 説明
           description: 引数が何を表すか。
           x-used-by:
             - 呼び出し元の実装で、指定する値を決める。
         constraints:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 制限
           description: そのフィールド単体にかかる上限・形式。
           x-used-by:
@@ -282,12 +283,6 @@ properties:
           description: '`null` を受け付けるなら `true`。'
           x-used-by:
             - 実装で、`null` を受け付けるかを決める。
-        notes:
-          type: string
-          title: 補足
-          description: 引数の前提（組み合わせるほかの引数 等）。
-          x-used-by:
-            - 実装で、引数の組み合わせと前提を、受け取った場合の検証にする。
         status:
           $ref: common.schema.yaml#/$defs/status
   request_example:
@@ -331,12 +326,13 @@ properties:
           $ref: common.schema.yaml#/$defs/key_condition
         description:
           type: string
+          maxLength: 80
           title: 説明
           description: フィールドの値が何を表すか。
           x-used-by:
             - 呼び出し元の実装で、値で分岐する条件を決める。
         constraints:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 制限
           description: そのフィールド単体にかかる上限・形式。
           x-used-by:
@@ -353,12 +349,6 @@ properties:
           description: 値の具体例。
           x-used-by:
             - テストで、期待する戻り値の見本にする。
-        notes:
-          type: string
-          title: 補足
-          description: フィールドの前提（返らない場合の扱い 等）。
-          x-used-by:
-            - 実装で、フィールドを返却しない場合の扱いを決める。
   response_example:
     $ref: common.schema.yaml#/$defs/markdown
     title: レスポンス例
@@ -397,17 +387,11 @@ properties:
           x-used-by:
             - 実装で、返却するステータスコードにする。
         condition:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 発生条件
           description: そのコードを返却する条件。
           x-used-by:
             - 実装で、そのコードを返却する条件にする。
-        notes:
-          type: string
-          title: 補足
-          description: コードの前提（応答の本文 等）。
-          x-used-by:
-            - 実装で、そのコードを返却する場合の応答本文を決める。
   exceptions:
     type: array
     title: 例外
@@ -432,17 +416,11 @@ properties:
           x-used-by:
             - 実装で、例外のクラスにする。
         condition:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 発生条件
           description: 例外を送出する条件。
           x-used-by:
             - 実装で、例外を送出する条件にする。
-        notes:
-          type: string
-          title: 補足
-          description: 例外の前提（呼び出し元での扱い 等）。
-          x-used-by:
-            - 実装で、例外を送出する前に済ませる処理（ロールバック・ログ）を決める。
   error_format:
     $ref: common.schema.yaml#/$defs/markdown
     title: エラーの形式
@@ -474,7 +452,7 @@ properties:
           x-used-by:
             - レビューで、制約の項目に漏れが無いかを確認する。
         constraint:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 制約
           description: 設けない場合も `制限なし` と記載する。
           x-used-by:
@@ -486,12 +464,6 @@ properties:
           x-used-by:
             - 実装で、値を非機能要件の決定値と同じにする。
             - レビューで、値が非機能要件の決定値と一致するかを確認する。
-        notes:
-          type: string
-          title: 補足
-          description: 制約の前提（守れない場合の扱い 等）。
-          x-used-by:
-            - 実装で、制約を守れない場合の扱いを決める。
   overall_flow:
     $ref: common.schema.yaml#/$defs/map
     title: 全体の流れ
@@ -513,7 +485,7 @@ properties:
     description: 正常系と異常系のフロー。1 フロー = 結合テストの 1 ケース。
     x-used-by:
       - 結合テストで、フローごとのテスト関数にする。
-      - 設計で、モジュール構成で処理の順と呼ぶ相手を決める。
+      - 設計で、定義のみのコードで、呼ぶ相手と受け渡す型を決める。
     x-rules:
       - 並びは正常 → 異常にする。
       - フロー一覧は各フローの名前と概要から生成する。
@@ -575,12 +547,14 @@ properties:
                   - '`Mock` の行を必ず配置する。'
               description:
                 type: string
+                maxLength: 80
                 title: 説明
                 description: その前提の意味・役割・依存関係。Mock の行は差し替える依存と応答。
                 x-used-by:
                   - 結合テストで、前提の役割と Mock の応答にする。
               notes:
                 type: string
+                maxLength: 80
                 title: 補足
                 description: 引数に指定する重要な値・分岐を決定的に誘発する値。
                 x-used-by:
@@ -590,7 +564,7 @@ properties:
           title: フロー
           description: mdmark で描く map の図。1 図 = 結末 1 本の一本道。
           x-used-by:
-            - 設計で、モジュール構成で処理の順と呼ぶ相手を決める。
+            - 設計で、定義のみのコードで、呼ぶ相手と受け渡す型を決める。
             - 生成で、シーケンス図・フローチャートにする。
           x-rules:
             - '`<!-- map -->` から `<!-- /map -->` の範囲に、```mermaid のコードブロックを 1 つ記載する。'
@@ -610,7 +584,7 @@ properties:
           x-shape: list
           minItems: 1
           items:
-            type: string
+            $ref: common.schema.yaml#/$defs/markdown
         test:
           $ref: common.schema.yaml#/$defs/test
           description: 対応する結合テストの関数（`正常系` → `test_normal` / `正常系（{条件}）` → `test_normal_when_{条件}` / `異常系（{条件}）` → `test_error_when_{条件}`。`{条件}` は英訳）。
@@ -626,8 +600,6 @@ properties:
             - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
-        notes:
-          $ref: common.schema.yaml#/$defs/notes
   refs:
     $ref: common.schema.yaml#/$defs/related
   decisions:
@@ -639,10 +611,6 @@ properties:
       - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
     items:
       $ref: common.schema.yaml#/$defs/decision
-  notes:
-    $ref: common.schema.yaml#/$defs/notes
-    x-heading: 補足
-    x-shape: sections
 examples:
 - id: IF-1
   title: タスク作成
@@ -697,11 +665,18 @@ examples:
   title: テストの全件実行
   entry:
     kind: trigger
-    value: "`.github/workflows/test.yml`（手動の起動 `workflow_dispatch`、`develop` への `push` のうち `paths` が `uv.lock` に該当するもの、定期起動 `schedule` の `cron: '0 18 * * 0,3'`）"
+    value: |-
+      `.github/workflows/test.yml`
+
+      - 手動の起動 `workflow_dispatch`
+      - `develop` への `push` のうち `paths` が `uv.lock` に該当するもの
+      - 定期起動 `schedule` の `cron: '0 18 * * 0,3'`
   lead: 指定された層のテストを全件ランナーで実行し、ログを成果物に上げる。
   test_file: tests/e2e/workflow/test_test_yml.py
   permissions: '`contents: read`'
-  exclusivity: '同じブランチ・同じ層の実行は、先に始めた方を止める（`concurrency` の `group: test-${{ github.ref }}-${{ inputs.layer }}`・`cancel-in-progress: true`）'
+  exclusivity: |-
+    同じブランチ・同じ層の実行は、先に始めた方を止める。
+    `concurrency` は `group: test-${{ github.ref }}-${{ inputs.layer }}`・`cancel-in-progress: true` にする。
   request:
   - name: layer
     type: choice
@@ -712,14 +687,20 @@ examples:
   - item: ランナー
     constraint: '`ubuntu-latest`'
   - item: ジョブの構成
-    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、依存を入れてキャッシュを保存するのみのジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ"
+    constraint: |-
+      - `test`: テストのジョブ（`if: github.event_name == 'workflow_dispatch'`）
+      - `cache`: 依存を入れてキャッシュを保存するのみのジョブ（起動は `push` と `schedule`）
   - item: uv のキャッシュ
-    constraint: 'step「Python と uv を入れる」は `astral-sh/setup-uv` に `enable-cache: false` を指定する（依存は「依存のキャッシュ」の `.venv` でキャッシュする）。`test` と `cache` で同じ値にする'
+    constraint: |-
+      step「Python と uv を入れる」は、`astral-sh/setup-uv` に `enable-cache: false` を指定する。
+      依存は「依存のキャッシュ」の `.venv` でキャッシュする。`test` と `cache` で同じ値にする。
   - item: 依存のキャッシュ
-    constraint: "step「依存のキャッシュを復元する」（`id: deps-cache`）は `actions/cache` で `.venv` を、キー `deps-${{ runner.os }}-${{ hashFiles('uv.lock') }}` でキャッシュする。復元できた場合は step「依存を入れる」を動かさない。`test` と `cache` で同じパス・キーにする"
+    constraint: |-
+      - step「依存のキャッシュを復元する」（`id: deps-cache`）は、`actions/cache` で `.venv` をキャッシュする
+      - キーは `deps-${{ runner.os }}-${{ hashFiles('uv.lock') }}` にし、`test` と `cache` でそろえる
+      - 復元できた場合は、step「依存を入れる」を動かさない
   - item: キャッシュ再作成の周期
-    constraint: "`schedule` の `cron: '0 18 * * 0,3'`（起動の間隔は最大 4 日）"
-    notes: 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約『資源値の決め方』にある周期の導き方で 5.6 日以内にする
+    constraint: "`schedule` の `cron: '0 18 * * 0,3'`（起動の間隔は最大 4 日。GitHub は、7 日アクセスの無いキャッシュを削除する）"
   overall_flow: |-
     <!-- map -->
 

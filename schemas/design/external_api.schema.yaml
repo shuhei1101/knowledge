@@ -41,7 +41,7 @@ properties:
     x-rules:
       - '種類の名前（`データ: `・`ER 図: ` など）・フォルダの名前を前置きに付けない。'
   lead:
-    $ref: common.schema.yaml#/$defs/markdown
+    $ref: common.schema.yaml#/$defs/lead
     title: 冒頭リード
     description: API が何をするものかを 1〜3 行で要約する。
     x-used-by:
@@ -87,7 +87,7 @@ properties:
           - 保守で、確認の記録が要更新になっていないかを判断する。
         pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
       detail:
-        type: string
+        $ref: common.schema.yaml#/$defs/markdown
         title: 確認内容
         description: 確認した内容か、確認できない理由。
         x-used-by:
@@ -106,7 +106,7 @@ properties:
     - checked_on
     properties:
       api_version:
-        type: string
+        $ref: common.schema.yaml#/$defs/markdown
         title: API バージョン
         description: header 指定型か URL 埋め込み型かを添える。
         x-used-by:
@@ -194,7 +194,7 @@ properties:
     - method
     properties:
       method:
-        type: string
+        $ref: common.schema.yaml#/$defs/markdown
         title: 認証方式
         description: Bearer / API Key Header / OAuth2 / JWT 等。
         x-used-by:
@@ -251,17 +251,11 @@ properties:
           x-used-by:
             - 実装で、上限が掛かる単位（API キー・エンドポイント）にする。
         limit:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 上限
           description: 単位（RPM / TPM 等）を付ける。
           x-used-by:
             - 実装で、呼び出しの上限にする。
-        notes:
-          type: string
-          title: 補足
-          description: 上限の前提（数え方・リセットの時刻・プラン 等）。
-          x-used-by:
-            - 実装で、上限を数える単位とリセットの時刻を、呼び出し間隔の制御にする。
   retry:
     $ref: common.schema.yaml#/$defs/markdown
     title: 再試行
@@ -290,17 +284,11 @@ properties:
           x-used-by:
             - 実行で、料金を見積もる単位にする。
         price:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 単価
           description: 単位あたりの料金（通貨を添える）。
           x-used-by:
             - 実行で、料金の見積もりにする。
-        notes:
-          type: string
-          title: 補足
-          description: 単価の前提（プラン・無料枠・為替 等）。
-          x-used-by:
-            - 実行で、料金の見積もりに無料枠・プランを含める。
   pricing_url:
     type: string
     title: 課金の公式ページ
@@ -320,7 +308,7 @@ properties:
     x-used-by:
       - 実装で、全件を取る繰り返しの処理にする。
   timeout:
-    type: string
+    $ref: common.schema.yaml#/$defs/markdown
     title: タイムアウト
     description: 呼び出しのタイムアウト値と、その出所。
     x-used-by:
@@ -395,7 +383,7 @@ properties:
           items:
             type: string
         permissions:
-          type: string
+          $ref: common.schema.yaml#/$defs/markdown
           title: 必要な権限
           description: エンドポイントの呼び出しに要る権限・スコープ。
           x-used-by:
@@ -456,22 +444,17 @@ properties:
                   - 実装で、パラメータを省くか、明示するかを決める。
               description:
                 type: string
+                maxLength: 80
                 title: 説明
                 description: パラメータが何を表すか。
                 x-used-by:
                   - 実装で、パラメータに入れる値を決める。
               constraints:
-                type: string
+                $ref: common.schema.yaml#/$defs/markdown
                 title: 制限
                 description: 値の上限・下限・長さ・形式などの制限。
                 x-used-by:
                   - 実装で、送信する前の検証にする。
-              notes:
-                type: string
-                title: 補足
-                description: パラメータの前提（組み合わせるほかのパラメータ・既定の挙動 等）。
-                x-used-by:
-                  - 実装で、パラメータの組み合わせと前提を、要求の組み立てか送信する前の検証にする。
               location:
                 type: string
                 title: 配置場所
@@ -547,22 +530,17 @@ properties:
                 $ref: common.schema.yaml#/$defs/key_condition
               description:
                 type: string
+                maxLength: 80
                 title: 説明
                 description: フィールドの値が何を表すか。
                 x-used-by:
                   - 実装で、フィールドの値で分岐する条件を決める。
               constraints:
-                type: string
+                $ref: common.schema.yaml#/$defs/markdown
                 title: 制限
                 description: 値の上限・形式などの制限。
                 x-used-by:
                   - 実装で、応答の値を受け取る型と検証の範囲にする。
-              notes:
-                type: string
-                title: 補足
-                description: フィールドの前提（ほかのフィールドと結ぶ関係 等）。
-                x-used-by:
-                  - 実装で、フィールドが返らない場合の扱いを決める。
               verification_state:
                 $ref: common.schema.yaml#/$defs/verification_state
               verified_at:
@@ -596,16 +574,11 @@ properties:
                   - 実装で、読み取るヘッダの名前にする。
               description:
                 type: string
+                maxLength: 80
                 title: 説明
                 description: ヘッダーの値が何を表すか。
                 x-used-by:
                   - 実装で、ヘッダの値で分岐する条件にする。
-              notes:
-                type: string
-                title: 補足
-                description: ヘッダーの前提（返らない条件 等）。
-                x-used-by:
-                  - 実装で、ヘッダが返らない場合の扱いを決める。
         response_example:
           $ref: common.schema.yaml#/$defs/markdown
           title: レスポンス例
@@ -637,17 +610,11 @@ properties:
                 x-used-by:
                   - 実装で、分岐するステータスコードにする。
               condition:
-                type: string
+                $ref: common.schema.yaml#/$defs/markdown
                 title: 発生条件
                 description: そのコードが返る条件。
                 x-used-by:
                   - 実装で、コードごとの分岐条件と、再試行するかを決める。
-              notes:
-                type: string
-                title: 補足
-                description: 再試行の方針など。
-                x-used-by:
-                  - 実装で、再試行の方針にする。
         refs:
           $ref: common.schema.yaml#/$defs/related
         decisions:
@@ -665,8 +632,6 @@ properties:
           $ref: common.schema.yaml#/$defs/status
         visibility:
           $ref: common.schema.yaml#/$defs/visibility
-        notes:
-          $ref: common.schema.yaml#/$defs/notes
   issues:
     type: array
     title: 不具合一覧
@@ -734,7 +699,7 @@ properties:
             - テストで、事象を再現するケースにする。
           x-shape: list
           items:
-            type: string
+            $ref: common.schema.yaml#/$defs/markdown
         workarounds:
           type: array
           title: 対処法
@@ -753,13 +718,13 @@ properties:
             - result
             properties:
               method:
-                type: string
+                $ref: common.schema.yaml#/$defs/markdown
                 title: 方法
                 description: 回避策が無い場合は `回避策なし`。
                 x-used-by:
                   - 実装で、回避策の方法にする。
               result:
-                type: string
+                $ref: common.schema.yaml#/$defs/markdown
                 title: 結果
                 description: 得られるものと、本来やりたかったことからのずれ。
                 x-used-by:
@@ -793,8 +758,6 @@ properties:
             - レビューで、根拠にした検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
-        notes:
-          $ref: common.schema.yaml#/$defs/notes
   refs:
     $ref: common.schema.yaml#/$defs/related
   decisions:
@@ -838,8 +801,7 @@ examples:
     - OPENAI_API_KEY
   rate_limits:
   - target: gpt-4o-mini
-    limit: 500 RPM / 200,000 TPM
-    notes: tier 1
+    limit: 500 RPM / 200,000 TPM（tier 1）
   retry: 超過すると 429 を返却する。Exponential Backoff（1 秒 → 2 秒 → 4 秒）で最大 3 回再試行する。
   pricing:
   - target: gpt-4o-mini
@@ -891,4 +853,3 @@ examples:
       condition: API キーが不正
     - code: '429'
       condition: レートリミットの超過
-      notes: Exponential Backoff で最大 3 回再試行する
