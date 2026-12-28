@@ -201,6 +201,12 @@ functions:
         condition: 違反の無いリポジトリ
         mock: 待ちの上限の読み込みを `SettingsError` を送出するものに差し替える
         expected: '`2` を返却し、標準出力が空で、標準エラーに例外の理由が出る'
+      - name: test_main_when_markdown_templates_limit_exceeded
+        case: 正常
+        summary: Markdown テンプレートの生成が処理時間の上限を超える
+        condition: '`description` の無い文書を持つリポジトリ'
+        mock: lint CLI の在りか確認を差し替える。Markdown テンプレートの検査を `LimitExceededError` を送出する関数に、lint の検査を yamllint の違反 1 件と `None` を返却する関数に、map 点検の呼び出しを空を返却する関数に差し替える
+        expected: '`2` を返却し、標準出力にスキーマ違反の行・`yamllint/` の行・検査した件数の行が出て、標準エラーに例外の理由が 1 行のみ出る（`Traceback` が無い）'
     callees:
       - '#functions[load_meta_validator]'
       - MOD-176-1#functions[find_lint_clis]
@@ -919,6 +925,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `JsonValue`（`examples` の要素を `iter_errors` へ指定する型） | JSON・json の値・Json | `_common.py` の `PathPart`（項目パスの部品。別の役割）、jsonschema 型スタブの `_JsonParameter`（非公開） | 新規作成する。jsonschema の引数の型は非公開の名前で import できない |
+    | `CHECK_LIMIT_KEY` | 設定のキー・上限・timeouts・limit_sec | `BUILD_LIMIT_KEY`（MOD-137-1）・`WRITE_CHECK_LIMIT_KEY`（MOD-72-4） | 別に新規作成する。使用するキーはスクリプトごとに違う |
 
     <!-- /table -->
 test_files:
