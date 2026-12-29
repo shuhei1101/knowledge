@@ -2,7 +2,7 @@
 id: dev-design-principles
 kind: rule
 name: 設計原則
-description: コードを記載する場合に共通する設計原則（抽象化の量・共通化の回数・複雑さの検査・関数の大きさ・触った箇所の掃除）を定め、抽象化や共通化を判断する際に参照する。
+description: コードを記載する場合に共通する設計原則（抽象化の量と配置場所・機能の削除のしやすさ・共通化の回数・複雑さの検査・関数の大きさ・触った箇所の掃除）を定め、抽象化・共通化・機能の分割を判断する際に参照する。
 inject_when:
   field: text
   op: contains
@@ -27,10 +27,12 @@ tags:
   - name: action:抽象
   - name: action:検査
   - name: action:設計
+  - name: topic:機能
+  - name: action:削除
 status: current
 visibility: internal
-rev: 4
-last_reviewed: '2026-10-30'
+rev: 5
+last_reviewed: '2026-12-29'
 items:
   - id: overview
     name: 概要
@@ -45,9 +47,9 @@ items:
         内部の処理は、実装が 2 個になるまで抽象化しない。
   - id: abstraction-02
     group: 抽象化
-    name: 外部との境界のみ最初からアダプターにする
+    name: 外部との境界は最初からアダプターにする
     body: |-
-      - 外部との境界（HTTP・SDK・DB・storage・時刻・ID の生成）のみ、最初からアダプターにする。
+      - 外部との境界（HTTP・SDK・DB・storage・時刻・ID の生成）は、最初からアダプターにする。
         記載方法は [デザインパターン](id:dev-design-patterns) に従う。
   - id: dedup-01
     group: 共通化
@@ -88,3 +90,18 @@ items:
     body: |-
       - 触った関数の中のみ、デッドコード・命名・ネストを掃除する。
         周辺のリファクタリングは別の commit にする。
+  - id: deletability-01
+    group: 削除のしやすさ
+    name: 機能の境界は抽象に依存させる
+    body: |
+      - 機能は、ほかの機能を修正しなくても削除できる構成にする。
+        機能同士は直接依存させない。
+        利用する側が抽象（インターフェース・関数の型）を定義し、双方をその抽象に依存させる。
+        配線は規約 [デザインパターン](id:dev-design-patterns#adapter-02) のとおり 1 か所で行う。
+      - 抽象を配置するのは機能の境界である。
+        機能の内部は [YAGNI](id:dev-design-principles#abstraction-01) に従う。
+  - id: deletability-02
+    group: 削除のしやすさ
+    name: 不要な機能は速やかに削除する
+    body: |
+      - 不要と決定した機能は、設定・データ・テスト・文書と併せて削除する。
