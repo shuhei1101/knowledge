@@ -56,7 +56,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: '本文に段落全体が太字の段落（`**太字のみの段落**`）を含む文書と、既存キーの引用符の無い値に、空白 1 つで ` #` を続けた行（`description: {値} #bar`）を含む YAML を 1 つずつ含む'
+        description: '段落全体が太字の段落を含む文書と、引用符の無い値に空白 1 つで ` #` を続けた行を含む YAML を持つ'
+        notes: '太字は `**太字のみの段落**`、行は `description: {値} #bar`'
     flow: |-
       <!-- map -->
 
@@ -80,7 +81,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: '`schemas/` に、フロー形式で書いた `required: [id, title]` の行を含むスキーマと、`docs/` に同じフロー形式の値を含む違反の無い文書を 1 つずつ含む'
+        description: 'フロー形式の行を含むスキーマと、同じ形式の値を含む違反の無い文書を 1 つずつ持つ'
+        notes: 'スキーマの行は `required: [id, title]`'
     flow: |-
       <!-- map -->
 
@@ -132,7 +134,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: 自分の `examples` に合わない設計書のスキーマと、無い `$defs` を `$ref` で指す設計書のスキーマと、`x-rules` が配列でない設計書のスキーマを 1 つずつ含む
+        description: 誤りのある設計書のスキーマを 3 つ持つ
+        notes: 自分の `examples` に合わないもの、`$ref` が無い `$defs` を指すもの、`x-rules` が配列でないもの
     flow: |-
       <!-- map -->
 
@@ -206,7 +209,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: 'map 内の Mermaid に構文の誤りがある文書と、1 つの Markdown 項目に、誤りの無い map と旧記法のマーカー（`<!-- table: data -->`）の両方を持つ違反の無い文書を 1 つずつ含む'
+        description: 'map 内の Mermaid に構文の誤りがある文書と、違反の無い文書を 1 つずつ持つ'
+        notes: '違反の無い文書は、1 つの項目に、誤りの無い map と旧記法のマーカー `<!-- table: data -->` を持つ'
     flow: |-
       <!-- map -->
 
@@ -234,7 +238,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: エントリーポイントが `trigger` のインターフェース定義と、`concurrency` の `cancel-in-progress` と step の `name` 1 つがその設計書と違う workflow のファイルを含む
+        description: エントリーポイントが `trigger` のインターフェース定義と、内容が違う workflow のファイルを持つ
+        notes: '`concurrency` の `cancel-in-progress` と、step の `name` 1 つが違う'
     flow: |-
       <!-- map -->
 
@@ -259,7 +264,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: '`schemas/design/er.schema.yaml` に `title` を持つキーを 1 つ追加し、YAML テンプレートの生成のみを実行して、Markdown テンプレートの生成を実行していない'
+        description: 'スキーマにキーを追加した後に、YAML テンプレートの生成のみを実行したリポジトリ'
+        notes: '`schemas/design/er.schema.yaml` に `title` を持つキーを 1 つ追加する'
     flow: |-
       <!-- map -->
 
@@ -286,7 +292,7 @@ scenarios:
         description: 差し替えない
       - name: knowledge のクローン
         description: 本文の段落に敬体の文と常体の文が混ざる使い方の文書（`docs/guide/`）を 1 つ含み、本文を常体で記載した規約はそのまま含む
-        notes: 使い方文書の本文の 1 文目を「〜を説明します。」、2 文目を文末が「である。」の文にする（`no-mix-dearu-desumasu` が本文で常体として検出するのは文末が「である。」の文のみ）
+        notes: 1 文目を「〜を説明します。」、2 文目を「である。」で終わる文にする（検出する常体は「である。」のみ）
     flow: |-
       <!-- map -->
 
@@ -310,7 +316,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: knowledge のクローン
-        description: 本文の段落に「の」を 2 回以上つなぐ文（文書の検索の条件）と、「の」を挟む言い回し（検知の画面への表示）を 1 つずつ持つ規約と、同じ言い回しを良い例（文書検索の条件・検知の画面表示）で記載した違反の無い規約を 1 つずつ含む
+        description: 「の」の連鎖と「の」を挟む言い回しを持つ規約と、同じ内容を良い例で記載した違反の無い規約を持つ
+        notes: 「文書の検索の条件」「検知の画面への表示」と、「文書検索の条件」「検知の画面表示」
     flow: |-
       <!-- map -->
 
@@ -338,9 +345,23 @@ preconditions:
   - 開発コマンドの環境構築（クローン直後）を実行してある
   - 全文書の検査が、Markdown テンプレートの生成と同じ固定した dev-docs のコミットを取得できる
 success_guarantee: 違反が無ければ終了コード 0 で終わる。
-minimal_guarantee: 違反（スキーマ・文書の違反・Markdown と YAML の書式の違反・スキーマのフロー形式・設計書スキーマの誤り・スキーマとずれたテンプレート・スキーマとずれた Markdown のテンプレート・map 図の誤り・workflow ファイルとインターフェース定義の食い違い）が 1 つでもあれば終了コード 1 で終わり、全ての違反について、文書のパス・行・内容（スキーマと文書の違反は項目のパス、書式の違反は検査ツールのルール名。スキーマとずれたテンプレートは、行が `items` キーの行で、内容が生成元スキーマのパスと生成のコマンド。スキーマとずれた Markdown のテンプレートは、パスがずれたファイルで、内容が生成元スキーマのパスと、Markdown テンプレートの生成を実行するコマンド。map 図の誤りは mdmark の違反種類。workflow ファイルとの食い違いは、インターフェース定義にある項目のパスと、workflow ファイルのパスと値）が標準出力に出る。文書の Markdown 項目で出た違反の行は、元の YAML の行で出る。検査に要るランタイムが欠けていれば検査を始めずに終了コード 2 で終わる。
+minimal_guarantee: |-
+  違反が 1 つでもあれば終了コード 1 で終わり、全ての違反について、文書のパス・行・内容が標準出力に出る。
+
+  | 違反 | 出す内容 |
+  | --- | --- |
+  | スキーマ・文書の違反、設計書スキーマの誤り | 項目のパス |
+  | Markdown と YAML の書式の違反、スキーマのフロー形式 | 検査ツールのルール名。Markdown 項目の行は、元の YAML の行 |
+  | スキーマとずれたテンプレート | 行は `items` キーの行。生成元スキーマのパスと生成のコマンド |
+  | スキーマとずれた Markdown のテンプレート | パスはずれたファイル。生成元スキーマのパスと生成のコマンド |
+  | map 図の誤り | mdmark の違反種類 |
+  | workflow ファイルとインターフェース定義の食い違い | インターフェース定義にある項目のパスと、workflow ファイルのパスと値 |
+
+  検査に要るランタイムが欠けていれば、検査を始めずに終了コード 2 で終わる。
 notes:
-  E2E テストの動かし方: 全文書の検査（`uv run --frozen --script scripts/check_all.py`）を、knowledge クローンで子プロセスとして起動し、終了コードと標準出力で確認する。lint の CLI が入っていない場合は `--lint-dir` に存在しないフォルダを指定して起動する
+  E2E テストの動かし方: |-
+    全文書の検査（`uv run --frozen --script scripts/check_all.py`）を、knowledge クローンで子プロセスとして起動し、終了コードと標準出力で確認する。
+    lint の CLI が入っていない場合は `--lint-dir` に存在しないフォルダを指定して起動する
 test_file: tests/e2e/単一ユースケース/test_開発者が文書の違反を検査する.py
 refs:
   - to: SC-574-1

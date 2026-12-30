@@ -7,7 +7,9 @@ entry:
 lead: '`schemas/design/` にある設計書の種類別スキーマから、dev-docs の変換で `docs/template/markdown/` に、種類ごとに雛形・記載例の Markdown と、管理用の YAML を書き出す。'
 identifier: build-markdown-templates
 idempotent: true
-side_effects: '`docs/template/markdown/` にある雛形・記載例の Markdown と `files.yaml` のうち、作った内容が今の内容と違うものを書き換え、生成の対象に無い Markdown を削除する。`--check` の場合は書き換えない'
+side_effects: |-
+  `docs/template/markdown/` にある雛形・記載例の Markdown と `files.yaml` のうち、作った内容が今の内容と違うものを書き換え、生成の対象に無い Markdown を削除する。
+  `--check` の場合は書き換えない
 callers:
   - SC-574-1#scenarios[正常シナリオ]
   - IF-72-3#constraints[Markdown のテンプレート]
@@ -18,7 +20,6 @@ request:
     required: true
     location: argument
     description: knowledge リポジトリの直下
-    notes: 作業ディレクトリとして受け取る
   - name: --check
     type: bool
     required: false
@@ -28,14 +29,14 @@ request:
 response:
   - name: stdout
     type: str
-    description: 書き換えた・削除したファイルのパスを 1 行に 1 件、パスの昇順で出す。`--check` の場合はずれたファイルを `{ファイルのパス}\t{生成元のスキーマのパス}` で出す。`files.yaml` は全ての種類から作るので、生成元を `schemas/design` にする。生成の対象に無い Markdown は、タブを持たない `{ファイルのパス}` のみの行で出す。無ければ空
+    description: 書き換えた・削除したファイルのパス。`--check` の場合は、ずれたファイルと生成元のパス
     example: docs/template/markdown/er.md
   - name: stderr
     type: str
     description: 終了コード 2 の場合の理由（原因ファイルのパスを含む）
   - name: exit_code
     type: Literal[0, 1, 2]
-    description: 0 = 全てのファイルが作った内容と一致した（書き換えたものを含む）。1 = `--check` でずれたファイルがあった。2 = スキーマ・YAML のテンプレートが読み込めないか、変換に失敗したか、想定していない例外で、どのファイルも書き換えなかった
+    description: 0 = 全て一致した（書き換えたものを含む）。1 = `--check` でずれがあった。2 = 失敗し、書き換えなかった
 exceptions:
   - name: なし（正常終了）
     condition: 全ての種類について雛形と記載例を作り、違うものを書き出した。`--check` でずれが無かった
@@ -47,10 +48,19 @@ constraints:
   - item: 生成の対象
     constraint: 「設計書テンプレートの生成」の「生成の対象」と「テンプレートの対応表」と同じ種類のスキーマと、対応する YAML テンプレートの文書
   - item: dev-docs の取り込み
-    constraint: スクリプトの依存宣言（PEP 723）に `dev-docs @ git+https://github.com/shuhei1101/dev-docs@{コミットの SHA}` を 40 桁の SHA で固定し、ロックのファイル（`scripts/build_markdown_templates.py.lock`）と `uv run --frozen --script` で起動する。変換は `dev_docs.features.convert.markdown.schema_to_markdown` のみを呼ぶ
-    notes: dev-docs の変換を修正したら、SHA とロックを上げて生成し直す
+    constraint: |-
+      スクリプトの依存宣言（PEP 723）で、dev-docs を 40 桁の SHA に固定する。
+      `dev-docs @ git+https://github.com/shuhei1101/dev-docs@{コミットの SHA}`
+
+      - ロックのファイル（`scripts/build_markdown_templates.py.lock`）と `uv run --frozen --script` で起動する
+      - 変換は `dev_docs.features.convert.markdown.schema_to_markdown` のみを呼ぶ
+      - dev-docs の変換を修正したら、SHA とロックを上げて生成し直す
   - item: 出力のパス
-    constraint: 雛形は `docs/template/markdown/{名前}.md`、記載例は `docs/template/markdown/{名前}.example.md`。`{名前}` はテンプレートの ID から先頭の `template-` を除いたもの（`template-er` → `er`）。スキーマが `examples` を持たない種類は記載例を出さない。`examples` が 2 件以上なら最初の 1 件のみを使用する
+    constraint: |-
+      雛形は `docs/template/markdown/{名前}.md`、記載例は `docs/template/markdown/{名前}.example.md`。
+      `{名前}` はテンプレートの ID から先頭の `template-` を除いたもの（`template-er` → `er`）。
+      スキーマが `examples` を持たない種類は記載例を出さない。
+      `examples` が 2 件以上なら最初の 1 件のみを使用する
   - item: 雛形の文書
     constraint: |-
       スキーマの `properties` を「設計書テンプレートの生成」の「キーの表」と同じ順と `$ref` の解決でたどり、全てのキーに値を入れた文書にする。
@@ -63,14 +73,21 @@ constraints:
   - item: 記載例の文書
     constraint: スキーマのトップにある `examples` から最初の要素をそのまま使用する
   - item: 変換
-    constraint: 雛形・記載例の文書を dev-docs の文書（`kind` はスキーマの `x-kind`、`path` は出力のパス）にし、リンクの引き先を空、Issue の URL を空、表のキーに付けるマーカー（`table_key_markers`）を出さない指定にして、`$ref` を解決したスキーマと一緒に `schema_to_markdown` へ指定する
+    constraint: |-
+      雛形・記載例を次の指定で dev-docs の文書にし、`$ref` を解決したスキーマと一緒に `schema_to_markdown` へ指定する。
+
+      - `kind`: スキーマの `x-kind`
+      - `path`: 出力のパス
+      - リンクの引き先と Issue の URL: 空
+      - 表のキーに付けるマーカー（`table_key_markers`）: 出さない
   - item: 変換後の整形
     constraint: '続いた空行を 1 行にまとめる。表・タブなどの mdmark のマーカーは残す。ファイルの末尾は改行 1 つ'
   - item: 管理用の YAML
     constraint: |-
       `docs/template/markdown/files.yaml` の `files[]` に、出力した Markdown 1 つにつき 1 行をパスの昇順で書き出す。
       `path` は `files.yaml` からの相対パス。
-      `name` は雛形が `テンプレート（Markdown）: {種類の名前}`、記載例が `テンプレート（Markdown）の記載例: {種類の名前}`。`{種類の名前}` は YAML テンプレートの `name` から先頭の `テンプレート: ` を除いたもの。
+      `name` は雛形が `テンプレート（Markdown）: {種類の名前}`、記載例が `テンプレート（Markdown）の記載例: {種類の名前}`。
+      `{種類の名前}` は YAML テンプレートの `name` から先頭の `テンプレート: ` を除いたもの。
       `description` と `tags`（名前の並び）は YAML テンプレートの値をコピーし、`aliases` はコピーしない。
       先頭に `yaml-language-server` の行（`schemas/knowledge-files.schema.yaml` を指す）を配置する
   - item: 書き出しの順序
@@ -78,6 +95,15 @@ constraints:
   - item: タイムアウト
     constraint: 自分では打ち切らない。「全文書の検査」は、自身の打ち切りまでの残り時間で打ち切る
     decided_by: NFR-72-1#requirements[全文書検査の所要時間]
+  - item: 標準出力の行
+    constraint: |-
+      1 行に 1 件、パスの昇順で出す。無ければ空にする。
+
+      - 書き換えた・削除したファイル: `{ファイルのパス}`
+      - `--check` で、ずれたファイル: `{ファイルのパス}\t{生成元のスキーマのパス}`
+      - `--check` で、生成の対象に無い Markdown: タブを持たない `{ファイルのパス}`
+
+      `files.yaml` は全ての種類から作るため、生成元を `schemas/design` にする
 flows:
   - name: 正常系
     summary: スキーマが変わった種類の雛形と記載例のみを書き出す
@@ -85,8 +111,11 @@ flows:
       - name: Mock
         description: 差し替えない（固定したコミットの dev-docs を使用する）
       - name: リポジトリ
-        description: '`schemas/design/` に `er.schema.yaml`・`config.schema.yaml`・`common.schema.yaml`・`index.schema.yaml` を、`docs/template/` に `template-er.yaml`・`template-config.yaml` を持つ一時フォルダ。`docs/template/markdown/` は config の雛形・記載例と `files.yaml` を今のスキーマから生成した状態で、er の雛形・記載例が無い'
-        notes: '`er.schema.yaml` は `enum` のキー・真偽のキー・`title` の無い文字列の配列（`aliases`）・入れ子の配列・トップの `examples` を 1 件持ち、`x-shape: table` のキーを持つ'
+        description: 'er・config のスキーマと YAML のテンプレートを持つ一時フォルダ'
+        notes: 'config の雛形・記載例と `files.yaml` は生成済みで、er の雛形・記載例は無い'
+      - name: er のスキーマ
+        description: '`enum`・真偽のキー・`title` の無い `aliases`・入れ子の配列・`x-shape: table` のキーを持つ'
+        notes: トップの `examples` を 1 件持つ
     flow: |-
       <!-- map -->
 
@@ -114,7 +143,9 @@ flows:
       - '`er.md` に、`enum` キーの選択肢を ` / ` でつないだ値、真偽のキーに入る `true / false`、`aliases` の要素に入る `{別名}` が出て、キー名のみのプレースホルダが無い'
       - '`er.example.md` に `examples` にある最初の要素の値が出る'
       - '`er.md`・`er.example.md` に `<!-- dev-docs-table:` の行が無く、`<!-- table:` のマーカーは残っている'
-      - '`files.yaml` に config と er の雛形・記載例を指す 4 行がパスの昇順であり、er の行にある `description`・`tags` が `template-er.yaml` と同じで `aliases` を持たない'
+      - |-
+        `files.yaml` に、config と er の雛形・記載例を指す 4 行がパスの昇順である。
+        er の行は、`description`・`tags` が `template-er.yaml` と同じで、`aliases` を持たない
       - config の雛形・記載例は、バイト列が実行の前と同じ
       - 続けてもう一度起動すると、標準出力が空で、どのファイルのバイト列も変わらない
     test: test_normal
@@ -148,7 +179,12 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 1
-      - 標準出力に `docs/template/markdown/er.md`・`er.example.md` が `schemas/design/er.schema.yaml` との組で、`files.yaml` が `schemas/design` との組で、`docs/template/markdown/old.md` がタブを持たないパスのみの行で出る
+      - |-
+        標準出力に次の行が出る
+
+        - `docs/template/markdown/er.md`・`er.example.md` と、`schemas/design/er.schema.yaml` の組
+        - `files.yaml` と、`schemas/design` の組
+        - タブを持たないパスのみの `docs/template/markdown/old.md`
       - '`docs/template/markdown/` のファイルは全て、バイト列が実行の前と同じ'
     test: test_normal_when_check_finds_differences
   - name: 正常系（生成の対象に無い Markdown を削除する）
@@ -157,7 +193,8 @@ flows:
       - name: Mock
         description: 差し替えない（固定したコミットの dev-docs を使用する）
       - name: リポジトリ
-        description: 正常系の一時フォルダを、全種類の雛形・記載例と `files.yaml` を今のスキーマから生成した状態にして、`docs/template/markdown/old.md` とその `files.yaml` の行を加えたもの
+        description: 全種類の雛形・記載例を今のスキーマから生成し、対象に無い Markdown を加えた一時フォルダ
+        notes: '`docs/template/markdown/old.md` と、その `files.yaml` の行を加える'
     flow: |-
       <!-- map -->
 
@@ -188,7 +225,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: 正常系の一時フォルダで、`config.schema.yaml` にあるキーの `$ref` を `common.schema.yaml#/$defs/無い型` にしたもの
+        description: 正常系の一時フォルダで、`config.schema.yaml` の `$ref` を解決できないもの
+        notes: '`$ref` は `common.schema.yaml#/$defs/無い型`'
     flow: |-
       <!-- map -->
 

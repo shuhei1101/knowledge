@@ -1,4 +1,8 @@
-"""子プロセスを期限まで待ち、超えた場合は孫プロセスを含めて停止する。"""
+"""子プロセスを期限まで待ち、超えた場合は孫プロセスを含めて停止する。
+
+project-index は、書き込みの検査を打ち切る際に、検査スクリプトのプロセスグループへ SIGTERM を送信する。
+子プロセスは別のセッションで動き、この SIGTERM が届かないため、検査スクリプトが受けて停止する。
+"""
 
 import os
 import signal
@@ -58,7 +62,10 @@ def run_command(
     stdin: str | None = None,
     env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """コマンドを起動して期限まで待ち、超えた場合は、コマンドが起動したプロセスも含めて停止する。"""
+    """コマンドを起動して期限まで待ち、超えた場合は、コマンドが起動したプロセスも含めて停止する。
+
+    SIGTERM のハンドラーを置き換えるため、メインスレッドから呼ぶ。
+    """
     remaining = deadline.ends_at - time.monotonic()
     # 残り時間が無い: 起動せずに時間切れにする
     if remaining <= 0:

@@ -3,8 +3,8 @@ visibility: internal
 title: knowledge
 repository: shuhei1101/knowledge
 lead: |-
-  文書の原本は `docs/` の種類別フォルダ、スキーマは `schemas/`、検査と変換のスクリプトは `scripts/` に分ける。
-  プラグイン knowledge は直下の `skills/`・`.claude-plugin/`、プラグイン slop-check は `plugins/slop-check/` に配置する。
+  文書は `docs/`、スキーマは `schemas/`、検査と変換のスクリプトは `scripts/` に分ける。
+  プラグイン knowledge は直下、slop-check は `plugins/slop-check/` に配置する。
 tags:
   - name: topic:フォルダ
     main: true
@@ -66,7 +66,7 @@ content_types:
 entries:
   - type: folder
     name: .claude-plugin
-    contents: プラグイン knowledge と、knowledge マーケットプレイスの定義（knowledge のみが直下をプラグインにする理由は補足の「プラグインの配置」）
+    contents: プラグイン knowledge と、knowledge マーケットプレイスの定義（配置の理由は補足）
     content_types: [plugin_manifest, knowledge_plugin]
     children:
       - type: file
@@ -122,7 +122,7 @@ entries:
         naming: ['knowhow-{scope}-{topic}.yaml']
       - type: folder
         name: template
-        contents: テンプレート。設計書の種類ごとにテンプレートの `items` のみを `schemas/design/` から生成し、ほかのキーとほかのテンプレートは手で記載する
+        contents: テンプレート。設計書の種類のテンプレートは、`items` のみを `schemas/design/` から生成する
         content_types: [knowledge_doc]
         naming: ['template-{name}.yaml']
         used_by: [IF-201-1#]
@@ -144,7 +144,7 @@ entries:
             children:
               - type: file
                 name: files.yaml
-                contents: '`docs/template/markdown/` にある Markdown テンプレートの一覧（project-index の files 行）。生成スクリプトが書き出す'
+                contents: 'Markdown テンプレートの一覧（project-index の files 行）。生成スクリプトが書き出す'
                 content_types: [file_list]
       - type: folder
         name: flowchart
@@ -203,11 +203,6 @@ entries:
         contents: インターフェース定義
         content_types: [design_doc, index]
         naming: ['IF-{issue}-{n}.{lang}.yaml', index.yaml]
-      - type: folder
-        name: module
-        contents: モジュール構成と、分類ごとのまとめの設計書
-        content_types: [design_doc, index]
-        naming: ['MOD-{issue}-{n}.yaml', 'MOD-{issue}-{n}.{lang}.yaml', index.yaml]
       - type: folder
         name: library
         contents: 外部ライブラリ・CLI
@@ -387,7 +382,7 @@ entries:
           tracked: '`uv run --frozen` がロックのバージョンで依存を入れる'
       - type: file
         name: mdmark_ref.sh
-        contents: '`_common.py` の `MDMARK_REF` が指す mdmark の commit を取得して GitHub Actions の出力に書き出す（テスト実行のワークフローにある 2 つのジョブから呼ぶ）'
+        contents: '`MDMARK_REF` が指す mdmark の commit を取得し、GitHub Actions の出力に書き出す'
         content_types: [script, ci]
       - type: file
         name: files.yaml
@@ -538,7 +533,7 @@ entries:
             content_types: [test]
           - type: file
             name: test_diagram_kinds.py
-            contents: '`schemas/design/common.schema.yaml` にある図ノードの `kind`・線の `line` を、dev-docs が定義する図の種類と照合する'
+            contents: '設計書スキーマの図ノードの `kind`・線の `line` を、dev-docs の図の種類と照合する'
             content_types: [test]
           - type: file
             name: test_schema_x_key.py
@@ -547,7 +542,7 @@ entries:
               - test
           - type: file
             name: test_schema_x_test_file.py
-            contents: '`schemas/design/` の全てのスキーマで、`test_file` か `test_files` を持つオブジェクトが `x-test-file` を持つか確認する'
+            contents: '`test_file` か `test_files` を持つスキーマのオブジェクトが、`x-test-file` を持つか確認する'
             content_types:
               - test
       - type: folder
@@ -695,16 +690,11 @@ refs:
   - to: CMD-72-1
     type: references
     when: フォルダのスクリプトを実行するコマンドを確認する場合。
-  - to: MOD-72-1
-    type: references
-    when: スクリプトのファイルを追加・移動する際に、MOD-72-1 の構成要素を確認する。
-  - to: MOD-148-1
-    type: references
-    when: スクリプトのファイルを追加・移動する際に、MOD-148-1 の構成要素を確認する。
 notes:
   プラグインの配置: |-
     プラグイン knowledge のみは、リポジトリの直下をプラグインにする（`marketplace.json` の `source` が `./`）。
-    マーケットプレイスから入れたプラグインは `source` のフォルダのみがキャッシュへコピーされる。スキル text-review は文書 MCP の無い端末で `${CLAUDE_PLUGIN_ROOT}/docs/rule/` の規約を参照するため、キャッシュに `docs/rule/` を含める。
+    マーケットプレイスから入れたプラグインは `source` のフォルダのみがキャッシュへコピーされる。
+    スキル text-review は文書 MCP の無い端末で `${CLAUDE_PLUGIN_ROOT}/docs/rule/` の規約を参照するため、キャッシュに `docs/rule/` を含める。
     他のプラグインは `plugins/{plugin}/` に配置する。
 inject_when:
   field: text

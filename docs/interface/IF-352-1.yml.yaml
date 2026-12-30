@@ -3,7 +3,15 @@ visibility: internal
 title: テスト実行のワークフロー
 entry:
   kind: trigger
-  value: '`.github/workflows/test.yml`。手動の起動（`workflow_dispatch`）と、`develop` への `push` のうち `paths` が `.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` に該当するものと、定期の起動（`schedule` の `cron: ''0 18 * * 0,3''`。日曜と水曜の 18:00 UTC）'
+  value: |-
+    `.github/workflows/test.yml`
+
+    - 手動の起動 `workflow_dispatch`
+    - `develop` への `push` のうち、`paths` が次のどれかに該当するもの
+      - `.github/workflows/test.yml`
+      - `scripts/lint/package-lock.json`
+      - `scripts/_common.py`
+    - 定期の起動 `schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜の 18:00 UTC）
 lead: 入力 `layer` で選んだテスト実行方法の層の全件か、入力 `paths` で指定した結合テストのみを GitHub Actions のランナーで回し、ログを成果物に上げて、テストの合否で実行の結論を返却する。
 test_file: tests/e2e/workflow/test_test_yml.py
 permissions: '`contents: read`'
@@ -14,7 +22,12 @@ callers:
   - SC-352-1#scenarios[異常シナリオ（テストが失敗する）]
   - SC-352-1#scenarios[正常シナリオ（結合テストのパスを指定する）]
   - SC-352-1#scenarios[異常シナリオ（結合テスト層以外のパスを指定する）]
-exclusivity: '同じブランチ・同じ層の実行は、先に起動した実行を取り消す（`concurrency` の group が `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true`）。`push`・`schedule` の実行は `inputs.layer` が空で、develop のキャッシュ作成どうしで取り消す。`paths` は group に含めず、パスが異なる実行も取り消す'
+exclusivity: |-
+  同じブランチ・同じ層の実行は、先に起動した実行を取り消す。
+  `concurrency` は、group を `test-${{ github.ref }}-${{ inputs.layer }}`、`cancel-in-progress: true` にする。
+
+  - `push`・`schedule` の実行は `inputs.layer` が空で、develop のキャッシュ作成どうしで取り消す
+  - `paths` は group に含めず、パスが異なる実行も取り消す
 request:
   - name: layer
     type: choice
@@ -27,55 +40,142 @@ request:
     default: なし（省くか空白のみの場合は、`layer` で選んだ層の全件を回す）
     location: argument
     description: 回す結合テストのファイルかフォルダのパスを、空白で区切って並べたもの
-    constraints: '`tests/integration` とその配下のパスのみ'
+    constraints: '`layer` が `integration` の場合のみ指定できる。`tests/integration` とその配下のパスのみ'
     example: tests/integration/scripts/test_build_pages.py tests/integration/slop-check
-    notes: '`layer` が `integration` の場合のみ指定できる'
 constraints:
   - item: ランナー
     constraint: '`ubuntu-latest`'
     decided_by: NFR-72-1#requirements[スクリプトが動く OS]
   - item: 所要時間
-    constraint: '`test`・`cache` のどちらも 20 分（`timeout-minutes`）。リポジトリの変数 `TEST_TIMEOUT_MINUTES` がある場合は、その値を使用する'
-    notes: 入れ子の待ちとして、結合テスト 1 件がスクリプトを待つ上限 15 分（設定 `timeouts.tests.script.limit_sec`）に、残りのテストと環境の用意の時間を加えて切り上げる。残りの時間は、実行全体の実測の最大 176 秒（直近の成功 60 回）を超えない。ハングに早く気づくため、実行全体の実測の 10 倍（29.3 分）にはせず、約 6.8 倍にする。式は `${{ fromJSON(vars.TEST_TIMEOUT_MINUTES || '20') }}`
+    constraint: |-
+      `test`・`cache` のどちらも 20 分（`timeout-minutes`）。
+      リポジトリの変数 `TEST_TIMEOUT_MINUTES` がある場合は、その値を使用する
+      （式は `${{ fromJSON(vars.TEST_TIMEOUT_MINUTES || '20') }}`）。
+
+      - 結合テスト 1 件がスクリプトを待つ上限 15 分（`timeouts.tests.script.limit_sec`）に、残りのテストと環境の用意の時間を加えて切り上げる
+      - 残りの時間は、実行全体の実測の最大 176 秒（直近の成功 60 回）を超えない
+      - ハングに早く気づくため、実行全体の実測の 10 倍（29.3 分）にはしない
   - item: ジョブの構成
-    constraint: "テストのジョブ `test`（`if: github.event_name == 'workflow_dispatch'`）と、キャッシュを作るジョブ `cache`（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）の 2 つ。`test` は `layer` が `integration` の場合のみ step「Node を入れる」「lint 道具のキャッシュを復元する」「lint 道具を入れる」「mdmark 参照先の commit を取得する」「mdmark のキャッシュを復元する」を動かす（`if: inputs.layer == 'integration'`）"
+    constraint: |-
+      - `test`: テストのジョブ（`if: github.event_name == 'workflow_dispatch'`）
+      - `cache`: キャッシュを作るジョブ（`if: github.event_name != 'workflow_dispatch'`。起動は `push` と `schedule`）
+
+      `test` は、`layer` が `integration` の場合のみ、次の step を動かす（`if: inputs.layer == 'integration'`）。
+
+      - 「Node を入れる」
+      - 「lint 道具のキャッシュを復元する」
+      - 「lint 道具を入れる」
+      - 「mdmark 参照先の commit を取得する」
+      - 「mdmark のキャッシュを復元する」
   - item: 層のテストを回すコマンド
-    constraint: '`paths` が無い場合はテスト実行方法で層に定めた `run_all` と同じコマンド、`paths` がある場合は `run_one` の `{結合テストのパス}` を `--` と検証した全てのパスに置き換えたコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。コマンドの終了コードを step の成否にする'
+    constraint: |-
+      次のコマンドを `bash -o pipefail` で実行し、標準出力と標準エラーを `test.log` へ `tee` で書き出す。
+      コマンドの終了コードを step の成否にする。
+
+      - `paths` が無い場合: テスト実行方法で層に定めた `run_all` と同じコマンド
+      - `paths` がある場合: `run_one` の `{結合テストのパス}` を、`--` と検証した全てのパスに置き換えたコマンド
   - item: ログの成果物
-    constraint: 'step「ログを成果物に上げる」は `if: always()` で、前の step が成功したか否かによらず `test.log` を成果物 `test-log` に上げる。`test.log` が無い場合も失敗にしない（`if-no-files-found: ignore`）'
+    constraint: |-
+      step「ログを成果物に上げる」は `if: always()` で、前の step が成功したか否かによらず `test.log` を成果物 `test-log` に上げる。
+      `test.log` が無い場合も失敗にしない（`if-no-files-found: ignore`）
   - item: 使用する Action
     constraint: '`actions/checkout`・`astral-sh/setup-uv`・`actions/cache`・`actions/setup-node`（Node 24）・`actions/upload-artifact`'
   - item: lint 道具
-    constraint: "`npm ci --prefix scripts/lint`（開発コマンドの環境構築と同じ）。step「lint 道具のキャッシュを復元する」（`id: lint-cache`）が復元できた場合は動かさない（`steps.lint-cache.outputs.cache-hit != 'true'`）"
+    constraint: |-
+      `npm ci --prefix scripts/lint`（開発コマンドの環境構築と同じ）。
+      step「lint 道具のキャッシュを復元する」（`id: lint-cache`）が復元できた場合は動かさない（`steps.lint-cache.outputs.cache-hit != 'true'`）
   - item: python3
-    constraint: ランナーの `python3`（3.12 以上）を使用し、入れ直さない
-    notes: 層 TL-3 の前提。`ubuntu-latest` の `python3` は 3.12
+    constraint: ランナーの `python3`（3.12 以上。`ubuntu-latest` は 3.12）を使用し、入れ直さない
   - item: uv のキャッシュ
-    constraint: 'step「uv を入れる」は `enable-cache: true`・`prune-cache: false`・`cache-dependency-glob: .github/workflows/test.yml` を指定する。`test` と `cache` で同じ値にする'
-    notes: 'Python 依存のバージョンは `test.yml` にあるコマンドの `--with` が固定し、`uv.lock` を持たない。既定の `prune-cache: true` は保存の前に PyPI の wheel を削除する'
+    constraint: |-
+      step「uv を入れる」は、次の値を指定する。`test` と `cache` で同じ値にする。
+
+      - `enable-cache: true`
+      - `prune-cache: false`（既定の `true` は、保存の前に PyPI の wheel を削除する）
+      - `cache-dependency-glob: .github/workflows/test.yml`（依存のバージョンは、`test.yml` のコマンドの `--with` が固定する）
   - item: uv が入れた Python のキャッシュ
-    constraint: "`test` ジョブと `cache` ジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、`uv run --python 3.14`・`3.12` はランナーの Python を使用せずに uv が管理する Python を uv 既定の入れ先 `~/.local/share/uv/python` に入れる。step「Python のキャッシュを復元する」は `actions/cache` で `~/.local/share/uv/python` を、キー `uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}` でキャッシュする"
-    notes: '`uv run --python 3.14`・`3.12` が入れる Python は uv がキャッシュに使うフォルダの外に入る。既定の `UV_PYTHON_PREFERENCE`（`managed`）では、ランナーのイメージに同じバージョンの Python があると uv は Python を入れず、`~/.local/share/uv/python` が作られずにキャッシュを保存しない（`actions/cache` の Post step が `Path Validation Error`）。`only-managed` でイメージの更新によらず uv が入れた同じ Python で動かす'
+    constraint: |-
+      `test` と `cache` の `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定し、uv が管理する Python のみを使用する。
+
+      - `uv run --python 3.14`・`3.12` は、Python を uv 既定の入れ先 `~/.local/share/uv/python` に入れる
+      - step「Python のキャッシュを復元する」は、`actions/cache` で入れ先をキャッシュする
+      - キーは `uv-python-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}` にする
+
+      既定の `managed` では、ランナーに同じバージョンの Python があると、入れ先のフォルダが作られず、キャッシュを保存しない
   - item: lint 道具のキャッシュ
-    constraint: step「lint 道具のキャッシュを復元する」は `actions/cache` で `scripts/lint/node_modules` を、キー `lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}` でキャッシュする
+    constraint: |-
+      step「lint 道具のキャッシュを復元する」は、`actions/cache` で `scripts/lint/node_modules` をキャッシュする。
+      キーは `lint-node-modules-${{ runner.os }}-node24-${{ hashFiles('scripts/lint/package-lock.json') }}` にする
   - item: キャッシュの作成
-    constraint: "`cache` ジョブの step「Python の依存を入れる」は、step「層のテストを回す」の `uv run` と同じ `--python` と `--with` の並びで `python -c ''` を実行し、テストを回さずに依存と Python を入れる。`--with` の並びを変える場合は両方の step を同じに変える"
-    notes: 作業ブランチの実行は、既定ブランチ（develop）のキャッシュを復元できる。キャッシュが残っていれば復元のみで終わり、復元がアクセスになって削除までの日数が戻る
+    constraint: |-
+      `cache` ジョブの step「Python の依存を入れる」は、テストを回さずに依存と Python を入れる。
+
+      - step「層のテストを回す」の `uv run` と同じ `--python` と `--with` の並びで、`python -c ''` を実行する
+      - `--with` の並びを変える場合は、両方の step を同じに変える
+
+      作業ブランチの実行は、既定ブランチ（develop）のキャッシュを復元できる。
+      キャッシュが残っていれば復元のみで終わり、復元がアクセスになって削除までの日数が戻る
   - item: キャッシュ再作成の周期
-    constraint: "`schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜。起動の間隔は最大 4 日）"
-    notes: '規約『資源値の決め方』にある周期の導き方。導出元の値は GitHub が 7 日アクセスの無いキャッシュを削除する上限（[GitHub Docs: Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)）で、7 日 ×（1 − 安全率 20%）= 5.6 日以内に収める。週 2 回の曜日指定で間隔を 4 日以内にする'
+    constraint: |-
+      `schedule` の `cron: '0 18 * * 0,3'`（日曜と水曜。起動の間隔は最大 4 日）。
+      GitHub は 7 日アクセスの無いキャッシュを削除するため、安全率 20% を除いた 5.6 日以内に収める
   - item: mdmark 参照先の commit
-    constraint: 'step「mdmark 参照先の commit を取得する」（`id: mdmark-ref`）は、`test` ジョブと `cache` ジョブのどちらも `bash scripts/mdmark_ref.sh` を実行する。スクリプトは、`scripts/_common.py` にある `MDMARK_REF` の値を取り出し、`git ls-remote https://github.com/shuhei1101/mdmark` で `refs/heads/{MDMARK_REF}`・`refs/tags/{MDMARK_REF}^{}`（注釈付きタグ）・`refs/tags/{MDMARK_REF}`（軽量タグ）を照合し、ref の名前が完全に一致する行のみから commit の SHA を取得して、出力 `ref`（`MDMARK_REF` の値）と `sha` にし、両方をログに出す。タグは `^{}` の行があればその行を使用する。値が 40 桁の SHA である場合は、照合せずにその値を `sha` にする。ブランチとタグのどちらにも一致しない場合と、両方に一致して SHA が 1 つに決定しない場合は step を失敗にする。`git ls-remote` は 60 秒で打ち切り、上限値と変数名を標準エラーへ出して step を失敗にする。リポジトリの変数 `MDMARK_REF_TIMEOUT_SEC` がある場合は、その値を同じ名前の環境変数で指定して使用する'
-    notes: '`MDMARK_REF` は採用バージョンのタグ。キャッシュのキーには参照先が指す commit を使用し、参照を commit の SHA にした場合とタグが付け替わった場合も、指す中身に一致するキャッシュのみを復元する。`git ls-remote` のパターンは ref 名の末尾と照合するため、`release/develop` など末尾が一致する ref を完全な名前の一致で除外する。打ち切りの 60 秒はネットワークの応答を待つタイムアウトの下限値で、`git ls-remote` を実測した p99.9 の 3 倍が下限値より短いため使用する'
+    constraint: |-
+      step「mdmark 参照先の commit を取得する」（`id: mdmark-ref`）は、`test` と `cache` のどちらも `bash scripts/mdmark_ref.sh` を実行する。
+      スクリプトは次のとおり動く。
+
+      1. `scripts/_common.py` にある `MDMARK_REF` の値を取り出す。40 桁の SHA なら、照合せずにその値を `sha` にする
+      2. `git ls-remote https://github.com/shuhei1101/mdmark` で、次の ref を照合する
+         - `refs/heads/{MDMARK_REF}`
+         - `refs/tags/{MDMARK_REF}^{}`（注釈付きタグ。あればこの行を使用する）
+         - `refs/tags/{MDMARK_REF}`（軽量タグ）
+      3. ref の名前が完全に一致する行のみから、commit の SHA を取得する
+      4. 出力 `ref`（`MDMARK_REF` の値）と `sha` を書き出し、両方をログに出す
+
+      次の場合は step を失敗にする。
+
+      - ブランチとタグのどちらにも一致しないか、両方に一致して SHA が 1 つに決定しない
+      - `git ls-remote` が 60 秒で終わらない（上限値と変数名を標準エラーへ出す）
+
+      リポジトリの変数 `MDMARK_REF_TIMEOUT_SEC` がある場合は、その値を同じ名前の環境変数で指定して使用する。
+      `git ls-remote` のパターンは ref 名の末尾と照合するため、`release/develop` などを完全な名前の一致で除外する
   - item: mdmark のキャッシュ
-    constraint: 'step「mdmark のキャッシュを復元する」（`id: mdmark-cache`）は `actions/cache` で `~/.npm/_npx` を、キー `mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}` でキャッシュし、`restore-keys` を指定しない。`test` と `cache` で同じパス・キーにする'
-    notes: npx は `~/.npm/_npx` に入れたパッケージがあると、git の参照先が進んでも取得し直さない（手元の実測）。前の commit で作ったキャッシュを復元するとその commit の mdmark で点検するため、参照先の commit が一致するキャッシュのみを復元する。`~/.npm/_cacache` のみを復元しても空からの取得と所要時間がほぼ変わらない（手元の実測で空から 51 秒、`_cacache` のみ 44 秒、`_npx` のみ 5 秒）。`MDMARK_REF` を変えた後、develop のキャッシュは develop への push の起動で作り直す
+    constraint: |-
+      step「mdmark のキャッシュを復元する」（`id: mdmark-cache`）は、`actions/cache` で `~/.npm/_npx` をキャッシュする。
+
+      - キーは `mdmark-npx-${{ runner.os }}-node24-${{ steps.mdmark-ref.outputs.sha }}` にし、`restore-keys` を指定しない
+      - `test` と `cache` で同じパス・キーにする
+
+      npx は、入れたパッケージがあると git の参照先が進んでも取得し直さないため、参照先の commit が一致するキャッシュのみを復元する。
+      `~/.npm/_cacache` のみを復元しても所要時間はほぼ変わらない
   - item: mdmark の取得
-    constraint: "`cache` ジョブの step「mdmark を取得する」は、全文書の検査と同じ指定 `npx -y github:shuhei1101/mdmark#{MDMARK_REF}`（`MDMARK_REF` は step「mdmark 参照先の commit を取得する」の出力 `ref`）で `--version` を実行し、点検をせずに mdmark を `~/.npm/_npx` に入れる。step「mdmark のキャッシュを復元する」が復元できた場合は動かさない（`steps.mdmark-cache.outputs.cache-hit != 'true'`）"
-    notes: npx は指定の文字列ごとに `~/.npm/_npx` のフォルダを分けるため、`scripts/_lint.py` の `mdmark_npx_command` と同じ文字列にする
+    constraint: |-
+      `cache` ジョブの step「mdmark を取得する」は、点検をせずに mdmark を `~/.npm/_npx` に入れる。
+
+      - `npx -y github:shuhei1101/mdmark#{MDMARK_REF}` で `--version` を実行する
+      - `MDMARK_REF` は、step「mdmark 参照先の commit を取得する」の出力 `ref` を使用する
+      - step「mdmark のキャッシュを復元する」が復元できた場合は動かさない（`steps.mdmark-cache.outputs.cache-hit != 'true'`）
+      - npx は指定の文字列ごとにフォルダを分けるため、`scripts/_lint.py` の `mdmark_npx_command` と同じ文字列にする
   - item: パスの検証
-    constraint: 'step「層のテストを回す」で、テストを回す前に検証する。`paths` は step の `env` で受け取り、`run` に式を展開しない。空白と改行で区切ってパスにし、1 つ以上ある場合に次を確認する。`layer` が `integration` でなければ、`paths は layer が integration の場合のみ指定できます: {paths の値}` を出す。`layer` が `integration` なら、正規表現 `^tests/integration(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*/?$` に一致しない全てのパスについて、1 行ずつ `paths に指定できないパスです: {パス}` を出す。どちらかを出した場合は、テストを回さずに step を失敗にする。出力先は標準出力と `test.log`'
-    notes: 正規表現は、`..` を含むパス・別の層のパス・`-` で始まるオプションを除外する。実在しないパスは検証せず、pytest のエラー（終了コード 4）で step を失敗にする
+    constraint: |-
+      step「層のテストを回す」で、テストを回す前に検証する。
+      `paths` は step の `env` で受け取り、`run` に式を展開しない。
+      空白と改行で区切ってパスにし、1 つ以上ある場合に次を確認する。
+
+      - `layer` が `integration` でない: `paths は layer が integration の場合のみ指定できます: {paths の値}`
+      - `layer` が `integration` で、正規表現に一致しないパスがある: パスごとに 1 行の `paths に指定できないパスです: {パス}`
+
+      正規表現は `^tests/integration(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*/?$`（`..` を含むパス・別の層のパス・`-` で始まるオプションを除外する）。
+      どちらかを標準出力と `test.log` に出した場合は、テストを回さずに step を失敗にする。
+      実在しないパスは検証せず、pytest のエラー（終了コード 4）で step を失敗にする
+  - item: 確認方法
+    constraint: |-
+      結合テストは、検証用のブランチを push して `gh` で起動し、実行の結論・step ごとの結論・成果物で確認する。
+
+      「正常系（キャッシュの作成）」は `workflow_dispatch` で起動できないため、結合テストを持たない。
+
+      - マージの前に、作業ブランチへの `push` を一時的に `on` に追加して確認する（規約『Git フックと CI で動かすもの』）
+      - マージの後に、develop で実行の結論とキャッシュの一覧を確認する
 overall_flow: |-
   <!-- map -->
 
@@ -150,8 +250,10 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: 層のテストが全て成功し、`scripts/lint/package-lock.json` の末尾に改行を追加して（依存の解決を変えずに `hashFiles` の値のみを変える）、lint 道具をキャッシュから復元できない検証用のブランチ
-        notes: '`layer: integration`'
+        description: 層のテストが全て成功し、lint 道具をキャッシュから復元できない検証用のブランチ
+        notes: '`package-lock.json` の末尾に改行を追加し、依存を変えずに `hashFiles` の値のみを変える'
+      - name: 入力
+        description: '`layer: integration`'
     flow: |-
       <!-- map -->
 
@@ -175,8 +277,10 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '層のテストが全て成功する検証用のブランチで、同じブランチで `layer: integration` の実行を 1 回成功させてキャッシュを保存してあり、その実行から mdmark の参照先（`MDMARK_REF` が指す commit）が進んでいない'
-        notes: '`layer: integration`'
+        description: '層のテストが全て成功し、同じブランチの前の実行でキャッシュを保存してある検証用のブランチ'
+        notes: '`layer: integration` を 1 回成功させる。mdmark の参照先は、その実行から進んでいない'
+      - name: 入力
+        description: '`layer: integration`'
     flow: |-
       <!-- map -->
 
@@ -191,17 +295,21 @@ flows:
       <!-- /map -->
     expected:
       - 実行の結論が `success`
-      - 'step「lint 道具を入れる」の結論が `skipped`、step「mdmark のキャッシュを復元する」のログに `Cache restored from key: mdmark-npx-` の行がある。この行を確認する前に、前の実行と今回の実行で step「mdmark 参照先の commit を取得する」がログに出した `sha` を照合する（一致しない場合は前提を満たさない旨で失敗する）'
+      - |-
+        step「lint 道具を入れる」の結論が `skipped` になる。
+        step「mdmark のキャッシュを復元する」のログに、`Cache restored from key: mdmark-npx-` の行がある。
+        この行を確認する前に、前の実行と今回の実行がログに出した mdmark の `sha` を照合する（一致しない場合は、前提を満たさない旨で失敗する）
       - 'step「Python のキャッシュを復元する」のログに `Cache restored from key: uv-python-` の行がある'
       - 成果物 `test-log` の `test.log` に、pytest 最終行の集計がある
     test: test_normal_when_cache_restored
   - name: 正常系（キャッシュの作成）
-    summary: develop で依存を固定したファイルが変わるか、develop のキャッシュが削除された後に定期の起動が来ると、テストを回さずに依存を入れてキャッシュを保存する
+    summary: 依存を固定したファイルの変更か定期の起動で、テストを回さずに依存を入れてキャッシュを保存する
     setup:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: develop
-        description: '`.github/workflows/test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` のどれかを変えた作業 PR をマージした直後か、develop のキャッシュが削除された後の定期起動'
+        description: '依存を固定したファイルを変えた作業 PR のマージ直後か、キャッシュが削除された後の定期起動'
+        notes: '`test.yml`・`scripts/lint/package-lock.json`・`scripts/_common.py` のどれかを変える'
     flow: |-
       <!-- map -->
 
@@ -247,8 +355,10 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`scripts/lint/package-lock.json` を削除した検証用のブランチ（キャッシュのキーが変わって復元できず、`npm ci` が失敗する）'
-        notes: '`layer: integration`'
+        description: '`scripts/lint/package-lock.json` を削除した検証用のブランチ'
+        notes: 'キャッシュのキーが変わって復元できず、`npm ci` が失敗する'
+      - name: 入力
+        description: '`layer: integration`'
     flow: |-
       <!-- map -->
 
@@ -272,8 +382,11 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: 必ず失敗するテストを 1 件持つ `tests/integration/scripts/test_always_fail.py` を追加し、`scripts/lint/package-lock.json` の末尾に改行を追加して、lint 道具をキャッシュから復元できない検証用のブランチ
-        notes: '`layer: integration`、`paths: tests/integration/scripts/test_build_templates.py tests/integration/scripts/test_build_word_list.py`'
+        description: 必ず失敗するテストを 1 件持ち、lint 道具をキャッシュから復元できない検証用のブランチ
+        notes: '`test_always_fail.py` を追加し、`package-lock.json` の末尾に改行を追加する'
+      - name: 入力
+        description: '`layer: integration`。`paths` は、追加したテストを含まない 2 つのファイル'
+        notes: '`scripts/` の `test_build_templates.py` と `test_build_word_list.py`'
     flow: |-
       <!-- map -->
 
@@ -297,8 +410,11 @@ flows:
       - name: Mock
         description: なし（本物の GitHub Actions で回す）
       - name: ブランチ
-        description: '`scripts/lint/package-lock.json` の末尾に改行を追加して、lint 道具をキャッシュから復元できない検証用のブランチ'
-        notes: '`layer: integration`、`paths: tests/integration/scripts/test_build_templates.py tests/unit/slop-check tests/integration/../unit/slop-check`'
+        description: 'lint 道具をキャッシュから復元できない検証用のブランチ'
+        notes: '`scripts/lint/package-lock.json` の末尾に改行を追加する'
+      - name: 入力
+        description: '`layer: integration`。`paths` は、受け付けるファイル 1 つと、受け付けないパス 2 つ'
+        notes: 受け付けないパスは `tests/unit/slop-check` と `tests/integration/../unit/slop-check`
     flow: |-
       <!-- map -->
 
@@ -314,7 +430,11 @@ flows:
     expected:
       - 実行の結論が `failure`
       - step「層のテストを回す」の結論が `failure`、step「ログを成果物に上げる」の結論が `success`
-      - '成果物 `test-log` の `test.log` が、`paths に指定できないパスです: tests/unit/slop-check` と `paths に指定できないパスです: tests/integration/../unit/slop-check` の 2 行のみである'
+      - |-
+        成果物 `test-log` の `test.log` が、次の 2 行のみである
+
+        - `paths に指定できないパスです: tests/unit/slop-check`
+        - `paths に指定できないパスです: tests/integration/../unit/slop-check`
     test: test_error_when_path_outside_layer
   - name: 異常系（単体テスト層でのパス指定・failure）
     summary: 単体テストの層でパスを指定し、テストを回さずに、理由をログに出して失敗で終わる
@@ -338,15 +458,16 @@ flows:
     expected:
       - 実行の結論が `failure`
       - step「層のテストを回す」の結論が `failure`、step「ログを成果物に上げる」の結論が `success`
-      - '成果物 `test-log` の `test.log` が、`paths は layer が integration の場合のみ指定できます: tests/integration/scripts/test_build_templates.py` の 1 行のみである'
+      - |-
+        成果物 `test-log` の `test.log` が、次の 1 行のみである
+
+        `paths は layer が integration の場合のみ指定できます: tests/integration/scripts/test_build_templates.py`
     test: test_error_when_paths_with_unit
 refs:
   - to: TP-72-1
     item: layers
     type: requires
     when: "workflow の入力 `layer` と実行する層を変える際に、TP-72-1 の「layers」と突き合わせる。"
-notes:
-  確認方法: 結合テストは、規約『GitHub Actions workflow のテスト』のとおり、検証用のブランチを push して `gh` で起動し、実行の結論・step ごとの結論・成果物で確認する。「正常系（キャッシュの作成）」は `workflow_dispatch` で起動できないため結合テストを持たず、マージの前に規約『Git フックと CI で動かすもの』の「ランナーで動いたことを確認してからマージする」のとおり作業ブランチへの `push` を一時的に `on` に追加して確認し、マージの後に develop で実行の結論とキャッシュの一覧を確認する
 tags:
   - name: topic:テスト
     main: true

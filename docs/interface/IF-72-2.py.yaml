@@ -3,7 +3,20 @@ visibility: internal
 title: "文書の Markdown 変換"
 entry:
   kind: operation
-  value: '`project-index.yaml` の `converters[]` の `knowledge-markdown`（`documents[]` にある `docs/` の種類（`rule`・`template`・`flowchart`・`guide`・`changelog`・`skill`・`word-list`）の行が `converter` で指す。files.yaml の行は `converter` を持たない。project-index が配信元の直下で子プロセスとして起動する。`cache: false` で、project-index は変換結果を記録せずに文書を開くたびに起動する）'
+  value: |-
+    `project-index.yaml` の `converters[]` の `knowledge-markdown`。
+    `documents[]` にある次の種類の行が `converter` で指す（files.yaml の行は持たない）。
+
+    - `rule`
+    - `template`
+    - `flowchart`
+    - `guide`
+    - `changelog`
+    - `skill`
+    - `word-list`
+
+    project-index が、配信元の直下で子プロセスとして起動する。
+    `cache: false` で、変換結果を記録せずに文書を開くたびに起動する
 flows:
   - name: 正常系
     summary: 規約を、group の階層を見出しにした Markdown にする
@@ -40,7 +53,10 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`arguments`（オブジェクトの配列）・`preconditions`（文字列の配列）・`scenes`（文字列の配列を持つオブジェクト）・`level`（列挙）を持つ文書。配信元の `schemas/` に、その `kind` のスキーマ（各キーの `title`、`$defs` を `$ref` で指す `arguments` 要素にあるキーの `title`、`scenes` 内のキーの `title` を持つ）を配置する'
+        description: '種類に固有なキーを持つ文書と、各キーの `title` を持つその `kind` のスキーマ'
+        notes: '`arguments` は `$defs` を `$ref` で指すオブジェクトの配列、`preconditions` は文字列の配列'
+      - name: 種類に固有なキー
+        description: '`scenes` は文字列の配列を持つオブジェクト、`level` は列挙'
     flow: |-
       <!-- map -->
 
@@ -74,7 +90,7 @@ flows:
         description: '項目本文に `<!-- embed: word-list-ai-slop -->` の行と、コードブロック内の同じマーカーを持つ rule の文書'
         notes: develop の `convention-writing-style.yaml` にある `word-choice-table-02` と同じ記載方法
       - name: 配信元の対応表
-        description: '`project-index.yaml` の `documents[]` で `word-list` 行の `paths` に該当する、`id: word-list-ai-slop` の対応表'
+        description: '`word-list` 行の `paths` に該当する、`id: word-list-ai-slop` の対応表'
     flow: |-
       <!-- map -->
 
@@ -208,7 +224,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元のスキーマ
-        description: '`schemas/knowledge-common.schema.yaml` にある `$defs/metadata` の `properties` に `owner` を追加した作業ディレクトリ'
+        description: '共通メタデータのスキーマの `$defs/metadata` に、`owner` を追加した作業ディレクトリ'
       - name: 標準入力
         description: '`owner` を持つ rule の文書'
     flow: |-
@@ -265,7 +281,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`kind: guide` で、`description`・`lead`・`mechanism`（`diagram`・`body`）・`prerequisites`（2 件）・`steps`（3 件。2 件目の `body` は 2 行の文とコードブロックを持つ）・`tips`（2 件）・`troubleshooting`（2 件）・`related` を持つ手順書'
+        description: '`kind: guide` で、全てのキーに値を持つ手順書'
+        notes: '`steps` の 2 件目の `body` は、2 行の文とコードブロックを持つ'
     flow: |-
       <!-- map -->
 
@@ -284,9 +301,21 @@ flows:
     expected:
       - 終了コードが 0
       - 標準出力が `# {name}` で始まり、次の段落が `lead` で、`description` が出ない
-      - 見出しが `## {mechanism の title}`・`## {prerequisites の title}`・`## {steps の title}`・`## {tips の title}`・`## {troubleshooting の title}`・`## 関連` の順に 1 回ずつ出る
+      - |-
+        見出しが次の順に 1 回ずつ出る（`## 関連` 以外は、スキーマのキーの `title`）
+
+        - `mechanism`
+        - `prerequisites`
+        - `steps`
+        - `tips`
+        - `troubleshooting`
+        - `## 関連`
       - '`mechanism.diagram` の後に `mechanism.body` が、元の Markdown と 1 字も違わずに続く'
-      - 前提が `| {item の title} | {description の title} |`、トラブルシューティングが `| {problem の title} | {solution の title} |` の表になり、行が配列の順に並ぶ
+      - |-
+        次の列の表になり、行が配列の順に並ぶ
+
+        - 前提: `| {item の title} | {description の title} |`
+        - トラブルシューティング: `| {problem の title} | {solution の title} |`
       - 手順が `1.`・`2.`・`3.` の番号付きリストになり、2 件目の 2 行目とコードブロックが番号の本文の位置まで字下げされてリストの中に入る
       - Tips が `tips[]` ごとに `### {title}` と `body` になる
     test: test_normal_when_guide
@@ -296,7 +325,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`kind: guide` で、`lead`・`mechanism.diagram`・`steps`（1 件）のみを持ち、`prerequisites` が空の配列で、`mechanism.body`・`tips`・`troubleshooting` を持たない手順書'
+        description: '`kind: guide` で、`lead`・`mechanism.diagram`・`steps`（1 件）のみに値を持つ手順書'
+        notes: '`prerequisites` は空の配列で、`mechanism.body`・`tips`・`troubleshooting` は無い'
     flow: |-
       <!-- map -->
 
@@ -331,20 +361,18 @@ request:
     required: true
     location: body
     description: 変換する文書 1 件の YAML（UTF-8）
-    notes: 標準入力で受け取る
   - name: cwd
     type: Path
     required: true
     location: argument
-    description: knowledge 配信元の直下。`schemas/{kind}.schema.yaml` と共通メタデータのスキーマ `schemas/knowledge-common.schema.yaml` を読み込み、種類に固有なキーの見出し・入れ子キーの名前・表の列名にスキーマの `title` を使用する。埋め込みのマーカーがある場合は `project-index.yaml` の `documents[]` で `word-list` 行の `paths` に該当する対応表を読み込む
-    notes: 子プロセスの作業ディレクトリとして受け取る
+    description: knowledge 配信元の直下。種類のスキーマと共通メタデータのスキーマ、対応表を読み込む起点
 response:
   - name: stdout
     type: str
-    description: mdmark 記法の Markdown。並びは「`# {name}`・`description`・`overview` 項目の本文・項目のセクション・種類に固有なキーのセクション・`## 関連`・`## 出典`」。`kind` が `guide` の手順書は「`# {name}`・`lead`・仕組み（`mechanism.diagram`・`mechanism.body`）・前提の表・番号付きの手順・Tip ごとの `###`・トラブルシューティングの表・`## 関連`・`## 出典`」で、`description` を出さず、値の無いキーと 0 件の配列のセクションを描かない
+    description: mdmark 記法の Markdown。`# {name}`・本文・項目・種類に固有なキー・関連・出典の順に並ぶ
   - name: exit_code
     type: Literal[0, 1]
-    description: 0 = 変換できた。1 = YAML として読み込めないか、`kind` のスキーマが `schemas/` に無いか、`schemas/knowledge-common.schema.yaml` が読み込めないか、埋め込みのマーカーがある文書で対応表を読み込めない
+    description: 0 = 変換できた。1 = 文書・スキーマ・対応表のどれかを読み込めない
   - name: stderr
     type: str
     description: 終了コード 1 の場合の理由（1 行）。project-index が変換失敗（`exit`）の理由に記載し、dev-docs の画面に出る
@@ -377,19 +405,67 @@ exceptions:
   - name: なし（正常終了）
     condition: 変換できた
   - name: 終了コード 1
-    condition: 標準入力が YAML として読み込めないか、`kind` に該当する `schemas/{kind}.schema.yaml` が無いか、`schemas/knowledge-common.schema.yaml` が読み込めない。埋め込みのマーカーがある文書で、`project-index.yaml` か `word-list` 行の `paths` に該当するファイルが読み込めない
+    condition: |-
+      標準入力が YAML として読み込めないか、`kind` に該当する `schemas/{kind}.schema.yaml` が無いか、`schemas/knowledge-common.schema.yaml` が読み込めない。
+      埋め込みのマーカーがある文書で、`project-index.yaml` か `word-list` 行の `paths` に該当するファイルが読み込めない
 constraints:
   - item: 処理時間
     constraint: 起動から 20 秒
     decided_by: NFR-72-1#requirements[変換スクリプトの 1 文書あたり処理時間]
   - item: 項目の見出し
-    constraint: 項目はファイルの並びどおりに出す。`group` を ` > ` で分けた各階層を `##` から 1 つずつ深い見出しにし、直前の項目と同じ階層は繰り返さない。項目の `name` はその 1 つ下の見出しにする。`overview` は見出しを付けず、`description` の直後に本文のみを配置する
+    constraint: |-
+      項目はファイルの並びどおりに出す。
+      `group` を ` > ` で分けた各階層を `##` から 1 つずつ深い見出しにし、直前の項目と同じ階層は繰り返さない。
+      項目の `name` はその 1 つ下の見出しにする。
+      `overview` は見出しを付けず、`description` の直後に本文のみを配置する
   - item: 埋め込みのマーカー
-    constraint: '項目本文のうちコードブロックの外で、前後の空白を除いて `<!-- embed: {文書の ID} -->` のみの行を、`kind: word-list` で `id` が一致する文書にある `entries` の NG・OK 表（対応表文書の `entries` セクションと同じ書式）に置き換える。`{文書の ID}` に `/`・`#` を含むマーカーは dev-docs におけるパスの記載方法として書き換えずに残す。ID の対応表が無い場合は `> [!WARNING]` の注意書きに置き換え、終了コードは 0 のまま'
+    constraint: |-
+      項目本文の、コードブロックの外部で `<!-- embed: {文書の ID} -->` のみの行（前後の空白を除く）を、対応表に置き換える。
+
+      - `kind: word-list` で `id` が一致する文書にある `entries` を、対応表文書の `entries` セクションと同じ書式の NG・OK 表で出す
+      - `{文書の ID}` に `/`・`#` を含むマーカーは、dev-docs におけるパスの記載方法として書き換えずに残す
+      - ID の対応表が無い場合は、`> [!WARNING]` の注意書きに置き換え、終了コードは 0 のままにする
   - item: 出さないキー
-    constraint: '共通メタデータのキー（`schemas/knowledge-common.schema.yaml` にある `$defs/metadata` の `properties` キー）は、種類に固有なキーのセクションにしない。そのうち `name`・`description`・`items`・`related`・`sources` はレスポンスの並びにある場所に出し、ほかのキーは本文に出さない（dev-docs の画面がメタデータとして出す）'
+    constraint: |-
+      共通メタデータのキー（`schemas/knowledge-common.schema.yaml` にある `$defs/metadata` の `properties` キー）は、種類に固有なキーのセクションにしない。
+      そのうち `name`・`description`・`items`・`related`・`sources` はレスポンスの並びにある場所に出し、ほかのキーは本文に出さない（dev-docs の画面がメタデータとして出す）
   - item: 種類に固有のキー
-    constraint: '共通メタデータ以外のキー（スキルの `arguments` など）は `## {スキーマの title}` のセクションにし、文字列は段落、文字列の配列は箇条書き、オブジェクトの配列は `<!-- table: {"kind": "data"} -->` の表で出す。オブジェクトは、キーごとに `- {title}` の行を出し、値が文字列・数・真偽値ならその行の `: ` の後に、配列・オブジェクトならその行の下に 1 段下げた箇条書きで出す。表の列名は要素スキーマの `title` にし、セルの値が配列なら要素を、オブジェクトなら `{title}: {値}` を `<br>` でつなぐ。`title` はスキーマの `properties`（オブジェクト）・`items`（配列）・同じスキーマ内を指す `$ref`（`#/` で始まるもの）をたどって参照し、`title` が無いキーはキー名のまま出す。一部の要素のみがオブジェクトである配列・入れ子の配列の要素と、セル内の `{title}: {値}` の値がさらに配列・オブジェクトのものは、1 段下げた箇条書きで出し、セル内では `<br>` でつなぐ。列挙の値は値のまま出す。どの値も JSON の文字列にしない'
+    constraint: |-
+      共通メタデータ以外のキー（スキルの `arguments` など）は、`## {スキーマの title}` のセクションにする。どの値も JSON の文字列にしない。
+
+      - 文字列: 段落
+      - 文字列の配列: 箇条書き
+      - オブジェクトの配列: `<!-- table: {"kind": "data"} -->` の表。列名は要素スキーマの `title`
+      - オブジェクト: キーごとの `- {title}` の行。値は `: ` の後に出し、配列・オブジェクトなら 1 段下げた箇条書きにする
+      - 表のセルの配列・オブジェクト: 要素か `{title}: {値}` を `<br>` でつなぐ
+      - 一部の要素のみがオブジェクトの配列・入れ子の配列: 1 段下げた箇条書き。セル内では `<br>` でつなぐ
+      - 列挙: 値のまま
+
+      `title` は、スキーマの `properties`・`items` と、同じスキーマ内を指す `$ref`（`#/` で始まるもの）をたどって参照する。
+      `title` が無いキーはキー名のまま出す
+  - item: 出力の並び
+    constraint: |-
+      次の順に出す。
+
+      1. `# {name}`
+      2. `description`
+      3. `overview` 項目の本文
+      4. 項目のセクション
+      5. 種類に固有なキーのセクション
+      6. `## 関連`
+      7. `## 出典`
+
+      `kind` が `guide` の手順書は、次の順に出す。`description` を出さず、値の無いキーと 0 件の配列のセクションを描かない。
+
+      1. `# {name}`
+      2. `lead`
+      3. 仕組み（`mechanism.diagram`・`mechanism.body`）
+      4. 前提の表
+      5. 番号付きの手順
+      6. Tip ごとの `###`
+      7. トラブルシューティングの表
+      8. `## 関連`
+      9. `## 出典`
 test_file: tests/integration/scripts/test_knowledge_markdown.py
 aliases:
   - 文書の Markdown への変換

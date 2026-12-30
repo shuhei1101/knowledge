@@ -34,7 +34,11 @@ scenarios:
       <!-- /map -->
     expected:
       - ファイルが書き込む中身のとおりに書き込まれる
-      - フック出力の `hookSpecificOutput.additionalContext` に通知の文が入り、表に `| 直す | 修正 |` と `| 形 | スキーマ・構造（形状の意味なら「形状」） |` の 2 行のみが対応表の並び順で出る
+      - |-
+        フック出力の `hookSpecificOutput.additionalContext` に通知の文が入り、表に次の 2 行のみが対応表の並び順で出る
+
+        - `| 直す | 修正 |`
+        - `| 形 | スキーマ・構造（形状の意味なら「形状」） |`
       - 通知の文に、規約『文章の書き方』と規約『入力と文言』を project-index と dev-docs の `search_docs` で参照する行が入る
       - フックの出力に `systemMessage` が無い
       - フックの出力に `decision` が無く、終了コードが 0
@@ -243,7 +247,7 @@ scenarios:
         description: 差し替えない
       - name: 対応表の場所設定
         description: 環境変数 `SLOP_CHECK_WORD_LIST` に、knowledge の develop ワークツリーにある対応表コピーの絶対パス
-        notes: '`{knowledge のクローン}/.claude/worktrees/develop/plugins/slop-check/hooks/post-tool-use/word-list-ai-slop.json`'
+        notes: 'develop のワークツリーの `plugins/slop-check/hooks/post-tool-use/` にあるコピー'
       - name: 対応表
         description: 直コミットで追加した行が、ワークツリーのコピーにのみあり、プラグインフォルダのコピーには無い
         notes: '追加した行は `ng: 試語`・`ok: [試験の語]`'
@@ -276,7 +280,7 @@ scenarios:
       - プラグインを更新せずに、直コミットした直後の書き込みで通知される
       - フックの出力に `decision` が無く、終了コードが 0
     test: test_normal_when_word_list_env_points_worktree
-lead: エージェントが書き込むツールで対応表の単語を書き込むと、プラグイン slop-check の PostToolUse フックが書き込んだ中身を対応表で照合し、書き込みを止めずに NG と OK の単語をエージェントへ通知し、画面への表示を有効にした端末では検知した単語を利用者の画面に 1 行で表示する。
+lead: エージェントが対応表の単語を書き込むと、slop-check のフックが照合し、書き込みを止めずに NG と OK の単語を通知する。
 primary_actor: エージェント
 trigger: エージェントが Write・Edit・NotebookEdit・書き込む MCP ツール（project-index か dev-docs の `write_docs` など）で中身を書き込む
 preconditions:
@@ -284,7 +288,10 @@ preconditions:
 success_guarantee: 書き込んだ中身に対応表の単語があれば、ヒットした単語の行のみの表を持つ通知の文がエージェントのコンテキストに入る。画面への表示を有効にした端末では、検知した単語と書き込んだツール名の 1 行が利用者の画面に出る。
 minimal_guarantee: フックの照合が失敗しても、書き込みの結果は変わらず、エージェントの作業は止まらない。
 notes:
-  E2E テストの動かし方: Claude Code がフックを呼ぶ場合と同じ PostToolUse 入力の JSON を、プラグインの `hooks.json` に登録したコマンドへ標準入力で与えて子プロセスとして起動し、標準出力の JSON・標準エラー・終了コードを確認する。Claude Code の起動とモデルの呼び出しは含めない
+  E2E テストの動かし方: |-
+    PostToolUse 入力の JSON を、プラグインの `hooks.json` に登録したコマンドへ標準入力で与え、子プロセスとして起動する。
+    標準出力の JSON・標準エラー・終了コードを確認する。
+    Claude Code の起動とモデルの呼び出しは含めない
 test_file: tests/e2e/単一ユースケース/test_エージェントが書き込んだ中身のAIslopの単語を通知される.py
 aliases:
   - エージェントが書き込んだ中身の AI slop の単語を通知される

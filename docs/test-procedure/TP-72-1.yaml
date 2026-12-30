@@ -4,9 +4,24 @@ title: "テスト実行方法"
 layers:
   - id: TL-1
     name: lint
-    description: '`scripts/`・`tests/`・`plugins/` に、ruff の linter・formatter による check、basedpyright（strict と、規約『スタイル』の [型検査で止めるもの](id:python-core-style#any-detection-01) の設定）を適用する。basedpyright は、直下にある `.basedpyright/baseline.json` のコピーへ `--writebaseline --baselinefile` で今の違反を書き出し、コピーが元と違えば失敗する（ベースラインに無い違反と、違反が減ったのに更新していないベースライン）。違反を修正したら `--writebaseline` でベースラインを書き出して commit する。`.github/workflows/` の workflow ファイルに actionlint を適用し、`uses:` に書いた action のバージョンが GitHub に実在するかを `gh api` で確認する。設定は直下の `ruff.toml`・`pyrightconfig.json`（basedpyright が参照する。`plugins/slop-check/` は `plugins/slop-check/ruff.toml` で Python 3.12 の構文に合わせる）。'
+    description: |-
+      `scripts/`・`tests/`・`plugins/` と、`.github/workflows/` の workflow ファイルを検査する。
+
+      - ruff: linter・formatter による check
+      - basedpyright: strict と、規約『スタイル』の [型検査で止めるもの](id:python-core-style#any-detection-01) の設定
+      - actionlint: workflow ファイルの検査
+      - `gh api`: `uses:` に書いた action のバージョンが GitHub に実在するかの確認
+
+      basedpyright は、`.basedpyright/baseline.json` のコピーへ `--writebaseline --baselinefile` で今の違反を書き出す。
+      コピーが元と違えば失敗する（ベースラインに無い違反と、違反が減ったのに更新していないベースライン）。
+      違反を修正したら `--writebaseline` でベースラインを書き出して commit する。
+
+      設定は直下の `ruff.toml` と、basedpyright が参照する `pyrightconfig.json`。
+      `plugins/slop-check/` は、`plugins/slop-check/ruff.toml` で Python 3.12 の構文に合わせる。
     prerequisites:
-      - uv と Python 3.14 が入っている（actionlint と、actionlint が `run:` のスクリプト検査に使用する shellcheck は、uv が PyPI の `actionlint-py`・`shellcheck-py` から入れる）
+      - |-
+        uv と Python 3.14 が入っている。
+        actionlint と、`run:` のスクリプト検査に使用する shellcheck は、uv が PyPI の `actionlint-py`・`shellcheck-py` から入れる
       - '`gh` が認証してある（`uses:` のバージョン確認で GitHub API を呼ぶ）'
       - リポジトリの直下で実行する
       - git で github.com の dev-docs を取得できる（basedpyright が `dev_docs` を import するスクリプトを検査する）
@@ -18,7 +33,11 @@ layers:
     location: local
   - id: TL-2
     name: 単体テスト（バック）
-    description: pytest で `tests/unit/` を実行する。`pyproject.toml` を持たないため、`uv run --no-project` で依存を一時の環境に入れて起動する。`scripts/`・`plugins/slop-check/hooks/post-tool-use/` は直下にある `pytest.ini` の `pythonpath` で import する。slop-check のフックは端末の python3（3.12 以上）で動くため、`tests/unit/slop-check/` は Python 3.12 でも実行する。
+    description: |-
+      pytest で `tests/unit/` を実行する。
+      `pyproject.toml` を持たないため、`uv run --no-project` で依存を一時の環境に入れて起動する。
+      `scripts/`・`plugins/slop-check/hooks/post-tool-use/` は直下にある `pytest.ini` の `pythonpath` で import する。
+      slop-check のフックは端末の python3（3.12 以上）で動くため、`tests/unit/slop-check/` は Python 3.12 でも実行する。
     prerequisites:
       - uv と Python 3.14 が入っている（3.12 は uv が入れる）
       - リポジトリの直下で実行する
@@ -70,7 +89,10 @@ layers:
       ```
   - id: TL-3
     name: 結合テスト（バック）
-    description: pytest で `tests/integration/` を実行する。エントリーポイントのスクリプトを project-index・CI と同じ `uv run --frozen --script` で子プロセスとして起動し、標準入力・標準出力・終了コードを確認する。slop-check のフックは `hooks.json` と同じく PATH の `python3` で起動する。
+    description: |-
+      pytest で `tests/integration/` を実行する。
+      エントリーポイントのスクリプトを project-index・CI と同じ `uv run --frozen --script` で子プロセスとして起動し、標準入力・標準出力・終了コードを確認する。
+      slop-check のフックは `hooks.json` と同じく PATH の `python3` で起動する。
     prerequisites:
       - uv と Python 3.14 が入っている
       - 開発コマンドの環境構築（クローン直後）を実行してあり、`scripts/lint/node_modules/.bin/` に markdownlint-cli2・textlint がある
@@ -132,7 +154,11 @@ layers:
     run_all: 未確定
   - id: TL-6
     name: E2E テスト
-    description: pytest で `tests/e2e/workflow/` を実行する。エントリーポイントが `trigger` である workflow インターフェース定義のフローごとに、検証用のブランチを push して `gh` で本物の GitHub Actions に起動し、実行の結論・step ごとの結論・成果物を確認する。検証用のブランチ（`test-workflow/...`）はテストの後に削除する。待ちの上限を設定ファイルから読み込むため、`ruamel.yaml` を入れる。
+    description: |-
+      pytest で `tests/e2e/workflow/` を実行する。
+      エントリーポイントが `trigger` のインターフェース定義のフローごとに、検証用のブランチを push し、`gh` で本物の GitHub Actions に起動する。
+      実行の結論・step ごとの結論・成果物を確認し、検証用のブランチ（`test-workflow/...`）はテストの後に削除する。
+      待ちの上限を設定ファイルから読み込むため、`ruamel.yaml` を入れる。
     prerequisites:
       - uv と Python 3.14 が入っている
       - '`git push` で knowledge の origin へ push できる'
