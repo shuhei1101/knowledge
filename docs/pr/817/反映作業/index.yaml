@@ -1,0 +1,28 @@
+ホームの rule-inject の更新:
+  説明: "`/home/shuhei2441` の project スコープに登録された rule-inject（`a45e954`）を、`claude plugin update rule-inject@rule-inject --scope project` で `projects.exclude` を受け付ける commit `84776cc` 以降へ更新する。更新しないままマージすると、この登録のフックが動作するセッションで `rules.yaml` の全体が読み込まれなくなる。登録の一覧 `installed_plugins.json` は全アカウントが共有するため、更新は 1 回で済む。実行の前に登録の一覧のバックアップを取得し、切り戻しはその登録を戻す。変更する本物の対象は、端末のプラグインの登録"
+  タグ: [プラグインの更新]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
+  確認方法: rule-inject の全てのスコープの登録が指すバージョンで作業 PR の `rules.yaml` を読み込み、エラーが発生せず、`projects.exclude` を持つエントリが 40 件になる
+  状態: todo
+rule-inject の対応状況の確認:
+  説明: "`rules.yaml` を develop へ入れる前に、使用中のセッション・常駐の MCP サーバー・索引のエントリの検査のコマンド `rule-inject-validate-entry` が `projects` に対応済みであることを確認する。プラグインの更新の前に起動したセッションは、再起動か `/reload-plugins` まで変更前のコードで動き、マージすると knowledge の全てのルールが案内されなくなる。未対応のセッションが残る場合は、マージせずに終了か再起動を待って再確認する。ほかのセッションの停止と再起動はしない。確認のみで、本物の対象は変更しない"
+  タグ: [確認, プラグインの更新]
+  実行者: planner
+  時期: マージの前
+  回数: 未対応のセッションが無くなるまで、マージの直前に実行する
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 未対応の対象を依頼元へ返却し、マージを延期する
+  確認方法: プラグインの更新の前に始まり、現在も使用中のセッションが 0 件で、常駐の MCP サーバーの commit が `84776cc` 以降であり、`rule-inject-validate-entry` が `projects.exclude` を持つエントリを違反にしない
+  状態: todo
