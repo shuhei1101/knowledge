@@ -886,12 +886,12 @@ constraints:
     constraint: |-
       ファイルごとに次の 4 つを適用し、誤り 1 件を違反 1 件にする。
 
-      | 検査 | 合格の条件 |
-      | --- | --- |
-      | メタスキーマ | JSON Schema 2020-12 のメタスキーマに `x-rules`・`x-bad-examples` の形式を追加した `schemas/meta.schema.yaml` に合う |
-      | `$ref` | 全ての `$ref` が、`schemas/design/` のファイル名を URI にして登録したスキーマ内で解決できる |
-      | `examples` | 全ての深さにある `examples` の要素が、その `examples` を持つスキーマに合う |
-      | `x-used-by` | 全ての深さにある `properties` 配下のキーが、キーの側か `$ref` 先の型に `x-used-by` を持つ |
+      - メタスキーマ: JSON Schema 2020-12 のメタスキーマに `x-rules`・`x-bad-examples` の形式を追加した `schemas/meta.schema.yaml` に合う
+      - `$ref`: 全ての `$ref` が、`schemas/design/` のファイル名を URI にして登録したスキーマ内で解決できる
+      - `examples`: 全ての深さにある `examples` の要素が、その `examples` を持つスキーマに合う
+      - `x-used-by`: 全ての深さにある `properties` 配下のキーが、キーの側か `$ref` 先の型に `x-used-by` を持つ
+
+      適用の範囲は次のとおり。
 
       - メタスキーマの違反があるスキーマには、ほかの 3 つを適用しない
       - 解決できない `$ref` は、`$ref` の違反のみを出す
@@ -980,11 +980,9 @@ constraints:
       `check_all.py` と同じフォルダの `build_markdown_templates.py` を、検査するリポジトリの直下で子プロセスとして起動する。
       `uv run --frozen --script {そのパス} --check` で起動し、「全体の処理時間」の残り時間で打ち切る。
 
-      | 結果 | 扱い |
-      | --- | --- |
-      | 終了コード 1 | 標準出力の行ごとに、ずれたファイルのパスで違反 1 件にする。行は 1、内容は生成元スキーマのパスと「Markdown テンプレートの生成」のコマンド |
-      | 終了コード 1 で、タブを持たない行 | 内容に、生成の対象に無いこととコマンドを出す |
-      | 終了コード 2・起動できない・打ち切り | 他の検査を終えてから、子プロセスの標準エラー（打ち切った場合はその旨）を出して終了コード 2 で終わる |
+      - 終了コード 1: 標準出力の行ごとに、ずれたファイルのパスで違反 1 件にする。行は 1、内容は生成元スキーマのパスと「Markdown テンプレートの生成」のコマンド
+      - 終了コード 1 で、タブを持たない行: 内容に、生成の対象に無いこととコマンドを出す
+      - 終了コード 2・起動できない・打ち切り: 他の検査を終えてから、子プロセスの標準エラー（打ち切った場合はその旨）を出して終了コード 2 で終わる
     decided_by: NFR-72-1#requirements[全文書検査の所要時間]
   - item: 1 文書あたりの処理時間
     constraint: 「文書の違反検査」1 起動と同じ 10 秒
@@ -1014,15 +1012,17 @@ constraints:
     constraint: |-
       食い違い 1 件を、設計書にあるその項目キーの行で違反 1 件にし、内容に workflow ファイルのパスと workflow 側の値を出す。
 
-      | 項目 | 一致の条件 |
-      | --- | --- |
-      | 起動の条件 | `on` のイベント名と、イベント配下の `branches`・`branches-ignore`・`tags`・`paths`・`paths-ignore`・`types` の値と `schedule` の `cron` を、全て `entry.value` が含む |
-      | リクエスト | `request[].name` の並びが `on.workflow_dispatch.inputs` のキーと同じで、`type`（無ければ `string`）・`required`（無ければ `false`）・`default`（文字列）が一致する |
-      | 排他 | `concurrency` を持つ場合、`exclusivity` が `group` の値と `cancel-in-progress: {値}` を含む。持たない場合、`exclusivity` に `cancel-in-progress` が無い |
-      | step | `overall_flow` の `flowchart` で、開始・終了（`([...])`）を除くノードのラベルが、全てのジョブの step の `name` と同じである |
-      | step とジョブ | `subgraph` の ID がジョブの ID で、`subgraph` 内のノードがそのジョブの step である |
-      | フローの step | `flows[].flow` で、開始・終了を除くノードのラベルが、全て step の `name` にある |
-      | 分岐 | `if` を持つ step・ジョブへ入る線のうち、どれかのラベルが、`${{`・`}}` を除外した `if` の式を含む |
+      - 起動の条件: `on` のイベント名と、次の値を、全て `entry.value` が含む
+        - イベント配下の `branches`・`branches-ignore`・`tags`・`paths`・`paths-ignore`・`types`
+        - `schedule` の `cron`
+      - リクエスト: `request[].name` の並びが、`on.workflow_dispatch.inputs` のキーと同じである
+        - 名前ごとに、`type`（無ければ `string`）・`required`（無ければ `false`）・`default`（文字列）が一致する
+      - 排他: `concurrency` を持つ場合は、`exclusivity` が `group` の値と `cancel-in-progress: {値}` を含む
+        - 持たない場合は、`exclusivity` に `cancel-in-progress` が無い
+      - step: `overall_flow` の `flowchart` で、開始・終了（`([...])`）を除くノードのラベルが、全てのジョブの step の `name` と同じである
+      - step とジョブ: `subgraph` の ID がジョブの ID で、`subgraph` 内のノードがそのジョブの step である
+      - フローの step: `flows[].flow` で、開始・終了を除くノードのラベルが、全て step の `name` にある
+      - 分岐: `if` を持つ step・ジョブへ入る線のうち、どれかのラベルが、`${{`・`}}` を除外した `if` の式を含む
 
       `name` の無い step は、`overall_flow` の行で、ジョブの ID と step の番号を出す違反 1 件にする
     decided_by: IF-137-2#
@@ -1063,10 +1063,8 @@ constraints:
     constraint: |-
       行の `schema` が `source`・`path`・`ref` を持つ場合の扱いは、`source` で分ける。
 
-      | `source` | 扱い |
-      | --- | --- |
-      | `project-index.yaml` の `name` と同じ | `ref` の時点の `path` のスキーマで検査する。`$ref` も、`ref` の時点の同じフォルダから解く |
-      | 上記以外 | 検査しない。件数にも含めない |
+      - `project-index.yaml` の `name` と同じ: `ref` の時点の `path` のスキーマで検査する。`$ref` も、`ref` の時点の同じフォルダから解く
+      - 上記以外: 検査しない。件数にも含めない
 
       `source` が `name` と同じで、`path` か `ref` が文字列でない行は、設定の誤りとして終了コード 2 で終わる。
 
