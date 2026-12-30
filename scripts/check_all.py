@@ -24,11 +24,9 @@ import io
 import re
 import shutil
 import sys
-import tarfile
 import traceback
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 
 from _workflow import check_workflows
@@ -173,10 +171,6 @@ class MarkdownTemplateError(Exception):
     """Markdown テンプレートの生成が終了コード 2 で終わった・起動できない。"""
 
 
-class PinnedSchemaError(Exception):
-    """タグの時点のスキーマのフォルダを取得できない。"""
-
-
 @dataclass(frozen=True)
 class Target:
     """documents[] の行から引いた文書 1 件と、当てる検査。"""
@@ -187,8 +181,6 @@ class Target:
     schema: str
     # 行の validators に knowledge-checks を持つか
     checks: bool
-    # スキーマを取得するタグかコミット。None は作業ツリーのスキーマ
-    ref: str | None = None
 
 
 def _use_utf8(stream: object) -> None:
@@ -235,7 +227,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _EXIT_NOT_STARTED
 
         texts = read_texts([root / target.path for target in targets])
-        validators, schema_error = _build_target_validators(root, targets, deadline)
+        validators = build_validators(root, dict.fromkeys(target.schema for target in targets))
         # ID の索引と名前の索引は全ての文書で 1 度のみ作る（全件を読むのでキャッシュは使わない）
         sources = list_index_sources(root, rows)
         entries = read_index_entries(root, sources, cache=None)
@@ -284,7 +276,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         traceback.print_exc()
         return _EXIT_VIOLATIONS
     else:
-        return _exit_code(count, (schema_error, markdown_error, lint_error, map_error))
+        return _exit_code(count, (markdown_error, lint_error, map_error))
 
 
 def _print_targets(
@@ -298,7 +290,7 @@ def _print_targets(
     count = 0
     for target in targets:
         text = texts[root / target.path]
-        validator = validators[target.schema, target.ref]
+        validator = validators[target.schema]
         for line, path, message in check_target(target, text, validator, indexes):
             print(f"{target.path}:{line}: {path}: {message}")
             count += 1
@@ -340,22 +332,6 @@ def _print_lints(findings: Sequence[LintFinding]) -> int:
     return warnings
 
 
-def _pinned_schema(
-    index: int, schema: Mapping[str, object], source_name: str | None
-) -> tuple[str, str] | None:
-    """自身の配信元のタグを指す schema から、パスとタグを取り出す。検査しない schema は None。"""
-    source = schema.get("source")
-    # 別の配信元を指す行と、行に記載したスキーマは検査しない
-    if not isinstance(source, str) or source != source_name:
-        return None
-    path, ref = schema.get("path"), schema.get("ref")
-    # 自身の配信元を指すのに不足がある: 検査から除外せず、設定の誤りにする
-    if not isinstance(path, str) or not isinstance(ref, str):
-        message = f"{CONFIG} の documents[{index}] の schema に path と ref が必要です"
-        raise ConfigError(message)
-    return path, ref
-
-
 def list_targets(
     root: Path, rows: Sequence[DocumentRow], *, source_name: str | None
 ) -> list[Target]:
@@ -367,38 +343,20 @@ def list_targets(
         # 無効な行と、スキーマを持たない行は検査しない
         if row.get("enabled") is False or not schema:
             continue
-        if isinstance(schema, str):
-            # 作業ツリーのスキーマを指す
-            path, ref = schema, None
-        else:
-            # タグのスキーマを指すか、行にスキーマを記載している
-            pinned = _pinned_schema(index, schema, source_name)
-            if pinned is None:
-                continue
-            path, ref = pinned
+        if not isinstance(schema, str):
+            # 自身の配信元を指す行: 検査から除外せず、設定の誤りにする
+            if source_name is not None and schema.get("source") == source_name:
+                message = (
+                    f"{CONFIG} の documents[{index}] の schema が、自身の配信元を source で"
+                    "指しています。スキーマのパスを文字列で指定してください"
+                )
+                raise ConfigError(message)
+            # 別の配信元を指す行と、行に記載したスキーマは検査しない
+            continue
         checks = CHECKS_ID in row.get("validators", [])
         for relative in list_row_files(root, row):
-            targets.setdefault(relative, Target(path=relative, schema=path, checks=checks, ref=ref))
+            targets.setdefault(relative, Target(path=relative, schema=schema, checks=checks))
     return sorted(targets.values(), key=lambda target: target.path)
-
-
-def _build_target_validators(
-    root: Path, targets: Sequence[Target], deadline: Deadline
-) -> tuple[
-    dict[tuple[str, str | None], Draft202012Validator | str | None], LimitExceededError | None
-]:
-    """文書が使用するスキーマの（パス、タグ）→ 検査器と、期限までに終わらなかった理由を返却する。"""
-    paths = dict.fromkeys(target.schema for target in targets if target.ref is None)
-    pinned = dict.fromkeys(
-        (target.schema, target.ref) for target in targets if target.ref is not None
-    )
-    validators: dict[tuple[str, str | None], Draft202012Validator | str | None] = {}
-    for path, validator in build_validators(root, paths).items():
-        validators[path, None] = validator
-    pinned_validators, limit_error = build_pinned_validators(root, pinned, deadline)
-    for (path, ref), validator in pinned_validators.items():
-        validators[path, ref] = validator
-    return validators, limit_error
 
 
 def build_validators(
@@ -460,92 +418,6 @@ def _registry(texts: Mapping[str, str]) -> SchemaRegistry:
     return Registry[Schema]().with_resources(resources)
 
 
-def fetch_schema_folder(
-    root: Path,
-    folder: PurePosixPath,
-    ref: str,
-    deadline: Deadline,
-    *,
-    run: Callable[..., subprocess.CompletedProcess[str]] = run_command,
-) -> dict[str, str]:
-    """git archive で、タグの時点のフォルダの直下にある *.schema.yaml を取得する。"""
-    texts: dict[str, str] = {}
-    with TemporaryDirectory() as temporary:
-        # run_command は標準出力を文字列にするため、tar はファイルに出力する
-        output = Path(temporary) / "schemas.tar"
-        try:
-            completed = run(
-                ["git", "archive", "--format=tar", f"--output={output}", ref, str(folder)],
-                deadline=deadline,
-                subject="タグのスキーマの取得が",
-                cwd=root,
-            )
-        except OSError as error:
-            msg = f"git を起動できません: {error}"
-            raise PinnedSchemaError(msg) from error
-        if completed.returncode != 0:
-            # 違反は 1 件 1 行で出すため、改行を空白にする
-            msg = " ".join(completed.stderr.split())
-            raise PinnedSchemaError(msg)
-
-        # 展開せずに読む
-        with tarfile.open(output) as archive:
-            for member in archive:
-                path = PurePosixPath(member.name)
-                # サブフォルダのファイルと、スキーマでないファイルは使用しない
-                if path.parent != folder or not path.name.endswith(_SCHEMA_SUFFIX):
-                    continue
-                # 通常のファイル以外（リンクなど）は使用しない
-                body = archive.extractfile(member) if member.isfile() else None
-                if body is None:
-                    continue
-                try:
-                    texts[path.name] = body.read().decode("utf-8")
-                except UnicodeDecodeError as error:
-                    msg = f"{path.name} を UTF-8 で読めません"
-                    raise PinnedSchemaError(msg) from error
-    return texts
-
-
-def build_pinned_validators(
-    root: Path,
-    schemas: Iterable[tuple[str, str]],
-    deadline: Deadline,
-    *,
-    fetch: Callable[[Path, PurePosixPath, str, Deadline], dict[str, str]] = fetch_schema_folder,
-) -> tuple[dict[tuple[str, str], Draft202012Validator | str | None], LimitExceededError | None]:
-    """タグの時点の同じフォルダで $ref を解く検査器と、期限までに終わらなかった理由を返却する。"""
-    # フォルダとタグの組み合わせごとに 1 回のみ取得する。取得できない場合は理由、時間切れは None を持つ
-    folders: dict[
-        tuple[PurePosixPath, str], tuple[dict[str, str], SchemaRegistry] | str | None
-    ] = {}
-    validators: dict[tuple[str, str], Draft202012Validator | str | None] = {}
-    limit_error: LimitExceededError | None = None
-    for schema_path, ref in schemas:
-        path = PurePosixPath(schema_path)
-        key = (path.parent, ref)
-        if key not in folders:
-            try:
-                fetched = fetch(root, path.parent, ref, deadline)
-                folders[key] = (fetched, _registry(fetched))
-            except PinnedSchemaError as error:
-                folders[key] = str(error)
-            except LimitExceededError as error:
-                folders[key] = None
-                limit_error = error
-        found = folders[key]
-        if found is None or isinstance(found, str):
-            # 取得できないフォルダのスキーマは、全て同じ理由（時間切れは None）にする
-            validators[schema_path, ref] = found
-            continue
-        texts, registry = found
-        text = texts.get(path.name)
-        validators[schema_path, ref] = (
-            "ファイルがありません" if text is None else _validator(text, registry)
-        )
-    return validators, limit_error
-
-
 def _split_line(rule: str) -> tuple[int, str]:
     """違反が持つ rule の先頭にある「{行} 行目: 」を行と残りに分ける。"""
     matched = _RULE_LINE.match(rule)
@@ -571,10 +443,8 @@ def check_target(
     results: list[tuple[int, str, str]] = []
     # 検査器を作れなかったスキーマ: 理由を 1 件にする
     if isinstance(validator, str):
-        name = target.schema if target.ref is None else f"{target.schema}（{target.ref}）"
-        results.append((1, "$", f"スキーマ {name} を使えません: {validator}"))
-    # 取得が時間切れになったスキーマ（None）: 検査せず、理由は最後に標準エラーへ出す
-    elif validator is not None:
+        results.append((1, "$", f"スキーマ {target.schema} を使えません: {validator}"))
+    else:
         errors = cast("Iterable[ValidationError]", validator.iter_errors(doc))  # pyright: ignore[reportUnknownMemberType]
         for error in errors:
             parts = list(error.absolute_path)
