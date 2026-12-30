@@ -1,0 +1,35 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-72-6.yaml
+    impact: run_only
+    detail: 全ての文書の検査の手順と結果は変わらない。検査の処理を変更するため、違反の無い場合と違反がある場合の結果を確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-782-1.yaml
+    new: false
+    change: used_in の scripts/check_all.py と、git archive の動作確認・コマンドの行を削除する。文書は scripts/build_pages.py が git を使用するため残す
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T20:09:56.437757+00:00'
+  - page: docs/nonfunctional/NFR-72-1.yaml
+    new: false
+    change: 全文書検査の所要時間の外部の制約から、git（タグのスキーマの取得）を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T20:09:56.437757+00:00'
+  - page: docs/config/CFG-808-1.yaml
+    new: false
+    change: timeouts.check_all.limit_sec の説明にある子プロセスの列挙から git を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-30T20:09:56.437757+00:00'
+scope_out:
+  - item: rules.yaml などの design-schemas/v16.0.2 の指定の削除
+    reason: 対象の成果物が異なり、全リポジトリの移行の完了が前提になる
+    plan: '#816'
+  - item: 別の配信元を指す行（pr_tasks・rule_index）を検査の対象から除外する処理の変更
+    reason: 2 つの行が引き続き使用するため、変更しない
+    plan: none
+  - item: 全文書の検査の処理時間の上限（timeouts.check_all.limit_sec）の値の変更
+    reason: git archive の実測は最大 0.03 秒で、上限の根拠に影響しない
+    plan: none

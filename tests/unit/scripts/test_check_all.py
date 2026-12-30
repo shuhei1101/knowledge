@@ -1,10 +1,8 @@
 """scripts/check_all.py の単体テスト。"""
 
-import io
 import re
 import subprocess
-import tarfile
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, NoReturn, cast
 
@@ -14,7 +12,7 @@ import check_all
 import knowledge_checks
 from _common import ConfigError
 from _lint import LintFinding, LintSource, MdmarkCheckError
-from _process import Deadline, LimitExceededError, start_deadline
+from _process import LimitExceededError, start_deadline
 from _settings import Limit, SettingsError
 from check_all import (
     MetaSchemaError,
@@ -27,7 +25,6 @@ from check_all import (
 
 if TYPE_CHECKING:
     from jsonschema import Draft202012Validator
-    from jsonschema.exceptions import ValidationError
 
     from _common import DocumentRow
 
@@ -518,34 +515,6 @@ def _write_scenario(root: Path) -> None:
     (root / "docs" / "scenario" / "SC-1-1.yaml").write_text("id: SC-1-1\n", encoding="utf-8")
 
 
-def test_list_targets_when_pinned(tmp_path: Path) -> None:
-    """自身の配信元のタグを指す行（正常系）。"""
-    # 準備
-    _write_scenario(tmp_path)
-    rows: list[DocumentRow] = [
-        {
-            "id": "scenario",
-            "paths": ["docs/scenario/*.yaml"],
-            "schema": {
-                "source": "knowledge",
-                "path": "schemas/design/scenario.schema.yaml",
-                "ref": "design-schemas/v1.0.0",
-            },
-        }
-    ]
-    # 実行
-    result = list_targets(tmp_path, rows, source_name="knowledge")
-    # 検証
-    assert result == [
-        Target(
-            path=PurePosixPath("docs/scenario/SC-1-1.yaml"),
-            schema="schemas/design/scenario.schema.yaml",
-            checks=False,
-            ref="design-schemas/v1.0.0",
-        )
-    ]
-
-
 def test_list_targets_when_foreign_source(tmp_path: Path) -> None:
     """別の配信元を指す行（正常系）。"""
     # 準備
@@ -580,35 +549,34 @@ def test_list_targets_when_inline_schema(tmp_path: Path) -> None:
     assert result == []
 
 
-def test_list_targets_when_ref_missing(tmp_path: Path) -> None:
-    """自身の配信元を指す行に ref が無い（異常系）。"""
+@pytest.mark.parametrize(
+    "schema",
+    [
+        pytest.param(
+            {
+                "source": "knowledge",
+                "path": "schemas/design/scenario.schema.yaml",
+                "ref": "design-schemas/v1.0.0",
+            },
+            id="path_and_ref",
+        ),
+        pytest.param(
+            {"source": "knowledge", "path": "schemas/design/scenario.schema.yaml"}, id="path_only"
+        ),
+        pytest.param({"source": "knowledge", "ref": "design-schemas/v1.0.0"}, id="ref_only"),
+    ],
+)
+def test_list_targets_when_own_source(tmp_path: Path, schema: dict[str, object]) -> None:
+    """自身の配信元を source で指す行（異常系）。"""
     # 準備
     _write_scenario(tmp_path)
     rows: list[DocumentRow] = [
-        {
-            "id": "scenario",
-            "paths": ["docs/scenario/*.yaml"],
-            "schema": {"source": "knowledge", "path": "schemas/design/scenario.schema.yaml"},
-        }
+        {"id": "scenario", "paths": ["docs/scenario/*.yaml"], "schema": schema}
     ]
     # 実行・検証
-    with pytest.raises(ConfigError, match=re.escape("documents[0] の schema")):
-        list_targets(tmp_path, rows, source_name="knowledge")
-
-
-def test_list_targets_when_path_missing(tmp_path: Path) -> None:
-    """自身の配信元を指す行に path が無い（異常系）。"""
-    # 準備
-    _write_scenario(tmp_path)
-    rows: list[DocumentRow] = [
-        {
-            "id": "scenario",
-            "paths": ["docs/scenario/*.yaml"],
-            "schema": {"source": "knowledge", "ref": "design-schemas/v1.0.0"},
-        }
-    ]
-    # 実行・検証
-    with pytest.raises(ConfigError, match=re.escape("documents[0] の schema")):
+    with pytest.raises(
+        ConfigError, match=r"documents\[0\] の schema.*スキーマのパスを文字列で指定してください"
+    ):
         list_targets(tmp_path, rows, source_name="knowledge")
 
 
@@ -718,20 +686,19 @@ def test_check_target_when_broken(repo_factory: RepoFactory) -> None:
     assert result[0][2].startswith("YAML として読めません: ")
 
 
-def test_check_target_when_pinned_schema_unavailable() -> None:
-    """タグのスキーマを使用できない（正常系）。"""
+def test_check_target_when_schema_unavailable() -> None:
+    """スキーマを使用できない（正常系）。"""
     # 準備
     target = Target(
         path=PurePosixPath("docs/scenario/SC-1-1.yaml"),
         schema="schemas/design/scenario.schema.yaml",
         checks=False,
-        ref="design-schemas/v1.0.0",
     )
     # 実行
     result = check_target(
         target,
         "id: SC-1-1\n",
-        "git を起動できません",
+        "ファイルがありません",
         knowledge_checks.DocumentIndexes(ids={}, names={}),
     )
     # 検証
@@ -739,28 +706,9 @@ def test_check_target_when_pinned_schema_unavailable() -> None:
         (
             1,
             "$",
-            "スキーマ schemas/design/scenario.schema.yaml（design-schemas/v1.0.0） を使えません: "
-            "git を起動できません",
+            "スキーマ schemas/design/scenario.schema.yaml を使えません: ファイルがありません",
         )
     ]
-
-
-def test_check_target_when_pinned_schema_limit_exceeded() -> None:
-    """タグのスキーマの取得が時間切れになった（正常系）。"""
-    # 準備
-    target = Target(
-        path=PurePosixPath("docs/rule/rule-a.yaml"),
-        schema="schemas/rule.schema.yaml",
-        checks=True,
-        ref="design-schemas/v1.0.0",
-    )
-    # 実行
-    result = check_target(
-        target, _BROKEN_BOTH, None, knowledge_checks.DocumentIndexes(ids={}, names={})
-    )
-    # 検証
-    assert result
-    assert not any(message.startswith("schema: ") for _, _, message in result)
 
 
 # 1 行を持つ正本の対応表
@@ -1830,8 +1778,8 @@ def test_check_markdown_templates_when_not_started(tmp_path: Path) -> None:
         check_all.check_markdown_templates(tmp_path, _DEADLINE, run=_missing)
 
 
-# タグを指す設計書の行を加えた project-index.yaml
-_CONFIG_WITH_PINNED = (
+# 自身の配信元を source で指す設計書の行を加えた project-index.yaml
+_CONFIG_WITH_OWN_SOURCE = (
     'version: "3"\n'
     "name: knowledge\n"
     "documents:\n"
@@ -1850,96 +1798,17 @@ _CONFIG_WITH_PINNED = (
     "      ref: design-schemas/v1.0.0\n"
 )
 
-# 上記の設計書の行に ref が無い project-index.yaml
-_CONFIG_WITHOUT_REF = _CONFIG_WITH_PINNED.removesuffix("      ref: design-schemas/v1.0.0\n")
 
-
-def test_main_when_schema_pinned(
+def test_main_when_schema_from_own_source(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     repo_factory: RepoFactory,
 ) -> None:
-    """タグを指す設計書の行（正常系）。"""
+    """自身の配信元を source で指す行がある（正常系）。"""
     # 準備
     root = repo_factory(
         {
-            "project-index.yaml": _CONFIG_WITH_PINNED,
-            "docs/rule/rule-a.yaml": _VALID_A,
-            "docs/scenario/SC-1-1.yaml": _SCENARIO_DOC,
-        }
-    )
-
-    def _unavailable(
-        _root: Path, schemas: Iterable[tuple[str, str]], _deadline: Deadline
-    ) -> tuple[dict[tuple[str, str], str], None]:
-        return dict.fromkeys(schemas, "タグがありません"), None
-
-    monkeypatch.chdir(root)
-    monkeypatch.setattr(check_all, "find_lint_clis", _find_clis)
-    monkeypatch.setattr(check_all, "check_lints", _no_lints)
-    monkeypatch.setattr(check_all, "build_pinned_validators", _unavailable)
-    # 実行
-    code = check_all.main([])
-    # 検証
-    assert code == 1
-    assert (
-        "docs/scenario/SC-1-1.yaml:1: $: "
-        "スキーマ schemas/design/scenario.schema.yaml（design-schemas/v1.0.0） を使えません: "
-        "タグがありません"
-    ) in capsys.readouterr().out.splitlines()
-
-
-def test_main_when_pinned_schema_limit_exceeded(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    repo_factory: RepoFactory,
-) -> None:
-    """タグのスキーマの取得が処理時間の上限を超える（正常系）。"""
-    # 準備
-    root = repo_factory(
-        {
-            "project-index.yaml": _CONFIG_WITH_PINNED,
-            "docs/rule/rule-b.yaml": _BROKEN_BOTH,
-            "docs/scenario/SC-1-1.yaml": _SCENARIO_DOC,
-        }
-    )
-    error = LimitExceededError(
-        "タグのスキーマの取得が", Limit(key="timeouts.check_all.limit_sec", sec=1.0)
-    )
-
-    def _exceeded(
-        _root: Path, schemas: Iterable[tuple[str, str]], _deadline: Deadline
-    ) -> tuple[dict[tuple[str, str], None], LimitExceededError]:
-        return dict.fromkeys(schemas), error
-
-    monkeypatch.chdir(root)
-    monkeypatch.setattr(check_all, "find_lint_clis", _find_clis)
-    monkeypatch.setattr(check_all, "check_lints", _lints_returning([_YAML_FINDING]))
-    monkeypatch.setattr(check_all, "run_map_check", _no_findings)
-    monkeypatch.setattr(check_all, "build_pinned_validators", _exceeded)
-    # 実行
-    code = check_all.main([])
-    # 検証
-    captured = capsys.readouterr()
-    assert code == 2
-    assert re.search(r"^docs/rule/rule-b\.yaml:\d+: \$: schema: ", captured.out, re.MULTILINE)
-    assert "yamllint/comments" in captured.out
-    assert "docs/scenario/SC-1-1.yaml:" not in captured.out
-    assert captured.err.splitlines() == [
-        "タグのスキーマの取得が 1 秒で終わりませんでした（設定: timeouts.check_all.limit_sec）"
-    ]
-
-
-def test_main_when_pinned_schema_incomplete(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    repo_factory: RepoFactory,
-) -> None:
-    """タグの指定が不足している（正常系）。"""
-    # 準備
-    root = repo_factory(
-        {
-            "project-index.yaml": _CONFIG_WITHOUT_REF,
+            "project-index.yaml": _CONFIG_WITH_OWN_SOURCE,
             "docs/rule/rule-a.yaml": _VALID_A,
             "docs/scenario/SC-1-1.yaml": _SCENARIO_DOC,
         }
@@ -1950,243 +1819,4 @@ def test_main_when_pinned_schema_incomplete(
     code = check_all.main([])
     # 検証
     assert code == 2
-    assert "path と ref が必要です" in capsys.readouterr().err
-
-
-def _tar(files: Mapping[str, bytes]) -> bytes:
-    """ファイル名 → 中身から tar のバイト列を作る。"""
-    stream = io.BytesIO()
-    with tarfile.open(fileobj=stream, mode="w") as archive:
-        for name, body in files.items():
-            info = tarfile.TarInfo(name)
-            info.size = len(body)
-            archive.addfile(info, io.BytesIO(body))
-    return stream.getvalue()
-
-
-def _git(
-    code: int, archive: bytes | None = None, err: str = ""
-) -> tuple[
-    Callable[..., subprocess.CompletedProcess[str]],
-    list[tuple[list[str], dict[str, object]]],
-]:
-    """tar を --output のファイルに出力する git の差し替えと、受け取った引数の記録を返却する。"""
-    calls: list[tuple[list[str], dict[str, object]]] = []
-
-    def _run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        calls.append((args, kwargs))
-        if archive is not None:
-            Path(args[3].removeprefix("--output=")).write_bytes(archive)
-        return subprocess.CompletedProcess(args, code, "", err)
-
-    return _run, calls
-
-
-def test_fetch_schema_folder(tmp_path: Path) -> None:
-    """直下のスキーマのみを取得する（正常系）。"""
-    # 準備
-    run, calls = _git(
-        0,
-        _tar(
-            {
-                "schemas/design/common.schema.yaml": "title: 共通の型\n".encode(),
-                "schemas/design/scenario.schema.yaml": "title: シナリオ\n".encode(),
-                "schemas/design/old/scenario.schema.yaml": b"title: old\n",
-                "schemas/design/files.yaml": b"files: []\n",
-            }
-        ),
-    )
-    # 実行
-    result = check_all.fetch_schema_folder(
-        tmp_path, PurePosixPath("schemas/design"), "design-schemas/v1.0.0", _DEADLINE, run=run
-    )
-    # 検証
-    assert result == {
-        "common.schema.yaml": "title: 共通の型\n",
-        "scenario.schema.yaml": "title: シナリオ\n",
-    }
-    assert len(calls) == 1
-    args, kwargs = calls[0]
-    assert args[:3] == ["git", "archive", "--format=tar"]
-    assert args[3].startswith("--output=")
-    assert args[4:] == ["design-schemas/v1.0.0", "schemas/design"]
-    assert kwargs["cwd"] == tmp_path
-    assert kwargs["deadline"] == _DEADLINE
-
-
-def test_fetch_schema_folder_when_not_started(tmp_path: Path) -> None:
-    """git を起動できない（異常系）。"""
-
-    # 準備
-    def _run(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        raise FileNotFoundError
-
-    # 実行・検証
-    with pytest.raises(check_all.PinnedSchemaError, match="git を起動できません: "):
-        check_all.fetch_schema_folder(
-            tmp_path, PurePosixPath("schemas/design"), "design-schemas/v1.0.0", _DEADLINE, run=_run
-        )
-
-
-def test_fetch_schema_folder_when_timeout(tmp_path: Path) -> None:
-    """期限までに終わらない（異常系）。"""
-    # 準備
-    run = _exceeding("タグのスキーマの取得が")
-    # 実行・検証
-    with pytest.raises(LimitExceededError, match="1 秒で終わりませんでした"):
-        check_all.fetch_schema_folder(
-            tmp_path, PurePosixPath("schemas/design"), "design-schemas/v1.0.0", _DEADLINE, run=run
-        )
-
-
-def test_fetch_schema_folder_when_git_fails(tmp_path: Path) -> None:
-    """タグが無い（異常系）。"""
-    # 準備
-    run, _ = _git(128, err="fatal: not a valid object name")
-    # 実行・検証
-    with pytest.raises(check_all.PinnedSchemaError, match="fatal: not a valid object name"):
-        check_all.fetch_schema_folder(
-            tmp_path, PurePosixPath("schemas/design"), "design-schemas/v1.0.0", _DEADLINE, run=run
-        )
-
-
-def test_fetch_schema_folder_when_not_utf8(tmp_path: Path) -> None:
-    """UTF-8 で読み込めない（異常系）。"""
-    # 準備
-    run, _ = _git(0, _tar({"schemas/design/scenario.schema.yaml": b"\xff"}))
-    # 実行・検証
-    with pytest.raises(
-        check_all.PinnedSchemaError, match=r"scenario\.schema\.yaml を UTF-8 で読めません"
-    ):
-        check_all.fetch_schema_folder(
-            tmp_path, PurePosixPath("schemas/design"), "design-schemas/v1.0.0", _DEADLINE, run=run
-        )
-
-
-# タグを指すスキーマ 2 件
-_PINNED_SCENARIO = ("schemas/design/scenario.schema.yaml", "design-schemas/v1.0.0")
-_PINNED_OTHER = ("schemas/design/other.schema.yaml", "design-schemas/v1.0.0")
-
-
-def _fetch_returning(
-    files: dict[str, str],
-) -> Callable[[Path, PurePosixPath, str, Deadline], dict[str, str]]:
-    """スキーマの取得の差し替え。渡した中身を返却する関数を返却する。"""
-
-    def _fetch(
-        _root: Path, _folder: PurePosixPath, _ref: str, _deadline: Deadline
-    ) -> dict[str, str]:
-        return files
-
-    return _fetch
-
-
-def _messages(validator: Draft202012Validator, doc: Mapping[str, str]) -> list[str]:
-    """文書を検査し、誤りの内容を返却する。"""
-    errors = cast("Iterable[ValidationError]", validator.iter_errors(doc))  # pyright: ignore[reportUnknownMemberType]
-    return [error.message for error in errors]
-
-
-def test_build_pinned_validators(tmp_path: Path) -> None:
-    """タグの時点のスキーマで $ref を解く（正常系）。"""
-    # 準備
-    calls: list[tuple[Path, PurePosixPath, str]] = []
-
-    def _fetch(root: Path, folder: PurePosixPath, ref: str, _deadline: Deadline) -> dict[str, str]:
-        calls.append((root, folder, ref))
-        return {
-            "scenario.schema.yaml": _DESIGN_SCENARIO_SCHEMA,
-            "other.schema.yaml": _DESIGN_SCENARIO_SCHEMA,
-            "common.schema.yaml": _DESIGN_COMMON_SCHEMA,
-        }
-
-    # 実行
-    result, error = check_all.build_pinned_validators(
-        tmp_path, [_PINNED_SCENARIO, _PINNED_OTHER], _DEADLINE, fetch=_fetch
-    )
-    # 検証
-    assert error is None
-    scenario = result[_PINNED_SCENARIO]
-    other = result[_PINNED_OTHER]
-    assert not isinstance(scenario, str | None)
-    assert not isinstance(other, str | None)
-    assert _messages(scenario, {"id": "bad", "title": "シナリオ"}) == [
-        "'bad' does not match '^SC-\\\\d+-\\\\d+$'"
-    ]
-    assert _messages(other, {"id": "bad", "title": "シナリオ"}) == [
-        "'bad' does not match '^SC-\\\\d+-\\\\d+$'"
-    ]
-    assert calls == [(tmp_path, PurePosixPath("schemas/design"), "design-schemas/v1.0.0")]
-
-
-def test_build_pinned_validators_when_fetch_fails(tmp_path: Path) -> None:
-    """取得できない（正常系）。"""
-
-    # 準備
-    def _fetch(
-        _root: Path, _folder: PurePosixPath, _ref: str, _deadline: Deadline
-    ) -> dict[str, str]:
-        message = "タグがありません"
-        raise check_all.PinnedSchemaError(message)
-
-    # 実行
-    result, error = check_all.build_pinned_validators(
-        tmp_path, [_PINNED_SCENARIO, _PINNED_OTHER], _DEADLINE, fetch=_fetch
-    )
-    # 検証
-    assert error is None
-    assert "タグがありません" in cast("str", result[_PINNED_SCENARIO])
-    assert "タグがありません" in cast("str", result[_PINNED_OTHER])
-
-
-def test_build_pinned_validators_when_file_missing(tmp_path: Path) -> None:
-    """タグの時点にファイルが無い（正常系）。"""
-    # 準備
-    fetch = _fetch_returning({})
-    # 実行
-    result, error = check_all.build_pinned_validators(
-        tmp_path, [_PINNED_SCENARIO], _DEADLINE, fetch=fetch
-    )
-    # 検証
-    assert error is None
-    assert isinstance(result[_PINNED_SCENARIO], str)
-
-
-def test_build_pinned_validators_when_broken(tmp_path: Path) -> None:
-    """YAML として読み込めない（正常系）。"""
-    # 準備
-    fetch = _fetch_returning({"scenario.schema.yaml": "properties: [\n"})
-    # 実行
-    result, error = check_all.build_pinned_validators(
-        tmp_path, [_PINNED_SCENARIO], _DEADLINE, fetch=fetch
-    )
-    # 検証
-    assert error is None
-    assert isinstance(result[_PINNED_SCENARIO], str)
-
-
-def test_build_pinned_validators_when_invalid(tmp_path: Path) -> None:
-    """スキーマとして正しくない（正常系）。"""
-    # 準備
-    fetch = _fetch_returning({"scenario.schema.yaml": "type: strin\n"})
-    # 実行
-    result, error = check_all.build_pinned_validators(
-        tmp_path, [_PINNED_SCENARIO], _DEADLINE, fetch=fetch
-    )
-    # 検証
-    assert error is None
-    assert isinstance(result[_PINNED_SCENARIO], str)
-
-
-def test_build_pinned_validators_when_limit_exceeded(tmp_path: Path) -> None:
-    """取得が処理時間の上限を超える（正常系）。"""
-    # 実行
-    result, error = check_all.build_pinned_validators(
-        tmp_path,
-        [_PINNED_SCENARIO, _PINNED_OTHER],
-        _DEADLINE,
-        fetch=_exceeding("タグのスキーマの取得が"),
-    )
-    # 検証
-    assert result == {_PINNED_SCENARIO: None, _PINNED_OTHER: None}
-    assert isinstance(error, LimitExceededError)
+    assert "スキーマのパスを文字列で指定してください" in capsys.readouterr().err
