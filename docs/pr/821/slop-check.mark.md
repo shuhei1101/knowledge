@@ -1,0 +1,19 @@
+# slop-check
+
+## 現状
+
+| 分類 | ページ / ファイル | 概要 | 補足 |
+| --- | --- | --- | --- |
+| 実装 | [plugins/slop-check/hooks/post-tool-use/slop_check.py](https://github.com/shuhei1101/knowledge/blob/develop/plugins/slop-check/hooks/post-tool-use/slop_check.py) | 書き込んだ中身を照合するフック | コメントの追加 |
+| ドキュメント | [plugins/slop-check/files.yaml](https://docs.shuhdev.com/knowledge/plugins/slop-check/files.yaml?rev=develop) | プラグインのファイルのメタデータ | MOD-148-1・MOD-148-2 への参照を持つ |
+
+## 変更方針
+
+| 対象 | 方針 | 補足 |
+| --- | --- | --- |
+| 理由・制約のコメント | `uv` を使用しない理由を、フックの説明に追加する | Python 3.12 の下限は記載済み |
+| 処理 | 変更しない | 既存の単体テスト・結合テストで回帰を確認する |
+
+## テスト結果
+
+なし
