@@ -1,5 +1,6 @@
 """ホームのプロジェクトに登録された rule-inject を、最新のバージョンへ更新する。"""
 
+import json
 import random
 import shutil
 import sys
@@ -41,9 +42,14 @@ def update() -> int:
         name = common.label(current)
         readable, detail = common.read_index(current)
         if readable:
+            # 切り戻しが、適用した登録のままかを照合するために記録する
+            common.APPLIED.write_text(
+                json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
             print(output)
             print(f"{name}: ok（{detail}）")
             print("プラグインの更新: changed")
+            print(f"適用した登録の記録: changed（{common.APPLIED}）")
             return 0
         # 上限に達していなければ、間隔を空けて再試行する
         if attempt < MAX_ATTEMPTS:

@@ -43,9 +43,19 @@ def main() -> int:
     # ほかのプラグインとほかのスコープの登録は、現在の値を維持する
     data = json.loads(common.INSTALLED.read_text(encoding="utf-8"))
     entries = data["plugins"][common.PLUGIN]
-    if old in entries:
+    current = [entry for entry in entries if common.is_home_project(entry)]
+    if current == [old]:
         print("登録の書き戻し: skipped")
         return 0
+    # 実行の後に外部で更新された登録は、上書きしない
+    if not common.APPLIED.is_file():
+        print("適用した登録の記録: failed")
+        print(f"{common.APPLIED} がありません")
+        return 1
+    if current != [json.loads(common.APPLIED.read_text(encoding="utf-8"))]:
+        print("登録の書き戻し: failed")
+        print(f"現在の登録が、更新前とも適用した直後とも一致しません: {current}")
+        return 1
     data["plugins"][common.PLUGIN] = [
         old if common.is_home_project(entry) else entry for entry in entries
     ]

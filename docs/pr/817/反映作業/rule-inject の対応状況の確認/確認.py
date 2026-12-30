@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import subprocess
 import sys
 import urllib.error
@@ -27,6 +28,11 @@ READY_COMMIT = "84776ccf4d9ea54927b9c185e1c2090a316d9b60"
 USER_READY_AT = datetime(2026, 12, 30, 6, 56, 34, 752000, tzinfo=UTC)
 # ローカルの応答とコマンドの上限（秒）。実測の最大 1 秒の 10 倍
 LOCAL_TIMEOUT_SECONDS = 10
+# フックの実行の記録にある、セッションが使用中の rule-inject のバージョン（commit の先頭の 12 桁）
+HOOK_VERSION = re.compile(
+    r'^\S+ \[DEBUG\] Hooks: \S+ \[python3 "[^"]*/rule-inject/rule-inject/([0-9a-f]{12})/hooks/run\.py"',
+    re.MULTILINE,
+)
 RELOAD_COMMAND = "reload-plugins"
 ENTRY = {
     "rule": "docs/rule/dev-v-model.yaml",
@@ -57,6 +63,15 @@ def post(body: dict[str, object], session: str | None) -> tuple[str | None, dict
     return opened, {}
 
 
+def is_ready(commit: str) -> bool:
+    """rule-inject の commit が、projects を追加した commit を含むかを返却する。"""
+    command = ["git", "merge-base", "--is-ancestor", READY_COMMIT, commit]
+    done = subprocess.run(
+        command, cwd=CLONE, capture_output=True, text=True, timeout=LOCAL_TIMEOUT_SECONDS
+    )
+    return done.returncode == 0
+
+
 def check_server() -> tuple[bool, str]:
     """稼働中のサーバーが起動した commit が、projects を追加した commit を含むかを返却する。"""
     client = {"name": "knowledge-reflection", "version": "1"}
@@ -79,11 +94,7 @@ def check_server() -> tuple[bool, str]:
         KeyError,
     ) as error:
         return False, f"{MCP_URL} get_server_status: {error!r}"
-    command = ["git", "merge-base", "--is-ancestor", READY_COMMIT, commit]
-    done = subprocess.run(
-        command, cwd=CLONE, capture_output=True, text=True, timeout=LOCAL_TIMEOUT_SECONDS
-    )
-    return done.returncode == 0, f"commit {commit[:7]}"
+    return is_ready(commit), f"commit {commit[:7]}"
 
 
 def check_validator() -> tuple[bool, str]:
@@ -140,6 +151,18 @@ def loaded_at(session: dict[str, object]) -> datetime:
     return latest
 
 
+def used_version(session: dict[str, object]) -> str | None:
+    """デバッグの記録を持つセッションが、最後にフックを実行した rule-inject のバージョンを返却する。"""
+    args = Path(f"/proc/{session['pid']}/cmdline").read_text(encoding="utf-8").split("\0")
+    if "--debug-file" not in args:
+        return None
+    log = Path(args[args.index("--debug-file") + 1])
+    if not log.is_file():
+        return None
+    versions = HOOK_VERSION.findall(log.read_text(encoding="utf-8", errors="replace"))
+    return versions[-1] if versions else None
+
+
 def ready_at(cwd: str, entries: list[dict[str, str]]) -> datetime:
     """そのフォルダで起動したセッションが使用するプラグインの、対応済みになった時刻を返却する。"""
     updated = [
@@ -153,18 +176,28 @@ def ready_at(cwd: str, entries: list[dict[str, str]]) -> datetime:
 def check_sessions() -> tuple[bool, str]:
     """更新前のプラグインを読み込んだまま動いているセッションの一覧を返却する。"""
     entries = json.loads(INSTALLED.read_text(encoding="utf-8"))["plugins"][PLUGIN]
-    total = 0
+    total = direct = 0
     old: list[str] = []
     for session in running_sessions():
         total += 1
         loaded = loaded_at(session)
-        if loaded < ready_at(str(session["cwd"]), entries):
+        version = used_version(session)
+        # バージョンを取得できるセッションはその値で、できないセッションは読み込みの時刻で判定する
+        if version is not None:
+            direct += 1
+            ready = is_ready(version)
+        else:
+            ready = loaded >= ready_at(str(session["cwd"]), entries)
+        if not ready:
             old.append(
                 f"  pid {session['pid']}・tmux {session.get('tmux', '-')}・状態 {session.get('status', '-')}"
-                f"・読み込み {loaded:%Y-%m-%dT%H:%M:%SZ}・{session['cwd']}"
+                f"・バージョン {version or '不明'}・読み込み {loaded:%Y-%m-%dT%H:%M:%SZ}・{session['cwd']}"
             )
     # 1 件も見つからない場合は、記録の場所か書式の変更として失敗にする
-    summary = f"動いているセッション {total} 件・更新前のプラグインのセッション {len(old)} 件"
+    summary = (
+        f"動いているセッション {total} 件（バージョンで判定 {direct} 件・時刻で判定 {total - direct} 件）"
+        f"・更新前のプラグインのセッション {len(old)} 件"
+    )
     return total > 0 and not old, "\n".join([summary, *old])
 
 

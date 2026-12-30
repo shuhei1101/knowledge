@@ -16,6 +16,8 @@ PROJECT_DIR = "/home/shuhei2441"
 # 作業ディレクトリ（作業 PR のリポジトリの直下）の索引
 INDEX = Path("rules.yaml")
 BACKUP_SUFFIX = "-pr817"
+# 実行スクリプトが適用した直後の、ホームのプロジェクトの登録の記録
+APPLIED = INSTALLED.with_name(f"{INSTALLED.name}.applied{BACKUP_SUFFIX}")
 # 索引の読み取りの上限（秒）。実測の最大 0.4 秒の 10 倍が 10 秒より短いため、下限の 10 秒にする
 READ_TIMEOUT_SECONDS = 10
 
