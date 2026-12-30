@@ -66,6 +66,7 @@ TEMPLATE_IDS = {
     "llm_call": "template-llm-call",
     "mcp_server": "template-mcp-server",
     "module": "template-module",
+    "module_file": "template-module-file",
     "nonfunctional": "template-nonfunctional",
     "review_checklist": "template-review-checklist",
     "scenario": "template-scenario",
