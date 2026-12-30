@@ -1,0 +1,113 @@
+==> 照合の方法
+rule-inject（a3065a2）の照合処理を使用し、design-schemas/v16.0.2 を指定する 40 エントリの全ての条件から作成した操作を、変更前（origin/develop の e5fc4b8）と変更後（0ec658c）の rules.yaml と照合した。
+==> 照合のスクリプト
+"""使用方法: match.py {変更前の rules.yaml} {変更後の rules.yaml}"""
+import collections,re,sys
+sys.dont_write_bytecode=True
+sys.path.insert(0,"/home/shuhei2441/repo/rule-inject/.claude/worktrees/develop/src")
+from rule_inject.features.index import exclude_project,match_path,match_tool,read_index_text
+K="/home/shuhei2441/repo/knowledge/.claude/worktrees/develop/"
+R="/home/shuhei2441/repo/"
+OLD="design-schemas/v16.0.2"
+WT="mcp__plugin_project-index_project-index__write_docs"
+MIG={"rule-inject":"rule-inject","shuhdev-gateway":"shuhdev-gateway","alias-inject":"alias-inject","voice-paste":"voice-input","media-transcript":"media-transcript","project-index":"project-index",**{x:x for x in "claude-balancer dev-docs mdmark cat-game gui-support".split()}}
+OTHERS="ai-monitor aituber knowledge mindstella observability".split()
+before,after=(read_index_text(K+"rules.yaml",open(p).read(),{}) for p in sys.argv[1:3])
+for n,c in(("変更前",before),("変更後",after)):
+    print(f"{n}: エントリ {len(c.outcomes)} 件・読み飛ばし {sum(o.entry is None for o in c.outcomes)} 件・projects.exclude を持つエントリ {sum('projects' in o.raw for o in c.outcomes)} 件")
+old=[o.raw for o in after.outcomes if OLD in str(o.raw.get("read_tool"))]
+same=sum(sorted(MIG[p] for p in r["projects"]["exclude"])==sorted(r["exclude_args"]["source"]) for r in old)
+print(f"{OLD} を指定するエントリ {len(old)} 件・exclude_args の source と projects.exclude の対象が一致するエントリ {same} 件")
+def samples(g):
+    m=re.search(r"\{([^}]*)\}",g)
+    if m: return [p for o in m[1].split(",") for p in samples(g[:m.start()]+o+g[m.end():])]
+    return [g.removeprefix("**/").replace("**/","sample/").replace("**","sample.py").replace("*","sample")]
+def ops(r):
+    for k in r["args"].get("operations.kind",[]): yield {"op":"create","kind":k}
+    for p in r["args"].get("operations.id",[]):
+        for x in p.removeprefix("re:^").removesuffix("-").strip("()").split("|"): yield {"op":"update","id":f"{x}-1-1"}
+def ent(c,d): return [o.entry for o in exclude_project(c,d).outcomes if o.entry is not None and o.status=="effective"]
+def full(ms): return sorted((m.location,m.blocking,str([t.args for t in m.read_tools])) for m in ms)
+def refs(ms,rule): return "/".join(sorted({("旧" if t.args.get("ref")==OLD else "新") for m in ms if m.location==K+rule for t in m.read_tools})) or "なし"
+C=collections.Counter(); S=collections.Counter(); N=collections.Counter()
+def add(g,lab,name,rule,b,a):
+    k=(g,lab,refs(b,rule),refs(a,rule)); C[k]+=1; S[k]+=full(b)==full(a)
+    if k[3]=="なし" and lab in("自分の配信元を指定した write_docs","自分のファイルの編集"): N[name,lab,rule]+=1
+def run(ns):
+    name,sid=ns
+    C.clear();S.clear();N.clear()
+    g="移行済みの 11 件" if name in MIG else "未移行の 5 件"
+    done=[(n,s) for n,s in MIG.items() if n!=name]; rest=[o for o in OTHERS if o!=name]
+    for d in (R+name,R+name+"/.claude/worktrees/x"):
+        eb,ea=ent(before,d),ent(after,d)
+        for r in old:
+            for o in ops(r):
+                for lab,srcs in (("source を省略した write_docs",[None]),("自分の配信元を指定した write_docs",[sid]),("ほかの移行済みの配信元を指定した write_docs",[s for _,s in done]),("ほかの未移行の配信元を指定した write_docs",rest)):
+                    for s in srcs:
+                        a={"operations":[o]}|({"source":s} if s else {})
+                        add(g,lab,name,r["rule"],match_tool(eb,WT,a),match_tool(ea,WT,a))
+            for gl in r.get("paths",[]):
+                for p in samples(gl):
+                    for lab,repos in (("自分のファイルの編集",[name]),("ほかの移行済みのリポジトリのファイルの編集",[n for n,_ in done]),("ほかの未移行のリポジトリのファイルの編集",rest)):
+                        for repo in repos:
+                            f=f"{R}{repo}/.claude/worktrees/develop/{p}"
+                            add(g,lab,name,r["rule"],match_path(eb,f,"write"),match_path(ea,f,"write"))
+    return collections.Counter(C),collections.Counter(S),collections.Counter(N)
+import multiprocessing
+with multiprocessing.get_context("fork").Pool(8) as pool:
+    rs=pool.map(run,[*MIG.items(),*((o,o) for o in OTHERS)],1)
+C,S,N=(sum((r[i] for r in rs),collections.Counter()) for i in range(3))
+print("\n起動したプロジェクト | 操作 | 案内される文書（変更前 -> 変更後） | 件数 | 全ルールの案内が変更前と一致した件数")
+for k,v in sorted(C.items()): print(f"{k[0]} | {k[1]} | {k[2]} -> {k[3]} | {v} | {S[k]}")
+print("旧 = design-schemas/v16.0.2 の文書、新 = ref の指定が無い文書")
+print("\n自分のリポジトリの操作で、変更後にどちらの文書も案内されないもの")
+for k,v in sorted(N.items()): print(" | ".join(k),v,sep=" | ")
+
+==> 結果
+変更前: エントリ 308 件・読み飛ばし 0 件・projects.exclude を持つエントリ 0 件
+変更後: エントリ 308 件・読み飛ばし 0 件・projects.exclude を持つエントリ 40 件
+design-schemas/v16.0.2 を指定するエントリ 40 件・exclude_args の source と projects.exclude の対象が一致するエントリ 40 件
+
+起動したプロジェクト | 操作 | 案内される文書（変更前 -> 変更後） | 件数 | 全ルールの案内が変更前と一致した件数
+未移行の 5 件 | source を省略した write_docs | 旧 -> 旧 | 520 | 520
+未移行の 5 件 | ほかの未移行のリポジトリのファイルの編集 | 新/旧 -> 旧 | 40 | 0
+未移行の 5 件 | ほかの未移行のリポジトリのファイルの編集 | 旧 -> 旧 | 1240 | 1240
+未移行の 5 件 | ほかの未移行の配信元を指定した write_docs | 旧 -> 旧 | 2080 | 2080
+未移行の 5 件 | ほかの移行済みのリポジトリのファイルの編集 | なし -> なし | 90 | 90
+未移行の 5 件 | ほかの移行済みのリポジトリのファイルの編集 | 新 -> 新 | 3430 | 3430
+未移行の 5 件 | ほかの移行済みの配信元を指定した write_docs | なし -> なし | 140 | 140
+未移行の 5 件 | ほかの移行済みの配信元を指定した write_docs | 新 -> 新 | 5580 | 5580
+未移行の 5 件 | 自分のファイルの編集 | 新/旧 -> 旧 | 10 | 0
+未移行の 5 件 | 自分のファイルの編集 | 旧 -> 旧 | 310 | 310
+未移行の 5 件 | 自分の配信元を指定した write_docs | 旧 -> 旧 | 520 | 520
+移行済みの 11 件 | source を省略した write_docs | 旧 -> なし | 1144 | 0
+移行済みの 11 件 | ほかの未移行のリポジトリのファイルの編集 | 新/旧 -> なし | 110 | 0
+移行済みの 11 件 | ほかの未移行のリポジトリのファイルの編集 | 旧 -> なし | 3410 | 0
+移行済みの 11 件 | ほかの未移行の配信元を指定した write_docs | 旧 -> なし | 5720 | 0
+移行済みの 11 件 | ほかの移行済みのリポジトリのファイルの編集 | なし -> なし | 180 | 180
+移行済みの 11 件 | ほかの移行済みのリポジトリのファイルの編集 | 新 -> 新 | 6860 | 6860
+移行済みの 11 件 | ほかの移行済みの配信元を指定した write_docs | なし -> なし | 280 | 280
+移行済みの 11 件 | ほかの移行済みの配信元を指定した write_docs | 新 -> 新 | 11160 | 11160
+移行済みの 11 件 | 自分のファイルの編集 | なし -> なし | 18 | 18
+移行済みの 11 件 | 自分のファイルの編集 | 新 -> 新 | 686 | 686
+移行済みの 11 件 | 自分の配信元を指定した write_docs | なし -> なし | 28 | 28
+移行済みの 11 件 | 自分の配信元を指定した write_docs | 新 -> 新 | 1116 | 1116
+旧 = design-schemas/v16.0.2 の文書、新 = ref の指定が無い文書
+
+自分のリポジトリの操作で、変更後にどちらの文書も案内されないもの
+alias-inject | 自分のファイルの編集 | schemas/design/module.schema.yaml | 2
+alias-inject | 自分の配信元を指定した write_docs | schemas/design/module.schema.yaml | 4
+cat-game | 自分のファイルの編集 | schemas/design/module.schema.yaml | 2
+cat-game | 自分の配信元を指定した write_docs | schemas/design/module.schema.yaml | 4
+claude-balancer | 自分のファイルの編集 | docs/rule/dev-v-model.yaml | 2
+claude-balancer | 自分のファイルの編集 | schemas/design/module.schema.yaml | 2
+claude-balancer | 自分の配信元を指定した write_docs | schemas/design/module.schema.yaml | 4
+dev-docs | 自分のファイルの編集 | docs/rule/dev-v-model.yaml | 2
+dev-docs | 自分のファイルの編集 | schemas/design/module.schema.yaml | 2
+dev-docs | 自分の配信元を指定した write_docs | schemas/design/module.schema.yaml | 4
+gui-support | 自分のファイルの編集 | schemas/design/module.schema.yaml | 2
+gui-support | 自分の配信元を指定した write_docs | schemas/design/module.schema.yaml | 4
+mdmark | 自分のファイルの編集 | schemas/design/module.schema.yaml | 2
+mdmark | 自分の配信元を指定した write_docs | schemas/design/module.schema.yaml | 4
+media-transcript | 自分のファイルの編集 | schemas/design/module.schema.yaml | 2
+media-transcript | 自分の配信元を指定した write_docs | schemas/design/module.schema.yaml | 4
