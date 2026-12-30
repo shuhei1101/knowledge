@@ -711,6 +711,7 @@ def test_check_target_when_schema_unavailable() -> None:
     ]
 
 
+# 1 行を持つ正本の対応表
 _WORD_LIST_SOURCE = (
     "id: word-list-ai-slop\n"
     "kind: word-list\n"
