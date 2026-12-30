@@ -27,7 +27,7 @@
 <!-- table: {"kind": "data", "columns": {"説明": {"width": {"mode": "nowrap"}}}} -->
 | キー | 論理名 | 型 | 必須 | 条件 | 説明 | 例 | 一意の範囲 | 参照先 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| {キー} | {論理名} | string / int / bool / datetime / enum / object / array / ref | true / false | {条件} | {説明} | {例} | {一意の範囲} | {参照先} |
+| {キー} | {論理名} | string / int / number / bool / datetime / enum / object / array / ref | true / false | {条件} | {説明} | {例} | {一意の範囲} | {参照先} |
 <!-- /table -->
 
 ## 複合の鍵
