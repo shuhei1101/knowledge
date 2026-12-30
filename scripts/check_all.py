@@ -291,7 +291,7 @@ def _print_targets(
     root: Path,
     targets: Sequence[Target],
     texts: Mapping[Path, str | None],
-    validators: Mapping[tuple[str, str | None], Draft202012Validator | str | None],
+    validators: Mapping[str, Draft202012Validator | str],
     indexes: DocumentIndexes,
 ) -> int:
     """文書ごとの違反を 1 件 1 行で出し、違反の数を返却する。"""
@@ -557,7 +557,7 @@ def _split_line(rule: str) -> tuple[int, str]:
 def check_target(
     target: Target,
     text: str | None,
-    validator: Draft202012Validator | str | None,
+    validator: Draft202012Validator | str,
     indexes: DocumentIndexes,
 ) -> list[tuple[int, str, str]]:
     """文書 1 件にスキーマの検査と文書の違反検査を当て、（行、項目のパス、内容）で返す。"""
