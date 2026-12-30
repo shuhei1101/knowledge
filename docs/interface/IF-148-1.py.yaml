@@ -3,7 +3,9 @@ visibility: internal
 title: "書き込んだ中身の照合"
 entry:
   kind: operation
-  value: 'プラグイン slop-check の `hooks/hooks.json` にある `PostToolUse` に登録したコマンド（Claude Code が書き込むツールを実行した後に子プロセスとして起動する。境界は標準入出力と終了コード）'
+  value: |-
+    プラグイン slop-check の `hooks/hooks.json` にある `PostToolUse` に登録したコマンド。
+    Claude Code が、書き込むツールを実行した後に子プロセスとして起動する。境界は標準入出力と終了コード
 flows:
   - name: 正常系
     summary: Write の中身にヒットした単語の行のみで作った表を持つ通知の文を返却する
@@ -11,7 +13,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 対応表
-        description: '`直す`（`ok: [修正]`）・`形`（`ok: [スキーマ, 構造]`・`note: 形状の意味なら「形状」`）・`版`（`ok: [バージョン]`）の 3 行を、この並びで持つ対応表のコピー'
+        description: '`直す`・`形`・`版` の 3 行を、この並びで持つ対応表のコピー'
+        notes: '`ok` は順に `[修正]`・`[スキーマ, 構造]`・`[バージョン]`。`形` は `note: 形状の意味なら「形状」`'
       - name: 標準入力
         description: '`tool_name` が `Write`、`tool_input.content` が対応表の単語を 2 つと同じ単語の 2 回目を含む文'
         notes: '`tool_input.content` に「この形で直す。もう一度直す。」'
@@ -48,7 +51,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 対応表
-        description: '`当てる`（`allow: [割り当て]`）と、`pattern` が `(?<![㐀-鿿々])形(?![㐀-鿿々])` である `形` の 2 行を持つ対応表のコピー'
+        description: '`当てる`（`allow: [割り当て]`）と `形` の 2 行を持つ対応表のコピー'
+        notes: '`形` の `pattern` は `(?<![㐀-鿿々])形(?![㐀-鿿々])`'
       - name: 標準入力
         description: '`tool_name` が `Write` で、`allow` に該当する複合語と前後に漢字が続く漢字 1 文字のみを含む文'
         notes: '`tool_input.content` に「設定を割り当てる。形式と円形を確認する。」'
@@ -80,7 +84,8 @@ flows:
       - name: 書き込んだファイル
         description: 「新しい版を出す。」と「設定を修正する。」の行を持つ一時ファイル
       - name: 標準入力
-        description: '`tool_name` が `Edit`、`tool_input.file_path` が書き込んだファイル、`tool_input.new_string` が「設定を修正する。」'
+        description: '書き込んだファイルを指す `Edit`'
+        notes: '`new_string` は「設定を修正する。」'
       - name: 環境変数
         description: '`SLOP_CHECK_SHOW_ADDED` が `1`'
     flow: |-
@@ -110,7 +115,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`tool_name` が `Edit`、`tool_input.file_path` が存在しないパス、`tool_input.new_string` が「設定を直す。」'
+        description: '存在しないパスを指す `Edit`'
+        notes: '`new_string` は「設定を直す。」'
       - name: 環境変数
         description: '`SLOP_CHECK_SHOW_ADDED` が `1`'
     flow: |-
@@ -167,8 +173,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`tool_name` が `mcp__plugin_project-index_project-index__write_docs`。`tool_input.operations[0].set.body` が「設定を足す。」、`tool_input.operations[0].id` が「直す」'
-        notes: 除くキーの値に対応表の単語を入れ、通知に出ないことを確認する
+        description: 'project-index の `write_docs`。除くキーの値にも、対応表の単語を入れる'
+        notes: '`operations[0].set.body` は「設定を足す。」、`operations[0].id` は「直す」'
       - name: 環境変数
         description: '`SLOP_CHECK_SHOW_ADDED` が `1`'
     flow: |-
@@ -195,7 +201,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`tool_name` が `mcp__plugin_project-index_project-index__search_docs`、`tool_input.term` が「直す」'
+        description: 'project-index の `search_docs`'
+        notes: '`term` は「直す」'
     flow: |-
       <!-- map -->
 
@@ -219,7 +226,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`tool_name` が `Write`、`tool_input.file_path` が `docs/word-list/word-list-ai-slop.yaml` で終わるパス、`tool_input.content` が「ng: 直す」'
+        description: '`docs/word-list/word-list-ai-slop.yaml` で終わるパスへの `Write`'
+        notes: '`content` は「ng: 直す」'
     flow: |-
       <!-- map -->
 
@@ -296,7 +304,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`tool_name` が `mcp__plugin_dev-docs_dev-docs__write_docs`、`tool_input.operations[0].set.body` が「設定を足す。」'
+        description: 'dev-docs の `write_docs`（`mcp__plugin_dev-docs_dev-docs__write_docs`）'
+        notes: '`operations[0].set.body` は「設定を足す。」'
       - name: 環境変数
         description: '`SLOP_CHECK_SHOW_ADDED` が `1`'
     flow: |-
@@ -325,7 +334,8 @@ flows:
       - name: 環境変数
         description: '`SLOP_CHECK_SHOW_ADDED` が無い'
       - name: 対応表
-        description: '`直す`（`ok: [修正]`）・`形`（`ok: [スキーマ, 構造]`・`note: 形状の意味なら「形状」`）・`版`（`ok: [バージョン]`）の 3 行を、この並びで持つ対応表のコピー'
+        description: '`直す`・`形`・`版` の 3 行を、この並びで持つ対応表のコピー'
+        notes: '`ok` は順に `[修正]`・`[スキーマ, 構造]`・`[バージョン]`。`形` は `note: 形状の意味なら「形状」`'
       - name: 標準入力
         description: '`tool_name` が `Write`、`tool_input.content` が対応表の単語を 2 つと同じ単語の 2 回目を含む文'
         notes: '`tool_input.content` に「この形で直す。もう一度直す。」'
@@ -362,7 +372,8 @@ flows:
         description: '`SLOP_CHECK_SHOW_ADDED` が `1` 以外の値'
         notes: '`true`'
       - name: 対応表
-        description: '`直す`（`ok: [修正]`）・`形`（`ok: [スキーマ, 構造]`・`note: 形状の意味なら「形状」`）・`版`（`ok: [バージョン]`）の 3 行を、この並びで持つ対応表のコピー'
+        description: '`直す`・`形`・`版` の 3 行を、この並びで持つ対応表のコピー'
+        notes: '`ok` は順に `[修正]`・`[スキーマ, 構造]`・`[バージョン]`。`形` は `note: 形状の意味なら「形状」`'
       - name: 標準入力
         description: '`tool_name` が `Write`、`tool_input.content` が対応表の単語を 2 つと同じ単語の 2 回目を含む文'
         notes: '`tool_input.content` に「この形で直す。もう一度直す。」'
@@ -460,7 +471,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 標準入力
-        description: '`tool_name` が `mcp__plugin_ai-monitor_ai-monitor-tools__update_notice_row`、`tool_input.content` が「設定を足す。」、`tool_input.projects` が `["knowledge"]`'
+        description: 'ai-monitor-tools の `update_notice_row`'
+        notes: '`content` は「設定を足す。」、`projects` は `["knowledge"]`'
       - name: 環境変数
         description: '`SLOP_CHECK_SHOW_ADDED` が `1`'
     flow: |-
@@ -482,7 +494,9 @@ flows:
       - '`hookSpecificOutput.additionalContext` の表が `| 足す | 追加 |` の 1 行'
       - '`systemMessage` が `AI slop を検知: 足す（ai-monitor の update_notice_row）`'
     test: test_normal_when_mcp_tool_not_read_verb
-lead: 書き込むツールを実行した後に、Claude Code から受け取った PostToolUse の入力から書き込んだ中身を取り出して対応表で照合し、ヒットした単語があれば NG と OK の表を持つ通知の文を `additionalContext` で返却し、画面への表示を有効にした端末では検知した単語と書き込みの名前の 1 行を `systemMessage` で利用者の画面へ出す。書き込みは止めない。
+lead: |-
+  PostToolUse の入力から書き込んだ中身を取り出して対応表で照合し、ヒットした単語を通知する。
+  書き込みは止めない。
 identifier: slop-check
 idempotent: true
 side_effects: なし（ファイルを書き換えない）
@@ -502,7 +516,6 @@ request:
     required: true
     location: body
     description: Claude Code が渡す PostToolUse 入力の JSON
-    notes: 標準入力で受け取る
   - name: stdin.tool_name
     type: str
     required: true
@@ -537,21 +550,18 @@ request:
     type: Path
     required: true
     location: argument
-    description: プラグイン slop-check のフォルダ。`SLOP_CHECK_WORD_LIST` が無いか、指すファイルが無い場合は、対応表のコピー `hooks/post-tool-use/word-list-ai-slop.json` をここから読み込む
-    notes: 環境変数で受け取る
+    description: 環境変数。プラグイン slop-check のフォルダ（既定の対応表のコピーを読み込む起点）
   - name: SLOP_CHECK_SHOW_ADDED
     type: str
     required: false
     location: argument
-    description: '`1` の場合 `systemMessage` を出す。無い場合・`1` 以外の値の場合は出さない'
-    notes: 環境変数で受け取る。利用者は Claude Code のユーザースコープにある `settings.json` の `env` に記載する
+    description: '環境変数。`1` の場合のみ `systemMessage` を出す'
   - name: SLOP_CHECK_WORD_LIST
     type: str
     required: false
     location: argument
     default: なし（プラグインのフォルダにある対応表コピーを読み込む）
-    description: 対応表コピー（JSON）の絶対パス。指すファイルがあれば、プラグインのフォルダにあるコピーの代わりに読み込む
-    notes: 環境変数で受け取る。利用者は Claude Code のユーザースコープにある `settings.json` の `env` に、knowledge の develop ワークツリーにあるコピーのパスを記載する。先頭の `~` はホームに展開する
+    description: 環境変数。対応表のコピー（JSON）の絶対パス。先頭の `~` はホームに展開する
 response:
   - name: stdout
     type: dict
@@ -561,10 +571,10 @@ response:
     description: フックの種類
   - name: stdout.hookSpecificOutput.additionalContext
     type: str
-    description: 通知の文。要件の要望 3 にある文のとおりで、表にはヒットした行のみを対応表の並び順に 1 行ずつ出す。OK は「・」でつなぎ、`note` があれば OK の後ろに括弧で添える。規約を参照する案内には、project-index と dev-docs にある `search_docs` の完全名を並べる
+    description: 通知の文。ヒットした行のみを対応表の並び順で出す NG と OK の表と、規約を参照する案内を持つ
   - name: stdout.systemMessage
     type: str
-    description: '利用者の画面に出す 1 行。環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` の場合のみ出す。`AI slop を検知: {NG の単語}（{書き込みの名前}）`。NG の単語は `additionalContext` の表に並ぶ行と同じ順に「・」でつなぎ、置き換え先は出さない'
+    description: '利用者の画面に出す 1 行。`AI slop を検知: {NG の単語}（{書き込みの名前}）`'
     example: 'AI slop を検知: 直す・形（Write）'
   - name: stderr
     type: str
@@ -576,7 +586,9 @@ response_example: |-
   ```json
   {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "AI がよく使う単語（AI slop）が入っています。OK の単語に置き換えてください。\n…\n| NG | OK |\n| --- | --- |\n| 直す | 修正 |\n…"}, "systemMessage": "AI slop を検知: 直す・形（Write）"}
   ```
-response_notes: '`decision` と `reason` は返却しない。Claude Code は終了コード 0 の場合、標準出力 JSON の `additionalContext` を、ツールの結果に続けてエージェントのコンテキストへ入れ、`systemMessage` を利用者の画面に表示する'
+response_notes: |-
+  `decision` と `reason` は返却しない。
+  Claude Code は終了コード 0 の場合、標準出力 JSON の `additionalContext` を、ツールの結果に続けてエージェントのコンテキストへ入れ、`systemMessage` を利用者の画面に表示する
 exceptions:
   - name: なし（正常終了）
     condition: 照合を終えた。ヒットの有無に依らず終了コード 0
@@ -586,32 +598,95 @@ exceptions:
     condition: 標準入力が JSON として読み込めないか、`tool_name`・`tool_input` が無い。何も出力せず、標準エラーに理由を出す
 constraints:
   - item: 対象のツール
-    constraint: '`Write`・`Edit`・`NotebookEdit` と、`mcp__` で始まる全ての MCP ツール。ただし、ツール名（最後の `__` の後ろ）の最初の単語（最初の `_` の前。`_` が無ければツール名の全体）が、読み取りの動詞 `search`・`get`・`list`・`read`・`describe`・`trace`・`query`・`retrieve` の MCP ツールは照合しない'
-    notes: サーバー名もツール名も列挙しない（他のリポジトリにあるツールの増減に追随する）。読み取りの動詞で始まらないツールは、書き込まないもの（`ask_chatgpt` の相談文・`capture_screenshots` の `steps[].text`・`transition_phase` のラベル名など）も取り出す中身があれば照合して通知する。`hooks.json` の `matcher` は `Write|Edit|NotebookEdit|mcp__.*` にし、MCP ツールの対象判定はフックのみが持つ
+    constraint: |-
+      `Write`・`Edit`・`NotebookEdit` と、`mcp__` で始まる全ての MCP ツールを照合する。
+
+      - MCP ツール名（最後の `__` の後ろ）の最初の単語が読み取りの動詞の場合は、照合しない
+      - 読み取りの動詞は `search`・`get`・`list`・`read`・`describe`・`trace`・`query`・`retrieve`
+      - 最初の単語は、最初の `_` の前。`_` が無ければツール名の全体
+      - 書き込まないツール（`ask_chatgpt` など）も、読み取りの動詞で始まらず、取り出す中身があれば照合して通知する
+
+      他のリポジトリにあるツールの増減に追随するため、サーバー名とツール名は列挙しない。
+      `hooks.json` の `matcher` は `Write|Edit|NotebookEdit|mcp__.*` にし、MCP ツールの対象判定はフックのみが持つ
   - item: 照合しない書き込む先
-    constraint: '対応表の原本とコピーへの書き込みは照合しない。Write・Edit・NotebookEdit は `file_path`（NotebookEdit は `notebook_path`）が `docs/word-list/` の下にある `.yaml` か `hooks/post-tool-use/word-list-` で始まる `.json` の場合。`write_docs` は `operations[]` の全ての `id` が `word-list-` で始まるか、`kind` が `word-list` の場合'
-    notes: NG の単語を例文に持つ設計書は除かず、通知の文にある注記に任せる
+    constraint: |-
+      対応表の原本とコピーへの書き込みは照合しない。
+
+      - Write・Edit・NotebookEdit: `file_path`（NotebookEdit は `notebook_path`）が、次のどちらかの場合
+        - `docs/word-list/` の下にある `.yaml`
+        - `hooks/post-tool-use/word-list-` で始まる `.json`
+      - `write_docs`: `operations[]` の全ての `id` が `word-list-` で始まるか、`kind` が `word-list` の場合
+
+      NG の単語を例文に持つ設計書は除かず、通知の文にある注記に任せる
   - item: 取り出す中身
-    constraint: 'Write は `content`。Edit は `file_path` のファイル全体（読み込めなければ `new_string`）。NotebookEdit は `new_source`。MCP ツールは `tool_input` 内にある文字列の値を全て改行でつないだもの。ただし、キーが `id`・`ids`・`path`・`paths`・`file_path`・`url`・`source`・`kind`・`op`・`cwd`・`worktree`・`branch`・`sender`・`receiver`・`labels` か、`_id` で終わる値は除く'
+    constraint: |-
+      - Write: `content`
+      - Edit: `file_path` のファイル全体（読み込めなければ `new_string`）
+      - NotebookEdit: `new_source`
+      - MCP ツール: `tool_input` 内にある文字列の値を、全て改行でつないだもの
+
+      MCP ツールでは、次のキーの値を除く。
+
+      - `id`・`ids`・`path`・`paths`・`file_path`・`url`・`source`・`kind`・`op`
+      - `cwd`・`worktree`・`branch`・`sender`・`receiver`・`labels`
+      - `_id` で終わるキー
   - item: 照合
-    constraint: '対応表の各行を、`pattern` があればその正規表現（Python の `re`）、無ければ `ng` の文字列で中身と照合する。ヒットした位置を含む、`allow` のいずれかの文字列が出現すれば、そのヒットは除く。1 行が複数ヒットしても表には 1 行のみ出す'
+    constraint: |-
+      対応表の各行を、`pattern` があればその正規表現（Python の `re`）、無ければ `ng` の文字列で中身と照合する。
+      ヒットした位置を含む、`allow` のいずれかの文字列が出現すれば、そのヒットは除く。
+      1 行が複数ヒットしても表には 1 行のみ出す
   - item: 対応表のコピー
-    constraint: '環境変数 `SLOP_CHECK_WORD_LIST` があり、指すファイルがあればそのファイル。無ければ `${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/word-list-ai-slop.json`。`pattern` が正規表現として読み込めない行は、その行のみを飛ばして標準エラーに行の `id` を出す'
-    notes: コピーは「対応表のコピー作成」が原本の YAML から作る
+    constraint: |-
+      環境変数 `SLOP_CHECK_WORD_LIST` が指すファイルがあれば、そのファイルを読み込む。
+      無ければ `${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use/word-list-ai-slop.json` を読み込む。
+      `pattern` が正規表現として読み込めない行は、その行のみを飛ばして標準エラーに行の `id` を出す
   - item: 処理時間
-    constraint: '`hooks.json` の `timeout` に 30 秒を明示し、超えた場合は Claude Code がフックを打ち切る。打ち切られても書き込みの結果は変わらない'
-    notes: 最も重い入力（リポジトリで最も大きい 176 KB の文書）の実測は、単独の実行で最大 0.33 秒、CPU 8 個の端末で 20 件を同時に実行した場合に最大 3.17 秒、60 件の場合に最大 10.6 秒。20 件の場合の約 10 倍を上限にする。長い処理の下限値 10 分より短くするのは、書き込みがフックの終了まで進まず、打ち切った後は通知なしで直ちに続けられるため。`hooks.json` の値はユーザー設定で上書きできず、時間切れの表示は Claude Code が出す
+    constraint: |-
+      `hooks.json` の `timeout` に 30 秒を明示し、超えた場合は Claude Code がフックを打ち切る。
+      打ち切られても書き込みの結果は変わらない。
+
+      - 最も重い入力（176 KB の文書）の実測は、20 件の同時実行で最大 3.17 秒、60 件で最大 10.6 秒。20 件の場合の約 10 倍を上限にする
+      - 書き込みがフックの終了まで進まず、打ち切った後は直ちに続けられるため、長い処理の下限値 10 分より短くする
+      - 値はユーザー設定で上書きできず、時間切れの表示は Claude Code が出す
   - item: 中身の大きさ
     constraint: 制限なし
   - item: 書き込みの名前
-    constraint: '`systemMessage` の括弧内。組み込みのツールは `tool_name` のまま。MCP ツールは、サーバーの部分が `plugin_` で始まれば `plugin_` の後ろから最初の `_` までを、始まらなければサーバーの部分を名前にして `{名前} の {ツール名}` にする'
-    notes: '`mcp__plugin_mindstella_mindstella__reply` は `mindstella の reply`、`mcp__plugin_ai-monitor_ai-monitor-tools__comment` は `ai-monitor の comment`'
+    constraint: |-
+      `systemMessage` の括弧内に出す名前。
+
+      - 組み込みのツール: `tool_name` のまま
+      - MCP ツール: `{名前} の {ツール名}`
+        - サーバーの部分が `plugin_` で始まれば、`plugin_` の後ろから最初の `_` までを名前にする
+        - 始まらなければ、サーバーの部分を名前にする
+
+      例: `mcp__plugin_mindstella_mindstella__reply` は `mindstella の reply`
   - item: 画面表示の設定
-    constraint: 環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` の場合のみ `systemMessage` を出す。無い場合・`1` 以外の値の場合は出さず、標準エラーにも何も出さない
-    notes: '`additionalContext` は設定に関係なく出す。規約『Claude プラグインルール』の `settings-file-02`（`env` に記載するのは `{ツール名}_CONFIG` のパスのみ）から逸脱する。常駐のサーバーが無く、フックの子プロセスに `env` が渡るため、利用者が決めた（PR #505 の確認ログ）'
+    constraint: |-
+      環境変数 `SLOP_CHECK_SHOW_ADDED` が `1` の場合のみ、`systemMessage` を出す。
+      無い場合・`1` 以外の値の場合は出さず、標準エラーにも何も出さない。
+      `additionalContext` は設定に関係なく出す。
+      利用者は、Claude Code のユーザースコープにある `settings.json` の `env` に記載する。
+
+      常駐のサーバーが無く、フックの子プロセスに `env` が渡るため、値を `env` に直接記載する。
+      規約『Claude プラグインルール』の `settings-file-02` から逸脱するが、利用者が決定した（PR #505）
   - item: 対応表の場所設定
-    constraint: 環境変数 `SLOP_CHECK_WORD_LIST` で受け取る。指すファイルが無い場合は、標準エラーに何も出さずにプラグインのフォルダにあるコピーを読み込む。指すファイルがあるが JSON として読み込めない場合は、異常系（対応表が読み込めない）と同じく扱う
-    notes: '直コミットで knowledge の develop ワークツリーへ入った行を、プラグインを更新せずに照合へ反映するため。`SLOP_CHECK_SHOW_ADDED` と同じく規約『Claude プラグインルール』の `settings-file-02`・`settings-file-06` から逸脱する。値は端末に 1 つ決めればよく、フックを Python の標準ライブラリのみで動かすため、利用者が決めた（PR #538 の確認ログ）'
+    constraint: |-
+      環境変数 `SLOP_CHECK_WORD_LIST` で受け取る。
+      利用者は、ユーザースコープの `settings.json` の `env` に、knowledge の develop ワークツリーにあるコピーのパスを記載する。
+
+      - 指すファイルが無い場合は、標準エラーに何も出さずに、プラグインのフォルダにあるコピーを読み込む
+      - 指すファイルを JSON として読み込めない場合は、異常系（対応表が読み込めない）と同じく扱う
+
+      直コミットで develop へ入った行を、プラグインを更新せずに照合へ反映するために使用する。
+      規約『Claude プラグインルール』の `settings-file-02`・`settings-file-06` から逸脱するが、利用者が決定した（PR #538）
+  - item: 通知の文
+    constraint: |-
+      表には、ヒットした行のみを対応表の並び順に 1 行ずつ出す。
+
+      - OK は「・」でつなぎ、`note` があれば OK の後ろに括弧で添える
+      - 規約を参照する案内には、project-index と dev-docs にある `search_docs` の完全名を並べる
+  - item: 画面に出す 1 行
+    constraint: NG の単語は、`additionalContext` の表に並ぶ行と同じ順に「・」でつなぎ、置き換え先は出さない
 test_file: tests/integration/slop-check/test_slop_check.py
 tags:
   - name: topic:単語

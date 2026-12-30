@@ -9,10 +9,13 @@ flows:
     summary: 公開の文書のみを 1 枚の HTML にまとめ、終了コード 0 で終わる
     setup:
       - name: Mock
-        description: '`https://github.com/shuhei1101/` への git の接続先を、git の設定 `insteadOf` を指定する環境変数で、一時フォルダのリポジトリに差し替える。`npx` が取得する mdmark は差し替えない'
+        description: '`https://github.com/shuhei1101/` への git の接続先を、一時フォルダのリポジトリに差し替える'
+        notes: 環境変数で git の設定 `insteadOf` を指定する。`npx` が取得する mdmark は差し替えない
       - name: リポジトリ
-        description: '`project-index.yaml`・スキーマ・変換のスクリプトと、`visibility: public` の文書 2 件・`visibility: internal` の文書 1 件を持つ一時フォルダ'
-        notes: 公開文書の 1 件が、もう 1 件の公開文書の項目、internal の文書、別の配信元の文書 2 件（`id:dev-docs/guide-setup-install`・`id:voice-input/IF-1#request`）を 1 つずつ参照する
+        description: '公開の文書 2 件と internal の文書 1 件・設定・スキーマ・変換のスクリプトを持つ一時フォルダ'
+        notes: 公開文書の 1 件が、公開文書の項目・internal の文書・別の配信元の文書 2 件を参照する
+      - name: 別の配信元への参照
+        description: '`id:dev-docs/guide-setup-install` と `id:voice-input/IF-1#request`'
     flow: |-
       <!-- map -->
 
@@ -47,7 +50,11 @@ flows:
       - 出力のフォルダにあるファイルは `index.html` のみ
       - '`index.html` に公開文書 2 件の本文が入り、internal 文書の本文は入らない'
       - 公開文書の項目への参照は `index.html` 内のリンクになり、internal 文書への参照は GitHub の develop にある YAML の URL になる
-      - 別の配信元の文書への参照は、`https://github.com/shuhei1101/dev-docs/blob/develop/` と `https://github.com/shuhei1101/voice-paste/blob/develop/` に、参照先の YAML のパスを続けた URL になる
+      - |-
+        別の配信元の文書への参照が、次の URL に参照先の YAML のパスを続けたものになる
+
+        - `https://github.com/shuhei1101/dev-docs/blob/develop/`
+        - `https://github.com/shuhei1101/voice-paste/blob/develop/`
     test: test_normal
   - name: 異常系（変換が失敗する・終了コード 1）
     summary: 変換のスクリプトが失敗した文書で止め、出力を残さずに終わる
@@ -326,10 +333,14 @@ flows:
       - 標準エラーに、設定ファイルのパス・`timeouts.build_pages.limit_sec`・理由が出る
       - 出力のフォルダが作られない
     test: test_error_when_settings_invalid
-lead: '`project-index.yaml` の `documents[]` が指す文書のうち `visibility: public` のものを変換のスクリプトで Markdown にし、文書の ID への参照をリンクに書き換えて、mdmark の `build` で 1 枚の HTML にまとめた出力のフォルダを作る。'
+lead: '`visibility: public` の文書を変換のスクリプトで Markdown にし、mdmark の `build` で 1 枚の HTML にまとめる。'
 identifier: build-pages
 idempotent: true
-side_effects: 出力のフォルダを再作成する（中身を削除してから `index.html` を書き込む）。途中の Markdown と mdmark の設定は一時フォルダに配置し、終了時に削除する。別の配信元のクローンも同じ扱いにする。リポジトリのファイルは書き換えない
+side_effects: |-
+  出力のフォルダを再作成する（中身を削除してから `index.html` を書き込む）。
+  途中の Markdown と mdmark の設定は一時フォルダに配置し、終了時に削除する。
+  別の配信元のクローンも同じ扱いにする。
+  リポジトリのファイルは書き換えない
 callers:
   - SC-137-1#scenarios[正常シナリオ]
   - SC-137-1#scenarios[異常シナリオ（変換のスクリプトが失敗する）]
@@ -340,7 +351,6 @@ request:
     required: true
     location: argument
     description: knowledge リポジトリの直下。`project-index.yaml` と文書の YAML を読み込む
-    notes: 作業ディレクトリとして受け取る
   - name: --out
     type: Path
     required: true
@@ -359,12 +369,19 @@ response:
     description: 終了コード 1・2 の場合の理由。変換の失敗は失敗した文書のパスと変換スクリプトの標準エラー
   - name: exit_code
     type: Literal[0, 1, 2]
-    description: 0 = 出力を作った。1 = 変換か mdmark の `build` が失敗したか、処理時間の上限を超えた。2 = `project-index.yaml` か設定が読み込めないか、公開の文書が 0 件で、成果物を作り始めなかった
+    description: 0 = 出力を作った。1 = 変換・`build` の失敗か時間切れ。2 = 設定の誤りか、公開の文書が 0 件
 exceptions:
   - name: なし（正常終了）
     condition: 全ての公開文書を変換し、`index.html` を書き込んだ（終了コード 0）
   - name: 終了コード 1
-    condition: 変換のスクリプトが 0 以外で終わった文書がある、参照先の ID が `documents[]` の文書に無い、別の配信元の参照を解決できない（配信元の ID が一覧に無い・ファイル一覧を取得できない・文書を 1 件に特定できない）、mdmark の `build` が 0 以外で終わった、または処理時間の上限を超えた。最初の失敗で止め、出力のフォルダに `index.html` を残さない
+    condition: |-
+      次のどれかに該当する。最初の失敗で止め、出力のフォルダに `index.html` を残さない。
+
+      - 変換のスクリプトが 0 以外で終わった文書がある
+      - 参照先の ID が `documents[]` の文書に無い
+      - 別の配信元の参照を解決できない（配信元の ID が一覧に無い・ファイル一覧を取得できない・文書を 1 件に特定できない）
+      - mdmark の `build` が 0 以外で終わった
+      - 処理時間の上限を超えた
   - name: 終了コード 2
     condition: '`project-index.yaml` が無い・YAML として読み込めない、設定を読み込めない、または `visibility: public` の文書が 0 件'
 constraints:
@@ -373,22 +390,65 @@ constraints:
   - item: 変換の呼び方
     constraint: '`documents[].converter` が指す `converters[]` の `run` を、リポジトリの直下を作業ディレクトリにして子プロセスで起動し、標準入力に文書の YAML を指定する'
   - item: 参照の書き換え
-    constraint: '`(id:{ID})`・`(id:{ID}#{項目})` を、参照先が公開の文書なら `./{ID}.md`（項目があれば `#{見出しの ID}`）、それ以外なら `https://github.com/shuhei1101/knowledge/blob/develop/{参照先の YAML のパス}` に書き換える。別の配信元の文書を指す `(id:{配信元の ID}/{文書の ID})` は、項目の有無によらず `https://github.com/shuhei1101/{リポジトリ名}/blob/develop/{参照先の YAML のパス}` に書き換える。どちらの URL も、パスをセグメントごとに URL エンコードする'
-    notes: 見出しの ID は、変換のスクリプトがその項目に出す見出しの文字から、mdmark と同じ GitHub の規則で作る
+    constraint: |-
+      文書の ID への参照を、次のとおり書き換える。URL のパスは、セグメントごとに URL エンコードする。
+
+      | 参照 | 書き換えた後 |
+      | --- | --- |
+      | `(id:{ID})`・`(id:{ID}#{項目})` で、参照先が公開の文書 | `./{ID}.md`（項目があれば `#{見出しの ID}`） |
+      | 同じ記法で、参照先が公開でない文書 | `https://github.com/shuhei1101/knowledge/blob/develop/{参照先の YAML のパス}` |
+      | `(id:{配信元の ID}/{文書の ID})`（項目の有無によらない） | `https://github.com/shuhei1101/{リポジトリ名}/blob/develop/{参照先の YAML のパス}` |
+
+      見出しの ID は、変換のスクリプトがその項目に出す見出しの文字から、mdmark と同じ GitHub の規則で作る
   - item: mdmark の呼び方
-    constraint: '`npx -y github:shuhei1101/mdmark#{参照} build --config {一時フォルダの設定}`。参照は外部ライブラリ『mdmark』の採用バージョンのタグ（`v{MAJOR}.{MINOR}.{PATCH}`）。リリース前の変更が要る場合のみ commit の SHA にする。commit の SHA は、mdmark の develop で配布物を再作成した commit（件名が `develop の配布物を再作成する（{元の短縮 SHA}）`）に限る。一時フォルダの設定に `version` は記載しない（mdmark の `upgrade` のみが読み込む）'
+    constraint: |-
+      `npx -y github:shuhei1101/mdmark#{参照} build --config {一時フォルダの設定}`。
+      参照は外部ライブラリ『mdmark』の採用バージョンのタグ（`v{MAJOR}.{MINOR}.{PATCH}`）。
+      リリース前の変更が要る場合のみ commit の SHA にする。
+      commit の SHA は、mdmark の develop で配布物を再作成した commit（件名が `develop の配布物を再作成する（{元の短縮 SHA}）`）に限る。
+      一時フォルダの設定に `version` は記載しない（mdmark の `upgrade` のみが読み込む）
   - item: 全体の処理時間
-    constraint: 設定 `timeouts.build_pages.limit_sec`。子プロセス（変換・git・mdmark）を、起動から上限までの残り時間で待つ。超えた場合は、待っている子プロセスを、それが起動したプロセスも含めて停止し、終了コード 1 で終える。残り時間が無い場合は、次の子プロセスを起動しない
+    constraint: |-
+      設定 `timeouts.build_pages.limit_sec`。
+      子プロセス（変換・git・mdmark）を、起動から上限までの残り時間で待つ。
+      超えた場合は、待っている子プロセスを、それが起動したプロセスも含めて停止し、終了コード 1 で終える。
+      残り時間が無い場合は、次の子プロセスを起動しない
     decided_by: NFR-72-1#requirements[CI 1 回の所要時間]
   - item: 別の配信元の一覧
-    constraint: 参照できる配信元の ID は、`ai-monitor`・`aituber`・`alias-inject`・`claude-balancer`・`dev-docs`・`gui-support`・`mdmark`・`media-transcript`・`mindstella`・`observability`・`project-index`・`rule-inject`・`shuhdev-gateway`・`voice-input`。リポジトリ名は ID と同じ値で、`voice-input` のみ `voice-paste`。一覧に無い ID への参照と、文書の ID が空の参照は終了コード 1 にする
-    notes: '`project-index.yaml` をリポジトリの直下に持つ配信元のみを入れる。非公開のリポジトリは、公開の文書から参照するとファイル一覧を取得できず、終了コード 1 になる'
+    constraint: |-
+      参照できる配信元の ID は、`project-index.yaml` をリポジトリの直下に持つ次のもののみにする。
+
+      - `ai-monitor`
+      - `aituber`
+      - `alias-inject`
+      - `claude-balancer`
+      - `dev-docs`
+      - `gui-support`
+      - `mdmark`
+      - `media-transcript`
+      - `mindstella`
+      - `observability`
+      - `project-index`
+      - `rule-inject`
+      - `shuhdev-gateway`
+      - `voice-input`
+
+      リポジトリ名は ID と同じ値で、`voice-input` のみ `voice-paste`。
+      一覧に無い ID への参照と、文書の ID が空の参照は終了コード 1 にする。
+      非公開のリポジトリは、公開の文書から参照するとファイル一覧を取得できず、終了コード 1 になる
   - item: 別の配信元の文書の特定
-    constraint: 公開の文書が参照する配信元のみを対象に、配信元ごとに 1 回、`https://github.com/shuhei1101/{リポジトリ名}` の develop を git で部分的にクローンし、ファイル一覧を取得する。端末の認証情報は使用しない。`docs/` の下にある `{文書の ID}.yaml` か `{文書の ID}.{lang}.yaml` と照合し、該当が 0 件か 2 件以上なら終了コード 1 にする。再試行はしない
-    notes: 呼び方は外部ライブラリ [git](id:LIB-782-1) に従う。失敗した配信は、ワークフローを手動で起動して再実行する
+    constraint: |-
+      公開の文書が参照する配信元のみを対象に、`https://github.com/shuhei1101/{リポジトリ名}` の develop からファイル一覧を取得する。
+
+      - 配信元ごとに 1 回、git で部分的にクローンする（呼び方は外部ライブラリ [git](id:LIB-782-1) に従う）
+      - 端末の認証情報は使用しない
+      - `docs/` の下にある `{文書の ID}.yaml` か `{文書の ID}.{lang}.yaml` と照合し、該当が 0 件か 2 件以上なら終了コード 1 にする
+      - 再試行はしない。失敗した配信は、ワークフローを手動で起動して再実行する
   - item: 別の配信元 1 件あたりの取得時間
-    constraint: 設定 `timeouts.build_pages.clone.limit_sec`。全体の残り時間のほうが短い場合は、残り時間で待つ。超えた取得は失敗として扱い、終了コード 1 で終える
-    notes: ネットワークの応答を待つタイムアウト。実測した p99.9 の 3 倍が下限値より短いため、下限値を使用する
+    constraint: |-
+      設定 `timeouts.build_pages.clone.limit_sec`。
+      全体の残り時間のほうが短い場合は、残り時間で待つ。
+      超えた取得は失敗として扱い、終了コード 1 で終える
     decided_by: CFG-808-1#settings[timeouts.build_pages.clone.limit_sec]
   - item: 時間切れのエラー
     constraint: '標準エラーに `{処理}が {上限値} 秒で終わりませんでした（設定: {キー}）` を出す。`{処理}` は、変換なら文書のパス、取得なら配信元の ID を含める。上限値とキーは、打ち切りの基準にした上限のものにする'

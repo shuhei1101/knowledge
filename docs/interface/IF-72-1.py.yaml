@@ -11,7 +11,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+        description: '`project-index.yaml` と `docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`documents[]` は `docs/rule/*.yaml` の行のみで、`a` は項目 `x` を持つ'
       - name: 標準入力
         description: '`[A](id:a#x)` を持ち、`related` の `to` が `a` の文書'
     flow: |-
@@ -72,8 +73,8 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/word-list/` を持つ一時フォルダ'
       - name: 標準入力
-        description: '`kind` が `word-list` の文書。`ng: 直す`・`pattern: 直す`・`examples.hit: [直した]` の行、`ng: 形`・`pattern: 形`・`examples.pass: [形式]` の行、`pattern: "形("` の行を合わせた 3 行を持つ'
-        notes: 違反は 3 件
+        description: '`kind` が `word-list` の文書。`examples` に合わない行と、`pattern` を読み込めない行を持つ'
+        notes: '`hit: [直した]`（`直す`）、`pass: [形式]`（`形`）、`pattern: "形("` の 3 行'
     flow: |-
       <!-- map -->
 
@@ -98,7 +99,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行が `alias_type: doc` を持ち、`docs/word-list/*.yaml` の行は持たない）と、`docs/rule/a.yaml`（`name: Alpha 規約`・`aliases: [アルファ]`）、`docs/rule/b.yaml`（`aliases: [ベータ]`。書き込む前の `b`）、`docs/word-list/w.yaml`（`name: 単語表`）を持つ一時フォルダ'
+        description: '`alias_type: doc` を持つ `docs/rule/*.yaml` の行と、持たない `docs/word-list/*.yaml` の行を持つ'
+        notes: '`a`（`Alpha 規約`・`アルファ`）、書き込む前の `b`（`ベータ`）、`w`（`単語表`）を配置する'
       - name: 標準入力
         description: '`id: b` で、`aliases` が `[" ａｌｐｈａ 規約 ", アルファ, ベータ, 単語表]` の文書'
         notes: 違反は 2 件。`ベータ` は自分が書き込む前の値、`単語表` は alias_type を持たない行が指す文書の値で、照合の相手にならない
@@ -128,7 +130,7 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行が `alias_type: doc` を持つ）と `docs/rule/a.yaml` を持つ一時フォルダ'
+        description: '`alias_type: doc` を持つ `docs/rule/*.yaml` の行と、`docs/rule/a.yaml` を持つ一時フォルダ'
       - name: 標準入力
         description: '`id: b`・`name: Beta 規約` で、`aliases` が `[ベータ, " ｂｅｔａ 規約 ", "べーた", " ベータ "]` の文書'
         notes: 違反は 2 件。`べーた` は正規化しても `ベータ` と同じにならない
@@ -212,7 +214,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: リポジトリ
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行が `alias_type: doc`、`docs/terms.yaml` の行が `alias_type: term`・`records: terms` を持つ）と、`terms` に用語 `ai-slop`（`name: AI slop`・`aliases: [AI らしい単語]`）を持つ `docs/terms.yaml` を持つ一時フォルダ'
+        description: '`alias_type: doc` の `docs/rule/*.yaml` の行と、用語集の行を持つ一時フォルダ'
+        notes: '`docs/terms.yaml` の `terms` に、`AI slop`（`aliases: [AI らしい単語]`）を持つ'
       - name: 標準入力
         description: '`id: b` で、`aliases` が `[AI らしい単語]` の文書'
     flow: |-
@@ -243,8 +246,8 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/checksheet/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: '`kind: checksheet` で、`aspects` に ID `aspect-review-common-01` の要素を 2 つ、ID `aspect-review-common-02` の要素を 1 つ持つ文書'
-        notes: 違反は 1 件
+        description: '`kind: checksheet` で、`aspects` の ID が重複した文書'
+        notes: ID `aspect-review-common-01` の要素を 2 つ、`aspect-review-common-02` の要素を 1 つ持つ
     flow: |-
       <!-- map -->
 
@@ -304,8 +307,8 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: lint のフォルダ
-        description: 'textlint の `one-sentence-per-line` のみを `severity: warning` にした `.textlintrc.json` と、`scripts/lint/` にある `.markdownlint-cli2.jsonc`・`no-inline-strong.mjs`・`.yamllint.yaml` のコピーと、`scripts/lint/node_modules` を指すシンボリックリンクの `node_modules` を持つ一時フォルダ'
-        notes: '`--lint-dir` に指定する（既定の設定に警告にするルールは無い）'
+        description: '`--lint-dir` に指定する、textlint の `one-sentence-per-line` のみを `warning` にした一時フォルダ'
+        notes: 'ほかの設定は `scripts/lint/` のコピー、`node_modules` はシンボリックリンクにする'
       - name: 標準入力
         description: '`items[0].body` の 1 行に 2 文を持ち、ほかの違反を持たない文書'
     flow: |-
@@ -336,8 +339,8 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: lint のフォルダ
-        description: '`scripts/lint/` にある `.textlintrc.json`・`.yamllint.yaml` のコピーのみを持ち、`node_modules` を持たない一時フォルダ'
-        notes: '`--lint-dir` に指定する'
+        description: '`--lint-dir` に指定する、textlint と yamllint の設定のコピーのみを持つ一時フォルダ'
+        notes: '`node_modules` を持たない'
       - name: 標準入力
         description: '`items[0].body` に `[B](id:missing)` を持つ文書'
         notes: 違反は 2 件
@@ -364,8 +367,8 @@ flows:
     summary: 'textlint の終了コードが 0・1 でなければ、`path: $` の違反 1 件を返却する'
     setup:
       - name: Mock
-        description: textlint を、標準エラーに 1 行を出して終了コード 2 で終わるシェルスクリプトに差し替える。markdownlint-cli2 は、何も出さずに終了コード 0 で終わるシェルスクリプトに差し替える
-        notes: lint のフォルダにある `node_modules/.bin/` に配置し、`scripts/lint/` にある `.textlintrc.json`・`.markdownlint-cli2.jsonc`・`.yamllint.yaml` のコピーを同じ lint のフォルダに配置して、`--lint-dir` に指定する
+        description: textlint を、終了コード 2 で終わるものに差し替える。markdownlint-cli2 は 0 で終わるものにする
+        notes: lint のフォルダの `node_modules/.bin/` に配置し、`--lint-dir` に指定する
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
@@ -425,8 +428,8 @@ flows:
     summary: 'markdownlint-cli2 の終了コードが 0・1 でなければ、`path: $` の違反 1 件を返却する'
     setup:
       - name: Mock
-        description: markdownlint-cli2 を、標準エラーに 1 行を出して終了コード 2 で終わるシェルスクリプトに差し替える。textlint は、`[]` を出して終了コード 0 で終わるシェルスクリプトに差し替える
-        notes: lint のフォルダにある `node_modules/.bin/` に配置し、`scripts/lint/` にある `.textlintrc.json`・`.markdownlint-cli2.jsonc`・`.yamllint.yaml` のコピーを同じ lint のフォルダに配置して `--lint-dir` に指定する
+        description: markdownlint-cli2 を、終了コード 2 で終わるものに差し替える。textlint は `[]` を出すものにする
+        notes: lint のフォルダの `node_modules/.bin/` に配置し、`--lint-dir` に指定する
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
@@ -486,10 +489,11 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: '`items[0].body` で、map の範囲 1 つに、Mermaid として解釈できる `flowchart` の mermaid コードブロックを 2 つ持つ文書'
+        description: '`items[0].body` で、map の範囲 1 つに `flowchart` の mermaid コードブロックを 2 つ持つ文書'
         notes: mdmark の `map_invalid`
       - name: mdmark の CLI
-        description: PATH の先頭に、`npx -y github:shuhei1101/mdmark#{MDMARK_REF}` を起動する `mdmark` を配置する（ランナーの PATH に mdmark の CLI が無いため）。起動するのは本物の mdmark
+        description: PATH の先頭に、本物の mdmark を npx で起動する `mdmark` を配置する
+        notes: '`npx -y github:shuhei1101/mdmark#{MDMARK_REF}`（ランナーの PATH に CLI が無いため）'
     flow: |-
       <!-- map -->
 
@@ -536,7 +540,12 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0
-      - 標準出力の配列が 1 件で、`path` が `$`、`rule` に mdmark の CLI が見つからないこと、`fix` に `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}` が入る
+      - |-
+        標準出力の配列が 1 件で、次の値を持つ
+
+        - `path`: `$`
+        - `rule`: mdmark の CLI が見つからないこと
+        - `fix`: `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}`
     test: test_normal_when_mdmark_missing
   - name: 正常系（map の点検が失敗する）
     summary: 'mdmark の終了コードが 0・1 でないか最後の行が `ずれ {件数} 件` でなければ、`path: $` の違反 1 件を返却する'
@@ -573,7 +582,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行が `alias_type: doc` を持つ）と `docs/rule/a.yaml`（項目 `x` を持ち、`aliases` を持たない）を持つ一時フォルダ'
+        description: '`alias_type: doc` を持つ `docs/rule/*.yaml` の行と、`docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`a` は項目 `x` を持ち、`aliases` を持たない'
       - name: 索引のキャッシュ
         description: 子プロセスの環境変数 `UV_CACHE_DIR` に差し替え前の uv キャッシュの場所を設定し、`XDG_CACHE_HOME` を一時フォルダにする
         notes: 1 回目の検査でキャッシュを作る
@@ -613,9 +623,11 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+        description: '`project-index.yaml` と `docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`documents[]` は `docs/rule/*.yaml` の行のみで、`a` は項目 `x` を持つ'
       - name: 索引のキャッシュ
-        description: 子プロセスの環境変数 `UV_CACHE_DIR` に差し替え前の uv キャッシュの場所を設定し、`XDG_CACHE_HOME` を一時フォルダにし、1 回目の検査で作られたキャッシュのファイルを JSON として読み込めない内容へ書き換える
+        description: '`XDG_CACHE_HOME` を一時フォルダにし、作られたキャッシュを JSON として読み込めない内容にする'
+        notes: 子プロセスの `UV_CACHE_DIR` に、差し替え前の uv キャッシュの場所を設定する
       - name: 標準入力
         description: '`[A](id:a#x)` と `[B](id:missing)` を持つ文書'
         notes: 違反は 1 件
@@ -648,7 +660,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+        description: '`project-index.yaml` と `docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`documents[]` は `docs/rule/*.yaml` の行のみで、`a` は項目 `x` を持つ'
       - name: 索引のキャッシュ
         description: 子プロセスの環境変数 `UV_CACHE_DIR` に差し替え前の uv キャッシュの場所を設定し、`XDG_CACHE_HOME` を一時フォルダにする
         notes: 1 回目の検査でキャッシュを作る
@@ -687,10 +700,11 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+        description: '`project-index.yaml` と `docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`documents[]` は `docs/rule/*.yaml` の行のみで、`a` は項目 `x` を持つ'
       - name: 索引のキャッシュ
-        description: 子プロセスの環境変数 `UV_CACHE_DIR` に差し替え前の uv キャッシュの場所を設定し、`XDG_CACHE_HOME` を一時フォルダ内にある通常のファイルにする
-        notes: '`knowledge-checks/` を作れず、キャッシュを書き込めない'
+        description: '`XDG_CACHE_HOME` を通常のファイルにし、`knowledge-checks/` を作れない状態にする'
+        notes: '子プロセスの `UV_CACHE_DIR` に、差し替え前の uv キャッシュの場所を設定する'
       - name: 標準入力
         description: '`[A](id:a#x)` と `[B](id:missing)` を持つ文書'
         notes: 違反は 1 件
@@ -724,9 +738,11 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダを 2 つ（配信元 1・配信元 2）'
+        description: '`project-index.yaml` と `docs/rule/a.yaml` を持つ一時フォルダを 2 つ（配信元 1・配信元 2）'
+        notes: '`documents[]` は `docs/rule/*.yaml` の行のみで、`a` は項目 `x` を持つ'
       - name: 索引のキャッシュ
-        description: 子プロセスの環境変数 `UV_CACHE_DIR` に差し替え前の uv キャッシュの場所を設定し、`XDG_CACHE_HOME` を一時フォルダにし、配信元 2 で 1 回検査してキャッシュを作った後、配信元 2 のフォルダを削除する
+        description: 配信元 2 で 1 回検査してキャッシュを作った後、配信元 2 のフォルダを削除する
+        notes: '`XDG_CACHE_HOME` は一時フォルダ、`UV_CACHE_DIR` は差し替え前の uv キャッシュの場所'
       - name: 標準入力
         description: '`[A](id:a#x)` を持つ文書を、配信元 1 で検査する'
         notes: 違反は 0 件
@@ -792,7 +808,7 @@ flows:
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
         description: '`kind: rule` で、`items[0].body` の 1 文目を「設定方法を説明します。」、2 文目を「設定が必要である。」にした文書'
-        notes: 使い方の文書のフローと同じ本文で、違反にする文が入れ替わることを確認する。`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）
+        notes: 使い方の文書のフローと同じ本文にする。`--lint-dir` を指定せず、既定の設定を使用する
     flow: |-
       <!-- map -->
 
@@ -853,8 +869,10 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: '`items[0].body` の 1 行目に段落「文書の検索の条件を確認する。」、その後ろに表のセル「MCP のツールの完全名」を持つ 1 行の表を持つ規約の文書'
-        notes: '`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）'
+        description: '`items[0].body` の段落と表のセルに、「の」の連鎖を 1 つずつ持つ規約の文書'
+        notes: '「文書の検索の条件を確認する。」と「MCP のツールの完全名」'
+      - name: lint のフォルダ
+        description: '`--lint-dir` を指定せず、`scripts/lint/` にある既定の設定を使用する'
     flow: |-
       <!-- map -->
 
@@ -885,8 +903,10 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: '`items[0].body` に、セルをインラインコードで囲んだ悪い例「文書の検索の条件」と良い例「文書検索の条件」にした 1 行の表を持つ、ほかの違反の無い規約の文書'
-        notes: '`--lint-dir` を指定しない（`scripts/lint/` にある既定の設定）'
+        description: '`items[0].body` の表に、悪い例と良い例を並べた、ほかの違反の無い規約の文書'
+        notes: '「文書の検索の条件」（インラインコード）と「文書検索の条件」'
+      - name: lint のフォルダ
+        description: '`--lint-dir` を指定せず、`scripts/lint/` にある既定の設定を使用する'
     flow: |-
       <!-- map -->
 
@@ -910,13 +930,13 @@ flows:
     summary: 複数の文書を CLI の 1 回ずつの呼び出しで検査し、違反に文書の位置を付けて返却する
     setup:
       - name: Mock
-        description: markdownlint-cli2・textlint を、呼び出しのたびに 1 行を記録してから `scripts/lint/node_modules/.bin/` の本物を起動するシェルスクリプトに差し替える。mdmark を、呼び出しのたびに 1 行を記録して `ずれ 0 件` を出し、終了コード 0 で終わるシェルスクリプトに差し替える
-        notes: markdownlint-cli2・textlint は lint のフォルダの `node_modules/.bin/` に配置し、`scripts/lint/` にある設定のコピーと合わせて `--lint-dir` に指定する。mdmark は子プロセスの環境変数 `PATH` の先頭のフォルダに配置する
+        description: 3 つの CLI を、呼び出しを記録するスクリプトに差し替える
+        notes: markdownlint-cli2・textlint は本物を起動し、mdmark は `ずれ 0 件` を出して終了コード 0 で終わる
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: '`kind: rule` の文書 3 件。1 件目は `items[0].body` に同じ助詞が 1 文の中で重なる文、2 件目は違反の無い map の範囲、3 件目は重複した項目の ID と違反の無い map の範囲を持つ'
-        notes: 違反は 1 件目と 3 件目に 1 件ずつ
+        description: '`kind: rule` の文書 3 件（助詞の重なり・違反の無い map・重複した項目の ID と map）'
+        notes: 助詞は `items[0].body` の 1 文の中で重ねる
     flow: |-
       <!-- map -->
 
@@ -953,8 +973,8 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: 文書 3 件。1 件目は違反が無く、2 件目は括弧が閉じていない YAML、3 件目は `items[0].body` に `[B](id:missing)` を持つ
-        notes: 違反は 2 件目と 3 件目に 1 件ずつ
+        description: 文書 3 件（違反が無いもの・括弧が閉じていない YAML・無い文書への参照を持つもの）
+        notes: 3 件目の `items[0].body` は `[B](id:missing)`
     flow: |-
       <!-- map -->
 
@@ -982,8 +1002,8 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: lint のフォルダ
-        description: '`scripts/lint/` にある `.textlintrc.json`・`.yamllint.yaml` のコピーのみを持ち、`node_modules` を持たない一時フォルダ'
-        notes: '`--lint-dir` に指定する'
+        description: '`--lint-dir` に指定する、textlint と yamllint の設定のコピーのみを持つ一時フォルダ'
+        notes: '`node_modules` を持たない'
       - name: 標準入力
         description: 違反の無い文書 3 件。1 件目と 3 件目は `items[0].body` を持ち、2 件目は Markdown の項目を持たない
         notes: 違反は 1 件目と 3 件目に 1 件ずつ
@@ -1039,10 +1059,11 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: 文書 2 件。1 件目は `items[0].body` に正しい map の範囲と、その後ろに閉じていない `text` のコードブロックを持つ。2 件目は `items[0].body` で、map の範囲 1 つに mermaid コードブロックを 2 つ持つ
-        notes: 違反は 2 件目の 1 件のみ（mdmark の `map_invalid`）
+        description: 文書 2 件（正しい map の後ろにコードブロックを閉じないもの・誤りのある map を持つもの）
+        notes: 誤りのある map は、範囲 1 つに mermaid コードブロックを 2 つ持つ
       - name: mdmark の CLI
-        description: PATH の先頭に、`npx -y github:shuhei1101/mdmark#{MDMARK_REF}` を起動する `mdmark` を配置する。起動するのは本物の mdmark
+        description: PATH の先頭に、本物の mdmark を npx で起動する `mdmark` を配置する
+        notes: '`npx -y github:shuhei1101/mdmark#{MDMARK_REF}`'
     flow: |-
       <!-- map -->
 
@@ -1073,8 +1094,8 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持つ一時フォルダ'
       - name: 標準入力
-        description: '文書 2 件。1 件目は `id: b` で、`items[0].body` に `[C](id:c#x)` を持ち、`related` の `to` が `c`。2 件目は `id: c` で、項目 `x` を持つ'
-        notes: 参照する側を先に配置する。違反は 0 件
+        description: '文書 2 件。先に配置した `b` が、同時に書き込む `c` と、その項目 `x` を参照する'
+        notes: '`b` の `items[0].body` は `[C](id:c#x)`、`related` の `to` は `c`'
     flow: |-
       <!-- map -->
 
@@ -1102,10 +1123,11 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+        description: '`project-index.yaml` と `docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`documents[]` は `docs/rule/*.yaml` の行のみで、`a` は項目 `x` を持つ'
       - name: 標準入力
-        description: '文書 2 件。1 件目は `id: a` で、項目 `y` のみを持つ。2 件目は `id: b` で、`items[0].body` に `[A](id:a#x)` を持つ'
-        notes: 違反は 2 件目に 1 件
+        description: '文書 2 件。`b` が、書き込む内容では無くなる `a` の項目 `x` を参照する'
+        notes: '`a` は項目 `y` のみを持ち、`b` の `items[0].body` は `[A](id:a#x)`'
     flow: |-
       <!-- map -->
 
@@ -1132,10 +1154,11 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行が `alias_type: doc` を持ち、`docs/word-list/*.yaml` の行は持たない）を持ち、文書を持たない一時フォルダ'
+        description: '`alias_type: doc` の `docs/rule/*.yaml` の行を持ち、文書を持たない一時フォルダ'
+        notes: '`docs/word-list/*.yaml` の行は `alias_type` を持たない'
       - name: 標準入力
-        description: '文書 3 件。1 件目は `kind` が `rule` の `id: b` で、`aliases` が `[ベータ, 単語表]`。2 件目は `kind` が `rule` の `id: c` で、`aliases` が `[" ﾍﾞｰﾀ "]`。3 件目は `kind` が `word-list` の `id: w` で、`name` が `単語表`'
-        notes: 違反は 1 件目と 2 件目に 1 件ずつ。`単語表` は alias_type を持たない種類の文書の値で、照合の相手にならない
+        description: '文書 3 件。`b` と `c` の別名が衝突する。`w` は `alias_type` を持たない種類で、照合の相手にならない'
+        notes: '`b` は `[ベータ, 単語表]`、`c` は `[" ﾍﾞｰﾀ "]`、`word-list` の `w` は `単語表`'
     flow: |-
       <!-- map -->
 
@@ -1163,7 +1186,8 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行が `alias_type: doc` を持つ）と `docs/rule/a.yaml`（`aliases: [アルファ]`）を持つ一時フォルダ'
+        description: '`alias_type: doc` を持つ `docs/rule/*.yaml` の行と、`docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`a` は `aliases: [アルファ]` を持つ'
       - name: 標準入力
         description: '文書 2 件。1 件目は `id: a` で、`aliases` を持たない。2 件目は `id: b` で、`aliases` が `[アルファ]`'
         notes: 違反は 0 件
@@ -1193,10 +1217,11 @@ flows:
       - name: Mock
         description: 差し替えない
       - name: 配信元
-        description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）と `docs/rule/a.yaml`（項目 `x` を持つ）を持つ一時フォルダ'
+        description: '`project-index.yaml` と `docs/rule/a.yaml` を持つ一時フォルダ'
+        notes: '`documents[]` は `docs/rule/*.yaml` の行のみで、`a` は項目 `x` を持つ'
       - name: 標準入力
-        description: '文書 2 件。1 件目は `id: a` で始まり、括弧が閉じていない YAML。2 件目は `id: b` で、`items[0].body` に `[A](id:a#x)` を持つ'
-        notes: 違反は 1 件目に 1 件
+        description: '文書 2 件。括弧が閉じていない YAML の `a` と、その項目 `x` を参照する `b`'
+        notes: '`b` の `items[0].body` は `[A](id:a#x)`'
     flow: |-
       <!-- map -->
 
@@ -1225,8 +1250,10 @@ flows:
       - name: 配信元
         description: '`project-index.yaml`（`docs/rule/*.yaml` の行のみ）を持ち、文書を持たない一時フォルダ'
       - name: 標準入力
-        description: 文書 1 件。`items[0].body` に `[手順書](id:dev-docs/guide-setup-install)` と `[項目](id:project-index/CFG-1#keys)`、`items[1].body` に `[空](id:dev-docs/)`、`items[2].body` に `[無い](id:missing)`、`items[3].body` に `[誤り](id:rule/dev-yaml)` を持つ
-        notes: 違反は `items[1].body`・`items[2].body`・`items[3].body` に 1 件ずつ
+        description: 別の配信元への参照と、誤った参照を項目ごとに持つ文書 1 件
+        notes: '`id:dev-docs/`（空）・`id:missing`・`id:rule/dev-yaml` を誤りにする'
+      - name: 正しい参照
+        description: '`id:dev-docs/guide-setup-install` と `id:project-index/CFG-1#keys`'
     flow: |-
       <!-- map -->
 
@@ -1252,7 +1279,7 @@ flows:
     summary: '上限までに終わらない textlint を停止し、`path: $` の違反 1 件を返却する'
     setup:
       - name: Mock
-        description: textlint を、上限より長く待つシェルスクリプトに差し替える。markdownlint-cli2 は、何も出さずに終了コード 0 で終わるシェルスクリプトに差し替える
+        description: textlint を、上限より長く待つものに差し替える。markdownlint-cli2 は 0 で終わるものにする
         notes: 差し替えの配置と `--lint-dir` の指定は「正常系（textlint が失敗する）」と同じ
       - name: 設定
         description: 環境変数 `KNOWLEDGE_CONFIG` で、`timeouts.write_check.limit_sec` を短い値にした設定ファイルを指定する
@@ -1305,7 +1332,9 @@ flows:
       - 終了コードが 1
       - 標準エラーに、設定ファイルのパス・`timeouts.write_check.limit_sec`・理由が出る
     test: test_error_when_settings_invalid
-lead: 標準入力でまとめて受け取った文書に、スキーマで見られない決まり（項目 ID の重複・`id:` の参照と `related` にある `to` の実在・`aliases` の衝突・文書内 `aliases` の重複・Markdown 項目にある markdownlint-cli2・textlint の違反・文書の YAML にある yamllint の違反・map の点検で見つかったずれ）を適用し、違反を、文書の位置を付けて、project-index の validators が定めた約束で標準出力へ返却する。
+lead: |-
+  受け取った文書に、スキーマで見られない決まりと lint・map の点検を適用し、違反を返却する。
+  project-index の validators が定めた約束に従う。
 identifier: knowledge-checks
 idempotent: true
 side_effects: |-
@@ -1337,19 +1366,16 @@ request:
     location: body
     description: 検査する文書の JSON 配列（UTF-8）。並びは書き込みの操作の順
     constraints: 文書の数の上限は設けない。空の配列は違反 0 件として扱う
-    notes: '標準入力で受け取る。`input: documents` の行に project-index が指定する'
   - name: stdin[].id
     type: str
     required: true
     location: body
-    description: 文書の ID
-    notes: 検査には使用しない（ID は `body` から取り出す）
+    description: 文書の ID。検査には使用しない（ID は `body` から取り出す）
   - name: stdin[].kind
     type: str
     required: true
     location: body
-    description: project-index の種類の行の ID
-    notes: '`project-index.yaml` の `documents[].id` と照合し、文書の `name`・`aliases` を照合の相手にするかを決める。対応表の `examples` を検査するかは、`body` の `kind` で決める'
+    description: project-index の種類の行の ID。文書の名前を照合の相手にするかを決める
   - name: stdin[].body
     type: str
     required: true
@@ -1360,22 +1386,20 @@ request:
     type: Path
     required: true
     location: argument
-    description: knowledge 配信元の直下。`docs/**/*.yaml` を読み込み、`id:` の参照先と `related` の `to` が実在するかを確認する。`project-index.yaml` の `documents[]` を読み込み、`aliases` を照合する相手を決める
-    notes: 引数ではなく、子プロセスの作業ディレクトリとして受け取る
+    description: knowledge 配信元の直下。文書と `project-index.yaml` を読み込む起点
   - name: --lint-dir
     type: Path
     required: false
     default: '`knowledge_checks.py` と同じフォルダの `lint/`'
     location: argument
-    description: lint の設定（`.markdownlint-cli2.jsonc`・`.textlintrc.json`・`.textlintrc.user.json`・`.yamllint.yaml`）と npm の依存（`node_modules/.bin/markdownlint-cli2`・`node_modules/.bin/textlint`）を持つフォルダ
-    notes: project-index の `validators` からは指定せず、書き込む作業ツリーの `scripts/lint/` を使用する。結合テストで設定を差し替える際に指定する
+    description: lint の設定と npm の依存を持つフォルダ。省くと、書き込む作業ツリーの `scripts/lint/`
 response:
   - name: stdout
     type: list[Violation]
     description: 違反の配列（JSON）。違反が無ければ `[]`
   - name: stdout[].path
     type: str
-    description: 違反した項目のパス（project-index における項目のパスと同じ記載方法）。文書全体にかかるものは `$`。yamllint の違反はファイル全体に適用した lint の `-`
+    description: 違反した項目のパス。文書全体の違反は `$`、yamllint の違反は `-`
     example: items[3].body
   - name: stdout[].rule
     type: str
@@ -1396,7 +1420,6 @@ response:
     description: 違反した文書の、標準入力の配列での位置（0 始まり）。全ての違反が持つ
     constraints: 0 以上、標準入力の配列の長さ未満
     example: '0'
-    notes: project-index は `index` の無い違反を、まとめた全ての文書の違反にする
 response_example: |-
   ```json
   [
@@ -1408,21 +1431,31 @@ exceptions:
   - name: なし（正常終了）
     condition: 検査を終えた。違反・読み込めない YAML も違反として配列で返却し、終了コード 0
   - name: 終了コード 1
-    condition: '標準入力を文書の JSON 配列として読み込めない場合と、設定を読み込めない場合と、想定していない例外。標準エラーに理由（設定を読み込めない場合を除き traceback）を出し、project-index が「検査を実行できませんでした」の違反（`path: $`）を、まとめた全ての文書に付ける'
+    condition: |-
+      標準入力を文書の JSON 配列として読み込めない場合と、設定を読み込めない場合と、想定していない例外。
+      標準エラーに理由（設定を読み込めない場合を除き traceback）を出し、project-index が「検査を実行できませんでした」の違反（`path: $`）を、まとめた全ての文書に付ける
 constraints:
   - item: 処理時間
     constraint: 起動から 10 秒
     decided_by: NFR-72-1#requirements[検査スクリプトの 1 起動あたり処理時間]
   - item: 対応表の `examples`
-    constraint: '`kind` が `word-list` の文書のみに適用する。各行の照合（「書き込んだ中身の照合」と同じ照合）を `examples.hit` の全件と `examples.pass` の全件に適用し、ヒットしない `hit` とヒットした `pass` を 1 件 1 違反で返却する。`pattern` が正規表現として読み込めない行は、`examples` を適用せずに `entries[{n}].pattern` の違反 1 件で返却する'
+    constraint: |-
+      `kind` が `word-list` の文書のみに適用する。
+      各行の照合（「書き込んだ中身の照合」と同じ照合）を `examples.hit` の全件と `examples.pass` の全件に適用し、ヒットしない `hit` とヒットした `pass` を 1 件 1 違反で返却する。
+      `pattern` が正規表現として読み込めない行は、`examples` を適用せずに `entries[{n}].pattern` の違反 1 件で返却する
     decided_by: IF-148-1#constraints[照合]
   - item: '`aliases` の衝突'
     constraint: |-
-      検査する文書の `aliases[n]` を、`project-index.yaml` の `documents[]` のうち `alias_type` を持つ行の `paths` に該当する文書（ID が検査する文書と同じ文書を除く）の `name`・`aliases` と照合し、一致したら `aliases[{n}]` の違反 1 件にする。
-      照合する相手の内容は、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) に従う。
-      `records` を持つ行（用語集）は、文書の `records` キーにある配列の要素を 1 件ずつ照合の相手にし、要素の `id` を相手の ID、要素の `name`・`aliases` を相手の名前にする。
-      照合の前に両方の値へ、NFKC・前後の空白除去・大文字小文字の統一（英字。`casefold`）を適用する。
-      `rule` には一致した相手文書の ID と、相手の `name`・`aliases` の別を全て並べる。`fix` は「指す文書を 1 件に決め、片方のみに登録する」。
+      検査する文書の `aliases[n]` を、ほかの文書の `name`・`aliases` と照合し、一致したら `aliases[{n}]` の違反 1 件にする。
+
+      - 照合の相手は、`project-index.yaml` の `documents[]` のうち、`alias_type` を持つ行の `paths` に該当する文書にする
+      - ID が検査する文書と同じ文書は除く
+      - 相手の内容は、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) に従う
+      - `records` を持つ行（用語集）は、`records` キーにある配列の要素を 1 件ずつ相手にし、要素の `id`・`name`・`aliases` を使用する
+      - 照合の前に両方の値へ、NFKC・前後の空白除去・大文字小文字の統一（英字。`casefold`）を適用する
+      - `rule` には、一致した相手文書の ID と、相手の `name`・`aliases` の別を全て並べる
+      - `fix` は「指す文書を 1 件に決め、片方のみに登録する」にする
+
       `project-index.yaml` が無い・読み込めない場合は、`aliases` を照合せず `path: $` の違反 1 件にする
   - item: 文書内 `aliases` の重複
     constraint: |-
@@ -1431,36 +1464,96 @@ constraints:
       `rule` には一致した相手（`name` か `aliases[{m}]`）を 1 つ記載する。`name` と前の要素の両方に一致したら `name` を記載する。`fix` は「片方のみ登録する」。
       `project-index.yaml` を読み込まず、`project-index.yaml` が無い・読み込めない場合も照合する
   - item: '`id:` の参照'
-    constraint: '`[{名前}](id:{文書の ID})` は文書が、`[{名前}](id:{文書の ID}#{項目の ID})` はその文書の項目が実在する。自分を指す参照は標準入力の内容で確認する。ほかの文書を指す参照は、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) の索引で確認する。`[{名前}](id:{配信元の ID}/{文書の ID})` と、その後に `#{項目の ID}` を付けた参照は、別の配信元の文書への参照として扱う。配信元の ID が [別の配信元の一覧](id:IF-137-1#constraints[別の配信元の一覧]) に無いか、文書の ID が空なら違反にし、文書と項目の実在は確認しない。コードブロック内の参照は検査しない'
+    constraint: |-
+      `[{名前}](id:{文書の ID})` は文書が、`[{名前}](id:{文書の ID}#{項目の ID})` はその文書の項目が実在する。
+      自分を指す参照は標準入力の内容で確認する。
+      ほかの文書を指す参照は、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) の索引で確認する。
+      `[{名前}](id:{配信元の ID}/{文書の ID})` と、その後に `#{項目の ID}` を付けた参照は、別の配信元の文書への参照として扱う。
+      配信元の ID が [別の配信元の一覧](id:IF-137-1#constraints[別の配信元の一覧]) に無いか、文書の ID が空なら違反にし、文書と項目の実在は確認しない。
+      コードブロック内の参照は検査しない
   - item: 観点 ID の重複
-    constraint: '`aspects[n].id` を前の要素 `aspects[m].id`（m < n）と比べ、一致したら `aspects[{n}].id` の違反 1 件にする。`rule` には一致した `aspects[{m}]` を記載し、`fix` は「観点の ID を文書の中で一意にする」。`items[].id` とは比べない'
+    constraint: |-
+      `aspects[n].id` を前の要素 `aspects[m].id`（m < n）と比べ、一致したら `aspects[{n}].id` の違反 1 件にする。
+      `rule` には一致した `aspects[{m}]` を記載し、`fix` は「観点の ID を文書の中で一意にする」。
+      `items[].id` とは比べない
   - item: textlint
-    constraint: '文書にある Markdown の項目（パスの末尾が `body` の文字列と、`kind` が `guide` の文書の直下の `lead`）を 1 項目 1 ファイルで一時の `.md` にし、文書の `kind` で選んだ `--lint-dir` の textlint の設定（`.textlintrc.json` か `.textlintrc.user.json`）で textlint を呼ぶ。まとめて受け取った全ての文書の項目を、設定ごとに 1 回の呼び出しで検査する。`error` で返却した違反を、項目のパスを `path`、元の文書の行と `textlint/{ルール}: {内容}` を `rule` にした違反 1 件にする。`warning` で返却した違反は返却しない。Markdown の項目を持つ文書が 1 件も無ければ textlint を呼ばず、textlint があるかも確認しない'
+    constraint: |-
+      文書にある Markdown の項目を、1 項目 1 ファイルで一時の `.md` にし、textlint を呼ぶ。
+
+      - 対象は、パスの末尾が `body` の文字列と、`kind` が `guide` の文書の直下の `lead`
+      - 設定は、文書の `kind` で `--lint-dir` の `.textlintrc.json` か `.textlintrc.user.json` を選ぶ
+      - まとめて受け取った全ての文書の項目を、設定ごとに 1 回の呼び出しで検査する
+      - `error` の違反を、項目のパスを `path`、元の文書の行と `textlint/{ルール}: {内容}` を `rule` にした違反 1 件にする
+      - `warning` の違反は返却しない
+      - Markdown の項目を持つ文書が 1 件も無ければ、textlint を呼ばず、あるかも確認しない
     decided_by: IF-72-3#constraints[lint の設定]
   - item: markdownlint-cli2
-    constraint: 'textlint と同じ一時の `.md` に、`--lint-dir` の `.markdownlint-cli2.jsonc` で、全ての文書の項目をまとめて markdownlint-cli2 を 1 回呼ぶ。`error` で返却した違反を、項目のパスを `path`、元の文書の行と `markdownlint/{ルール}: {内容}` を `rule` にした違反 1 件にする。`warning` で返却した違反は返却しない。Markdown の項目を持つ文書が 1 件も無ければ markdownlint-cli2 を呼ばず、markdownlint-cli2 があるかも確認しない'
+    constraint: |-
+      textlint と同じ一時の `.md` に、`--lint-dir` の `.markdownlint-cli2.jsonc` で、全ての文書の項目をまとめて markdownlint-cli2 を 1 回呼ぶ。
+      `error` で返却した違反を、項目のパスを `path`、元の文書の行と `markdownlint/{ルール}: {内容}` を `rule` にした違反 1 件にする。
+      `warning` で返却した違反は返却しない。
+      Markdown の項目を持つ文書が 1 件も無ければ markdownlint-cli2 を呼ばず、markdownlint-cli2 があるかも確認しない
     decided_by: IF-72-3#constraints[lint の設定]
   - item: markdownlint-cli2・textlint が無い・失敗した場合
-    constraint: 'markdownlint-cli2・textlint のどちらかが `--lint-dir` の `node_modules/.bin/` に無い場合は、どちらも呼ばずに、見つからない CLI を並べた `path: $` の違反 1 件を返却する。どちらかの終了コードが 0・1 でないか出力を読み込めない場合は、markdownlint-cli2・textlint の違反の代わりに `path: $` の違反 1 件を返却する。どちらの違反も、Markdown の項目を持つ文書に 1 件ずつ付ける。どちらも `fix` は `npm ci --prefix scripts/lint` を実行することにし、ほかの検査の違反も並べて返却し、終了コードは 0 にする'
+    constraint: |-
+      次の場合は、markdownlint-cli2・textlint の違反の代わりに、`path: $` の違反 1 件を返却する。
+
+      - どちらかが `--lint-dir` の `node_modules/.bin/` に無い（どちらも呼ばず、見つからない CLI を並べる）
+      - どちらかの終了コードが 0・1 でないか、出力を読み込めない
+
+      違反は、Markdown の項目を持つ文書に 1 件ずつ付ける。
+      `fix` は `npm ci --prefix scripts/lint` を実行することにする。
+      ほかの検査の違反も並べて返却し、終了コードは 0 にする
   - item: yamllint
-    constraint: '標準入力で受け取った文書ごとに、YAML 全体へ、`--lint-dir` にある `.yamllint.yaml` の設定で yamllint を Python のライブラリとして同じプロセスで適用する。`error` の違反を、`path` を `-`、`rule` を `{行} 行目: yamllint/{ルール}: {内容}` にした違反 1 件にする。`warning` の違反は返却しない。YAML として読み込めない文書には適用しない（読み込めない違反 1 件のみを返却する）'
+    constraint: |-
+      標準入力で受け取った文書ごとに、YAML 全体へ、`--lint-dir` にある `.yamllint.yaml` の設定で yamllint を Python のライブラリとして同じプロセスで適用する。
+      `error` の違反を、`path` を `-`、`rule` を `{行} 行目: yamllint/{ルール}: {内容}` にした違反 1 件にする。
+      `warning` の違反は返却しない。
+      YAML として読み込めない文書には適用しない（読み込めない違反 1 件のみを返却する）
     decided_by: IF-72-3#constraints[lint の設定]
   - item: map の点検
-    constraint: 'まとめて受け取った全ての文書から、値に `<!-- map -->` を含む文字列の項目（パスの末尾を問わない）を集め、1 項目 1 ファイルで一時のフォルダの `.mark.md` にし、`PATH` にある `mdmark` の `check --config {一時のフォルダの設定}` を 1 回呼ぶ（project-index が書き込みで点検するのと同じ CLI。npx で取得しない）。項目をファイルに分けるため、閉じていないコードブロック・HTML・マーカーは、ほかの項目の点検に影響しない。種類が `map_` で始まるずれのみを、項目のパスを `path`、元の文書の行と `mdmark/{種類}: {内容}` を `rule` にした違反 1 件にする。該当する項目が 0 件なら mdmark を呼ばず、mdmark の CLI があるかも確認しない'
+    constraint: |-
+      値に `<!-- map -->` を含む文字列の項目を全ての文書から集め、`PATH` にある `mdmark` で点検する。
+
+      - パスの末尾は問わない。1 項目 1 ファイルで一時のフォルダの `.mark.md` にし、`check --config {一時のフォルダの設定}` を 1 回呼ぶ
+      - project-index が書き込みで点検するのと同じ CLI を使用し、npx で取得しない
+      - 項目をファイルに分けるため、閉じていないコードブロック・HTML・マーカーは、ほかの項目の点検に影響しない
+      - 種類が `map_` で始まるずれのみを、項目のパスを `path`、元の文書の行と `mdmark/{種類}: {内容}` を `rule` にした違反 1 件にする
+      - 該当する項目が 0 件なら、mdmark を呼ばず、CLI があるかも確認しない
     decided_by: IF-72-3#constraints[map の違反にするずれ]
   - item: mdmark CLI が無い・map 点検が失敗した場合
-    constraint: 'map を含む項目があり `PATH` に `mdmark` が無い場合は、`fix` を、全文書の検査と同じ参照の mdmark の CLI を `npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}` で入れることにした `path: $` の違反 1 件を返却する。mdmark の終了コードが 0・1 でないか標準出力の最終行が `ずれ {件数} 件` でない場合は、map のずれの代わりに、mdmark の終了コードと標準エラーを `rule` に入れ、`fix` を PATH にある mdmark の CLI が `check --config` を実行できるかを確認することにした `path: $` の違反 1 件を返却する。どちらの違反も、map を含む項目を持つ文書に 1 件ずつ付ける。どちらもほかの検査の違反も並べて返却し、終了コードは 0 にする'
+    constraint: |-
+      次の場合は、map のずれの代わりに、`path: $` の違反 1 件を返却する。
+
+      | 場合 | `fix` |
+      | --- | --- |
+      | map を含む項目があり、`PATH` に `mdmark` が無い | 全文書の検査と同じ参照の CLI を、`npm install -g https://codeload.github.com/shuhei1101/mdmark/tar.gz/{MDMARK_REF}` で入れる |
+      | 終了コードが 0・1 でないか、標準出力の最終行が `ずれ {件数} 件` でない | PATH にある CLI が `check --config` を実行できるかを確認する |
+
+      2 行目の場合は、mdmark の終了コードと標準エラーを `rule` に入れる。
+      違反は、map を含む項目を持つ文書に 1 件ずつ付ける。
+      ほかの検査の違反も並べて返却し、終了コードは 0 にする
   - item: 索引のキャッシュ
     constraint: |-
-      ID 索引（文書の `id` と `items[].id`）と名前索引（`alias_type` を持つ行が指す文書の `id`・`name`・`aliases`）を作る元の値を、配信元直下の絶対パスごとに 1 つのファイルで `${XDG_CACHE_HOME:-~/.cache}/knowledge-checks/` に持つ。
-      ID 索引と名前索引は 1 回の起動で 1 回のみ作り、まとめて受け取った全ての文書の検査に使用する。
-      起動のたびに索引を作る元ファイルの一覧を作り、ファイルごとの更新時刻（ナノ秒）とサイズがキャッシュと同じファイルは読み込まずにキャッシュの値を使用し、違うファイル・キャッシュに無いファイルのみを再読み込みしてキャッシュを置き換える。一覧に無くなったファイルはキャッシュから除く。
-      キャッシュが無い・読み込めない・書式のバージョンが違う場合は、全てのファイルを読み込んで再作成する。キャッシュを書き込めない場合は、書き込まずに検査を続ける。どちらも違反にしない。
-      キャッシュは一時のファイルへ書き込んでから置き換え、同時に起動した検査が途中まで書き込んだキャッシュを読み込まないようにする。
-      キャッシュファイルは指す配信元直下の絶対パスを持ち、検査のたびに `knowledge-checks/` にあるほかのキャッシュファイルのうち、指す配信元のフォルダが無くなったものを削除する（worktree を削除した後にファイルを残さない）。削除できないファイルは残して検査を続ける
+      ID 索引（文書の `id` と `items[].id`）と名前索引（`alias_type` を持つ行の文書の `id`・`name`・`aliases`）の元の値を、キャッシュに持つ。
+
+      - 配信元直下の絶対パスごとに、1 つのファイルで `${XDG_CACHE_HOME:-~/.cache}/knowledge-checks/` に配置する
+      - 索引は 1 回の起動で 1 回のみ作り、まとめて受け取った全ての文書の検査に使用する
+      - 更新時刻（ナノ秒）とサイズがキャッシュと同じファイルは、読み込まずにキャッシュの値を使用する
+      - 違うファイル・キャッシュに無いファイルのみを再読み込みし、一覧に無くなったファイルはキャッシュから除く
+      - キャッシュが無い・読み込めない・書式のバージョンが違う場合は、全てのファイルを読み込んで再作成する
+      - キャッシュを書き込めない場合は、書き込まずに検査を続ける。読み込めない場合と同じく、違反にしない
+      - 同時に起動した検査が途中のキャッシュを読み込まないように、一時のファイルへ書き込んでから置き換える
+      - 検査のたびに、指す配信元のフォルダが無くなったほかのキャッシュファイルを削除する。削除できないファイルは残して検査を続ける
     decided_by: NFR-72-1#requirements[検査スクリプトの 1 起動あたり処理時間]
   - item: まとめた検査
-    constraint: '文書ごとの違反の内容（`path`・`rule`・`fix`）と並びは、その文書のみを要素に持つ配列で起動した場合と同じにする。参照の実在と `aliases` の衝突は除き、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) に従う。markdownlint-cli2・textlint・mdmark が失敗した場合は除き、1 件の文書が原因でも、その CLI の対象の項目を持つ全ての文書の違反にする。違反は `index` の順に並べ、同じ文書の中では、文書の検査・markdownlint-cli2・textlint・yamllint・map の点検の順に並べる。YAML として読み込めない文書は、その文書の `path: $` の違反 1 件のみにし、残りの文書の検査を続ける。`project-index.yaml` を読み込めない場合の違反は、YAML として読み込めた文書に 1 件ずつ付ける'
+    constraint: |-
+      文書ごとの違反の内容（`path`・`rule`・`fix`）と並びは、その文書のみを要素に持つ配列で起動した場合と同じにする。
+      参照の実在と `aliases` の衝突は除き、[書き込む内容での照合](id:IF-72-1#constraints[書き込む内容での照合]) に従う。
+      markdownlint-cli2・textlint・mdmark が失敗した場合は除き、1 件の文書が原因でも、その CLI の対象の項目を持つ全ての文書の違反にする。
+      違反は `index` の順に並べ、同じ文書の中では、文書の検査・markdownlint-cli2・textlint・yamllint・map の点検の順に並べる。
+      YAML として読み込めない文書は、その文書の `path: $` の違反 1 件のみにし、残りの文書の検査を続ける。
+      `project-index.yaml` を読み込めない場合の違反は、YAML として読み込めた文書に 1 件ずつ付ける
   - item: 書き込む内容での照合
     constraint: |-
       `id:` の参照・`related` の `to`・`aliases` の衝突は、配信元の文書の内容を、標準入力でまとめて受け取った文書の内容に置き換えた索引で照合する。
@@ -1470,7 +1563,17 @@ constraints:
       YAML として読み込めない文書は置き換えに使用せず、同じ ID の文書が配信元にあればその内容で照合する。配信元にも無ければ、その文書への参照は参照切れの違反にする。
       置き換えた値は、索引のキャッシュに書き込まない。
   - item: 検査の CLI を待つ上限
-    constraint: '設定 `timeouts.write_check.limit_sec`。markdownlint-cli2・textlint・mdmark を、起動から上限までの残り時間で待つ。残り時間が無い場合は、次の CLI を起動しない。超えた場合は待っている CLI を停止し、CLI が失敗した場合と同じ文書に `path: $` の違反を 1 件ずつ付ける。`rule` は `{処理}が {上限値} 秒で終わりませんでした（設定: timeouts.write_check.limit_sec）` で、`{処理}` は `markdownlint-cli2 `・`textlint `・`mdmark の点検` のいずれか、`fix` は文書を複数の書き込みに分けて再実行することにする。markdownlint-cli2 と textlint は 1 つの検査として扱い、どちらかが上限を超えた場合は、両方の違反を返却しない。ほかの検査の違反は並べて返却し、終了コードは 0 にする'
+    constraint: |-
+      設定 `timeouts.write_check.limit_sec`。
+      markdownlint-cli2・textlint・mdmark を、起動から上限までの残り時間で待つ。残り時間が無い場合は、次の CLI を起動しない。
+      超えた場合は待っている CLI を停止し、CLI が失敗した場合と同じ文書に `path: $` の違反を 1 件ずつ付ける。
+
+      - `rule`: `{処理}が {上限値} 秒で終わりませんでした（設定: timeouts.write_check.limit_sec）`
+      - `{処理}`: `markdownlint-cli2 `・`textlint `・`mdmark の点検` のいずれか
+      - `fix`: 文書を複数の書き込みに分けて再実行する
+
+      markdownlint-cli2 と textlint は 1 つの検査として扱い、どちらかが上限を超えた場合は、両方の違反を返却しない。
+      ほかの検査の違反は並べて返却し、終了コードは 0 にする
     decided_by: CFG-808-1#settings[timeouts.write_check.limit_sec]
   - item: 設定の読み込み
     constraint: '検査を始める前に、設定ファイルからタイムアウトを読み込む。読み込めない場合は、`{ファイル}: {キー}: {理由}` を標準エラーに出して終了コード 1 で終える'

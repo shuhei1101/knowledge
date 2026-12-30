@@ -102,21 +102,35 @@ constraints:
     constraint: '`ubuntu-latest`'
     decided_by: NFR-72-1#requirements[スクリプトが動く OS]
   - item: 所要時間
-    constraint: '`build`・`deploy` のどちらも 15 分（`timeout-minutes`）。リポジトリの変数 `PAGES_BUILD_TIMEOUT_MINUTES`・`PAGES_DEPLOY_TIMEOUT_MINUTES` がある場合は、その値を使用する'
+    constraint: |-
+      `build`・`deploy` のどちらも 15 分（`timeout-minutes`）。
+      `deploy` の値は、非機能要件の「Pages 配信の所要時間」に従う。
+      リポジトリの変数 `PAGES_BUILD_TIMEOUT_MINUTES`・`PAGES_DEPLOY_TIMEOUT_MINUTES` がある場合は、その値を使用する
+      （式は `${{ fromJSON(vars.{変数} || '{既定値}') }}`）
     decided_by: NFR-72-1#requirements[CI 1 回の所要時間]
-    notes: "`deploy` の値は、非機能要件の「Pages 配信の所要時間」。式は `${{ fromJSON(vars.{変数} || '{既定値}') }}`"
   - item: ジョブの構成
-    constraint: '成果物を作る `build` と、配信する `deploy`（`needs: build`、environment は `github-pages`。配信を許可するブランチに `develop` を含める）の 2 つ。`build` が失敗したら `deploy` は動かない'
+    constraint: |-
+      成果物を作る `build` と、配信する `deploy`（`needs: build`、environment は `github-pages`。配信を許可するブランチに `develop` を含める）の 2 つ。
+      `build` が失敗したら `deploy` は動かない
   - item: YAML の検査
-    constraint: 成果物を上げる前に、リポジトリの直下で `! find _site -type f \( -name '*.yaml' -o -name '*.yml' \) | grep .` を bash で実行する。該当したパスを 1 行ずつ標準出力へ出して終了コード 1、無ければ 0
+    constraint: |-
+      成果物を上げる前に、リポジトリの直下で `! find _site -type f \( -name '*.yaml' -o -name '*.yml' \) | grep .` を bash で実行する。
+      該当したパスを 1 行ずつ標準出力へ出して終了コード 1、無ければ 0
   - item: 使用する Action
     constraint: '`actions/checkout`・`actions/setup-node`（Node 24）・`astral-sh/setup-uv`・`actions/configure-pages`・`actions/upload-pages-artifact`・`actions/deploy-pages`'
   - item: 配信の完了を待つ上限
-    constraint: '`actions/deploy-pages` の入力 `timeout` に 600000 ミリ秒（10 分）を明示する。リポジトリの変数 `PAGES_DEPLOY_ACTION_TIMEOUT_MS` がある場合は、その値を使用する。超えた場合は Action が配信を取り消し、`deploy` が失敗する'
+    constraint: |-
+      `actions/deploy-pages` の入力 `timeout` に、Action が受け付ける最大の値 600000 ミリ秒（10 分）を明示する。
+      リポジトリの変数 `PAGES_DEPLOY_ACTION_TIMEOUT_MS` がある場合は、その値を使用する（延長はできない）。
+      超えた場合は Action が配信を取り消し、`deploy` が失敗する。
+      時間切れのエラーは Action が出し、上限値と変数名を含まない
     decided_by: NFR-72-1#requirements[Pages 配信の所要時間]
-    notes: 10 分は Action が受け付ける最大の値で、変数で延長はできない。時間切れのエラーは Action が出し、上限値と変数名を含まない
-notes:
-  確認方法: 結合テストのファイルは持たない（GitHub Actions の上でしかジョブの成否と配信を確認できない）。ジョブが起動する「Pages 成果物の作成」の合否はその結合テストが確認する。Pages への配信そのものは、develop へのマージ後に動く配信ジョブの結果で確認する
+  - item: 確認方法
+    constraint: |-
+      結合テストのファイルは持たない（ジョブの成否と配信は、GitHub Actions の上でしか確認できない）。
+
+      - 「Pages 成果物の作成」の合否は、その結合テストが確認する
+      - Pages への配信は、develop へのマージ後に動く配信ジョブの結果で確認する
 overall_flow: |-
   <!-- map -->
 

@@ -2,7 +2,9 @@ id: LIB-574-1
 visibility: internal
 title: dev-docs
 kind: ライブラリ
-lead: project-index が配信している開発ドキュメントを、人が参照する画面で出すサーバー。Python のパッケージとして、設計書の YAML をスキーマの `x-heading`・`x-shape` などに沿って mdmark 記法の Markdown にする変換を持つ。
+lead: |-
+  project-index が配信する開発ドキュメントを、画面で出すサーバー。
+  Python のパッケージとして、設計書の YAML を mdmark 記法の Markdown にする変換を持つ。
 supplier: shuhei1101
 dependency_scope: 必須
 adoption: 採用
@@ -12,18 +14,34 @@ used_in:
 upstream: shuhei1101/dev-docs
 verification:
   state: 済
-  detail: 起点 Issue の試作で、dev-docs にある develop worktree の `.venv` から `schema_to_markdown` を呼び、28 種類の雛形と記載例をエラー無く生成できた。worktree で固定したコミットを依存の宣言とロックで入れた `uv run --frozen --script scripts/build_markdown_templates.py` を実行し、`schema_to_markdown` が 28 種類の雛形と記載例（56 件）をエラー無く返却した（約 9 秒）。データに見出しのキーを持たない種類では `metadata` の `name` が要る
+  detail: |-
+    worktree で、固定したコミットを依存の宣言とロックで入れた `uv run --frozen --script scripts/build_markdown_templates.py` を実行した。
+
+    - `schema_to_markdown` が、28 種類の雛形と記載例（56 件）をエラー無く返却した（約 9 秒）
+    - データに見出しのキーを持たない種類では、`metadata` の `name` が要る
   date: '2026-11-27'
 version:
   current: d3e851ae4a23d97723e3c1026a9634c117a7a9e7
   latest: d3e851ae4a23d97723e3c1026a9634c117a7a9e7
   checked_on: '2026-12-11'
-  source: '`scripts/build_markdown_templates.py` の依存宣言（PEP 723）と `scripts/build_markdown_templates.py.lock`、テスト実行方法（TP-72-1）で lint・単体・結合の層が使うコマンドに付ける `--with`、`.github/workflows/test.yml` で「層のテストを回す」のコマンドに付ける `--with`'
-  pinning: develop にある commit の 40 桁 SHA で固定する（`dev-docs @ git+https://github.com/shuhei1101/dev-docs@{SHA}`）。変換を修正した dev-docs を取り込む場合は、依存宣言・テスト実行方法で lint・単体・結合の層が使うコマンド・`test.yml` のコマンドにある SHA を同じ値に上げてロックを再作成し、Markdown のテンプレートを再生成する
+  source: |-
+    - `scripts/build_markdown_templates.py` の依存宣言（PEP 723）と `scripts/build_markdown_templates.py.lock`
+    - テスト実行方法（TP-72-1）で、lint・単体・結合の層が使うコマンドに付ける `--with`
+    - `.github/workflows/test.yml` で、「層のテストを回す」のコマンドに付ける `--with`
+  pinning: |-
+    develop にある commit の 40 桁 SHA で固定する（`dev-docs @ git+https://github.com/shuhei1101/dev-docs@{SHA}`）。
+    変換を修正した dev-docs を取り込む場合は、次の SHA を同じ値に上げてロックを再作成し、Markdown のテンプレートを再生成する。
+
+    - 依存宣言
+    - テスト実行方法で lint・単体・結合の層が使うコマンド
+    - `test.yml` のコマンド
 license: ライセンスの表記なし（knowledge と同じ所有者の公開リポジトリ）
 official_url: https://github.com/shuhei1101/dev-docs
 selection:
-  candidates: dev-docs の `schema_to_markdown` を import して使用する、knowledge 側に変換の規則（`x-heading`・`x-shape` の解釈）を実装する、project-index の converter として呼ぶ
+  candidates: |-
+    - dev-docs の `schema_to_markdown` を import して使用する
+    - knowledge 側に変換の規則（`x-heading`・`x-shape` の解釈）を実装する
+    - project-index の converter として呼ぶ
   decision: 変換の規則を二重に持たない。converter は配信元が自分の変換を登録する仕組みで、knowledge から dev-docs の変換を使用する向きには使用できない
   consequences: dev-docs の変換が変わっても、SHA を上げるまで Markdown のテンプレートは変わらない。生成と全文書の検査は、初回に git から dev-docs を取得できる必要がある
 install: |-
@@ -38,12 +56,12 @@ catalogs:
     entries:
       - name: dev_docs.features.convert.markdown.schema_to_markdown
         kind: 関数
-        purpose: YAML の文書をスキーマの x-heading・x-shape・x-key・x-diagram・x-hidden・title に沿って Markdown にする
+        purpose: YAML の文書を、スキーマの `title` と `x-` で始まるキーに沿って Markdown にする
         params:
           - name: document
             type: dev_docs.integrations.project_index.types.IndexedDocument
             required: true
-            description: 変換する文書。`id`・`kind`・`source_id`・`path`・`data`（文書の中身。型は `dev_docs.shared.plain_value.PlainDict`）・`metadata`・`version` を持つ
+            description: 変換する文書。文書の中身は `data`（型は `dev_docs.shared.plain_value.PlainDict`）に持つ
           - name: schema
             type: dev_docs.shared.plain_value.PlainMapping
             required: true
@@ -51,20 +69,31 @@ catalogs:
           - name: context
             type: dev_docs.features.convert.types.RenderContext
             required: true
-            description: リンクの引き先（`links`）・Issue の URL（`issue_url`）・文書のパス（`path`）・表キーのマーカーを出すか（`table_key_markers`。既定は `True`）
+            description: リンクの引き先・Issue の URL・文書のパスと、表キーのマーカーを出すか（既定は `True`）
         returns:
           - name: '-'
             type: str
-            description: 'mdmark 記法の Markdown。`table_key_markers` が `True` の場合、表の前に dev-docs 画面専用の行 `<!-- dev-docs-table: {キー} -->` を持つ。末尾は改行 1 つ'
+            description: 'mdmark 記法の Markdown。`table_key_markers` が `True` なら、表の前に画面専用のマーカーを持つ'
         verification_state: verified
         verified_at: '2026-12-11T21:25:00+09:00'
+        description: |-
+          - 文書は `id`・`kind`・`source_id`・`path`・`data`・`metadata`・`version` を持つ
+          - オプションは `links`（リンクの引き先）・`issue_url`・`path`・`table_key_markers`
+          - 画面専用のマーカーは `<!-- dev-docs-table: {キー} -->` の行
   - name: ファイル
     version: d3e851ae4a23d97723e3c1026a9634c117a7a9e7
     entries:
       - name: dev_docs/features/convert/diagram_kinds.json
         kind: ファイル
         purpose: map で使う図ノードと線の種類と既定を、設計書スキーマにある `kind`・`line` の `enum` と既定に照合する
-        description: '`importlib.resources` でパッケージ `dev_docs.features.convert` から取得する。キーは `node_kinds`（ノードの種類名をキーに持つ）・`default_node_kind`（種類を記載しないノードの種類）・`map.lines`（既定を除く線の種類名をキーに持つ）・`default_line`（種類を記載しない線の種類）'
+        description: |-
+          `importlib.resources` でパッケージ `dev_docs.features.convert` から取得する。
+          次のキーを持つ。
+
+          - `node_kinds`: ノードの種類名をキーに持つ
+          - `default_node_kind`: 種類を記載しないノードの種類
+          - `map.lines`: 既定を除く線の種類名をキーに持つ
+          - `default_line`: 種類を記載しない線の種類
         verification_state: verified
         verified_at: '2026-12-11T21:25:00+09:00'
 tags:

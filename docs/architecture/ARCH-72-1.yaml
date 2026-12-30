@@ -109,7 +109,16 @@ repository:
 subsystems:
   - name: 文書
     scope: docs
-    role: '規約・ノウハウ・テンプレート・判定フローチャート・判定表・チェックシート・使い方・変更履歴・スキルの YAML とそのスキーマ、YAML 文書の行に該当しないファイル（スクリプト・テスト・スキーマ・設定）をフォルダごとに記載する files.yaml、project-index への配信設定 `project-index.yaml` を持つ。`project-index.yaml` の `direct_commit.kinds` にある種類は、許可した作業場所から直コミットで書き込む（`body: false` を持つ種類は行のメタデータのみ、ルール索引 `rules.yaml` はエントリの書き換えと削除のみ）。各プロジェクトが `design-schemas/v*` のタグで指す設計書スキーマの原本（`schemas/design/`）も持つ'
+    role: |-
+      次のものを持つ。
+
+      - 規約・ノウハウ・テンプレート・判定フローチャート・判定表・チェックシート・使い方・変更履歴・スキルの YAML とそのスキーマ
+      - YAML 文書の行に該当しないファイル（スクリプト・テスト・スキーマ・設定）をフォルダごとに記載する files.yaml
+      - project-index への配信設定 `project-index.yaml`
+      - 各プロジェクトが `design-schemas/v*` のタグで指す設計書スキーマの原本（`schemas/design/`）
+
+      `project-index.yaml` の `direct_commit.kinds` にある種類は、許可した作業場所から直コミットで書き込む。
+      `body: false` を持つ種類は行のメタデータのみ、ルール索引 `rules.yaml` はエントリの書き換えと削除のみを許可する
     runtime: YAML（JSON Schema 2020-12）
     runs_on: project-index が読み込むリポジトリの作業ツリー
   - name: 検査と変換のスクリプト
@@ -119,69 +128,92 @@ subsystems:
     runs_on: project-index が起動する子プロセス・手元のコマンド・CI
   - name: CI
     scope: ci
-    role: develop への push で公開の文書のみを HTML にして GitHub Pages へ配信する。手動の起動で、テスト実行方法の `location` が `runner` である層の全件か、指定した結合テストを回してログを成果物に上げる。develop への push で依存を固定したファイルが変わった場合と定期の起動で、その層の依存を入れて Actions のキャッシュに保存する
+    role: |-
+      develop への push で公開の文書のみを HTML にして GitHub Pages へ配信する。
+      手動の起動で、テスト実行方法の `location` が `runner` である層の全件か、指定した結合テストを回してログを成果物に上げる。
+      develop への push で依存を固定したファイルが変わった場合と定期の起動で、その層の依存を入れて Actions のキャッシュに保存する
     runtime: GitHub Actions のワークフロー
     runs_on: GitHub Actions
   - name: slop-check
     scope: slopcheck
-    role: 書き込むツールの実行の後に、書き込んだ中身を対応表のコピーで照合し、ヒットした単語と置き換え先の通知と、画面表示を有効にした端末では利用者の画面に出す検知した単語の 1 行を返却する（書き込みは止めない）。対応表の原本は文書の `docs/word-list/` で、コピーは検査と変換のスクリプトが作る
+    role: |-
+      書き込むツールの実行の後に、書き込んだ中身を対応表のコピーで照合し、ヒットした単語と置き換え先の通知と、画面表示を有効にした端末では利用者の画面に出す検知した単語の 1 行を返却する（書き込みは止めない）。
+      対応表の原本は文書の `docs/word-list/` で、コピーは検査と変換のスクリプトが作る
     runtime: Python 3.12 以上（標準ライブラリのみ）
     runs_on: Claude Code が PostToolUse で起動する子プロセス（端末の python3）
 lead: |-
-  knowledge は規約・テンプレートなどの文書を YAML で持ち、project-index の配信元として dev-docs の画面と文書の MCP から参照される。
-  索引・検索・書き込みの MCP と検査・変換スクリプトの起動は project-index、画面は dev-docs が持ち、knowledge は文書・スキーマ・検査と変換のスクリプト・CI と、書き込んだ中身を照合するプラグイン slop-check のみを持つ。
+  規約・テンプレートなどの文書を YAML で持つ、project-index の配信元。
+  配信は project-index、画面は dev-docs、文書・スキーマ・スクリプト・CI・slop-check は knowledge が持つ。
 external_systems:
   - name: project-index
-    purpose: knowledge の文書を文書の MCP と読み取り API で配信し、書き込みの際に検査のスクリプト、配信の際に変換のスクリプトを呼ぶ。規約の配信元で直コミットを許可した種類への直コミットでは、書き込みの後に develop へコミットしてプッシュする（単語の対応表は、生成で再作成した対応表のコピーも同じコミットに入れる）
+    purpose: 文書の配信、書き込み時の検査スクリプトと配信時の変換スクリプトの起動、直コミット
     direction: 双方向
     protocol: 子プロセス（検査は標準入力に文書の JSON 配列、標準出力に違反の JSON。変換は標準入力に文書の YAML、標準出力に Markdown）
-    notes:
-      事前確認: 不要。project-index が knowledge のスクリプトを呼ぶ側で、knowledge から project-index を呼ばない
+    reason: |-
+      直コミットでは、許可した種類の文書を書き込んだ後に develop へコミットしてプッシュする。
+      単語の対応表は、生成で再作成したコピーも同じコミットに入れる。
+
+      事前確認: 不要（project-index が knowledge のスクリプトを呼ぶ側で、knowledge から project-index を呼ばない）
   - name: dev-docs
-    purpose: project-index の読み取り API で取得した knowledge の文書を画面に表示する。「Markdown テンプレートの生成」が、設計書の YAML を Markdown にする変換を Python のパッケージとして取り込んで呼ぶ
+    purpose: 文書の画面表示と、「Markdown テンプレートの生成」が使用する設計書の Markdown への変換
     direction: 送信のみ
     protocol: 画面は project-index の読み取り API。変換は Python の import（スクリプトの依存宣言でコミットを固定する）
-    notes:
-      事前確認: 不要。画面は knowledge から呼ばない。変換は、uv が固定したコミットを取得できなければ「Markdown テンプレートの生成」が起動しない。全文書の検査は、その場合他の検査を終えてから終了コード 2 で終わる
     detail: LIB-574-1#
+    reason: |-
+      事前確認: 不要
+
+      - 画面は knowledge から呼ばない
+      - 変換は、uv が固定したコミットを取得できなければ「Markdown テンプレートの生成」が起動しない
+      - 全文書の検査は、その場合他の検査を終えてから終了コード 2 で終わる
   - name: GitHub Actions
-    purpose: develop への push で公開文書の配信ワークフローを、手動の起動でテスト実行のワークフローを動かす。develop への push（依存を固定したファイルの変更）と定期の起動で、テスト実行のワークフローが依存のキャッシュを作る
+    purpose: 公開文書の配信と、テスト実行のワークフローの起動
     direction: 受信のみ
     protocol: ワークフローの YAML
-    notes:
-      事前確認: 要。ワークフローの最初のステップで、成果物の作成・テストの実行に要るランタイム（Node 24・uv）を入れ、入らなければ配信・テストの実行をせずに失敗させる
+    reason: |-
+      - develop への push で、公開文書の配信ワークフローを動かす
+      - 手動の起動で、テスト実行のワークフローを動かす
+      - 依存を固定したファイルを変える develop への push と定期の起動で、テスト実行のワークフローが依存のキャッシュを作る
+
+      事前確認: 要（ワークフローの最初のステップで、Node 24・uv を入れる。入らなければ配信・テストを実行せずに失敗させる）
   - name: mdmark
-    purpose: 公開文書の Markdown を 1 枚の HTML にまとめる（`build`）。全文書の検査で、文書の map を点検する（`check --config`）
+    purpose: 公開文書を 1 枚の HTML にまとめる `build` と、文書の map を点検する `check --config`
     direction: 双方向
     protocol: CLI（子プロセス、`npx` でタグを指定して起動）
     detail: LIB-137-1#
-    notes:
-      事前確認: 不要。`build` が 0 以外で終われば、Pages 成果物の作成がその標準エラーを出して失敗する。全文書の検査は、検査を始める前に `npx` が `PATH` にあるかを確認し、`check --config` が失敗すれば他の検査を終えてから終了コード 2 で終わる
+    reason: |-
+      事前確認: 不要
+
+      - `build` が 0 以外で終われば、Pages 成果物の作成がその標準エラーを出して失敗する
+      - 全文書の検査は、検査を始める前に `npx` が `PATH` にあるかを確認する
+      - `check --config` が失敗すれば、他の検査を終えてから終了コード 2 で終わる
   - name: GitHub Pages
     purpose: 公開文書の HTML を利用者へ配信する
     direction: 送信のみ
     protocol: Pages の成果物（`actions/upload-pages-artifact`・`actions/deploy-pages`）
-    notes:
-      事前確認: 要。配信の前に `actions/configure-pages` で Pages の設定を参照し、配信元が GitHub Actions でなければ配信せずに失敗させる
+    reason: |-
+      事前確認: 要（配信の前に、`actions/configure-pages` で Pages の設定を参照する）
+      配信元が GitHub Actions でなければ、配信せずに失敗させる
   - name: Claude Code
-    purpose: 書き込むツールの実行の後にプラグイン slop-check の PostToolUse フックを起動し、標準出力の `additionalContext` をエージェントのコンテキストへ入れる
+    purpose: 書き込むツールの実行後の slop-check フックの起動と、通知の文のコンテキストへの追加
     direction: 双方向
     protocol: フック（子プロセス、標準入力に PostToolUse の入力 JSON、標準出力に `hookSpecificOutput` の JSON）
-    notes:
-      事前確認: 不要。Claude Code がフックを呼ぶ側で、slop-check から Claude Code を呼ばない
+    reason: '事前確認: 不要（Claude Code がフックを呼ぶ側で、slop-check から Claude Code を呼ばない）'
   - name: rule-inject
-    purpose: ルール索引（`rules.yaml`）を参照し、エージェントが触るファイルに該当する規約を案内する。索引のスキーマと、エントリ 1 件の検査コマンド `rule-inject-validate-entry` を提供し、索引の書き込みの際に project-index が呼ぶ
+    purpose: ルール索引（`rules.yaml`）による規約の案内と、索引のスキーマ・エントリの検査コマンドの提供
     direction: 双方向
     protocol: CLI（project-index が起動する子プロセス。標準入力にエントリの YAML、標準出力に違反の JSON）。スキーマは `project-index.yaml` の `schema.ref` でタグを固定して参照する
-    notes:
-      事前確認: 不要。検査コマンドが端末に無ければ、project-index が索引の書き込みを断る
+    reason: |-
+      索引の書き込みの際に、project-index が検査コマンド `rule-inject-validate-entry` を呼ぶ。
+
+      事前確認: 不要（検査コマンドが端末に無ければ、project-index が索引の書き込みを断る）
   - name: GitHub
     purpose: Pages 成果物の作成が、公開の文書が参照する別の配信元のリポジトリから、develop のファイル一覧を取得する
     direction: 受信のみ
     protocol: git（子プロセス。HTTPS で認証なし）
     detail: LIB-782-1#
-    notes:
-      事前確認: 不要。取得できなければ、Pages 成果物の作成が理由を出して失敗し、前に配信したサイトが残る
+    reason: |-
+      事前確認: 不要
+      取得できなければ、Pages 成果物の作成が理由を出して失敗し、前に配信したサイトが残る
 inject_when:
   field: text
   op: contains

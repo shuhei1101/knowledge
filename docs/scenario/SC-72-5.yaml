@@ -9,7 +9,7 @@ scenarios:
       - name: 作業場所
         description: knowledge の worktree
       - name: 書き込む内容
-        description: スキーマに合い、ID の重複・参照切れと、markdownlint-cli2・textlint・yamllint・map 点検の error 違反が無く、mdmark の警告が無い規約の YAML
+        description: スキーマに合い、検査スクリプトの違反と mdmark の警告が無い規約の YAML
         notes: '`tags` はタグ名の配列（`["scope:dev"]`）、`main_tags` は主題のタグ名（`["scope:dev"]`）で指定する'
     flow: |-
       <!-- map -->
@@ -65,7 +65,8 @@ scenarios:
       - name: Mock
         description: 差し替えない
       - name: 書き込む内容
-        description: スキーマと検査スクリプトには合うが、項目 `body` の `flow` マーカー内にある `json` コードブロックを部品の定義として読み込めない規約の YAML
+        description: '`flow` マーカー内の `json` コードブロックを、部品の定義として読み込めない規約の YAML'
+        notes: スキーマと検査スクリプトには合う
     flow: |-
       <!-- map -->
 
@@ -224,7 +225,7 @@ scenarios:
         description: 差し替えない
       - name: 書き込む内容
         description: スキーマと検査スクリプトの他の検査には合い、項目 `body` にある map 範囲の mermaid を map が描けない規約の YAML
-        notes: 1 つの map 範囲に、Mermaid として解釈できる `flowchart` の mermaid コードブロックを 2 つ配置する（mdmark の `map_invalid`）
+        notes: 1 つの map 範囲に、`flowchart` の mermaid コードブロックを 2 つ配置する（mdmark の `map_invalid`）
     flow: |-
       <!-- map -->
 
@@ -313,7 +314,7 @@ scenarios:
         description: 差し替えない
       - name: 書き込む内容
         description: スキーマと検査スクリプトの他の検査には合い、項目 `body` の本文の段落に敬体の文と常体の文が混ざる使い方の文書（`docs/guide/`）の YAML
-        notes: 1 文目を「〜を説明します。」、2 文目を文末が「である。」の文にする（`no-mix-dearu-desumasu` が本文で常体として検出するのは文末が「である。」の文のみ）
+        notes: 1 文目を「〜を説明します。」、2 文目を「である。」で終わる文にする（検出する常体は「である。」のみ）
     flow: |-
       <!-- map -->
 
@@ -332,15 +333,19 @@ scenarios:
       <!-- /map -->
     expected:
       - 作業ツリーの文書が変わらない
-      - 応答が `isError` で、違反の `path` が項目 `body` のパス、`rule` に常体の文の行と textlint のルール名 `ja-technical-writing/no-mix-dearu-desumasu` が入る
+      - |-
+        応答が `isError` で、違反の `path` が項目 `body` のパスになる。
+        `rule` に、常体の文の行と textlint のルール名 `ja-technical-writing/no-mix-dearu-desumasu` が入る
     test: test_error_when_user_doc_mixes_polite_and_plain_body
   - name: 異常シナリオ（本文の段落と表のセルに「の」の連鎖がある）
     setup:
       - name: Mock
         description: 差し替えない
       - name: 書き込む内容
-        description: スキーマと検査スクリプトの他の検査には合い、項目の `body` の段落と表のセルに、連体化の「の」で名詞を 2 回以上つなぐ文を 1 つずつ持つ規約の YAML
-        notes: 段落は「文書の検索の条件を確認する。」、表のセルは「MCP のツールの完全名」（規約『文章の書き方』の文体のルール 2・5 の悪い例）
+        description: 項目の `body` の段落と表のセルに、「の」で名詞を 2 回以上つなぐ文を 1 つずつ持つ規約の YAML
+        notes: スキーマと検査スクリプトの他の検査には合う
+      - name: 「の」の連鎖の文
+        description: 段落は「文書の検索の条件を確認する。」、表のセルは「MCP のツールの完全名」
     flow: |-
       <!-- map -->
 
@@ -368,7 +373,8 @@ scenarios:
       - name: 作業場所
         description: knowledge の worktree
       - name: 書き込む内容
-        description: 項目の `body` の表のセルに、悪い例 `文書の検索の条件` をインラインコードで囲んで記載し、良い例「文書検索の条件」を並べた、他の違反が無い規約の YAML
+        description: 項目の `body` の表のセルに、悪い例と良い例を並べた、他の違反が無い規約の YAML
+        notes: 悪い例 `文書の検索の条件` はインラインコードで囲み、良い例は「文書検索の条件」にする
     flow: |-
       <!-- map -->
 
@@ -464,7 +470,7 @@ scenarios:
         description: knowledge の worktree
       - name: 書き込む内容
         description: 作業ツリーに無い規約 1 件と、本文の `id:` 参照と `related` の `to` でその規約を指す規約 1 件。どちらもほかの違反が無い
-        notes: 本文の参照は、新規の規約が持つ項目の ID まで指定する。1 回の `write_docs` の `operations` に `create` を 2 件並べ、参照する側を先に配置する
+        notes: '`operations` に `create` を 2 件並べ、参照する側を先に配置する。参照は、もう 1 件の項目の ID まで指定する'
     flow: |-
       <!-- map -->
 
