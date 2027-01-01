@@ -18,3 +18,31 @@
 
 ## テスト結果
 
+develop の `eefe905f`（`524baa1` を含む）で実行し、どちらも成功した。
+実装とテストは変更していない。
+
+### 単体
+
+なし（コードを変更していない）
+
+### 結合
+
+| ファイル | メソッド | 変更種別 | 結果 | 補足 |
+| --- | --- | --- | --- | --- |
+| `tests/integration/` | 全実行 | 実行のみ | ✓ | 119 テスト pass・実行全体で 140 秒（上限 20 分）<br>[実行](https://github.com/shuhei1101/knowledge/actions/runs/53158513012)<br>`テスト結果/20270102002544_eefe905_結合テスト.log` |
+
+### E2E
+
+`tests/e2e/workflow/test_test_yml.py` の全 8 件が pass した（773 秒。`テスト結果/20270102002541_eefe905_E2Eテスト.log`）。
+異常系のテストは、ワークフローの実行が失敗で終わることを期待値にする。
+
+| メソッド | 変更種別 | 結果 | 起動した実行と結論 |
+| --- | --- | --- | --- |
+| `test_normal` | 実行のみ | ✓ | [success](https://github.com/shuhei1101/knowledge/actions/runs/53158515587) |
+| `test_normal_when_integration` | 実行のみ | ✓ | [success](https://github.com/shuhei1101/knowledge/actions/runs/53158601286) |
+| `test_normal_when_cache_restored` | 実行のみ | ✓ | [success（1 回目）](https://github.com/shuhei1101/knowledge/actions/runs/53158979278)・[success（2 回目）](https://github.com/shuhei1101/knowledge/actions/runs/53159304873) |
+| `test_normal_when_paths_specified` | 実行のみ | ✓ | [success](https://github.com/shuhei1101/knowledge/actions/runs/53159583986) |
+| `test_error_when_tests_fail` | 実行のみ | ✓ | [failure](https://github.com/shuhei1101/knowledge/actions/runs/53159677503) |
+| `test_error_when_setup_fails` | 実行のみ | ✓ | [failure](https://github.com/shuhei1101/knowledge/actions/runs/53159769951) |
+| `test_error_when_path_outside_layer` | 実行のみ | ✓ | [failure](https://github.com/shuhei1101/knowledge/actions/runs/53159855497) |
+| `test_error_when_paths_with_unit` | 実行のみ | ✓ | [failure](https://github.com/shuhei1101/knowledge/actions/runs/53159944388) |
