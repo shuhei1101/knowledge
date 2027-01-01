@@ -239,7 +239,7 @@ items:
           `.github/workflows/test.yml`
 
           - 手動の起動 `workflow_dispatch`
-          - `develop` への `push` のうち `paths` が `uv.lock` に該当するもの
+          - `develop` への `push` のうち `paths` が `uv.lock`・`.python-version` のどちらかに該当するもの
           - 定期起動 `schedule` の `cron: '0 18 * * 0,3'`
       lead: 指定された層のテストを全件ランナーで実行し、ログを成果物に上げる。
       test_file: tests/e2e/workflow/test_test_yml.py
@@ -265,7 +265,7 @@ items:
           step「Python と uv を入れる」は、`astral-sh/setup-uv` に次の値を指定する。`test` と `cache` で同じ値にする。
 
           - `enable-cache: true`
-          - `prune-cache: false`（既定の `true` は、保存の前に PyPI の wheel を削除する）
+          - `prune-cache: false`
           - `cache-dependency-glob`: `uv.lock` と `.python-version`
       - item: 依存の導入
         constraint: step「依存を入れる」は、uv のキャッシュを復元できたかによらず `uv sync` を実行する。`.venv` はキャッシュしない
@@ -307,7 +307,7 @@ items:
         - name: Mock
           description: なし（本物の GitHub Actions で回す）
         - name: ブランチ
-          description: 全件が pass し、`uv.lock` が develop と同じブランチ（develop のキャッシュを復元できる）
+          description: 全件が pass し、`uv.lock` と `.python-version` が develop と同じブランチ（develop のキャッシュを復元できる）
           notes: '`layer: unit`'
         flow: |-
           <!-- map -->
@@ -347,12 +347,12 @@ items:
         - step「層の全件を回す」の結論が `skipped`
         test: test_error_when_setup_fails
       - name: 正常系（キャッシュの作成）
-        summary: develop で `uv.lock` が変わると、テストを回さずに依存を入れてキャッシュを保存する
+        summary: develop で `uv.lock` か `.python-version` が変わると、テストを回さずに依存を入れてキャッシュを保存する
         setup:
         - name: Mock
           description: なし（本物の GitHub Actions で回す）
         - name: develop
-          description: '`uv.lock` を変えた作業 PR をマージした直後'
+          description: '`uv.lock` か `.python-version` を変えた作業 PR をマージした直後'
         flow: |-
           <!-- map -->
 

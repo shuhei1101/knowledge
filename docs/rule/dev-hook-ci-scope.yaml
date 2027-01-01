@@ -21,7 +21,7 @@ items:
       | 種類 | Git フック・push と PR で起動する CI | 例 |
       | --- | --- | --- |
       | 生成・配布 | 動かす | ビルドの成果物を commit に入れる・入れた成果物がソースと合っているかの確認・GitHub Pages への配信・拡張機能の公開 |
-      | キャッシュの作成 | 動かす（develop への push で依存を固定したファイルが変わった場合と、定期の起動） | ランナーで回すテストの依存とブラウザを入れてキャッシュを保存するのみのジョブ（テストは回さない） |
+      | キャッシュの作成 | 動かす（develop への push で依存を固定したファイルか `.python-version` が変わった場合と、定期の起動） | ランナーで回すテストの依存とブラウザを入れてキャッシュを保存するのみのジョブ（テストは回さない） |
       | lint・formatter の check | 動かさない | ruff・ESLint・markdownlint・全文書の検査 |
       | 型検査 | 動かさない | pyright・`tsc --noEmit` |
       | テスト | 動かさない | 単体・結合・E2E |
@@ -71,11 +71,11 @@ items:
 
       | 項目 | 決まり |
       | --- | --- |
-      | キー | OS と、依存を固定したファイル（`package-lock.json`・`uv.lock`）のハッシュ。lockfile を持たない依存は、バージョンを固定したファイルのハッシュ。ブランチ名で取得する依存（バージョンを固定しない依存）は、実行のはじめに `git ls-remote` でそのブランチが指す commit の SHA を取得してキーにし、`restore-keys` を指定しない（npx は入れたパッケージがあると参照先が進んでも取得し直さず、前の commit で動く） |
-      | 復元できた場合 | `npm ci`・`playwright install` など、依存とブラウザを入れる step を飛ばす。`uv sync` は飛ばさず、毎回実行して uv のキャッシュから `.venv` を作成する |
+      | キー | OS と、依存を固定したファイル（`package-lock.json`・`uv.lock`）のハッシュ。uv の依存は、`.python-version`（ある場合）もキーに含める。lockfile を持たない依存は、バージョンを固定したファイルのハッシュ。ブランチ名で取得する依存（バージョンを固定しない依存）は、実行のはじめに `git ls-remote` でそのブランチが指す commit の SHA を取得してキーにし、`restore-keys` を指定しない（npx は入れたパッケージがあると参照先が進んでも取得し直さず、前の commit で動く） |
+      | 復元できた場合 | `npm ci`・`playwright install` など、依存とブラウザを入れる step を飛ばす。uv で `.venv` に依存を入れる step（`uv sync`・`uv pip sync` など）は飛ばさず、毎回実行して uv のキャッシュから `.venv` を作成する |
       | `astral-sh/setup-uv` | `enable-cache: true` と `prune-cache: false` を指定し、`.venv` はキャッシュしない。`cache-dependency-glob` に、依存を固定したファイルと `.python-version`（ある場合）を指定する（既定の対象に `.python-version` が含まれないため）。uv が入れた Python のフォルダも `actions/cache` でキャッシュし、そのジョブの `env` に `UV_PYTHON_PREFERENCE: only-managed` を指定する |
       | develop のキャッシュ | 同じ workflow に、依存とブラウザを入れてキャッシュを保存するのみのジョブを配置する。テストのジョブと同じパス・キーで保存する |
-      | develop のキャッシュを作る起動 | develop への push（`paths` に依存を固定したファイルと、ブランチ名で取得する依存の参照先を記載したファイル）と定期の起動（`schedule`） |
+      | develop のキャッシュを作る起動 | develop への push（`paths` に、依存を固定したファイル・`.python-version`（ある場合）・ブランチ名で取得する依存の参照先を記載したファイル）と定期の起動（`schedule`） |
       | 定期起動の間隔 | 7 日アクセスの無いキャッシュを GitHub が削除する上限から、規約 [資源値の決め方](id:dev-resource-values) にある周期の導き方で決める |
 
       <!-- /table -->
