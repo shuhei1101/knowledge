@@ -36,8 +36,8 @@ tags:
   - name: action:設計
 status: current
 visibility: internal
-rev: 5
-last_reviewed: '2026-10-30'
+rev: 6
+last_reviewed: '2027-01-01'
 items:
   - id: overview
     name: 概要
@@ -48,12 +48,14 @@ items:
     group: TypeScript 風 Python — 関数ファースト設計
     name: 振る舞いは関数、データは DTO
     body: |-
-      - 振る舞いはモジュールレベルの関数、データは DTO
+      - 振る舞いはモジュールレベルの関数、データは DTO（振る舞いをクラスにするのは [クラスを記載してよい場合](id:python-architecture-typescript-style#ts-style-python-02) のみ）
   - id: ts-style-python-02
     group: TypeScript 風 Python — 関数ファースト設計
     name: クラスを記載してよい場合
     body: |-
-      - クラスを記載してよいのは: DTO / ライブラリ要求（Middleware・BaseModel 継承・Enum 等）/ 長期保持のランタイム状態 のみ
+      - クラスを記載してよいのは: DTO / ライブラリ要求（Middleware・BaseModel 継承・Enum 等）/ 長期保持のランタイム状態 / 依存か状態の共有 のみ
+      - 2 つ以上の公開関数が同じ依存か状態を共有する場合は、共有するものをコンストラクタのキーワード引数で受けるクラスにする。
+        共有するものを使用しない関数は、クラスに含めずモジュールレベルの関数にする
   - id: ts-style-python-03
     group: TypeScript 風 Python — 関数ファースト設計
     name: 継承による差し替えをしない
@@ -64,7 +66,7 @@ items:
     name: 型エイリアス DI の方針
     body: |-
       外部依存（LLM / TTS / HTTP / DB）は関数の型エイリアスで抽象化し、キーワード引数で注入する。
-      型は `types.py` に配置し、`service.py` は型で受け、`main.py` で `partial` で配線する。
+      型は `types.py` に配置し、`service.py` は型で受け、`main.py` で配線する（関数は `partial`、クラスはコンストラクタへの指定）。
       テストでは mock 関数を注入するのみ。
   - id: type-alias-di-02
     group: 型エイリアス DI（基本パターン）
