@@ -1,0 +1,49 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-352-1.yaml
+    impact: none
+    detail: knowledge のテスト実行は uv.lock を使用せず、既に uv のキャッシュのみを使用しているため、流れは変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-72-4.yaml
+    impact: none
+    detail: エージェントが取得する規約の内容のみが変わり、検索・取得の流れは変わらない
+    depends_on: []
+docs:
+  - page: docs/rule/dev-hook-ci-scope.yaml
+    new: false
+    change: cache-01 のキャッシュ対象から .venv を削除し、uv の依存は lockfile の有無によらず uv のキャッシュのみをキャッシュして、uv sync を毎回実行するルールに変更する。cache-dependency-glob の指定を追加する
+    status: todo
+  - page: schemas/design/interface.schema.yaml
+    new: false
+    change: 記載例 2 の制約・フロー図・期待値を、変更後の cache-01 に合わせる
+    status: todo
+  - page: docs/template/template-interface.yaml
+    new: false
+    change: スキーマから再生成し、記載例 2 を変更後の内容にする
+    status: todo
+scope_out:
+  - item: shuhei1101/aituber の test.yml の変更
+    reason: shuhei1101/aituber#979 で、uv のキャッシュのみにする変更を実施中
+    plan: shuhei1101/aituber#978
+  - item: shuhei1101/claude-balancer の test.yml を変更後の cache-01 に合わせる
+    reason: 別リポジトリの変更で、今回の変更を前提にする。.venv と uv のキャッシュの両方をキャッシュしている
+    plan: to_file
+  - item: shuhei1101/media-transcript の test.yml を変更後の cache-01 に合わせる
+    reason: 別リポジトリの変更で、今回の変更を前提にする。.venv と uv のキャッシュの両方をキャッシュしている
+    plan: to_file
+  - item: shuhei1101/shuhdev-gateway の test.yml を変更後の cache-01 に合わせる
+    reason: 別リポジトリの変更で、今回の変更を前提にする。.venv と uv のキャッシュの両方をキャッシュしている
+    plan: to_file
+  - item: shuhei1101/dev-docs の test.yml を変更後の cache-01 に合わせる
+    reason: '別リポジトリの変更で、今回の変更を前提にする。enable-cache: false だが、actions/cache で .venv と uv のキャッシュの両方をキャッシュしている'
+    plan: to_file
+  - item: shuhei1101/rule-inject の test.yml を変更後の cache-01 に合わせる
+    reason: '別リポジトリの変更で、今回の変更を前提にする。enable-cache: false だが、actions/cache で .venv と uv のキャッシュの両方をキャッシュしている'
+    plan: to_file
+  - item: shuhei1101/ai-monitor の test.yml を変更後の cache-01 に合わせる
+    reason: 別リポジトリの変更で、今回の変更を前提にする。.venv のみをキャッシュしている
+    plan: to_file
+  - item: shuhei1101/mindstella の test.yml を変更後の cache-01 に合わせる
+    reason: 別リポジトリの変更で、今回の変更を前提にする。uv.lock を持たず、requirements-dev.txt の依存の .venv をキャッシュしている
+    plan: to_file
